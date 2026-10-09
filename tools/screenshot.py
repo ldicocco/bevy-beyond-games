@@ -31,7 +31,7 @@ MANIFEST = ROOT / "code" / "Cargo.toml"
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("example", nargs="?", help="example name (in the bevy-course-examples package)")
+    p.add_argument("example", nargs="?", help="example name (in the bevy-beyond-games-examples package)")
     p.add_argument("--package", "-p", help="workspace package that owns the binary/example")
     p.add_argument("--bin", help="binary name (instead of an example)")
     p.add_argument("--name", help="output base name (default: example or bin name)")

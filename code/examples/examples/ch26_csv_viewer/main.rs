@@ -38,7 +38,7 @@ use bevy::winit::WinitSettings;
 
 use data::{CsvSource, Dataset, LoadCsv};
 
-const APP_NAME: &str = "org.bevy-course.csv-viewer";
+const APP_NAME: &str = "org.bevy-beyond-games.csv-viewer";
 const SAMPLE_FILE: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/assets/ch26/line_sensors.csv");
 const TOAST_SECS: f32 = 3.0;

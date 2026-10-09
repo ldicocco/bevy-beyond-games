@@ -617,7 +617,7 @@ and deduplicated, the package itself included):
 | `ecs-standalone` (`bevy_ecs`, `std` only) | 57 |
 | `slim-headless` (5 Bevy features) | 111 |
 | `twin-core` (course features) | 405 |
-| `bevy-course-examples` | 420 |
+| `bevy-beyond-games-examples` | 420 |
 
 A clean release build of `ecs-standalone` compiled 55 crates in 10 s (29 s of CPU
 time) and produced a 1.5 MB binary. Most of the remaining tree is the procedural

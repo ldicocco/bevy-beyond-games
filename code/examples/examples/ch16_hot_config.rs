@@ -115,7 +115,7 @@ fn main() -> AppExit {
 
 /// Copies the original config into a fresh temporary folder.
 fn prepare_live_folder() -> PathBuf {
-    let folder = std::env::temp_dir().join("bevy-course-ch16-hot-config");
+    let folder = std::env::temp_dir().join("bevy-beyond-games-ch16-hot-config");
     std::fs::create_dir_all(&folder).unwrap();
     // File watchers report canonical paths (on macOS `/var` is really
     // `/private/var`), so hand the asset source the canonical form too.

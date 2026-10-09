@@ -594,7 +594,7 @@ web. The function behind it is public, `bevy::platform::dirs::preferences_dir()`
 the viewer prints the path at startup. From a run of the viewer:
 
 ```text
-Settings file: /Users/.../Library/Preferences/org.bevy-course.csv-viewer/settings.toml
+Settings file: /Users/.../Library/Preferences/org.bevy-beyond-games.csv-viewer/settings.toml
 Loaded line_sensors.csv: 241 rows, 4 series (x = time_s)
 ```
 

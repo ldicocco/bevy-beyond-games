@@ -71,6 +71,7 @@ def package_name(crate_dir: Path) -> str:
 
 def discover() -> list[Program]:
     progs: list[Program] = []
+    examples_pkg = package_name(CODE / "examples")
     ex_dir = CODE / "examples" / "examples"
     for p in sorted(ex_dir.iterdir()):
         src = p / "main.rs" if p.is_dir() else p
@@ -78,7 +79,7 @@ def discover() -> list[Program]:
             continue
         d = parse_directive(src)
         if d:
-            progs.append(Program(p.stem, "bevy-course-examples", "example", d[0], d[1], src))
+            progs.append(Program(p.stem, examples_pkg, "example", d[0], d[1], src))
     for crate in sorted((CODE / "crates").iterdir()):
         if not (crate / "Cargo.toml").exists():
             continue
@@ -125,7 +126,7 @@ def run_window(p: Program, screens: bool) -> tuple[bool, str]:
     out = ROOT / "book" / "images" / "screens" / f"{p.name}.png" if screens else Path(
         tempfile.mkdtemp(prefix="shot-")) / f"{p.name}.png"
     cmd = [sys.executable, str(ROOT / "tools" / "screenshot.py"), "--frame", frame, "--out", str(out)]
-    if p.kind == "example" and p.package == "bevy-course-examples":
+    if p.kind == "example" and p.package == package_name(CODE / "examples"):
         cmd.append(p.name)
     elif p.kind == "example":
         cmd += ["--package", p.package, p.name]

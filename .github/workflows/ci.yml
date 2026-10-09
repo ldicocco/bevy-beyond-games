@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fmt:
+    name: Rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+        working-directory: code
+
+  book:
+    name: Book sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check includes, anchors and image links
+        run: python3 tools/build_book.py check
+      - name: Check that the generated Markdown and README are up to date
+        run: |
+          python3 tools/build_book.py md
+          python3 tools/build_book.py readme
+          git diff --exit-code -- book/chapters README.md
+
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    env:
+      # Smaller target directory and faster cold builds than the dev profile's
+      # defaults; warnings fail the build (the examples are meant to have none).
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      RUSTFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v5
+      - name: Free disk space
+        # Bevy builds are large; the runner image ships SDKs this job does not use.
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Install Bevy's Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            g++ pkg-config libx11-dev libasound2-dev libudev-dev libxkbcommon-x11-0 \
+            libwayland-dev libxkbcommon-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: code
+      - name: Build and test every package
+        working-directory: code
+        # One package at a time, as the book recommends: `--workspace` would unify
+        # Bevy's features across all members, so crates such as slim-headless and
+        # ecs-standalone would no longer be built with their own feature sets.
+        # `cargo test` also compiles every example.
+        run: |
+          for package in $(cargo metadata --no-deps --format-version 1 | jq -r '.packages[].name'); do
+            echo "::group::$package"
+            cargo test --locked -p "$package"
+            echo "::endgroup::"
+          done

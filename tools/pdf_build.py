@@ -121,6 +121,8 @@ def about_page(date: str) -> str:
 #v(1fr)
 *#book-title* --- #book-subtitle
 
+Copyright © 2026 #book-author
+
 First edition, {date}. This book targets *Bevy 0.20.0* (released 8 October 2026)
 and Rust 1.97 or newer (edition 2024).
 

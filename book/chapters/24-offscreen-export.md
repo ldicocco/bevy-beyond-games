@@ -775,7 +775,7 @@ short.
 A run prints:
 
 ```text
-Rendering 6 figures at 1200x800 into /var/folders/.../T/bevy-course-ch24
+Rendering 6 figures at 1200x800 into /var/folders/.../T/bevy-beyond-games-ch24
   [1/6] figure_00.png  Square membrane, mode (1, 1)  (256 KiB)
   [2/6] figure_01.png  Square membrane, mode (2, 1)  (266 KiB)
   [3/6] figure_02.png  Square membrane, mode (2, 2)  (269 KiB)

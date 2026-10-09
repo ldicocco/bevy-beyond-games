@@ -129,7 +129,7 @@ impl ExportJob {
         };
         let out_dir = value_of("--out")
             .map(PathBuf::from)
-            .unwrap_or_else(|| std::env::temp_dir().join("bevy-course-ch24"));
+            .unwrap_or_else(|| std::env::temp_dir().join("bevy-beyond-games-ch24"));
         let figures = match value_of("--frames").and_then(|n| n.parse().ok()) {
             Some(frames) => animation_frames(frames),
             None => mode_figures(),

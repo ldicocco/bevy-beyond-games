@@ -2,6 +2,10 @@
 
 *Building Simulations, Visualizations and Tools with Rust's Data-Driven Engine*
 
+by Luciano Di Cocco
+
+[![CI](https://github.com/ldicocco/bevy-beyond-games/actions/workflows/ci.yml/badge.svg)](https://github.com/ldicocco/bevy-beyond-games/actions/workflows/ci.yml)
+
 A complete, hands-on course on [Bevy](https://bevy.org) **0.20** for programmers who
 want to use it for something other than games: simulation, scientific and data
 visualization, digital twins, interactive tools and headless services. Concepts are

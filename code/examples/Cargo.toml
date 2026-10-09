@@ -1,5 +1,5 @@
 [package]
-name = "bevy-course-examples"
+name = "bevy-beyond-games-examples"
 description = "Runnable examples for the course \"Bevy 0.20 Beyond Games\""
 version.workspace = true
 edition.workspace = true
@@ -23,7 +23,7 @@ thiserror = { workspace = true }
 bytemuck = { workspace = true }
 
 [features]
-# Only used by the course tooling (tools/run_examples.py, tools/screenshot.sh):
+# Only used by the course tooling (tools/run_examples.py, tools/screenshot.py):
 # enables Bevy's CI-testing harness, which can take screenshots at a given
 # frame and exit the app automatically. You never need it to run an example.
 screenshots = ["bevy/bevy_ci_testing"]

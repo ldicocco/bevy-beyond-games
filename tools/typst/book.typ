@@ -6,6 +6,7 @@
 
 #let book-title = "Bevy 0.20 Beyond Games"
 #let book-subtitle = "Building Simulations, Visualizations and Tools with Rust's Data-Driven Engine"
+#let book-author = "Luciano Di Cocco"
 
 #let serif = ("Charter", "Libertinus Serif", "New Computer Modern")
 #let sans = ("Avenir Next", "Helvetica Neue", "Helvetica", "Fira Sans")
@@ -240,6 +241,8 @@
   text(font: sans, size: 38pt, weight: "bold", fill: ink, book-title)
   v(0.4em)
   block(width: 85%, text(font: sans, size: 16pt, fill: muted, book-subtitle))
+  v(2.4cm)
+  text(font: sans, size: 15pt, weight: "semibold", fill: ink, book-author)
   v(1fr)
   line(length: 100%, stroke: 1pt + accent)
   v(0.4em)
@@ -257,7 +260,7 @@
 
 // A single chapter, appendix or the preface as a standalone PDF.
 #let chapter-doc(kind: "chapter", number: 1, body) = {
-  set document(title: book-title)
+  set document(title: book-title, author: book-author)
   show: base-style
   show: chapter-title-style
   show: page-setup.with(book-title)
@@ -278,7 +281,7 @@
 // The whole book. Front matter is passed in; chapters are included by the
 // generated main file between `book-doc` and the end of the document.
 #let book-doc(body) = {
-  set document(title: book-title, author: "Bevy 0.20 Beyond Games")
+  set document(title: book-title, author: book-author)
   show: base-style
   show: chapter-title-style
   show: page-setup.with(book-title)
