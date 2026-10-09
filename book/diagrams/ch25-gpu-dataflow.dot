@@ -1,0 +1,41 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=LR, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_cpu {
+    label="CPU, main world (assets)"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#1d4ed8";
+    material [label="ColormapMaterial\nsettings: ColormapSettings\nfield: Handle<ShaderBuffer>\ncontours: bool", fillcolor="#dcfce7", color="#15803d"];
+    shaderbuf [label="ShaderBuffer\nVec<f32>, rewritten\nevery frame", fillcolor="#dcfce7", color="#15803d"];
+    mesh [label="Mesh\n(Rectangle)", fillcolor="#dcfce7", color="#15803d"];
+  }
+
+  subgraph cluster_gpu_mem {
+    label="GPU memory (render world)"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#7e22ce";
+    uniform [label="uniform buffer\nColormapSettings", fillcolor="#f3e8ff", color="#7e22ce"];
+    storage [label="storage buffer\n240 x 150 f32", fillcolor="#f3e8ff", color="#7e22ce"];
+    vbuf [label="vertex buffer", fillcolor="#f3e8ff", color="#7e22ce"];
+    bindgroup [label="bind group 2\n@binding(0), @binding(1)", fillcolor="#f3e8ff", color="#7e22ce"];
+    pipeline [label="render pipeline\n(variant: CONTOURS on/off)", fillcolor="#f3e8ff", color="#7e22ce"];
+  }
+
+  subgraph cluster_stages {
+    label="GPU, every frame"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#c2410c";
+    vs [label="vertex shader\n(Bevy's mesh2d)", fillcolor="#ffedd5", color="#c2410c"];
+    raster [label="rasterizer\none fragment\nper pixel", fillcolor="#ffedd5", color="#c2410c"];
+    fs [label="fragment shader\ncolormap_material.wesl", fillcolor="#ffedd5", color="#c2410c"];
+    target [label="render target\n(window or image)", fillcolor="#dbeafe", color="#1d4ed8"];
+  }
+
+  material -> uniform [label=" #[uniform(0)]"];
+  shaderbuf -> storage [label=" upload"];
+  material -> pipeline [label=" key"];
+  mesh -> vbuf;
+  uniform -> bindgroup;
+  storage -> bindgroup;
+  vbuf -> vs;
+  pipeline -> vs [style=dashed];
+  vs -> raster -> fs -> target;
+  bindgroup -> fs;
+}

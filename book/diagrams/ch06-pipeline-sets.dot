@@ -1,0 +1,22 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=LR, compound=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#c2410c", fillcolor="#ffedd5", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_ingest { label="Pipeline::Ingest"; style="rounded"; color="#94a3b8"; fontname="Helvetica";
+    advance_drift -> read_sensors [label="before"]; }
+  subgraph cluster_validate { label="Pipeline::Validate"; style="rounded"; color="#94a3b8"; fontname="Helvetica";
+    validate [label="validate_frames\n.pipe(log_rejections)"]; }
+  subgraph cluster_aggregate { label="Pipeline::Aggregate"; style="rounded"; color="#94a3b8"; fontname="Helvetica";
+    update_means -> detect_drift [label="after"];
+    detect_drift [label="detect_drift\nrun_if(resource_changed)"]; }
+  sync [label="ApplyDeferred\n(auto sync point:\nrecalibrate runs here)", fillcolor="#f1f5f9", color="#475569"];
+  subgraph cluster_report { label="Pipeline::Report"; style="rounded"; color="#94a3b8"; fontname="Helvetica";
+    print_report [label="print_report\nrun_if(on_timer(1 s))"]; }
+
+  read_sensors -> validate [ltail=cluster_ingest, lhead=cluster_validate, label="chain"];
+  validate -> update_means [ltail=cluster_validate, lhead=cluster_aggregate, label="chain"];
+  detect_drift -> sync;
+  sync -> print_report [lhead=cluster_report];
+}

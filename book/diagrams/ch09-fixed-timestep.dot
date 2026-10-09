@@ -1,0 +1,22 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  real  [label="Time<Real>\ndelta = wall time since last frame\n(or ManualDuration)", fillcolor="#f3e8ff", color="#7e22ce"];
+  virt  [label="Time<Virtual>\ndelta = min(real delta x speed, max_delta)\n0 while paused", fillcolor="#f3e8ff", color="#7e22ce"];
+  acc   [label="overstep += virtual delta"];
+  test  [label="overstep >= timestep ?", shape=diamond, style="filled", fillcolor="#ffffff"];
+  step  [label="overstep -= timestep\nTime<Fixed>.elapsed += timestep\nTime = Time<Fixed>", fillcolor="#f3e8ff", color="#7e22ce"];
+  fixed [label="run FixedMain\n(FixedFirst ... FixedUpdate ... FixedLast)", fillcolor="#ffedd5", color="#c2410c"];
+  upd   [label="Time = Time<Virtual>\nrun Update, PostUpdate, Last", fillcolor="#ffedd5", color="#c2410c"];
+
+  real -> virt [label=" First: time_system"];
+  virt -> acc [label=" RunFixedMainLoop"];
+  acc -> test;
+  test -> step [label=" yes"];
+  step -> fixed;
+  fixed -> test [label=" loop"];
+  test -> upd [label=" no: leftover stays\n in the accumulator"];
+}

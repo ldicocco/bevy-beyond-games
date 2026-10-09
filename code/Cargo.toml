@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = ["examples", "crates/*"]
+# Commands without `-p` (e.g. `cargo run --example ch05_warehouse`) only select
+# the examples package. Without this, Cargo would unify Bevy's features across
+# every crate in the workspace and recompile Bevy whenever any crate changes them.
+default-members = ["examples"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# One shared definition of Bevy for every crate in the course, so that the
+# engine is compiled only once. The extra features on top of the defaults are
+# the ones the course needs: developer tools and hot reloading (`dev`), the
+# Bevy Remote Protocol, the built-in pan/orbit camera, the Feathers widget set,
+# serde support and the settings plugin.
+[workspace.dependencies]
+bevy = { version = "0.20.0", features = [
+    "dev",
+    "bevy_remote",
+    "pan_orbit_camera",
+    "bevy_feathers",
+    "serialize",
+    "bevy_settings",
+] }
+rand = "0.10.0"
+chacha20 = { version = "0.10.0", default-features = false, features = ["rng"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ron = "0.12"
+csv = "1.3"
+crossbeam-channel = "0.5"
+futures-lite = "2"
+ureq = { version = "3", features = ["json"] }
+anyhow = "1"
+thiserror = "2"
+bytemuck = { version = "1", features = ["derive"] }
+
+# Bevy is slow in a fully unoptimized build. These settings keep our own code
+# quick to compile (opt-level 1) while optimizing all dependencies, including
+# Bevy itself (opt-level 3). See Appendix A.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

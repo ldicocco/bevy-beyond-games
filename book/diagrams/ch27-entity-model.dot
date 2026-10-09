@@ -1,0 +1,52 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.4, ranksep=0.6, rankdir=LR];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=10];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  line [label=<
+    <table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#1d4ed8" bgcolor="#dbeafe">
+      <tr><td><b>Line</b> (1)</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left">ProductionLine, Name</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left" port="stations">LineStations [S0..S4]</td></tr>
+    </table>>];
+
+  station [label=<
+    <table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#1d4ed8" bgcolor="#dbeafe">
+      <tr><td><b>Station</b> (5)</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left" port="of">StationOf(line)</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left">Station, Name, StationParams</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left">StationStatus, Reliability, StationRng</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left" port="slot">WorkSlot { part }</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left">StationStats</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left" port="feeds">Infeed / Outfeed (kept by Bevy)</td></tr>
+      <tr><td bgcolor="#f1f5f9" align="left"><i>+ Mesh3d, material, Transform (viz)</i></td></tr>
+    </table>>];
+
+  conveyor [label=<
+    <table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#1d4ed8" bgcolor="#dbeafe">
+      <tr><td><b>Conveyor</b> (4)</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left" port="rel">FromStation(s), ToStation(s)</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left" port="load">Conveyor { load: FIFO of parts }</td></tr>
+      <tr><td bgcolor="#f1f5f9" align="left"><i>+ belt mesh (viz)</i></td></tr>
+    </table>>];
+
+  part [label=<
+    <table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#1d4ed8" bgcolor="#dbeafe">
+      <tr><td><b>Part</b> (spawned / despawned)</td></tr>
+      <tr><td bgcolor="#dcfce7" align="left">Part { serial, released_at }, Name</td></tr>
+      <tr><td bgcolor="#f1f5f9" align="left"><i>+ box mesh, Transform (viz)</i></td></tr>
+    </table>>];
+
+  res [label=<
+    <table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#7e22ce" bgcolor="#f3e8ff">
+      <tr><td><b>Resources</b></td></tr>
+      <tr><td align="left">LineConfig, PartSerials</td></tr>
+      <tr><td align="left">LineKpis, KpiHistory, AlarmLog</td></tr>
+      <tr><td align="left">State&lt;SimState&gt;, SimSpeed</td></tr>
+    </table>>];
+
+  station:of -> line:stations [label="relationship", color="#15803d"];
+  conveyor:rel -> station:feeds [label="relationships", color="#15803d"];
+  station:slot -> part [label="Entity id", style=dashed];
+  conveyor:load -> part [label="Entity ids", style=dashed];
+}

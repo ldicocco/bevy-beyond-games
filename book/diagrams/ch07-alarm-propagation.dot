@@ -1,0 +1,24 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  check [label="check_thresholds\ncommands.trigger(AlarmRaised\n{ entity: welder, Critical })", fillcolor="#ffedd5", color="#c2410c"];
+
+  subgraph cluster_hop1 { label="hop 1: target = welder"; style="rounded"; color="#94a3b8"; fontname="Helvetica";
+    g1 [label="global observers\naudit_log, page_engineer", fillcolor="#fee2e2", color="#b91c1c"];
+    e1 [label="entity observer on welder\nrecord_alarm:\ninsert ActiveAlarm,\npropagate(true)", fillcolor="#fee2e2", color="#b91c1c"];
+  }
+  subgraph cluster_hop2 { label="hop 2: target = line-1 (ChildOf)"; style="rounded"; color="#94a3b8"; fontname="Helvetica";
+    g2 [label="global observers\n(again, once per hop)", fillcolor="#fee2e2", color="#b91c1c"];
+    e2 [label="entity observer on line-1\nstop_line", fillcolor="#fee2e2", color="#b91c1c"];
+  }
+  add [label="On<Add<ActiveAlarm>>\nindex_alarm\n(only if it was absent)", fillcolor="#fee2e2", color="#b91c1c"];
+
+  check -> g1 [label="sync point"];
+  g1 -> e1;
+  e1 -> g2 [label="traverse ChildOf"];
+  g2 -> e2;
+  e1 -> add [style=dashed, label="its command,\napplied after\nthe observers"];
+}

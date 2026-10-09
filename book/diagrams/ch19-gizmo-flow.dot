@@ -1,0 +1,31 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_immediate {
+    label="Immediate mode: every frame"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#c2410c";
+    sys1 [label="system A\nGizmos<Grid>", fillcolor="#ffedd5", color="#c2410c"];
+    sys2 [label="system B\nGizmos<Trace>", fillcolor="#ffedd5", color="#c2410c"];
+    storage [label="GizmoStorage<Group>\n(one per config group)", fillcolor="#f3e8ff", color="#7e22ce"];
+    update_meshes [label="Last: update_gizmo_meshes\nbuffers -> GizmoAsset", fillcolor="#ffedd5", color="#c2410c"];
+    sys1 -> storage [label="deferred\nbuffer"];
+    sys2 -> storage;
+    storage -> update_meshes;
+  }
+
+  subgraph cluster_retained {
+    label="Retained mode: once"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#15803d";
+    build [label="Startup: build\nGizmoAsset", fillcolor="#ffedd5", color="#c2410c"];
+    comp  [label="entity with\nGizmo { handle, .. }\n+ Transform", fillcolor="#dbeafe", color="#1d4ed8"];
+    build -> comp;
+  }
+
+  assets [label="Assets<GizmoAsset>", fillcolor="#f3e8ff", color="#7e22ce"];
+  gpu [label="render world:\nupload changed assets,\ndraw line instances", fillcolor="#dcfce7", color="#15803d"];
+
+  update_meshes -> assets [label="modified\nevery frame"];
+  comp -> assets [label="unchanged:\nno re-upload", style=dashed];
+  assets -> gpu [label="extract"];
+}

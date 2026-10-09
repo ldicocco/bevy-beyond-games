@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Verify every runnable program of the course.
+
+Each example (and each binary in code/crates/*) carries a directive on one of
+its first lines:
+
+    // harness: headless [timeout=SECONDS] [args="..."]   must exit with code 0
+    // harness: window [frame=N] [args="..."]             run unattended, screenshot at frame N
+    // harness: build-only                                 only compiled
+
+Usage:
+    tools/run_examples.py                 # everything
+    tools/run_examples.py --only ch05     # names starting with ch05
+    tools/run_examples.py --screens       # also refresh book/images/screens/*.png
+    tools/run_examples.py --tests         # also run `cargo test` for the crates
+
+Honours CARGO_TARGET_DIR. Windowed programs briefly open a window.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CODE = ROOT / "code"
+MANIFEST = CODE / "Cargo.toml"
+HARNESS_RE = re.compile(r"^\s*//\s*harness:\s*(\S+)(.*)$")
+
+
+@dataclass
+class Program:
+    name: str          # example or binary name
+    package: str
+    kind: str          # "example" | "bin"
+    mode: str          # headless | window | build-only
+    opts: dict = field(default_factory=dict)
+    path: Path = Path()
+
+
+def parse_directive(path: Path) -> tuple[str, dict] | None:
+    try:
+        head = path.read_text().splitlines()[:5]
+    except OSError:
+        return None
+    for line in head:
+        m = HARNESS_RE.match(line)
+        if m:
+            opts = {}
+            for tok in shlex.split(m.group(2)):
+                if "=" in tok:
+                    k, v = tok.split("=", 1)
+                    opts[k] = v
+            return m.group(1), opts
+    return None
+
+
+def package_name(crate_dir: Path) -> str:
+    return tomllib.loads((crate_dir / "Cargo.toml").read_text())["package"]["name"]
+
+
+def discover() -> list[Program]:
+    progs: list[Program] = []
+    ex_dir = CODE / "examples" / "examples"
+    for p in sorted(ex_dir.iterdir()):
+        src = p / "main.rs" if p.is_dir() else p
+        if src.suffix != ".rs" or not src.exists():
+            continue
+        d = parse_directive(src)
+        if d:
+            progs.append(Program(p.stem, "bevy-course-examples", "example", d[0], d[1], src))
+    for crate in sorted((CODE / "crates").iterdir()):
+        if not (crate / "Cargo.toml").exists():
+            continue
+        pkg = package_name(crate)
+        cands = []
+        if (crate / "src" / "main.rs").exists():
+            cands.append(("bin", pkg, crate / "src" / "main.rs"))
+        for b in sorted((crate / "src" / "bin").glob("*.rs")) if (crate / "src" / "bin").exists() else []:
+            cands.append(("bin", b.stem, b))
+        for e in sorted((crate / "examples").glob("*.rs")) if (crate / "examples").exists() else []:
+            cands.append(("example", e.stem, e))
+        for kind, name, src in cands:
+            d = parse_directive(src)
+            if d:
+                progs.append(Program(name, pkg, kind, d[0], d[1], src))
+    return progs
+
+
+def cargo_target(p: Program) -> list[str]:
+    return ["-p", p.package, f"--{p.kind}", p.name]
+
+
+def run_headless(p: Program) -> tuple[bool, str]:
+    timeout = int(p.opts.get("timeout", 120))
+    args = shlex.split(p.opts.get("args", ""))
+    # Build first without a time limit; the timeout applies to running only.
+    build = subprocess.run(["cargo", "build", "-q", "--manifest-path", str(MANIFEST), *cargo_target(p)],
+                           capture_output=True, text=True, cwd=CODE)
+    if build.returncode != 0:
+        return False, "build failed: " + build.stderr.strip()[-300:]
+    cmd = ["cargo", "run", "-q", "--manifest-path", str(MANIFEST), *cargo_target(p)]
+    if args:
+        cmd += ["--", *args]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=CODE)
+    except subprocess.TimeoutExpired:
+        return False, f"timed out after {timeout}s"
+    tail = (res.stdout + res.stderr).strip().splitlines()[-3:]
+    return res.returncode == 0, f"exit {res.returncode}: " + " | ".join(tail)
+
+
+def run_window(p: Program, screens: bool) -> tuple[bool, str]:
+    frame = p.opts.get("frame", "120")
+    out = ROOT / "book" / "images" / "screens" / f"{p.name}.png" if screens else Path(
+        tempfile.mkdtemp(prefix="shot-")) / f"{p.name}.png"
+    cmd = [sys.executable, str(ROOT / "tools" / "screenshot.py"), "--frame", frame, "--out", str(out)]
+    if p.kind == "example" and p.package == "bevy-course-examples":
+        cmd.append(p.name)
+    elif p.kind == "example":
+        cmd += ["--package", p.package, p.name]
+    else:
+        cmd += ["--package", p.package, "--bin", p.name, "--name", p.name]
+    args = shlex.split(p.opts.get("args", ""))
+    if args:
+        cmd += ["--", *args]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    ok = res.returncode == 0 and out.exists()
+    return ok, (str(out) if ok else (res.stdout + res.stderr).strip().splitlines()[-1:][0] if (res.stdout + res.stderr).strip() else f"exit {res.returncode}")
+
+
+def build_only(p: Program, features: list[str] | None = None) -> tuple[bool, str]:
+    cmd = ["cargo", "build", "-q", "--manifest-path", str(MANIFEST), *cargo_target(p)]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    return res.returncode == 0, "built" if res.returncode == 0 else res.stderr.strip()[-300:]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--only", help="only programs whose name starts with this prefix")
+    ap.add_argument("--package", action="append", help="only programs of this package (repeatable)")
+    ap.add_argument("--screens", action="store_true", help="refresh book/images/screens/*.png")
+    ap.add_argument("--tests", action="store_true", help="also run `cargo test` for every crate in code/crates")
+    a = ap.parse_args()
+
+    progs = [p for p in discover() if not a.only or p.name.startswith(a.only)]
+    if a.package:
+        progs = [p for p in progs if p.package in a.package]
+    results = []
+    for p in progs:
+        t0 = time.time()
+        if p.mode == "headless":
+            ok, info = run_headless(p)
+        elif p.mode == "window":
+            ok, info = run_window(p, a.screens)
+        else:
+            ok, info = build_only(p)
+        dt = time.time() - t0
+        results.append((p, ok, info, dt))
+        print(f"{'PASS' if ok else 'FAIL'}  {p.mode:<10} {p.package}/{p.name:<32} {dt:6.1f}s  {info[:140]}", flush=True)
+
+    if a.tests:
+        for crate in sorted((CODE / "crates").iterdir()):
+            if not (crate / "Cargo.toml").exists():
+                continue
+            pkg = package_name(crate)
+            t0 = time.time()
+            res = subprocess.run(["cargo", "test", "-q", "--manifest-path", str(MANIFEST), "-p", pkg],
+                                 capture_output=True, text=True)
+            ok = res.returncode == 0
+            summary = [ln for ln in (res.stdout + res.stderr).splitlines() if ln.startswith("test result")]
+            print(f"{'PASS' if ok else 'FAIL'}  tests      {pkg:<43} {time.time() - t0:6.1f}s  {' / '.join(summary)[:140]}")
+            results.append((Program(pkg, pkg, "test", "tests"), ok, "", 0))
+
+    failed = [r for r in results if not r[1]]
+    print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

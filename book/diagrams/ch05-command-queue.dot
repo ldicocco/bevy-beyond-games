@@ -1,0 +1,27 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_parallel {
+    label="may run in parallel (shared access to the World)";
+    fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#94a3b8";
+    run_press    [label="other systems\n(no Commands)", fillcolor="#ffedd5", color="#c2410c"];
+    place_orders [label="place_orders\n(Commands)", fillcolor="#ffedd5", color="#c2410c"];
+    queue        [shape=record, style="filled", fillcolor="#f8fafc",
+                  label="CommandQueue of place_orders|spawn PurchaseOrder #3|delayed: ReceiveDelivery"];
+  }
+
+  sync   [label="ApplyDeferred (sync point)\nnothing else runs;\nqueues applied in order"];
+  world  [label="World\nPurchaseOrder #3 exists now", fillcolor="#dbeafe", color="#1d4ed8"];
+  logger [label="log_orders\n(Added<PurchaseOrder>)", fillcolor="#ffedd5", color="#c2410c"];
+  final  [label="end of schedule:\nleftover queues applied"];
+
+  place_orders -> queue [label="push"];
+  queue -> sync;
+  sync -> world [label="&mut World"];
+  world -> logger [label="ordered after\nthe sync point"];
+  logger -> final [style=dashed];
+  run_press -> sync [style=dashed, arrowhead=none];
+}

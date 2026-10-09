@@ -1,0 +1,19 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  add  [label="node \"Add\"\nNodeKind::Add, Mesh2d\nobservers: drag, click, enter/leave", fillcolor="#dbeafe", color="#1d4ed8"];
+  head [label="header, title, value label\n(children)", fillcolor="#dbeafe", color="#1d4ed8"];
+  out  [label="port \"Add/out\"\nPort::Output\nOutgoingEdges [e1]", fillcolor="#dbeafe", color="#1d4ed8"];
+  edge1 [label="edge e1\nEdge, EdgeFrom, EdgeTo", fillcolor="#dcfce7", color="#15803d"];
+  inp  [label="port \"Multiply/in 0\"\nPort::Input(0)\nIncomingEdges [e1]", fillcolor="#dbeafe", color="#1d4ed8"];
+  mul  [label="node \"Multiply\"", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  head -> add [label="ChildOf"];
+  out -> add [label="ChildOf"];
+  edge1 -> out [label="EdgeFrom"];
+  edge1 -> inp [label="EdgeTo"];
+  inp -> mul [label="ChildOf"];
+}

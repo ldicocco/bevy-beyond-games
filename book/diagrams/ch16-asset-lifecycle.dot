@@ -1,0 +1,25 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.4, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  load    [label="asset_server\n.load(path)", fillcolor="#ffedd5", color="#c2410c"];
+  handle  [label="Handle<T>\nreturned at once", fillcolor="#dcfce7", color="#15803d"];
+  io      [label="IO task:\nread bytes from\nthe asset source"];
+  watch   [label="file watcher"];
+  loader  [label="AssetLoader\n::load\nbytes -> T"];
+  store   [label="Assets<T>\nresource", fillcolor="#f3e8ff", color="#7e22ce"];
+  events  [label="AssetEvent<T>\nAdded, Modified,\nLoadedWith-\nDependencies", fillcolor="#fee2e2", color="#b91c1c"];
+  failed  [label="AssetLoad-\nFailedEvent<T>", fillcolor="#fee2e2", color="#b91c1c"];
+
+  load -> handle;
+  load -> io [label="spawns"];
+  watch -> io [label="reload", style=dashed];
+  io -> loader;
+  loader -> store [label="Ok"];
+  loader -> failed [label="Err"];
+  store -> events;
+  {rank=same; load; watch;}
+  {rank=same; store; failed;}
+}

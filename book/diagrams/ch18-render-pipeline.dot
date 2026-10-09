@@ -1,0 +1,39 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=TB, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_main {
+    label="Main world (your app): Main schedule"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#1d4ed8";
+    update  [label="Update\nyour systems change\nTransform, assets, ...", fillcolor="#ffedd5", color="#c2410c"];
+    post    [label="PostUpdate\ntransform propagation,\nvisibility + culling", fillcolor="#ffedd5", color="#c2410c"];
+    {rank=same; update; post;}
+    update -> post;
+  }
+
+  subgraph cluster_bridge {
+    label="Between the two worlds (main thread)"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#7e22ce";
+    sync    [label="sync\nspawn/despawn matching\nrender entities", fillcolor="#f3e8ff", color="#7e22ce"];
+    extract [label="ExtractSchedule\ncopy only what drawing\nneeds (Extract<..>)", fillcolor="#f3e8ff", color="#7e22ce"];
+    {rank=same; sync; extract;}
+    sync -> extract;
+  }
+
+  subgraph cluster_render {
+    label="Render world (RenderApp sub-app): Render schedule"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#15803d";
+    prepare_assets [label="PrepareAssets\nupload new or changed\nmeshes, images", fillcolor="#dcfce7", color="#15803d"];
+    queue   [label="Queue, PhaseSort\nwhat to draw,\nin which order", fillcolor="#dcfce7", color="#15803d"];
+    prepare [label="Prepare\nGPU buffers,\nbind groups", fillcolor="#dcfce7", color="#15803d"];
+    render  [label="Render\nrecord and submit\nGPU commands", fillcolor="#dcfce7", color="#15803d"];
+    {rank=same; prepare_assets; queue; prepare; render;}
+    prepare_assets -> queue -> prepare -> render;
+  }
+
+  gpu [label="GPU: pixels\nin the window", fillcolor="#dbeafe", color="#1d4ed8"];
+  {rank=same; render; gpu;}
+
+  post -> sync [label=" end of frame"];
+  extract -> prepare_assets;
+  render -> gpu;
+}

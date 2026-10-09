@@ -1,0 +1,24 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  client [label="client\n(curl, ureq, dashboard,\ntest harness)"];
+  http [label="HTTP server task\non the IoTaskPool\n127.0.0.1:15702"];
+  channel [label="bounded channel (16)\nBrpSender / BrpReceiver", fillcolor="#f3e8ff", color="#7e22ce"];
+  subgraph cluster_app {
+    label="main world: schedule RemoteLast, after Last, once per frame"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    process [label="process_remote_requests\n(exclusive system)", fillcolor="#ffedd5", color="#c2410c"];
+    handler [label="method handler\n(a registered system)", fillcolor="#ffedd5", color="#c2410c"];
+    watching [label="RemoteWatchingRequests\n(+watch: re-run each frame)", fillcolor="#f3e8ff", color="#7e22ce"];
+    world [label="World\n(reflected components\nand resources)", fillcolor="#dbeafe", color="#1d4ed8"];
+  }
+
+  client -> http [dir=both, label="POST JSON-RPC 2.0 /\nJSON reply or SSE"];
+  http -> channel [label="request +\nreply sender"];
+  channel -> process [label="drain"];
+  process -> handler [label="RemoteMethods:\nname -> SystemId"];
+  process -> watching [label="+watch"];
+  handler -> world [dir=both, label="reflection"];
+}

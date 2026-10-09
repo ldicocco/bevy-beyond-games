@@ -1,0 +1,28 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.6, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  node [fillcolor="#ffedd5", color="#c2410c"];
+  advance_drift; read_sensors; validate [label="validate_frames\n.pipe(log_rejections)"];
+  update_means; detect_drift; print_report;
+
+  node [fillcolor="#f3e8ff", color="#7e22ce"];
+  SensorDrift; RawFrames; Calibration; CleanFrames; Aggregates; QualityStats;
+
+  legend [shape=plaintext, style="", fillcolor="white", label="bold arrow: system writes\ndashed arrow: system reads"];
+  // writes: solid, reads: dashed
+  advance_drift -> SensorDrift [penwidth=2];
+  SensorDrift -> read_sensors [style=dashed];
+  read_sensors -> RawFrames [penwidth=2];
+  RawFrames -> validate [style=dashed];
+  Calibration -> validate [style=dashed];
+  validate -> CleanFrames [penwidth=2];
+  validate -> QualityStats [penwidth=2];
+  CleanFrames -> update_means [style=dashed];
+  update_means -> Aggregates [penwidth=2];
+  Aggregates -> detect_drift [style=dashed];
+  Aggregates -> print_report [style=dashed];
+  QualityStats -> print_report [style=dashed];
+}

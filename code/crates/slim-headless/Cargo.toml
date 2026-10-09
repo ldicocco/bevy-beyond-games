@@ -1,0 +1,23 @@
+[package]
+name = "slim-headless"
+description = "A headless Bevy service built with a trimmed feature set (Chapter 28)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# ANCHOR: bevy_dependency
+[dependencies]
+# Deliberately NOT `bevy = { workspace = true }`: this crate shows how small
+# Bevy gets when you start from `default-features = false` and add back only
+# what a headless service needs. (Build it on its own, `-p slim-headless`:
+# in a workspace build Cargo would unify these features with everyone else's.)
+bevy = { version = "0.20.0", default-features = false, features = [
+    "std",            # the standard library (Bevy also supports no_std)
+    "multi_threaded", # run systems and tasks on several threads
+    "async_executor", # the task-pool backend
+    "bevy_log",       # LogPlugin: `info!` & co. through `tracing`
+    "bevy_state",     # States, NextState, OnEnter, in_state
+] }
+# ANCHOR_END: bevy_dependency

@@ -1,0 +1,34 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.25, ranksep=0.3, rankdir=TB];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=10];
+  edge  [color="#475569", arrowsize=0.7];
+
+  aos [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569">
+      <tr><td border="0" colspan="13" align="left"><b>Vec&lt;FatParticle&gt;: array of structs (one struct per particle)</b></td></tr>
+      <tr>
+        <td bgcolor="#dcfce7">pos 0</td><td bgcolor="#dcfce7">vel 0</td><td bgcolor="#e2e8f0" width="90">payload 0 (128 B)</td>
+        <td bgcolor="#dcfce7">pos 1</td><td bgcolor="#dcfce7">vel 1</td><td bgcolor="#e2e8f0" width="90">payload 1 (128 B)</td>
+        <td bgcolor="#dcfce7">pos 2</td><td bgcolor="#dcfce7">vel 2</td><td bgcolor="#e2e8f0" width="90">payload 2 (128 B)</td>
+        <td border="0">...</td>
+      </tr>
+    </table>>];
+
+  soa [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="4" color="#475569">
+      <tr><td border="0" colspan="8" align="left"><b>Archetype table (Position, Velocity, Payload): struct of arrays (one array per component)</b></td></tr>
+      <tr><td border="0" align="right">entities</td><td bgcolor="#dbeafe">e0</td><td bgcolor="#dbeafe">e1</td><td bgcolor="#dbeafe">e2</td><td bgcolor="#dbeafe">e3</td><td bgcolor="#dbeafe">e4</td><td bgcolor="#dbeafe">e5</td><td border="0">...</td></tr>
+      <tr><td border="0" align="right">Position column</td><td bgcolor="#dcfce7">pos 0</td><td bgcolor="#dcfce7">pos 1</td><td bgcolor="#dcfce7">pos 2</td><td bgcolor="#dcfce7">pos 3</td><td bgcolor="#dcfce7">pos 4</td><td bgcolor="#dcfce7">pos 5</td><td border="0">...</td></tr>
+      <tr><td border="0" align="right">  + change ticks</td><td bgcolor="#fef9c3">t</td><td bgcolor="#fef9c3">t</td><td bgcolor="#fef9c3">t</td><td bgcolor="#fef9c3">t</td><td bgcolor="#fef9c3">t</td><td bgcolor="#fef9c3">t</td><td border="0">...</td></tr>
+      <tr><td border="0" align="right">Velocity column</td><td bgcolor="#dcfce7">vel 0</td><td bgcolor="#dcfce7">vel 1</td><td bgcolor="#dcfce7">vel 2</td><td bgcolor="#dcfce7">vel 3</td><td bgcolor="#dcfce7">vel 4</td><td bgcolor="#dcfce7">vel 5</td><td border="0">...</td></tr>
+      <tr><td border="0" align="right">Payload column</td><td bgcolor="#e2e8f0">pl 0</td><td bgcolor="#e2e8f0">pl 1</td><td bgcolor="#e2e8f0">pl 2</td><td bgcolor="#e2e8f0">pl 3</td><td bgcolor="#e2e8f0">pl 4</td><td bgcolor="#e2e8f0">pl 5</td><td border="0">...</td></tr>
+    </table>>];
+
+  legend [label=<
+    <table border="0" cellborder="1" cellspacing="4" cellpadding="3" color="#475569">
+      <tr><td bgcolor="#dcfce7">used by position += velocity * dt</td><td bgcolor="#fef9c3">written when a Mut is changed</td><td bgcolor="#e2e8f0">not used (AoS still loads it)</td></tr>
+    </table>>];
+
+  aos -> soa [style=invis];
+  soa -> legend [style=invis];
+}

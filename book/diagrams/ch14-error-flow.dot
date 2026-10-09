@@ -1,0 +1,30 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.25, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  sys   [label="system returns Err", fillcolor="#ffedd5", color="#c2410c"];
+  cmd   [label="command returns Err", fillcolor="#ffedd5", color="#c2410c"];
+  obs   [label="observer returns Err", fillcolor="#fee2e2", color="#b91c1c"];
+  panic [label="system or command\npanics", fillcolor="#ffedd5", color="#c2410c"];
+  param [label="Res / ResMut ...\nmissing", fillcolor="#ffedd5", color="#c2410c"];
+  skip  [label="Single / Populated / If\nnot satisfied", fillcolor="#ffedd5", color="#c2410c"];
+
+  pipe  [label="handled by\n.pipe(handler)"];
+  qh    [label="handled by\nqueue_handled(..)"];
+  owh   [label="handled by\nwith_error_handler"];
+  fb    [label="FallbackErrorHandler\n(set with\nApp::set_error_handler)", fillcolor="#f3e8ff", color="#7e22ce"];
+  ms    [label="default handler:\nmatch_severity"];
+  out   [label="Ignore ... Error:\nlog, keep running\n\nPanic: crash", shape=note];
+  skipped [label="system skipped,\nno error", shape=note];
+
+  sys -> pipe [label="piped"];
+  cmd -> qh [label="queued\nhandled"];
+  obs -> owh [label="handler\nset"];
+  sys -> fb; cmd -> fb; obs -> fb;
+  panic -> fb [label="Severity::Panic\n+ payload"];
+  param -> fb;
+  skip -> skipped;
+  fb -> ms -> out;
+}

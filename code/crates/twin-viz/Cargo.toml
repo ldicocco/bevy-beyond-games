@@ -1,0 +1,12 @@
+[package]
+name = "twin-viz"
+description = "Production-line digital twin: 3D view, picking and dashboard (Chapter 27)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+twin-core = { path = "../twin-core" }

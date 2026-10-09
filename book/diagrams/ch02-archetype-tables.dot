@@ -1,0 +1,33 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.5, ranksep=1.3, rankdir=LR];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=11];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  before [label=<
+    <table border="1" cellborder="1" cellspacing="0" cellpadding="5" color="#475569">
+      <tr><td colspan="4" bgcolor="#f1f5f9"><b>before: table 2</b><br/>archetype {Sensor, Temperature}</td></tr>
+      <tr><td bgcolor="#f1f5f9">row</td><td bgcolor="#dbeafe">Entity</td><td bgcolor="#dcfce7">Sensor</td><td bgcolor="#dcfce7">Temperature</td></tr>
+      <tr><td>0</td><td>1v0</td><td>-</td><td port="b0">85.3</td></tr>
+      <tr><td>1</td><td>2v0</td><td>-</td><td port="b1">21.5</td></tr>
+      <tr><td>2</td><td>3v0</td><td>-</td><td port="b2">22.0</td></tr>
+    </table>>];
+
+  after2 [label=<
+    <table border="1" cellborder="1" cellspacing="0" cellpadding="5" color="#475569">
+      <tr><td colspan="4" bgcolor="#f1f5f9"><b>after: table 2</b><br/>archetype {Sensor, Temperature}</td></tr>
+      <tr><td bgcolor="#f1f5f9">row</td><td bgcolor="#dbeafe">Entity</td><td bgcolor="#dcfce7">Sensor</td><td bgcolor="#dcfce7">Temperature</td></tr>
+      <tr><td port="a0">0</td><td>3v0</td><td>-</td><td>22.0</td></tr>
+      <tr><td port="a1">1</td><td>2v0</td><td>-</td><td>21.5</td></tr>
+    </table>>];
+
+  after3 [label=<
+    <table border="1" cellborder="1" cellspacing="0" cellpadding="5" color="#475569">
+      <tr><td colspan="5" bgcolor="#f1f5f9"><b>after: table 3</b> (new)<br/>archetype {Sensor, Temperature, Alarm}</td></tr>
+      <tr><td bgcolor="#f1f5f9">row</td><td bgcolor="#dbeafe">Entity</td><td bgcolor="#dcfce7">Sensor</td><td bgcolor="#dcfce7">Temperature</td><td bgcolor="#dcfce7">Alarm</td></tr>
+      <tr><td port="c0">0</td><td>1v0</td><td>-</td><td>85.3</td><td>limit 80</td></tr>
+    </table>>];
+
+  before:b0:e -> after3:c0:w [label="insert(Alarm):\ncopy row, add Alarm", color="#c2410c", fontcolor="#c2410c", penwidth=1.4];
+  before:b2:e -> after2:a0:w [label="swap-remove:\nlast row fills the gap", style=dashed];
+  before:b1:e -> after2:a1:w [style=dotted, label="stays"];
+}

@@ -1,0 +1,17 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  macro [label="bsn! { .. }\n(compile time)"];
+  scene [label="impl Scene\na list of patches\n+ includes (@..)\n+ related lists"];
+  resolved [label="ResolvedScene\none Template per\ncomponent, merged\n+ child scenes"];
+  entity [label="entities\n(one bundle insert\nper entity)", fillcolor="#dbeafe", color="#1d4ed8"];
+  ready [label="Ready\n(children first,\nroot last)", fillcolor="#fee2e2", color="#b91c1c"];
+
+  macro -> scene [label="expands to\nRust values"];
+  scene -> resolved [label="resolve:\napply patches\nin order"];
+  resolved -> entity [label="build templates\nwith world access\n(#Name, handles)"];
+  entity -> ready [label="trigger"];
+}

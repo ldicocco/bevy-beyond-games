@@ -1,0 +1,35 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.35, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.10,0.05"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=9, arrowsize=0.7];
+
+  first   [label="First\nadvance clocks\n(virtual x SimSpeed)"];
+  pre     [label="PreUpdate\npicking, camera input\napply_speed", fillcolor="#ffedd5", color="#c2410c"];
+
+  subgraph cluster_fixed {
+    label="FixedUpdate, 0..n times per frame (one 0.5 s step each)"; fontname="Helvetica"; fontsize=10;
+    style="rounded,dashed"; color="#94a3b8";
+    account  [label="Account", fillcolor="#ffedd5", color="#c2410c"];
+    rel      [label="Reliability", fillcolor="#ffedd5", color="#c2410c"];
+    process  [label="Process", fillcolor="#ffedd5", color="#c2410c"];
+    transfer [label="Transfer", fillcolor="#ffedd5", color="#c2410c"];
+    measure  [label="Measure\nupdate_kpis\nrecord_history", fillcolor="#ffedd5", color="#c2410c"];
+    account -> rel -> process -> transfer -> measure;
+  }
+
+  failed  [label="StationFailed /\nStationRepaired\n(observers)", fillcolor="#fee2e2", color="#b91c1c"];
+  msgs    [label="PartCompleted /\nPartScrapped\n(messages)", fillcolor="#fee2e2", color="#b91c1c"];
+  alarm   [label="AlarmLog", fillcolor="#f3e8ff", color="#7e22ce"];
+  kpis    [label="LineKpis\nKpiHistory", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  update  [label="Update (viz)\nrecolor, place_parts\ndashboard, inspector", fillcolor="#ffedd5", color="#c2410c"];
+  post    [label="PostUpdate\nUI layout, transforms\n-> render world"];
+
+  first -> pre -> account;
+  measure -> update -> post;
+  rel -> failed [style=dashed]; failed -> alarm [style=dashed];
+  process -> msgs [style=dashed]; transfer -> msgs [style=dashed]; msgs -> measure [style=dashed];
+  measure -> kpis [style=dashed];
+  kpis -> update [style=dotted]; alarm -> update [style=dotted];
+}

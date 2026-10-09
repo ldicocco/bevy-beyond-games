@@ -1,0 +1,22 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.5, rankdir=BT];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_bins {
+    label="twin-app (binaries)"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    app      [label="twin-app\nDefaultPlugins\n+ TwinCorePlugin + TwinVizPlugin\n+ warm-up (fast_forward)"];
+    headless [label="twin-headless\nMinimalPlugins + StatesPlugin\n+ TwinCorePlugin\nbatch: FixedTimesteps, CSV\n--serve: RemotePlugin (BRP)"];
+  }
+  tests [label="cargo test -p twin-core\nMinimalPlugins + StatesPlugin\n+ TwinCorePlugin", fillcolor="#ffedd5", color="#c2410c"];
+
+  viz  [label="twin-viz: TwinVizPlugin\nscene3d | camera | dashboard (BSN)\ninspector (picking) | labels", fillcolor="#dbeafe", color="#1d4ed8"];
+  core [label="twin-core: TwinCorePlugin\nmodel | sim (FixedUpdate) | events\nkpi | control (SimState, SimSpeed)", fillcolor="#dcfce7", color="#15803d"];
+  bevy [label="bevy 0.20\n(ECS, App, time, states, reflect ... render, UI, picking)"];
+
+  app -> viz; app -> core; headless -> core; tests -> core;
+  viz -> core [label=" reads components,\n writes NextState / SimSpeed"];
+  core -> bevy [label=" headless parts only"];
+  viz -> bevy [label=" rendering, UI, picking"];
+}

@@ -1,0 +1,43 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.28, rankdir=TB, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.05", width=1.7];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  update [label="app.update()\nruns the Main schedule", style="filled", fillcolor="#ffedd5", color="#c2410c", width=2.0];
+
+  subgraph cluster_startup {
+    label="first update only"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    st_trans0 [label="StateTransition*", style="rounded,dashed", fillcolor="white"];
+    PreStartup; Startup; PostStartup;
+    st_trans0 -> PreStartup -> Startup -> PostStartup;
+  }
+
+  subgraph cluster_every {
+    label="every update"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    First; PreUpdate;
+    st_trans [label="StateTransition*", style="rounded,dashed", fillcolor="white"];
+    RunFixedMainLoop;
+    Update [fillcolor="#dbeafe", color="#1d4ed8", penwidth=1.6];
+    SpawnScene; PostUpdate; Last;
+    First -> PreUpdate -> st_trans -> RunFixedMainLoop -> Update -> SpawnScene -> PostUpdate -> Last;
+  }
+
+  subgraph cluster_fixed {
+    label="FixedMain: 0..n times\nper update (Chapter 9)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    FixedFirst; FixedPreUpdate;
+    FixedUpdate [fillcolor="#dbeafe", color="#1d4ed8", penwidth=1.6];
+    FixedPostUpdate; FixedLast;
+    FixedFirst -> FixedPreUpdate -> FixedUpdate -> FixedPostUpdate -> FixedLast;
+  }
+
+  subapps [label="then: each sub-app\nextract + update", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  update -> st_trans0;
+  update -> First [style=invis];
+  PostStartup -> First [label=" then", constraint=false];
+  RunFixedMainLoop -> FixedFirst [style=dashed, label=" runs"];
+  Last -> subapps;
+  { rank=same; st_trans0; First; }
+  { rank=same; RunFixedMainLoop; FixedFirst; }
+}

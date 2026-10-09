@@ -1,0 +1,11 @@
+// Production-line parameters, loaded as a `LineConfig` asset (Chapter 16).
+// Edit this file while an app that loads it is running: the asset is reloaded.
+(
+    takt_time_s: 4.0,
+    alarm_temperature_c: 220.0,
+    stations: [
+        (name: "press", cycle_time_s: 2.0),
+        (name: "oven", cycle_time_s: 3.5),
+        (name: "pack", cycle_time_s: 1.5),
+    ],
+)

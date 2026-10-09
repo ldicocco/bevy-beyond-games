@@ -1,0 +1,31 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_outside {
+    label="plain threads (blocking I/O)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    sensors  [label="3 sensor threads\n(TCP clients)"];
+    acceptor [label="acceptor thread\nTcpListener"];
+    readers  [label="reader thread\nper connection\n(parse JSON lines)"];
+  }
+  channel [label="bounded channel\ncapacity 32", shape=cylinder, style="filled", fillcolor="#f1f5f9"];
+  subgraph cluster_ecs {
+    label="Bevy app (main thread + compute pool)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    drain [label="drain_inbox\n(PreUpdate, max 20/frame)", fillcolor="#ffedd5", color="#c2410c"];
+    msgs  [label="ReadingReceived\nmessages", fillcolor="#fee2e2", color="#b91c1c"];
+    agg   [label="aggregate_readings\n(Update)", fillcolor="#ffedd5", color="#c2410c"];
+    stats [label="SensorStats\non sensor entities", fillcolor="#dcfce7", color="#15803d"];
+  }
+
+  sensors -> acceptor [label="connect"];
+  sensors -> readers [label="JSON lines\nover TCP"];
+  acceptor -> readers [label="spawn"];
+  readers -> channel [label="send"];
+  channel -> drain [label="try_iter"];
+  drain -> msgs [label="write"];
+  msgs -> agg [label="read"];
+  agg -> stats;
+  channel -> readers [style=dashed, color="#b91c1c", fontcolor="#b91c1c", label="full: send blocks\n(backpressure)", constraint=false];
+}

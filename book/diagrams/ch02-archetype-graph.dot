@@ -1,0 +1,26 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.45, ranksep=0.5, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  a0 [label="archetype 0\n{ }"];
+  a2 [label="archetype 2\n{Sensor, Temperature}", fillcolor="#dcfce7", color="#15803d"];
+  a3 [label="archetype 3\n{Sensor, Temperature, Alarm}", fillcolor="#dcfce7", color="#15803d"];
+  a4 [label="archetype 4\n{Sensor, Temperature, Calibrating}", fillcolor="#dcfce7", color="#15803d"];
+
+  t2 [label="table 2\ncolumns: Sensor, Temperature", shape=box3d, style="filled", fillcolor="white"];
+  t3 [label="table 3\ncolumns: Sensor, Temperature, Alarm", shape=box3d, style="filled", fillcolor="white"];
+  ss [label="sparse set\nfor Calibrating", shape=box3d, style="filled", fillcolor="white"];
+
+  a0 -> a2 [label="spawn\n(Sensor, Temperature)"];
+  a2 -> a3 [label="+ Alarm"];
+  a3 -> a2 [label="- Alarm"];
+  a2 -> a4 [label="+ Calibrating"];
+  a4 -> a2 [label="- Calibrating"];
+
+  a2 -> t2 [style=dotted, arrowhead=none];
+  a4 -> t2 [style=dotted, arrowhead=none];
+  a4 -> ss [style=dotted, arrowhead=none];
+  a3 -> t3 [style=dotted, arrowhead=none];
+}

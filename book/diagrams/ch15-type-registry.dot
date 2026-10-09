@@ -1,0 +1,27 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  derive [label="#[derive(Reflect)]\n#[reflect(Component, Default)]\nstruct Station { .. }", fillcolor="#dcfce7", color="#15803d"];
+
+  subgraph cluster_reg {
+    label="AppTypeRegistry (a resource)"; fontname="Helvetica"; fontsize=11;
+    style="rounded,filled"; color="#7e22ce"; fillcolor="#faf5ff";
+    reg [shape=record, fillcolor="#f3e8ff", color="#7e22ce",
+         label="TypeRegistration for Station|TypeInfo: struct, fields + types|type data: ReflectComponent|type data: ReflectDefault|type data: ReflectFromReflect, ..."];
+  }
+
+  derive -> reg [label="registered at startup\n(auto registration)"];
+
+  inspector [label="inspectors / editors"];
+  serde [label="(de)serializers\n(RON, JSON, ...)"];
+  worldser [label="world snapshots\n(DynamicWorld)"];
+  brp [label="Bevy Remote\nProtocol"];
+
+  reg -> inspector;
+  reg -> serde;
+  reg -> worldser;
+  reg -> brp;
+}

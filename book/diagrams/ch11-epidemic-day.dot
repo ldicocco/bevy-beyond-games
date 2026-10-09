@@ -1,0 +1,46 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=TB, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_dynamics {
+    label="DynamicsPlugin: SimSet::Dynamics"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8";
+    node [fillcolor="#ffedd5", color="#c2410c"];
+    { rank=same; advance_clock; move_agents; rebuild_grid; recover; transmit; }
+  }
+  subgraph cluster_metrics {
+    label="MetricsPlugin: SimSet::Metrics"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8";
+    node [fillcolor="#ffedd5", color="#c2410c"];
+    { rank=same; record_counts; stop_when_finished; }
+  }
+  subgraph cluster_output {
+    label="CsvOutputPlugin: SimSet::Output, then Last"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8";
+    node [fillcolor="#ffedd5", color="#c2410c"];
+    { rank=same; write_new_rows; finish_on_exit; }
+  }
+
+  advance_clock -> move_agents -> rebuild_grid -> recover -> transmit;
+  transmit -> record_counts;
+  record_counts -> stop_when_finished;
+  stop_when_finished -> write_new_rows;
+  write_new_rows -> finish_on_exit;
+
+  node [fillcolor="#f3e8ff", color="#7e22ce"];
+  grid [label="SpatialGrid"];
+  series [label="TimeSeries"];
+  exit [label="AppExit", fillcolor="#fee2e2", color="#b91c1c"];
+  { rank=same; record_counts; grid; }
+  { rank=same; write_new_rows; series; exit; }
+
+  edge [style=dashed, color="#7e22ce", arrowhead=none];
+  rebuild_grid -> grid;
+  transmit -> grid;
+  record_counts -> series;
+  edge [color="#b91c1c", arrowhead=normal];
+  stop_when_finished -> exit;
+  exit -> finish_on_exit;
+}

@@ -1,0 +1,16 @@
+[package]
+name = "sim-testing"
+description = "A small production-line simulation plugin with unit and integration tests (Chapter 14)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# Not used by the model itself. Listing the same versions and features as the
+# examples package keeps Cargo's feature unification identical, so building
+# this crate reuses the already compiled Bevy instead of rebuilding it.
+rand = { workspace = true }
+chacha20 = { workspace = true }

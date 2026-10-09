@@ -1,0 +1,23 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.4, ranksep=0.55, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  model [label="Model\nLineControl, Kpis,\nStation components", fillcolor="#f3e8ff", color="#7e22ce"];
+  sync [label="sync systems\nrun_if(resource_changed)", fillcolor="#ffedd5", color="#c2410c"];
+  state [label="widget state\nSliderValue, Checked,\nSelectedTab, Text", fillcolor="#dcfce7", color="#15803d"];
+  visuals [label="visual systems\nthumb position,\ncolors, display", fillcolor="#ffedd5", color="#c2410c"];
+  widget [label="widget behavior\n(bevy_ui_widgets)", fillcolor="#dbeafe", color="#1d4ed8"];
+  observer [label="observer\nOn<ValueChange<T>>\nOn<Activate>", fillcolor="#fee2e2", color="#b91c1c"];
+  user [label="pointer /\nkeyboard", shape=ellipse];
+
+  model -> sync [label="read"];
+  sync -> state [label="insert"];
+  state -> visuals [label="Changed<..>"];
+  user -> widget;
+  widget -> observer [label="trigger\n(proposal)"];
+  observer -> model [label="write"];
+  sim [label="simulation\nsystems", fillcolor="#ffedd5", color="#c2410c"];
+  sim -> model [label="write"];
+}

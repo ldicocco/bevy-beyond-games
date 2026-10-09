@@ -1,0 +1,13 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  pure  [label="plain functions\n#[test]\n\nKPI math, parsing"];
+  once  [label="World +\nrun_system_once\n\none system,\nhand-made state", fillcolor="#ffedd5", color="#c2410c"];
+  app   [label="App + MinimalPlugins\n+ app.update()\n\nplugins, schedules,\nmessages, observers,\nmanual clock", fillcolor="#f3e8ff", color="#7e22ce"];
+  shuf  [label="App + shuffle_seed\n\nevery legal\nsystem order"];
+
+  pure -> once -> app -> shuf [label=" more realism"];
+}

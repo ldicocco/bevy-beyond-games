@@ -1,0 +1,26 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.35, rankdir=TB, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  startup [label="RenderStartup (once per GPU device)\ninit_pipelines: layout + 3 compute pipelines", fillcolor="#ffedd5", color="#c2410c"];
+  extract [label="ExtractSchedule (every frame)\nExtractResourcePlugin copies SimulationImages,\nSimulationParams, SimulationControl", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  subgraph cluster_render {
+    label="Render schedule (every frame)"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#15803d";
+    assets [label="PrepareAssets\nGpuImage for each texture", fillcolor="#f1f5f9"];
+    bind [label="PrepareBindGroups\nprepare_bind_groups: uniform + 2 bind groups", fillcolor="#ffedd5", color="#c2410c"];
+    subgraph cluster_rs {
+      label="RenderSystems::Render: render_system runs the RenderGraph schedule"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#475569";
+      sim [label="run_simulation\ninit? + 16 x simulate + colorize", fillcolor="#ffedd5", color="#c2410c"];
+      driver [label="camera_driver\nruns Core2d / Core3d per camera", fillcolor="#f1f5f9"];
+      submit [label="submit commands,\nscreenshots, readbacks", fillcolor="#f1f5f9"];
+      sim -> driver [label=" .before(camera_driver)"];
+      driver -> submit;
+    }
+    assets -> bind -> sim;
+  }
+  startup -> extract [style=invis];
+  extract -> assets;
+}

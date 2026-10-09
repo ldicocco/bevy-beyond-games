@@ -1,0 +1,19 @@
+# Cargo build output (at any level)
+target/
+
+# Book build intermediates (tools/pdf_build.py)
+/book/.build/
+
+# Private target directories used while the course was written
+/.targets/
+
+# Files the examples write when run from code/
+/code/screenshots/
+/code/twin_kpis.csv
+
+# Python
+__pycache__/
+*.py[cod]
+
+# OS
+.DS_Store

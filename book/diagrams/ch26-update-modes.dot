@@ -1,0 +1,17 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  input  [label="input and window events\n(mouse, keys, resize, drop)", fillcolor="#fee2e2", color="#b91c1c"];
+  redraw [label="RequestRedraw message\n(written by a system)", fillcolor="#fee2e2", color="#b91c1c"];
+  proxy  [label="EventLoopProxy WakeUp\n(other threads)", fillcolor="#fee2e2", color="#b91c1c"];
+  timer  [label="wait elapsed\n(5 s / 60 s in desktop_app)", fillcolor="#fee2e2", color="#b91c1c"];
+  sleep  [label="event loop\nsleeps", shape=ellipse];
+  update [label="app.update()\none frame", fillcolor="#ffedd5", color="#c2410c"];
+
+  input -> sleep; redraw -> sleep; proxy -> sleep; timer -> sleep;
+  sleep -> update [label="wake up"];
+  update -> sleep [label="nothing\nrequested", style=dashed];
+}

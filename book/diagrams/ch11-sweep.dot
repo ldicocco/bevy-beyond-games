@@ -1,0 +1,30 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  jobs [label="jobs: Vec<SimParams>\n(40 parameter sets)"];
+
+  subgraph cluster_workers {
+    label="std::thread::scope: one worker per core"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8";
+    w1 [label="worker 1\nbuild_app(params)\nupdate() until AppExit"];
+    w2 [label="worker 2\nbuild_app(params)\nupdate() until AppExit"];
+    wn [label="worker N\n..."];
+  }
+
+  results [label="results[index]\n= Summary from app.world()"];
+  pool [label="ComputeTaskPool\n(one per process, shared by all Apps)", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  jobs -> w1 [label="next index"];
+  jobs -> w2;
+  jobs -> wn;
+  w1 -> results;
+  w2 -> results;
+  wn -> results;
+  edge [style=dashed, color="#7e22ce", arrowhead=none];
+  w1 -> pool;
+  w2 -> pool;
+  wn -> pool;
+}

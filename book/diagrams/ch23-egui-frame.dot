@@ -1,0 +1,16 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  pre    [label="PreUpdate\negui reads input,\nbegins its pass"];
+  update [label="Update\nreact_to_settings:\nsettings.is_changed()?", fillcolor="#ffedd5", color="#c2410c"];
+  post   [label="PostUpdate\nEguiPrimaryContextPass:\nSlider::new(&mut settings.gain)", fillcolor="#ffedd5", color="#c2410c"];
+  render [label="render\n(egui painted\non top)"];
+  res    [label="Settings\nchange tick = now", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  pre -> update -> post -> render;
+  post -> res [label="DerefMut:\nalways marks"];
+  res -> update [label="next frame:\n\"changed\"", style=dashed];
+}

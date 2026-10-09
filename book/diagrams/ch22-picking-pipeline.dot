@@ -1,0 +1,27 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.25, ranksep=0.35, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.10,0.05"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  input   [label="PointerInput\nmouse, touch,\nvirtual pointers", fillcolor="#fee2e2", color="#b91c1c"];
+  pointer [label="pointer\nentities\n+ RayMap", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  subgraph cluster_backends {
+    label="backends"; fontname="Helvetica"; fontsize=10;
+    color="#94a3b8"; style="rounded,dashed";
+    mesh   [label="mesh", fillcolor="#ffedd5", color="#c2410c"];
+    sprite [label="sprite", fillcolor="#ffedd5", color="#c2410c"];
+    ui     [label="bevy_ui", fillcolor="#ffedd5", color="#c2410c"];
+    custom [label="your own", fillcolor="#ffedd5", color="#c2410c"];
+  }
+
+  hits  [label="PointerHits\nentity, depth,\norder", fillcolor="#fee2e2", color="#b91c1c"];
+  hover [label="HoverMap\nsorted,\nPickable applied", fillcolor="#f3e8ff", color="#7e22ce"];
+  events [label="PointerOver,\nPointerDrag, ...\n-> observers,\nbubbling up", fillcolor="#fee2e2", color="#b91c1c"];
+
+  input -> pointer;
+  pointer -> mesh; pointer -> sprite; pointer -> ui; pointer -> custom;
+  mesh -> hits; sprite -> hits; ui -> hits; custom -> hits;
+  hits -> hover -> events;
+}

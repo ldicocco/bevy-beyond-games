@@ -1,0 +1,17 @@
+[package]
+name = "twin-core"
+description = "Production-line digital twin: the pure simulation model (Chapter 27)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The workspace Bevy has rendering features enabled because other crates need
+# them, but this crate only *uses* the headless parts: ECS, app, states, time
+# and reflection. Nothing here touches rendering, windows or assets, which is
+# why the crate runs unchanged under `MinimalPlugins` (see Chapter 27).
+bevy = { workspace = true }
+rand = { workspace = true }
+chacha20 = { workspace = true }

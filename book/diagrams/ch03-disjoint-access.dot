@@ -1,0 +1,20 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.9, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  dock_param [label="dock:\nSingle<&Position, With<ChargingDock>>\nreads Position", fillcolor="#ffedd5", color="#c2410c"];
+  veh_param [label="vehicles:\nQuery<(&mut Position, &mut Battery,\n&mut Status)>\nwrites Position", fillcolor="#ffedd5", color="#c2410c"];
+
+  dock [label="{Name, ChargingDock, Position}", fillcolor="#dcfce7", color="#15803d"];
+  fork [label="{Vehicle, Forklift, Position,\nBattery, Status, ...}", fillcolor="#dcfce7", color="#15803d"];
+  tug [label="{Vehicle, Tugger, Position,\nBattery, Status, ...}", fillcolor="#dcfce7", color="#15803d"];
+  maybe [label="{ChargingDock, Position,\nBattery, Status, ...}\nno such entity today,\nbut nothing forbids one", style="rounded,dashed", fillcolor="white", color="#b91c1c"];
+
+  dock_param -> dock;
+  dock_param -> maybe [color="#b91c1c"];
+  veh_param -> fork;
+  veh_param -> tug;
+  veh_param -> maybe [color="#b91c1c", label="removed by\nWithout<ChargingDock>", fontcolor="#b91c1c"];
+}

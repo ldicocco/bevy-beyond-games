@@ -1,0 +1,26 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.25, nodesep=0.5, ranksep=0.55, rankdir=TB];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=11];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  t1 [label=<
+    <table border="1" cellborder="1" cellspacing="0" cellpadding="5" color="#1d4ed8">
+      <tr><td colspan="5" bgcolor="#dbeafe"><b>Archetype A: Name + Temperature + Insulation + Heater</b></td></tr>
+      <tr><td bgcolor="#f1f5f9"><b>Entity</b></td><td bgcolor="#dcfce7"><b>Name</b></td><td bgcolor="#dcfce7"><b>Temperature</b></td><td bgcolor="#dcfce7"><b>Insulation</b></td><td bgcolor="#dcfce7"><b>Heater</b></td></tr>
+      <tr><td>0v0</td><td>"Office"</td><td>16.0</td><td>0.010</td><td>off, 0.45</td></tr>
+      <tr><td>1v0</td><td>"Lab"</td><td>19.5</td><td>0.020</td><td>off, 0.60</td></tr>
+    </table>>];
+
+  t2 [label=<
+    <table border="1" cellborder="1" cellspacing="0" cellpadding="5" color="#1d4ed8">
+      <tr><td colspan="4" bgcolor="#dbeafe"><b>Archetype B: Name + Temperature + Insulation</b></td></tr>
+      <tr><td bgcolor="#f1f5f9"><b>Entity</b></td><td bgcolor="#dcfce7"><b>Name</b></td><td bgcolor="#dcfce7"><b>Temperature</b></td><td bgcolor="#dcfce7"><b>Insulation</b></td></tr>
+      <tr><td>2v0</td><td>"Corridor"</td><td>15.0</td><td>0.015</td></tr>
+    </table>>];
+
+  q [shape=box, style="rounded,filled", fillcolor="#ffedd5", color="#c2410c", penwidth=1.2, margin="0.14,0.07",
+     label="heat_flow:  Query<(&mut Temperature, &Insulation, Option<&Heater>)>\nmatches every table that has Temperature and Insulation"];
+
+  q -> t1 [label="  rows of A"];
+  q -> t2 [label="  rows of B\n  (Heater = None)"];
+}

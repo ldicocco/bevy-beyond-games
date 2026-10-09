@@ -1,0 +1,29 @@
+[package]
+name = "bevy-course-examples"
+description = "Runnable examples for the course \"Bevy 0.20 Beyond Games\""
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+rand = { workspace = true }
+chacha20 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ron = { workspace = true }
+csv = { workspace = true }
+crossbeam-channel = { workspace = true }
+futures-lite = { workspace = true }
+ureq = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+bytemuck = { workspace = true }
+
+[features]
+# Only used by the course tooling (tools/run_examples.py, tools/screenshot.sh):
+# enables Bevy's CI-testing harness, which can take screenshots at a given
+# frame and exit the app automatically. You never need it to run an example.
+screenshots = ["bevy/bevy_ci_testing"]

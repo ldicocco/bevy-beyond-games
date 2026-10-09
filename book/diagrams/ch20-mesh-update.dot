@@ -1,0 +1,23 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  sim   [label="FixedUpdate\nstep_heat_equation", fillcolor="#ffedd5", color="#c2410c"];
+  field [label="HeatField\n(resource)", fillcolor="#f3e8ff", color="#7e22ce"];
+  upd   [label="Update\nupdate_surface_mesh\nmeshes.get_mut(..)", fillcolor="#ffedd5", color="#c2410c"];
+  mesh  [label="Assets<Mesh>\nvertex data in\nthe main world", fillcolor="#f3e8ff", color="#7e22ce"];
+  ev    [label="AssetEvent::Modified", fillcolor="#fee2e2", color="#b91c1c"];
+  aabb  [label="PostUpdate\nrecompute Aabb\n(AssetChanged)", fillcolor="#ffedd5", color="#c2410c"];
+  ext   [label="extract:\nclone the whole mesh\ninto the render world", fillcolor="#dcfce7", color="#15803d"];
+  up    [label="PrepareAssets:\nwrite vertex + index\nbuffers to the GPU", fillcolor="#dcfce7", color="#15803d"];
+
+  sim -> field [label="writes"];
+  field -> upd [label="is_changed()"];
+  upd -> mesh [label="rewrite\nattributes"];
+  mesh -> ev;
+  ev -> aabb;
+  ev -> ext;
+  ext -> up;
+}

@@ -1,0 +1,29 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=TB, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_main {
+    label="Main world"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#1d4ed8";
+    spawn    [label="frame N: spawn\nReadbackOnce::texture(target)", fillcolor="#dcfce7", color="#15803d"];
+    observer [label="frame N+k: observer\nOn<ReadbackComplete>\nstrip padding, save PNG", fillcolor="#fee2e2", color="#b91c1c"];
+    {rank=same; spawn; observer;}
+  }
+
+  subgraph cluster_render {
+    label="Render world, frame N (Render schedule)"; fontname="Helvetica"; fontsize=11; style="rounded"; color="#15803d";
+    prepare [label="PrepareResources\nstaging buffer\n(COPY_DST | MAP_READ)", fillcolor="#ffedd5", color="#c2410c"];
+    draw    [label="render_system:\nRenderGraph, camera\ndraws the texture", fillcolor="#ffedd5", color="#c2410c"];
+    copy    [label="render_system:\ncopy texture -> buffer,\nsubmit", fillcolor="#ffedd5", color="#c2410c"];
+    map     [label="Cleanup\nmap_async\n(GPU -> CPU)", fillcolor="#ffedd5", color="#c2410c"];
+    {rank=same; prepare; draw; copy; map;}
+    prepare -> draw -> copy -> map;
+  }
+
+  sync [label="a later ExtractSchedule: bytes arrived on a\nchannel, so trigger ReadbackComplete in the main world", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  spawn -> prepare [label=" extract"];
+  map -> sync [label=" GPU done,\n buffer mapped"];
+  sync -> observer;
+}

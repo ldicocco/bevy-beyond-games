@@ -1,0 +1,31 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  func [label="fn steer(docks: Query<...>, vehicles: Query<...>) -> Result", fillcolor="#ffedd5", color="#c2410c"];
+  into [label="IntoSystem: wrap the function\nin a FunctionSystem"];
+
+  subgraph cluster_once {
+    label="once, at initialization"; fontname="Helvetica"; fontsize=10; margin=14; color="#94a3b8"; style="rounded,dashed";
+    init_state [label="init_state\nbuild each parameter's state\n(a QueryState per Query)"];
+    init_access [label="init_access\nrecord reads and writes;\npanic on a conflict (B0001)"];
+  }
+
+  scheduler [label="scheduler\nruns systems whose access\ndoes not conflict in parallel", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  subgraph cluster_run {
+    label="every run"; fontname="Helvetica"; fontsize=10; margin=14; color="#94a3b8"; style="rounded,dashed";
+    get_param [label="get_param\nfetch and validate each parameter\n(Single may skip the system)"];
+    call [label="call your function", fillcolor="#ffedd5", color="#c2410c"];
+    output [label="handle the output\nErr -> error handler"];
+    apply [label="apply deferred work\n(Commands, Chapter 5)"];
+  }
+
+  func -> into -> init_state -> init_access;
+  init_access -> scheduler [style=dashed, label=" access"];
+  init_access -> get_param;
+  get_param -> call -> output -> apply;
+  apply -> get_param [label=" next run", style=dotted, constraint=false];
+}

@@ -1,0 +1,22 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.55, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  plot  [label="plot sprite, gizmos\n(render layer 0)", fillcolor="#dbeafe", color="#1d4ed8"];
+  ui1   [label="header, toast,\noverlays (UI roots)", fillcolor="#dbeafe", color="#1d4ed8"];
+  ui2   [label="statistics text\nUiTargetCamera(cam2)", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  cam1  [label="camera 1\nCamera2d, IsDefaultUiCamera\nRenderTarget: primary", fillcolor="#dbeafe", color="#1d4ed8"];
+  cam2  [label="camera 2\nCamera2d, RenderLayers(1)\nRenderTarget::Window(w2)", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  w1    [label="window 1\nWindow + PrimaryWindow", fillcolor="#dcfce7", color="#15803d"];
+  w2    [label="window 2\nWindow \"Inspector\"", fillcolor="#dcfce7", color="#15803d"];
+
+  plot -> cam1 [label="layer 0"];
+  ui1 -> cam1 [label="default UI\ncamera"];
+  ui2 -> cam2;
+  cam1 -> w1;
+  cam2 -> w2;
+}

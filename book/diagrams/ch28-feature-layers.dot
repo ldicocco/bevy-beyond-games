@@ -1,0 +1,23 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.25, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.10,0.05"];
+  edge  [color="#475569", arrowsize=0.6];
+
+  subgraph cluster_p { label="profile"; fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#94a3b8";
+    p3d [label="3d", fillcolor="#f3e8ff", color="#7e22ce"]; }
+  subgraph cluster_c { label="collections"; fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#94a3b8";
+    app  [label="default_app", fillcolor="#dbeafe", color="#1d4ed8"];
+    plat [label="default_platform", fillcolor="#dbeafe", color="#1d4ed8"];
+    r3d  [label="3d_bevy_render", fillcolor="#dbeafe", color="#1d4ed8"];
+    more [label="scene, picking", fillcolor="#dbeafe", color="#1d4ed8"]; }
+  subgraph cluster_f { label="features (= crates / options)"; fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#94a3b8";
+    f1 [label="bevy_state, bevy_log,\nbevy_asset, async_executor", fillcolor="#dcfce7", color="#15803d"];
+    f2 [label="std, multi_threaded,\nbevy_winit, webgl2, ...", fillcolor="#dcfce7", color="#15803d"];
+    f3 [label="bevy_render, bevy_pbr,\nbevy_core_pipeline, ...", fillcolor="#dcfce7", color="#15803d"]; }
+  dp [label="DefaultPlugins\n(contents follow the features)", fillcolor="#ffedd5", color="#c2410c"];
+
+  p3d -> app; p3d -> plat; p3d -> r3d; p3d -> more;
+  app -> f1; plat -> f2; r3d -> f3;
+  f1 -> dp [style=dashed]; f2 -> dp [style=dashed]; f3 -> dp [style=dashed];
+}

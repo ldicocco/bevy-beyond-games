@@ -1,0 +1,29 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=11];
+  t [label=<
+  <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#475569">
+    <TR>
+      <TD BGCOLOR="#f1f5f9"><B>thread</B></TD>
+      <TD BGCOLOR="#f1f5f9">time slot 1</TD>
+      <TD BGCOLOR="#f3e8ff">sync+extract</TD>
+      <TD BGCOLOR="#f1f5f9">time slot 2</TD>
+      <TD BGCOLOR="#f3e8ff">sync+extract</TD>
+      <TD BGCOLOR="#f1f5f9">time slot 3</TD>
+    </TR>
+    <TR>
+      <TD BGCOLOR="#f1f5f9">main (simulation)</TD>
+      <TD BGCOLOR="#ffedd5">frame 1: Main schedule</TD>
+      <TD BGCOLOR="#f3e8ff" ROWSPAN="2">frame 1 data<BR/>moves over</TD>
+      <TD BGCOLOR="#ffedd5">frame 2: Main schedule</TD>
+      <TD BGCOLOR="#f3e8ff" ROWSPAN="2">frame 2 data<BR/>moves over</TD>
+      <TD BGCOLOR="#ffedd5">frame 3: Main schedule</TD>
+    </TR>
+    <TR>
+      <TD BGCOLOR="#f1f5f9">render</TD>
+      <TD BGCOLOR="#ffffff">(idle)</TD>
+      <TD BGCOLOR="#dcfce7">frame 1: Render schedule</TD>
+      <TD BGCOLOR="#dcfce7">frame 2: Render schedule</TD>
+    </TR>
+  </TABLE>>];
+}

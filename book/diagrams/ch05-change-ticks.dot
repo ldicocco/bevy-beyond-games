@@ -1,0 +1,17 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  t38 [label="tick 38\nreport_stock runs\n(remembers last_run = 38)", fillcolor="#ffedd5", color="#c2410c"];
+  t41 [label="tick 41\nrun_press does\nlevel.0 -= 40\n(changed = 41)", fillcolor="#ffedd5", color="#c2410c"];
+  cell [shape=record, style="filled", fillcolor="#dcfce7", color="#15803d",
+        label="StockLevel of the steel bin|value: 160|added: 3|changed: 41"];
+  t45 [label="tick 45\nreport_stock runs again\nchanged 41 is newer than last_run 38\nso is_changed() is true", fillcolor="#ffedd5", color="#c2410c"];
+
+  t38 -> t41 [label="time passes"];
+  t41 -> t45 [style=invis];
+  t41 -> cell [label="DerefMut\nwrites tick", style=dashed];
+  cell -> t45 [label="compare", style=dashed];
+}

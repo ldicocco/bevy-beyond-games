@@ -1,0 +1,35 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.25, nodesep=0.35, ranksep=0.5, rankdir=LR, compound=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.14,0.07"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  plugins [label="Plugins\n(yours + Bevy's)"];
+  runner  [label="Runner\n(event loop or\nschedule runner)"];
+
+  subgraph cluster_app {
+    label="App"; fontname="Helvetica-Bold"; fontsize=12; style="rounded"; color="#94a3b8"; margin=12;
+    subgraph cluster_world {
+      label="World (all the data)"; fontname="Helvetica"; fontsize=11; style="rounded,filled"; fillcolor="#f8fafc"; color="#cbd5e1";
+      entities  [label="Entities + Components\nOffice: Temperature, Heater, ...\nLab: Temperature, Heater, ...", fillcolor="#dbeafe", color="#1d4ed8"];
+      resources [label="Resources\nOutdoor, SimClock, Time", fillcolor="#f3e8ff", color="#7e22ce"];
+    }
+    subgraph cluster_sched {
+      label="Schedules (all the logic)"; fontname="Helvetica"; fontsize=11; style="rounded,filled"; fillcolor="#f8fafc"; color="#cbd5e1";
+      startup [label="Startup\nspawn_rooms", fillcolor="#ffedd5", color="#c2410c"];
+      update  [label="Update\nthermostat -> heat_flow -> report", fillcolor="#ffedd5", color="#c2410c"];
+    }
+  }
+
+  subgraph cluster_render {
+    label="Render sub-app (optional)"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    renderworld [label="Render World"];
+    gpu [label="GPU -> Window\nor image"];
+  }
+
+  plugins -> startup [lhead=cluster_app, label="configure", minlen=1];
+  runner -> update [lhead=cluster_sched, label="app.update()\nevery frame/tick"];
+  update -> entities [label="query &\nmutate", dir=both];
+  startup -> entities [style=dashed, label="spawn"];
+  entities -> renderworld [ltail=cluster_world, label="extract", style=dashed];
+  renderworld -> gpu;
+}

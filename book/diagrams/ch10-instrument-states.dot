@@ -1,0 +1,25 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.4, ranksep=0.5, rankdir=LR, compound=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  idle [label="Idle"];
+  report [label="Report"];
+  subgraph cluster_busy {
+    label="computed state Busy (door locked)"; style="rounded,filled"; fillcolor="#fff7ed"; color="#c2410c"; fontname="Helvetica"; fontcolor="#c2410c";
+    cal [label="Calibrating"];
+    subgraph cluster_mode {
+      label="sub-state AcquisitionMode exists\n(Survey | Fine)"; style="rounded,filled"; fillcolor="#f3e8ff"; color="#7e22ce"; fontname="Helvetica"; fontcolor="#7e22ce";
+      acq [label="Acquiring"];
+      pau [label="Paused"];
+    }
+  }
+  idle -> cal [label="Start"];
+  cal -> cal [label="Recalibrate\n(identity)"];
+  cal -> acq [label="calibrated"];
+  acq -> pau [label="Pause"];
+  pau -> acq [label="Resume"];
+  acq -> report [label="Stop"];
+  report -> idle [label="report written", constraint=false];
+}

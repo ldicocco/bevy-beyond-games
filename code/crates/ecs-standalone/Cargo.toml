@@ -1,0 +1,16 @@
+[package]
+name = "ecs-standalone"
+description = "Using bevy_ecs on its own, without the rest of Bevy (Chapter 28)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# ANCHOR: dependency
+[dependencies]
+# Only the ECS crate, and only with the standard library. The default
+# features would add reflection (`bevy_reflect`), an async executor and
+# backtraces; this tool needs none of them.
+bevy_ecs = { version = "0.20.0", default-features = false, features = ["std"] }
+# ANCHOR_END: dependency

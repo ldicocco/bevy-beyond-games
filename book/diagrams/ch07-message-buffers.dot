@@ -1,0 +1,21 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  writer [label="sample_sensors\nMessageWriter::write\n(frame N)", fillcolor="#ffedd5", color="#c2410c"];
+  fN  [shape=record, style="filled", fillcolor="#fee2e2", color="#b91c1c",
+       label="Messages in frame N|buffer A: older messages|buffer B: reading #7 (new)"];
+  fN1 [shape=record, style="filled", fillcolor="#fee2e2", color="#b91c1c",
+       label="Messages in frame N+1|buffer A: reading #7|buffer B: newer messages"];
+  fN2 [shape=record, style="filled", fillcolor="#fee2e2", color="#b91c1c",
+       label="Messages in frame N+2|buffer A: frame N+1 messages|buffer B: ...|reading #7 is gone"];
+  reader [label="each MessageReader\nkeeps its own cursor\n(a Local): reads every\nmessage once", fillcolor="#ffedd5", color="#c2410c"];
+
+  writer -> fN [label="push"];
+  fN -> fN1 [label="First: message_update_system\nswaps buffers"];
+  fN1 -> fN2 [label="First: swap again,\nclear the oldest"];
+  reader -> fN [style=dashed, dir=back, label="reads A and B"];
+  reader -> fN1 [style=dashed, dir=back];
+}

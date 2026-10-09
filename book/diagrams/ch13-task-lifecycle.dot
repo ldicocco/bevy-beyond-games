@@ -1,0 +1,21 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  spawn   [label="system\nspawn_stations", fillcolor="#ffedd5", color="#c2410c"];
+  pool    [label="AsyncComputeTaskPool\n(worker threads run\nthe future)"];
+  entity  [label="station entity", fillcolor="#dbeafe", color="#1d4ed8"];
+  job     [label="StatsJob(Task<CycleStats>)", fillcolor="#dcfce7", color="#15803d"];
+  poll    [label="system\ncollect_station_stats\n(every frame)", fillcolor="#ffedd5", color="#c2410c"];
+  result  [label="CycleStats", fillcolor="#dcfce7", color="#15803d"];
+  cancel  [label="component removed\nor entity despawned:\nTask dropped = cancelled"];
+
+  spawn -> pool [label="spawn(async move {..})"];
+  pool -> job [label="returns handle", style=dashed];
+  entity -> job [arrowhead=none, label="has"];
+  poll -> job [label="check_ready(&mut task)"];
+  poll -> result [label="Some(stats): insert,\nremove StatsJob"];
+  job -> cancel [style=dashed, label="drop"];
+}
