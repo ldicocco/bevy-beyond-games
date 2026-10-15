@@ -1,0 +1,980 @@
+# ESP32 Nodes
+
+Sooner or later a signal you need is on no network at all. A press has no free input
+on its PLC, but you want the temperature of its tool; a test bench needs a light
+barrier, a temperature probe and a relay, and nobody wants to buy a PLC for that. The
+usual answer is a microcontroller next to the machine: it reads the sensors, drives
+the actuators, decides what must be decided within milliseconds, and reports to the
+application. This book uses the ESP32 family: inexpensive, with Wi-Fi and Bluetooth on
+the chip, and well supported by Rust.
+
+You will write the firmware in Rust as well, without an operating system and without
+the standard library: `no_std`, with Embassy, an async runtime for microcontrollers. If
+you followed Chapter 5, the shape will be familiar: tasks that wait, channels between
+them, timers. What changes is the budget: a few hundred kilobytes of RAM, no
+allocator unless you add one, and nobody to restart the program when it fails.
+
+The firmware and the Bevy application share one crate with the message types, so the
+compiler keeps both sides in agreement, and the crate's version is the protocol's. They
+also share the node's logic, which knows no hardware, so the node runs on a computer
+too, for readers without a board and for tests. The chapter then connects the node to
+Chapter 6's signal layer over USB serial, Wi-Fi with MQTT, and Bluetooth LE.
+
+**In this chapter you will learn:**
+
+- what a microcontroller node is for, and what it decides on its own
+- how a `no_std` firmware with Embassy is built, and how its tasks mirror the tokio
+  tasks of Chapter 5
+- how to keep a node's logic free of hardware, so that it runs on a computer, in tests
+  and, in Chapter 19, against the twin
+- how to share message types between firmware and application without an allocator,
+  and how to frame them on a serial line with COBS
+- how to connect a node to Bevy over USB serial, Wi-Fi with MQTT, and Bluetooth LE
+- how one `embedded-hal` driver reads the same sensor on an ESP32, on a Raspberry Pi
+  and in a simulation
+- how a node keeps device time, watches a heartbeat and falls back to a safe state
+
+## A node next to the machine
+
+A node does what the application cannot. It samples a sensor at an exact rate from a
+hardware timer, debounces a switch, and can close a small control loop with a
+deadline. Above all, it is the one that stays when the link goes. If the application
+crashes or the Wi-Fi drops, the node notices the missing heartbeat and puts its
+outputs into a defined state by itself. Chapter 6 said that Bevy is supervisory and
+control stays in the controller; on a test bench, the ESP32 *is* that controller.
+
+The chapter's node sits on a small drying station: parts on a belt pass a **light
+barrier**, which the node debounces and counts; an **SHT40** sensor on I²C measures the
+temperature and humidity above a heated plate; and a **relay** switches the plate's
+heater. The node exposes six *points*, its inputs and outputs: `barrier`, `parts`,
+`temp`, `humidity`, `relay` (the only one the application may write) and `interlock`,
+which says why the node holds the relay off, if it does.
+
+### The reference board
+
+The examples use an **ESP32-C6**, on Espressif's ESP32-C6-DevKitC-1 board. The firmware
+builds for the C3 as well, but the C6 is the better reference. Its RISC-V core has the
+atomic instructions (the target is `riscv32imac`; the C3's is `riscv32imc`), so
+lock-free code such as Embassy's channels needs no emulation. It has more RAM (512 KB
+against 400 KB), which matters once the radios allocate their buffers. And the
+DevKitC-1 has two USB ports, one wired to the chip's own USB serial and JTAG controller
+and one to a USB-to-UART bridge, so the node's messages and its log can travel on
+separate cables. Both chips build with upstream stable Rust; the Xtensa members of the
+family (ESP32, S2, S3) need Espressif's toolchain, installed with `espup`. The pins
+below are free on both chips: none is a strapping pin read at reset, a USB pin or a
+UART0 pin.
+
+| Signal | Pin | Wiring |
+|---|---|---|
+| light barrier | GPIO3 | switching output to ground, internal pull-up |
+| relay | GPIO10 | relay module input, with a pull-down |
+| I²C SDA, SCL | GPIO6, GPIO7 | SHT40 breakout at address 0x44, 3.3 V |
+
+Between power-up and the moment the firmware configures GPIO10, the pin floats, and a
+relay module whose input floats may switch on: the defined state starts in the wiring,
+with the pull-down, before the firmware runs.
+
+## Two workspaces, three shared pieces
+
+The firmware builds for another target, with other dependencies, so it lives in a
+Cargo workspace of its own, `code/firmware/`, with its own lock file and toolchain
+file. Three pieces are shared between the two workspaces:
+
+![The firmware's workspace and the application's share the message crate, twin2-messages, and the node's logic, ch14-node-logic. The application's drivers translate the node's messages into Chapter 6's device updates.](../images/ch14-crates-links.svg)
+
+- **`twin2-messages`** (in `code/crates/`): the message types, `no_std`, used by the
+  firmware by path. It belongs to the twin's version 2, whose own node speaks it too.
+- **`ch14-node-logic`** (in `code/firmware/`): the node's decisions, `no_std`, with no
+  hardware dependency at all. The firmware uses it, and so does the chapter's crate,
+  `code/crates/ch14-esp32`, whose simulated node runs it on your computer.
+- **`ch14-node`** (in `code/firmware/`): the firmware, which gives the logic the
+  board's pins, its sensor and a link.
+
+Three Cargo details make this work. A path dependency inside a workspace's directory
+becomes a member of it, so `ch14-node-logic` belongs to both workspaces, and since
+Cargo resolves `workspace = true` against whichever one builds it, the crate spells out
+every field and dependency itself. Cargo also puts every optional dependency of a
+member into the lock file, so nothing in `ch14-node-logic` may depend on `esp-hal`, not
+even optionally: that is why logic and firmware are two crates. And `twin2-messages`
+declares `postcard` and `serde` itself, with `default-features = false`, because the
+application's workspace defines them with `std`.
+
+## A `no_std` firmware with Embassy
+
+`no_std` means the firmware links only `core` (and `alloc` if you add a heap): no
+threads, no files, no heap. Embassy fills the gap with an async executor. Each task is
+a future whose memory is reserved at compile time, and when no task can make progress,
+the executor puts the CPU to sleep until an interrupt wakes it. On the ESP32, three
+crates provide the rest: `esp-hal` for the peripherals, with the `embedded-hal` traits;
+`esp-rtos`, a small scheduler that integrates Embassy (it replaced `esp-hal-embassy`);
+and `esp-radio` for Wi-Fi, Bluetooth and ESP-NOW.
+
+### Starting from `esp-generate`
+
+New projects start from `esp-generate`, which asks a few questions (or takes them as
+options) and writes a project that builds:
+
+```sh
+cargo install esp-generate --locked
+esp-generate --headless -o esp32c6 -o unstable-hal -o embassy \
+    -o log -o esp-backtrace my-node
+```
+
+Version 1.4.0 writes a `Cargo.toml` with the versions it was tested with, a
+`.cargo/config.toml` that selects the target and makes `cargo run` flash the board
+(`espflash flash --monitor`), a `rust-toolchain.toml` for stable Rust, a `build.rs`
+that adds `esp-hal`'s linker script, and a `main` with `#[esp_rtos::main]`. Its
+options `wifi` and `ble-trouble` require `alloc`: the radio drivers allocate their
+buffers, so radio firmware needs a heap (47 to 57 KB for a Wi-Fi station, says
+`esp-radio`'s documentation). The chapter's firmware follows that layout, with the
+three links selected by a feature.
+
+`unstable-hal` turns on `esp-hal`'s `unstable` feature. Since 1.0, `esp-hal` divides
+its API into stable drivers, which follow semantic versioning, and unstable ones, which
+may change in a minor release. The timers are unstable, and `esp-rtos` needs one, so
+every Embassy firmware enables `unstable`; so do `esp-radio` and the USB serial driver.
+
+### One tested combination
+
+`esp-radio` is still a beta, 1.0.0-beta.1, and its API may change before 1.0, so the
+firmware pins exactly the combination `esp-generate` 1.4.0 produced on 15 October 2026:
+
+```toml
+{{#include ../../code/firmware/Cargo.toml:versions}}
+```
+
+`trouble-host` 0.8 is out, and this firmware also compiles with it after one change
+(`HostResources` lost its controller parameter), but the template still selects 0.7,
+and the chapter keeps the template's combination. The firmware's lock file pins every
+other crate.
+
+> [!NOTE]
+> **Changed in `esp-rtos` 0.4:** `esp_rtos::start` takes the `FROM_CPU_INTR0`
+> peripheral directly. Version 0.3 took a software interrupt from
+> `SoftwareInterruptControl::new(peripherals.SW_INTERRUPT).software_interrupt0`, as
+> many examples online still show.
+
+### `main`
+
+The firmware's `main`, in `code/firmware/ch14-node/src/main.rs`:
+
+```rust
+{{#include ../../code/firmware/ch14-node/src/main.rs:main}}
+```
+
+`esp_hal::init` returns the `Peripherals`, one singleton per hardware block; a driver
+takes its pins by value, so two drivers cannot own the same pin. The relay comes first,
+low. `esp_rtos::start` turns the current context into the scheduler's main task, on
+timer group 0, and from then on Embassy's tasks run. The watchdog is armed last,
+because starting a radio takes a while. Without a board, `espflash save-image` shows
+what would be flashed:
+
+```sh
+cargo build --release
+espflash save-image --chip esp32c6 \
+    target/riscv32imac-unknown-none-elf/release/ch14-node node.bin
+```
+
+```text
+Chip type:         esp32c6
+Merge:             false
+Skip padding:      false
+App/part. size:    133,344/4,128,768 bytes, 3.23%
+```
+
+The serial firmware takes 133 KB of flash and about 11 KB of static RAM; the Wi-Fi build
+takes 654 KB, with the radio's binary drivers, plus its 64 KB heap. With a board on
+USB, `cargo run --release` flashes it and shows the log.
+
+> [!IMPORTANT]
+> **Draft:** Run `cargo run --release` in `code/firmware/` with an ESP32-C6-DevKitC-1
+> on its UART port, and copy the first lines of the log here (`espflash`'s connection
+> lines, the boot messages and `bench-1: up at ... us`).
+
+## Embassy tasks, tokio tasks
+
+| Concern | Application (tokio, Chapter 5) | Node (Embassy) |
+|---|---|---|
+| A task | a future passed to `tokio::spawn` | a function marked `#[embassy_executor::task]`, started by a `Spawner` |
+| A channel | tokio's `mpsc` | `embassy_sync::channel::Channel`, fixed capacity, in a `static` |
+| The latest value only | `watch` | `embassy_sync::signal::Signal` |
+| Waiting | `tokio::time::sleep`, `interval` | `embassy_time::Timer`, `Ticker` |
+| Memory | the heap | sized at compile time |
+
+The node has three kinds of task, and the channels between them are statics:
+
+```rust
+{{#include ../../code/firmware/ch14-node/src/main.rs:channels}}
+```
+
+![The node's tasks: the climate task measures once a second and leaves the result in a Signal; the scan task runs every 2 ms, takes the application's messages from the INBOX, runs the node's logic against the pins and puts messages into the OUTBOX; the link tasks move messages between the channels and the application.](../images/ch14-node-tasks.svg)
+
+The sensor task measures once a second. A measurement takes about 9 ms on the I²C bus,
+during which the executor runs the other tasks; the result goes into a `Signal`, which
+keeps only the latest value, as a PLC's analog input module does:
+
+```rust
+{{#include ../../code/firmware/ch14-node/src/board.rs:climate_task}}
+```
+
+The heart of the node is the scan task, which runs every 2 ms:
+
+```rust
+{{#include ../../code/firmware/ch14-node/src/main.rs:scan_task}}
+```
+
+The scan task awaits in one place only, its ticker. It takes the application's
+messages with `try_receive`, which never waits, and queues its own with `try_send`,
+which drops a message when the outbox is full: Chapter 5's `WhenFull::DropNewest`, safe
+here because the node repeats every point at least once a second. A slow link, or no
+application at all, can never stall the rules. The scan also feeds the hardware
+watchdog: if the task ever stops, the chip resets after 500 ms and starts again with
+the relay off.
+
+## The node's logic, without hardware
+
+The logic sees the hardware through one trait, in `ch14-node-logic`:
+
+```rust
+{{#include ../../code/firmware/ch14-node-logic/src/lib.rs:node_io}}
+```
+
+A clock, an input, a measurement and an output. The board implements them with its
+pins and the sensor task's `Signal`:
+
+```rust
+{{#include ../../code/firmware/ch14-node/src/board.rs:board_io}}
+```
+
+The simulated node implements them with a simulated bench, the tests with a scripted
+one, and Chapter 19 with inputs from the twin, to run the same logic as hardware in
+the loop. Nothing in the trait is async, and nothing blocks: slow work, such as an I²C
+transaction, happens in its own task, and the logic only collects the result.
+
+### The rules
+
+A node that drives an actuator must assume that the application will disappear at the
+worst moment. Its rules are compiled in; the application learns about them only when a
+command is refused:
+
+```rust
+{{#include ../../code/firmware/ch14-node-logic/src/lib.rs:limits}}
+```
+
+Three of them are interlocks: conditions that hold the relay off, checked in order of
+importance, since a dead application explains everything else:
+
+```rust
+{{#include ../../code/firmware/ch14-node-logic/src/lib.rs:interlocks}}
+```
+
+**No heartbeat:** without any message from the application for a second, the relay
+drops; a write counts as a sign of life too. **Over temperature:** at 60 °C the relay
+drops, and it may switch on again only below 55 °C, so that a temperature hovering
+around the limit does not switch the heater on and off. **Sensor fault:** a heater
+whose temperature is unknown is off. Each scan, like a PLC's, reads the inputs,
+applies the rules and drives the outputs:
+
+```rust
+{{#include ../../code/firmware/ch14-node-logic/src/lib.rs:scan}}
+```
+
+When an interlock trips, the node also forgets what the application wanted: a heater
+that switched itself back on when the Wi-Fi returned would surprise the person next to
+it. A command is checked against the same rules before it touches a pin:
+
+```rust
+{{#include ../../code/firmware/ch14-node-logic/src/lib.rs:receive}}
+```
+
+Switching off is always allowed; switching on passes the interlocks and a rate limit
+that protects the relay's contacts.
+
+### Debouncing, and the time of an edge
+
+A light barrier's output chatters for a few milliseconds when a part's ragged edge
+crosses the beam, as a mechanical switch bounces. The node accepts a new level only
+once it has held for 10 ms, and dates the change to when that level began, which is
+when the value became true:
+
+```rust
+{{#include ../../code/firmware/ch14-node-logic/src/lib.rs:debouncer}}
+```
+
+Dating an edge back has a subtle cost. While the debouncer waits, the node may send
+another reading stamped with the current time, and the edge, sent 10 ms later with an
+earlier time, would step back. Chapter 6's `DeviceClock` takes a device time that
+steps back for a restart. So the node's `report` keeps one rule: it never stamps a
+time earlier than one it already sent (`at_us.max(self.last_at_us)`).
+
+The logic's tests run on your computer, with a scripted bench:
+
+```sh
+cargo test -p ch14-node-logic
+```
+
+```text
+test tests::a_bouncing_barrier_counts_one_part_dated_to_when_it_settled ... ok
+test tests::over_temperature_drops_the_relay_and_refuses_it_until_cool ... ok
+test tests::the_relay_needs_a_living_application_and_a_good_sensor ... ok
+test tests::stamps_never_go_back_and_every_point_is_refreshed ... ok
+test tests::writes_are_checked_before_they_touch_a_pin ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; ...
+```
+
+## One message crate
+
+The message types live in `twin2-messages`. The firmware has no allocator, so names
+and lists are `heapless` strings and vectors with a capacity fixed in their type:
+
+```rust
+{{#include ../../code/crates/twin2-messages/src/lib.rs:names}}
+```
+
+```rust
+{{#include ../../code/crates/twin2-messages/src/lib.rs:values}}
+```
+
+A value is a bit or an integer: the C3 and C6 have no floating-point unit, so the node
+sends a temperature in thousandths of a degree, and the tag map scales it, as Chapter 6
+scaled the oven's tenths. What the node sends, and what it accepts:
+
+```rust
+{{#include ../../code/crates/twin2-messages/src/lib.rs:node_message}}
+```
+
+```rust
+{{#include ../../code/crates/twin2-messages/src/lib.rs:host_message}}
+```
+
+These map one to one onto Chapter 6's device contract: a `Reading` becomes
+`DeviceUpdate::Value`, an `Ack` an `Ack`, a `Hello` within a session `Restarted`, and
+the device source's `Write` and `Heartbeat` the host messages of the same names.
+
+### `postcard`, and what may change
+
+The messages are encoded with `postcard`, which is compact and not self-describing. A
+struct is its fields in order, with no names; an enum is a variant index followed by
+its data; an integer is a *varint*, seven bits per byte, so a `u64` that holds a small
+number costs one or two bytes; signed integers are zigzag-encoded first. A test pins
+the exact bytes of one reading:
+
+```rust
+{{#include ../../code/crates/twin2-messages/tests/wire.rs:golden}}
+```
+
+Because nothing on the wire names a field, both sides must use the same types, and the
+crate's version says which. Its **major version is the protocol's version**, and every
+node announces it in its `Hello`:
+
+```rust
+{{#include ../../code/crates/twin2-messages/src/lib.rs:protocol}}
+```
+
+The application refuses a node that speaks another version, with a clear error, rather
+than decode its bytes as garbage. What counts as a new version follows from the
+encoding. A variant added at the *end* of an enum keeps every old message valid; an old
+peer fails only on the new variant, one message at a time, and skips it. Adding,
+removing or reordering fields, or inserting a variant in the middle, changes the
+meaning of existing bytes: a new major version, which the golden test catches if it
+happens by accident. One cost of fixed-size types shows in memory: an enum is as large
+as its largest variant, so every `NodeMessage` takes the room of a `Hello` with eight
+point names, and the node's outbox has 16 slots rather than 32.
+
+## Frames on a serial line
+
+A serial line carries bytes, not messages. COBS (consistent overhead byte stuffing)
+rewrites a message so that it contains no zero byte, at the cost of one byte per 254,
+and a zero ends every frame. A receiver that starts in the middle of a stream, or loses
+a byte, drops what it has at the next zero and is in step again. That matters on the
+ESP32's USB port: before the firmware runs, the boot ROM and the bootloader can print
+their own text on it, and a host that opens the port while the node is talking starts
+in the middle of a frame.
+
+`postcard` encodes into a COBS frame with `to_slice_cobs`, and its `accumulator`
+module collects frames from bytes that arrive in pieces. The message crate wraps both:
+
+```rust
+{{#include ../../code/crates/twin2-messages/src/frame.rs:encode}}
+```
+
+The other direction is a `Deframer<T>`, which feeds whatever bytes arrived to the
+accumulator and calls a closure once per complete frame, with the decoded message or a
+`FrameError` (garbled, or longer than the buffer, in which case it skips to the next
+zero). It holds at most one frame, in a fixed buffer, so it runs on the node too. The
+node's serial link is two tasks, one per direction, on the chip's USB serial and JTAG
+controller:
+
+```rust
+{{#include ../../code/firmware/ch14-node/src/link_serial.rs:receive_task}}
+```
+
+```rust
+{{#include ../../code/firmware/ch14-node/src/link_serial.rs:send_task}}
+```
+
+The node's first byte is a zero, which ends whatever came before. The log must not
+share the port, since text in the middle of a frame costs that frame: the feature
+`serial` selects `esp-println`'s `uart` output, and the log goes to UART0, which the
+DevKitC-1 wires to its second USB port. On a board with one port, turn the log off
+(`esp-println`'s `no-op`), or send log lines as messages of their own.
+
+### The node on your computer
+
+`examples/ch14_node_sim.rs` runs the node's logic against the simulated bench, in
+simulated time, with a scripted application: heartbeats every 250 ms except between 5
+and 7 s, and three writes to the relay. At 8 s the heater's thermostat fails, and the
+plate heats toward 90 °C:
+
+```rust
+{{#include ../../code/crates/ch14-esp32/examples/ch14_node_sim.rs:run}}
+```
+
+```sh
+cargo run -p ch14-esp32 --example ch14_node_sim
+```
+
+```text
+  0.000  node:  hello, protocol 1, bench-1
+         points: barrier parts temp humidity relay interlock
+  0.000  node:  interlock: sensor fault
+         frame: 0a 01 02 01 e0 d7 02 c0 84 3d 01 00 (12 bytes)
+         decoded: point 2, Int(22000) at 1000000 us, Good
+  1.000  node:  interlock: none
+  1.500  app:   write 1: relay := Bool(true)
+  1.500  node:  relay on at 22.0 degC
+  1.500  node:  ack 1: done
+  2.568  node:  part 1, the beam broken at 2.558 s
+  5.752  node:  interlock: no heartbeat
+  5.752  node:  relay off at 31.9 degC
+  7.000  node:  interlock: none
+  7.500  app:   write 2: relay := Bool(true)
+  7.500  node:  relay on at 31.9 degC
+  7.500  node:  ack 2: done
+  8.000  bench: the heater's thermostat fails
+  8.410  node:  part 2, the beam broken at 8.400 s
+ 11.710  node:  part 3, the beam broken at 11.700 s
+ 12.816  node:  part 4, the beam broken at 12.806 s
+ 14.000  node:  interlock: over temperature
+ 14.000  node:  relay off at 62.8 degC
+ 14.500  app:   write 3: relay := Bool(true)
+ 14.500  node:  ack 3: refused, Interlocked
+ 16.000  node:  interlock: none
+ 16.000  done: 4 parts counted
+```
+
+The node starts with the relay held off: it has no measurement yet. The first arrives
+at 1 s, in a twelve-byte frame: a COBS code, the variant `Reading`, point 2, `Int`,
+22000 and 1 000 000 as varints, another COBS code where the quality's zero was, and the
+closing zero. Each part is reported 10 ms after the beam was broken, the debounce
+time, but dated to the moment it was. The last heartbeat before the gap arrives at
+4.75 s, and one second later the relay drops; when the heartbeats return, the
+interlock clears, but the relay stays off until the application writes again. After
+the thermostat fails, the measurement at 14 s finds 62.8 °C: the relay drops, and the
+node refuses to switch it on until the plate is below 55 °C.
+
+## One driver, two boards
+
+`embedded-hal` 1.0 defines traits for I²C, SPI, digital pins and delays. `esp-hal`
+implements them on the ESP32, `linux-embedded-hal` on a Raspberry Pi (Chapter 16), and
+a sensor driver written against the traits reads the same sensor on both. The
+chapter's sensor is the Sensirion SHT40, sold on inexpensive breakout boards, read by
+the `sht4x` crate, version 0.2.0, written for `embedded-hal` 1.0 and downloaded about
+160,000 times in the last 90 days.
+
+Drivers face one design question: Linux code calls the blocking traits, Embassy code
+the async ones (`embedded-hal-async`). `sht4x` answers it with two types: `Sht4x` for
+the blocking traits, and `Sht4xAsync`, behind its feature `embedded-hal-async`, with the
+same methods as `async fn`s. The firmware uses `Sht4xAsync` with `esp-hal`'s async I²C
+driver and `embassy_time::Delay`; Chapter 16 uses `Sht4x` with `linux-embedded-hal`'s
+`I2cdev` and `Delay`. The traits pay off a third time on your computer: the simulated
+node reads its temperature through the blocking `Sht4x`, from a simulated SHT40 on a
+simulated I²C bus (`code/crates/ch14-esp32/src/sim/sht40.rs`):
+
+```rust
+{{#include ../../code/crates/ch14-esp32/src/sim/sht40.rs:sim_sht40}}
+```
+
+The driver sends the command byte, waits, reads six bytes and checks both CRCs; the
+simulated chip answers from the bench's temperature. A disconnected sensor does not
+acknowledge its address, and the driver's error reaches the node as a `SensorFault`,
+as a cut wire would.
+
+## Three links to Bevy
+
+| Link | On the node | In the application | Good for | Limits |
+|---|---|---|---|---|
+| USB serial | USB-Serial-JTAG, COBS frames | `tokio-serial` in a `twin2-io` driver | a bench, one node, development | a cable, one host |
+| Wi-Fi and MQTT | `esp-radio`, `embassy-net`, `minimq` | `rumqttc`, through a broker | many nodes, the plant network | a network, a broker, power |
+| Bluetooth LE | `esp-radio`, `trouble-host` | `btleplug` | battery nodes, a laptop nearby | range, 20-byte packets |
+
+Every link ends in a `twin2-io` driver (Chapter 5) whose messages are Chapter 6's
+`DeviceUpdate` and `DeviceCommand`, with one translation for all three, in
+`code/crates/ch14-esp32/src/mapping.rs`. A point's address is the node's name and the
+point's, such as `bench-1/temp`, and the node's `Hello` says which points exist:
+
+```rust
+{{#include ../../code/crates/ch14-esp32/src/mapping.rs:update}}
+```
+
+The tag map, `assets/bench.tags.csv`, gives the readings their scale, period and
+limits:
+
+```text
+{{#include ../../code/crates/ch14-esp32/assets/bench.tags.csv}}
+```
+
+Every point has a period of one second, the node's refresh, so silence makes any of
+them stale. The application's alarm at 55 °C sits below the node's interlock at 60 °C:
+the application warns, the node acts.
+
+### USB serial
+
+The ESP32-C3, C6 and S3 have a USB serial and JTAG controller of their own, wired on
+the DevKitC-1 to its port marked USB: one cable flashes the chip, carries its data, and
+powers it. To the computer it is a serial port (`/dev/cu.usbmodem...` on macOS,
+`/dev/ttyACM0` on Linux, `COM3` on Windows) whose name may change when the cable is
+plugged in again. The driver, `SerialNode` in `src/serial.rs`, therefore finds the port
+anew before every connection, by Espressif's USB vendor and product IDs (`0x303a` and
+`0x1001`, the numbers `espflash` looks for), or with a closure that the simulated node
+supplies.
+
+For the port, the driver uses `tokio-serial`, which makes a serial port a tokio stream.
+`bevy_serialport` 0.13 (for Bevy 0.20) wraps the same crate as a plugin with a runtime
+of its own; it delivers raw chunks as `SerialData` messages and writes bytes with
+`send_message`, so it could carry COBS frames, but it has no reconnection and no link
+state, and every link of this volume goes through Chapter 5's supervisor. Connecting
+means an answer, not an open port:
+
+```rust
+{{#include ../../code/crates/ch14-esp32/src/serial.rs:connect}}
+```
+
+The driver asks the node to describe itself and waits for its `Hello`, whose protocol
+version `NodeMap::from_hello` checks; the readings that arrive with it are kept. The
+session then translates in both directions:
+
+```rust
+{{#include ../../code/crates/ch14-esp32/src/serial.rs:run}}
+```
+
+The node refreshes every point each second, so three seconds of silence end the
+session even if the port is still there. Two details come from the operating system.
+The driver never flushes, because flushing a serial port waits until the bytes have
+left (`tcdrain`) and blocks a thread. And a pseudo-terminal on macOS refuses to have a
+baud rate set (`Not a typewriter`), so the simulated node's port is opened with a baud
+rate of 0, which `serialport` leaves alone; a USB port ignores the baud rate anyway.
+
+`examples/ch14_serial_node.rs` puts the pieces together like Chapter 6's device
+example: a link with this driver and a writable device source, and the six signals of
+the tag map, fed by it:
+
+```rust
+{{#include ../../code/crates/ch14-esp32/examples/ch14_serial_node.rs:setup}}
+```
+
+Without options, the node is the simulated one, on a pseudo-terminal, on a thread and
+a clock of its own. The operator switches the relay on, looks at the readings, presses
+the node's reset button, and sends the command again:
+
+```sh
+cargo run -p ch14-esp32 --example ch14_serial_node
+```
+
+```text
+ 0.01  link bench-1: Connecting -> Connected
+ 0.99  bench.temp: bad (device) -> good
+ 0.99  bench.humidity: bad (device) -> good
+ 1.51  app: relay on
+ 1.51  bench.relay command 1: pending -> sent
+ 1.52  node: relay on
+ 1.52  bench.relay command 1: sent -> acknowledged
+ 1.52  bench.relay command 1: acknowledged -> confirmed
+ 3.01  app: application time = node time -0.014 s
+         bench.barrier     false bool  at  2.99 s, arrived  3.00 s, good
+         bench.parts           1 count at  2.99 s, arrived  3.00 s, good
+         bench.temp        26.73 degC  at  2.99 s, arrived  3.00 s, good
+         bench.humidity    37.23 %RH   at  2.99 s, arrived  3.00 s, good
+         bench.relay        true bool  at  2.99 s, arrived  3.00 s, good
+         bench.interlock       0 code  at  2.99 s, arrived  3.00 s, good
+ 3.50  app: (someone presses the node's reset button)
+ 3.51  node: reset: a new boot, relay off
+ 3.51  bench.temp: good -> bad (device)
+ 3.51  bench.humidity: good -> bad (device)
+ 3.51  bench.relay feedback is now false, but the command says true
+ 3.99  bench.temp: bad (device) -> good
+ 3.99  bench.humidity: bad (device) -> good
+ 5.01  app: application time = node time +3.503 s
+ 5.01  app: relay on, again
+ 5.01  bench.relay command 2: pending -> sent
+ 5.02  node: relay on
+ 5.02  bench.relay command 2: sent -> acknowledged
+ 5.02  bench.relay command 2: acknowledged -> confirmed
+parts counted by the node since its reset: 0
+```
+
+The lines that start with `node:` come from the simulated node and carry its own time,
+a few milliseconds ahead of the application's. The temperature starts as `bad
+(device)`: the node reports it bad until its first measurement, and the device source
+passes the node's quality through.
+
+**Device time.** The node stamps every reading with microseconds since its boot, the
+driver turns them into seconds, and Chapter 6's `DeviceClock` maps them onto the
+application's timeline. At 3 s, application time is node time minus 14 ms (the node
+booted first), and every reading is dated about 10 ms before it arrived, one turn of
+the application's 10 ms loop.
+
+**A restart.** The reset gives the node a new boot and a new clock. This port survives
+the reset, as on boards whose port is a separate USB-to-UART chip, so the node's
+spontaneous `Hello` arrives within the session, as `Restarted`, and the clock is
+learned again: the offset is now 3.5 s. The node came back in its defined state, and
+the relay's feedback contradicts a command confirmed long ago. Sending it again is the
+application's decision (Chapter 6's rule), made at 5 s, once the node has a
+measurement again; before that, the node would have refused. On the chip's own USB
+port, a reset makes the port disappear instead: the session ends, and the device source
+sends its commands again by itself after the reconnect.
+
+> [!IMPORTANT]
+> **Draft:** Flash the serial firmware to an ESP32-C6-DevKitC-1 (SHT40 and relay
+> module wired as in the pin table), connect the board's USB port, run
+> `cargo run -p ch14-esp32 --example ch14_serial_node -- --usb`, and copy the output
+> here, with a note on the measured delay between "at" and "arrived".
+
+### Wi-Fi and MQTT
+
+Over Wi-Fi the node needs three more pieces: the station itself (`esp-radio`), a TCP/IP
+stack (`embassy-net`, with DHCP) and an MQTT client. Two `no_std` MQTT clients without
+an allocator exist, and both speak MQTT 5 only, so the broker must too (Mosquitto
+does, and so does `rumqttd`):
+
+- **`rust-mqtt`** 0.6 implements the whole MQTT 5 specification as explicit,
+  cancel-safe primitives, and leaves connection management, keepalive loops and
+  retries to you, by design.
+- **`minimq`** 0.13.5 manages one session over caller-provided buffers: keepalive,
+  QoS handshakes and in-flight replay stay inside the client; connecting the transport
+  and deciding when to reconnect stay outside.
+
+A node needs one session, a handful of topics and a last will, and session
+management it does not write cannot be wrong, so the chapter uses `minimq`, released
+four days before this chapter was written. It needs no allocator and runs over any
+`embedded-io-async` byte stream.
+
+The topics follow `twin2_messages::topics`:
+
+```text
+plant/status/<node>       node -> app   "online", or "offline" (its last will); retained
+plant/heartbeat/<app>     app -> nodes  a counter, as text
+plant/<node>/<point>      node -> app   NodeMessage::Reading of that point
+plant/<node>/<point>/set  app -> node   HostMessage::Write to that point
+plant/<node>/hello        node -> app   NodeMessage::Hello; retained
+plant/<node>/ack          node -> app   NodeMessage::Ack
+plant/<node>/describe     app -> node   HostMessage::Describe
+```
+
+One topic per point lets any MQTT tool watch one signal, and the broker's access
+control decide who may write which point. Status and heartbeat follow the conventions
+Chapter 13 uses for every participant: a retained status with a last will, and a
+heartbeat from each application that writes, which the node watches. The payloads are
+the serial line's `postcard` messages without COBS, since MQTT keeps message
+boundaries itself; the status and the heartbeat are text, for any MQTT tool to show.
+
+The session lives in `ch14-node-logic`, so that the firmware and the simulated node run
+the same code:
+
+```rust
+{{#include ../../code/firmware/ch14-node-logic/src/mqtt.rs:session}}
+```
+
+The *last will* is the important line. The broker publishes it on the node's behalf
+when the node vanishes without saying goodbye: at once when its TCP connection breaks,
+or 1.5 keepalive periods (7.5 s) after the node falls silent. Retained, it tells late
+subscribers too that the node is gone. Serving one connection moves messages both ways
+until the connection fails:
+
+```rust
+{{#include ../../code/firmware/ch14-node-logic/src/mqtt.rs:serve}}
+```
+
+`select` waits for whichever comes first, a message from the broker or one to send;
+`minimq`'s `recv` is cancel-safe, so the losing branch loses nothing. On the board, the
+firmware adds the Wi-Fi station and a socket, in `link_mqtt.rs`:
+
+```rust
+{{#include ../../code/firmware/ch14-node/src/link_mqtt.rs:mqtt_task}}
+```
+
+The network's name and password and the broker's address are compiled in from
+environment variables, and MQTT runs without TLS. `embedded-tls` 0.19 is a TLS 1.3
+client for `no_std`, but without `std` it checks a server's certificate only against
+one CA certificate compiled in (its `webpki` verifier needs `std`), and it wants two
+16 KB record buffers. The chapter assumes the usual alternative: a separate network
+segment for the nodes and their broker.
+
+The application's side, `src/mqtt.rs` in the chapter's crate, is a small `rumqttc`
+driver (the twin's MQTT client is Chapter 13's): it connects with a last will of its
+own, subscribes to the node's topics, asks the node to describe itself, and ends the
+link when the node's status says `offline`. `examples/ch14_mqtt_node.rs` runs a broker
+in the process (`rumqttd`), the simulated node with the firmware's MQTT session over a
+TCP socket, and the driver behind the device source. At 3 s the node's network cable
+is pulled:
+
+```sh
+cargo run -p ch14-esp32 --example ch14_mqtt_node
+```
+
+```text
+ 0.01  link: Connecting -> Connected
+ 1.00  bench.temp: bad (device) -> good
+ 1.50  app: relay on
+ 1.50  bench.relay command 1: pending -> sent
+ 1.52  node: relay on
+ 1.51  bench.relay command 1: sent -> acknowledged
+ 1.51  bench.relay command 1: acknowledged -> confirmed
+ 3.00  bench: the node's network cable is pulled
+ 3.02  link: Connected -> Reconnecting: bench-1 is offline (its last will)
+ 3.02  bench.temp: good -> uncertain (link down)
+ 3.84  node: relay off: no heartbeat
+ 4.52  link: Reconnecting -> Lost: bench-1 is offline
+ 4.52  bench.temp: uncertain (link down) -> bad (link lost)
+ 5.01  bench: the cable is back
+ 5.24  link: Lost -> Connected
+ 5.24  bench.temp: bad (link lost) -> good
+ 5.24  bench.relay command 2: pending -> sent
+ 5.26  node: relay on
+ 5.25  bench.relay command 2: sent -> acknowledged
+ 5.25  bench.relay command 2: acknowledged -> confirmed
+```
+
+The broker announces the node's last will 20 ms after the cable is pulled, and the
+application lowers the readings at once, although its own connection to the broker is
+fine: a last will tells a subscriber about the publisher behind the broker. (The
+simulation closes the node's socket, so the broker notices at once; a node that loses
+its Wi-Fi sends nothing, and the will follows 7.5 s later.) The node, without
+heartbeats, drops the relay within a second. When the cable is back, the node publishes
+`online`, the link reconnects, and the device source sends the command again.
+
+> [!IMPORTANT]
+> **Draft:** Flash the MQTT firmware (`WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_BROKER`
+> set, Mosquitto 2 on the broker's machine), run `mosquitto_sub -v -t 'plant/#'`
+> there, and copy the first lines it prints here (`plant/status/bench-1 online`,
+> then the binary readings), together with the node's log of its Wi-Fi connection.
+
+### Bluetooth LE
+
+Bluetooth LE organizes data as a GATT server: *services*, identified by UUIDs, contain
+*characteristics*, values that a client (the *central*) can read, write, or subscribe
+to, in which case the server *notifies* it of every new value. The node is the server,
+a *peripheral*, with one service of its own:
+
+```rust
+{{#include ../../code/firmware/ch14-node/src/link_ble.rs:gatt}}
+```
+
+The `Hello`, with its point names, is too long for one notification, so it is read.
+The other messages are notified, one per notification, and fit in 20 bytes, the payload
+of a packet before the two sides negotiate a larger one; a test in `twin2-messages`
+checks that even the largest reading, acknowledgment and command fit. Standard
+services exist for some of this, such as Environmental Sensing with its Temperature
+characteristic, which generic apps display; the chapter keeps its own messages so that
+the three links carry the same ones.
+
+On the ESP32, `esp-radio` provides the Bluetooth controller as a byte stream of HCI
+packets, the standard interface between a controller and a host stack, and
+`trouble-host` is the host. The firmware's `ble_task` (in `link_ble.rs`) builds the
+stack, advertises the node's name, accepts a connection, and then runs two loops until
+the central leaves: one turns writes to `commands` into messages for the scan task,
+the other turns the outbox into notifications. On each new connection, the node drops
+the messages that waited in the outbox and describes itself afresh.
+
+On the application's side, `btleplug` is the central. `examples/ch14_ble_node.rs` scans
+for the node's service, connects, reads the `Hello`, subscribes to the messages, and
+writes heartbeats and a command, with the same `NodeMap` as the other links:
+
+```rust
+{{#include ../../code/crates/ch14-esp32/examples/ch14_ble_node.rs:connect}}
+```
+
+A computer has no simulated Bluetooth radio, so the book's checks only build this
+program (`// harness: build-only`); `btleplug` builds on macOS, on Windows, and on
+Linux with BlueZ's D-Bus headers. Pairing and encryption (`trouble-host`'s `security`
+feature) are left out, as is ESP-NOW, Espressif's connectionless protocol between
+ESP32s.
+
+> [!IMPORTANT]
+> **Draft:** Flash the Bluetooth firmware, run
+> `cargo run -p ch14-esp32 --example ch14_ble_node` on a computer with Bluetooth
+> nearby, and copy its output here (the `Hello` line, a few readings, `ack 1: true`).
+
+## The node keeps itself safe
+
+The chapter's rules, collected, as every chapter that writes to a device repeats them:
+
+> [!CAUTION]
+> **Writing to real actuators.**
+>
+> - **An explicit write mode.** The device source is read-only until writing is
+>   enabled (`DeviceSource::writable`); the node, too, refuses writes that break its
+>   rules (`Refusal::Interlocked`).
+> - **Confirmation for operator commands.** A button that switches a real heater asks
+>   first (the chapter's panel, on a simulated bench, does not), and shows the
+>   command's state until the feedback confirms it.
+> - **Rate limits,** on both sides: one write per actuator per 500 ms in the device
+>   source, and the relay switched on at most once per 500 ms by the node.
+> - **A heartbeat,** sent by the application every 250 ms and watched by the node,
+>   which drops the relay after one second without it.
+> - **A defined state on disconnect,** kept by the node itself: the relay off after a
+>   lost heartbeat, an over-temperature or a sensor fault, off at boot, off after a
+>   watchdog reset, and off before the firmware runs, thanks to the pull-down. Once
+>   the node has dropped the relay, it stays off until the application asks again.
+
+> [!WARNING]
+> Safety functions never depend on this firmware either. Emergency stops, guards and
+> the over-temperature cutout of a real heater are hardware: a thermal fuse, a safety
+> relay, a certified controller. The node's interlocks keep the bench in a sensible
+> state; they are not a safety function.
+
+## Putting it together: the node panel
+
+`examples/ch14_node_panel.rs` is Chapter 6's signal panel with the node as its source,
+through the serial driver and the device source. Its top bar plays the bench: the
+cable, the heartbeats, the sensor's wires, a heater that runs away, the relay's buttons
+and the node's reset button.
+
+One difference from Chapter 6 is the clock. Chapter 6's cell was a model stepped in
+the application's virtual time; this node is a program of its own, and its readings
+live on the wall clock. So the panel clears `SignalClock::follow_time` in its setup and
+writes the clock itself:
+
+```rust
+{{#include ../../code/crates/ch14-esp32/examples/ch14_node_panel.rs:wall_clock}}
+```
+
+A scripted story runs on the application's time: the relay on at 1.5 s, the cable out
+from 4 to 6.5 s, the heartbeats paused from 9 to 12 s.
+
+```sh
+cargo run -p ch14-esp32 --example ch14_node_panel
+```
+
+![The node panel at 14 s: the relay's command is still "true: confirmed" but its feedback is false; the events show the cable pulled and the link reconnecting, then lost, the command sent again after the reconnect, and the node dropping its relay while the heartbeats were paused. The temperature plot has a dashed uncertain stretch and a shaded bad span during the outage; the switches plot shows the interlock raised while the heartbeats were paused.](../images/screens/ch14_node_panel.png)
+
+Read the event list from the bottom. The cable comes out at 4 s: the link reconnects,
+the readings turn uncertain, and two seconds later, with the link lost, bad (a dashed
+stretch and a shaded span in the plots). Meanwhile the node drops its relay a second
+after the last heartbeat, but the application learns it only at 7.18 s, when the link
+is back; it sends the command again, confirmed at 7.20 s. The heartbeats pause at 9 s,
+and at 9.97 s the relay's feedback falls while the link stays up, as the `interlock`
+point rises (the purple line). When the heartbeats resume, the interlock clears, but
+the relay stays off while its command says `true: confirmed`, the discrepancy that
+Chapter 6's first exercise turns into an alarm.
+
+## Without a board
+
+Everything in this chapter that needs no radio and no pin runs on your computer. The
+simulated node, in `code/crates/ch14-esp32/src/sim/`, runs the node's logic on its own
+thread, every 2 ms, against a simulated bench: a belt that brings a part every 2.5 s on
+average, from a seeded random stream, with edges that bounce for 6 ms; a plate that
+heats with a time constant of 8 s; and the simulated SHT40. Its `SimIo` implements
+`NodeIo`, as the board does.
+
+Its serial link is a pseudo-terminal pair (`serialport`'s `TTYPort::pair`): the node
+holds one end, and the other end has a path, which the application opens like any
+serial port. Pulling the cable closes the node's end, and the path disappears, as a USB
+port's does. Its MQTT link runs the firmware's session, `minimq` included, over a tokio
+socket: `embedded-io-adapters` turns tokio's streams into `embedded-io-async` ones, and
+`embassy-time`'s `std` feature gives `minimq` a clock. `ch14_node_sim --serve` runs the
+node in real time on a pseudo-terminal and prints its path, for `ch14_serial_node --pty
+PATH` or your own tools.
+
+For the firmware itself, `esp-generate`'s `wokwi` option adds the files that the Wokwi
+simulator needs (`wokwi.toml` and a `diagram.json` with an ESP32-C6-DevKitC-1) to run
+the ELF file in Wokwi's VS Code extension. The chapter does not use it: check how much
+of the radios Wokwi simulates before you rely on it.
+
+## The twin, version 2
+
+In this chapter's piece of the twin, an ESP32 node measures a real station of the line,
+a light barrier at its exit and a cycle counter, and feeds the twin in shadow mode:
+the twin runs next to the station, takes the node's readings through the same device
+source and serial driver, and compares the measured cycle times with its model's. The
+node's firmware, `twin2-node`, lives in the firmware's workspace and speaks
+`twin2-messages`; its serial driver and its mapping onto MQTT topics join the twin's
+protocols in `twin2-protocols`, next to Chapter 13's clients and servers.
+
+## When not to write firmware
+
+- **The sensor already speaks a protocol.** A transmitter with Modbus or an IO-Link
+  master with OPC UA needs a client (Chapter 13), not a node. So does a signal that a
+  PLC already reads: ask for it on the PLC's network.
+- **You need what an operating system gives.** Over-the-air updates, a full TLS stack,
+  a web server, a database: a Raspberry Pi (Chapter 16), or the ESP-IDF route with
+  `std` (`esp-idf-svc`), which this book does not take.
+- **Safety functions.** Never on this node, whatever its interlocks do.
+- **A quick look.** To see a sensor's values once, a USB adapter and a script are
+  faster than a protocol, a message crate and three links.
+
+## Common pitfalls
+
+- **Logs on the data port.** A log line in the middle of a COBS frame costs that frame,
+  and a panic message costs more. Send the log elsewhere, or not at all.
+- **Waiting in the scan.** A `send().await` into a full channel stalls the rules with
+  the link. The scan task uses `try_send` and lets the refresh repeat what was lost.
+- **Floats on a chip without an FPU.** The C3 and C6 compute `f32` in software. Send
+  integers in a fixed unit and let the tag map scale them.
+- **Changing a message without changing the version.** `postcard` may decode old bytes
+  into new types without complaint, and wrongly. Keep the golden test, and bump the
+  major version.
+- **Timestamps that step back.** A node that dates edges back must not send a time
+  earlier than one it already sent, or the host takes it for a restart.
+- **A heater that switches itself back on.** After an interlock, wait for the
+  application to ask again.
+- **Assuming a port's name.** USB serial ports come and go and change their names; find
+  the node by its vendor and product IDs.
+- **Mixing `trouble-host` and `esp-radio` versions** other than the tested combination:
+  follow `esp-generate` until `esp-radio` 1.0.
+
+## Summary
+
+- An ESP32 node samples, debounces and decides with deadlines next to the machine, and
+  keeps its outputs in a defined state when the application or the link goes away.
+- The firmware is `no_std` with Embassy: `esp-hal` for the peripherals, `esp-rtos` for
+  the scheduler, `esp-radio` (a beta, pinned) for the radios, tasks and channels sized
+  at compile time. `esp-generate` starts a project; `espflash` flashes it.
+- The node's logic sees the hardware through one trait (`NodeIo`), so the same code
+  runs on the board, in a simulation, in tests and, in Chapter 19, against the twin.
+- `twin2-messages` holds the messages, `no_std`, with `heapless` types and `postcard`
+  encoding; its major version is the protocol's, checked in every `Hello`.
+- On a serial line, COBS frames separate the messages and resynchronize after garbage.
+  Over MQTT, a topic per point and a last will; over Bluetooth LE, a GATT service with
+  packets of 20 bytes.
+- All three links end in a `twin2-io` driver for Chapter 6's device source, which maps
+  the node's clock, judges quality from the link, and resends after reconnects.
+- One `embedded-hal` driver, `sht4x`, reads the SHT40 on the ESP32 (async), on a
+  Raspberry Pi (blocking) and from a simulated I²C bus.
+
+## Exercises
+
+1. **A sensor task that gives up.** Make the climate task try the SHT40's soft reset
+   after three failed measurements in a row, and report how often it did through a new
+   point. Which version of `twin2-messages` does that need?
+   *Hint:* a new point changes the node's `Hello`, not the message types; the crate's
+   version stays.
+2. **Heartbeat periods.** Measure, with `ch14_mqtt_node`, how long the node takes to
+   drop the relay after the cable is pulled, for heartbeat periods of 100, 250 and
+   900 ms. What happens at 900 ms with the cable plugged in?
+   *Hint:* the node's timeout runs from the last heartbeat that arrived; a period close
+   to the timeout leaves no room for a late one.
+3. **A second node.** Run two simulated nodes, `bench-1` and `bench-2`, behind one
+   broker, with one link each, and extend the tag map. What must be unique, and where
+   is it checked?
+   *Hint:* addresses carry the node's name; `TagMap::new` checks them for uniqueness.
+4. **Protocol version 2.** Add a `Value::Float(f32)` variant at the end of the enum, and
+   check with a test whether a peer built with the old types still decodes the old
+   messages and how it fails on a new one.
+   *Hint:* decode a frame of the new variant with a copy of the old enum; `postcard`
+   reports an unknown variant, and the `Deframer` drops just that frame.
+5. **Logs as messages.** Add a `NodeMessage::Log(heapless::String<48>)` and send the
+   firmware's warnings through it on the serial link, so that a board with one USB port
+   keeps its log.
+   *Hint:* implement a `log::Log` that formats into a `heapless::String` and
+   `try_send`s it to the outbox; mind the outbox's size.

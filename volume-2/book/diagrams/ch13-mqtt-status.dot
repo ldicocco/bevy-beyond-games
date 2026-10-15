@@ -1,0 +1,17 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  machine [label="machine (node cell)\nMqttPublisher"];
+  broker  [label="broker\nrumqttd or Mosquitto", fillcolor="#f3e8ff", color="#7e22ce"];
+  monitor [label="monitor\nMqttSource behind a\ndevice source"];
+  link    [label="link state: Connected\nonly while status/cell\nsays online", fillcolor="#fee2e2", color="#b91c1c"];
+  { rank=same; monitor; link; }
+
+  machine -> broker [label=" last will: status/cell = offline\n then status/cell = online,\n values (all retained)"];
+  broker -> monitor [label=" status, values;\n the will when the\n machine vanishes"];
+  monitor -> broker [label=" .../stack_light/set,\n heartbeat/monitor", style=dashed];
+  monitor -> link;
+}

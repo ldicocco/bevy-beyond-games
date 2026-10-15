@@ -1,0 +1,23 @@
+[package]
+name = "ch17-rerun"
+description = "The recording of Chapter 17 logged to Rerun, for comparison (Chapter 17)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# A crate of its own: Rerun's SDK brings about 370 crates (a gRPC client,
+# TLS, its own Arrow 58), which the other programs of the chapter should
+# not have to compile.
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# The SDK only: no viewer, no web server, no importers.
+rerun = { version = "0.38.1", default-features = false, features = ["sdk"] }
+# ANCHOR_END: crates
+twin2-signals = { path = "../twin2-signals" }
+twin2-recording = { path = "../twin2-recording" }
+# The recording and the scenario that makes it.
+ch17-recording = { path = "../ch17-recording" }

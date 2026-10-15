@@ -18,7 +18,7 @@ around programs that compile and run. This first edition targets **Bevy 0.20**.
 | Volume | Title | Contents | Read |
 |---|---|---|---|
 | [1](volume-1/README.md) | Foundations | 28 chapters, 7 appendices | [PDF](volume-1/book/Bevy-Beyond-Games-Volume-1.pdf) · [chapters](volume-1/README.md#contents) |
-| [2](volume-2/README.md) | Simulation, Physics and Devices | 20 chapters planned | [sketches](volume-2/sketches/Volume-2-Sketches.pdf) |
+| [2](volume-2/README.md) | Simulation, Physics and Devices | 20 chapters | [PDF](volume-2/book/Bevy-Beyond-Games-Volume-2.pdf) · [chapters](volume-2/README.md#contents) · [sketches](volume-2/sketches/Volume-2-Sketches.pdf) |
 | [3](volume-3/README.md) | Engineering Tools and Visualization | 15 chapters planned | [sketches](volume-3/sketches/Volume-3-Sketches.pdf) |
 <!-- volumes:end -->
 

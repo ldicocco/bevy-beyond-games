@@ -1,0 +1,26 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_app {
+    label="the application (main thread, signal schedule)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    samples  [label="Sample messages\nof the step", fillcolor="#fee2e2", color="#b91c1c"];
+    events   [label="QualityChanged,\nCommandStateChanged,\nLinkStateChanged", fillcolor="#fee2e2", color="#b91c1c"];
+    publish  [label="record_samples\n(Publish)", fillcolor="#ffedd5", color="#c2410c"];
+    observe  [label="observers", fillcolor="#ffedd5", color="#c2410c"];
+    recorder [label="McapRecorder\n(resource)", fillcolor="#f3e8ff", color="#7e22ce"];
+  }
+  queue  [label="bounded queue\n(try_send: a full queue\ndrops and counts)"];
+  thread [label="recorder thread\nRecordingWriter", fillcolor="#ffedd5", color="#c2410c"];
+  file   [label="cell.mcap\nchunks, then index", shape=folder];
+
+  samples -> publish;
+  events -> observe;
+  publish -> recorder;
+  observe -> recorder;
+  recorder -> queue [label=" Entry"];
+  queue -> thread;
+  thread -> file [label=" a chunk closed\n every 10 s"];
+}

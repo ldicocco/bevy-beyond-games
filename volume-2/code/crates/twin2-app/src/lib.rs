@@ -1,0 +1,393 @@
+//! Shared code of the `twin2-app` and `twin2-headless` binaries: command-line
+//! options, loading the plant, the plain-text / CSV reports, and the terminal
+//! dashboard of the headless binary (`dashboard`, Volume 2, Chapter 15).
+//!
+//! The plants live in this crate's `assets` folder: `plants/<plant>.assets.ron`
+//! names the line, layout and tag map files in `plant/` (Volume 2, Chapter 1).
+
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use bevy::prelude::*;
+use twin2_control::prelude::*;
+use twin2_core::prelude::*;
+use twin2_scenarios::prelude::*;
+
+pub mod dashboard;
+pub mod signal_files;
+
+/// Command-line options (`--name value` pairs; no external parser needed).
+#[derive(Debug, Clone)]
+pub struct Args {
+    /// The plant to load: `plants/<plant>.assets.ron` in the asset folder.
+    pub plant: String,
+    /// Seed of the random streams; `None` keeps the seed of the line file.
+    pub seed: Option<u64>,
+    /// Headless: simulated hours to run.
+    pub hours: f64,
+    /// Simulation speed (simulated seconds per real second).
+    pub speed: f64,
+    /// Window: simulated hours to fast-forward before the first frame.
+    pub warmup_hours: f64,
+    /// Headless: where to write the hourly KPI table.
+    pub csv: PathBuf,
+    /// Headless: run in (scaled) real time with a BRP server.
+    pub serve: bool,
+    /// Window: name of a station to select at start-up.
+    pub inspect: Option<String>,
+    /// Headless: the plain report even when standard output is a terminal.
+    pub report: bool,
+    /// Headless: print the dashboard as text at these simulated hours.
+    pub frames: Vec<f64>,
+    /// Headless: size of those frames, in columns and rows.
+    pub size: (u16, u16),
+    /// Headless: start from this saved scenario instead of an empty line,
+    /// and run `--hours` more (Volume 2, Chapter 3).
+    pub scenario: Option<PathBuf>,
+    /// Headless: save the state into this scenario file when the run ends.
+    pub save: Option<PathBuf>,
+    /// Headless, with `--scenario`: run this many branches of `--hours`
+    /// from the scenario, with branch seeds 1 to N, and summarize them.
+    pub branches: u64,
+    /// Record every sample of the twin's signals into this file (Volume 2,
+    /// Chapter 6); the extension chooses the format.
+    pub record_signals: Option<PathBuf>,
+    /// Feed the twin's sensors that this recording contains from it.
+    pub replay_signals: Option<PathBuf>,
+}
+
+impl Args {
+    pub fn from_env(default_speed: f64) -> Self {
+        let mut args = Args {
+            plant: "line1".to_string(),
+            seed: None,
+            hours: 8.0,
+            speed: default_speed,
+            warmup_hours: 2.0,
+            csv: PathBuf::from("twin2_kpis.csv"),
+            serve: false,
+            inspect: None,
+            report: false,
+            frames: Vec::new(),
+            size: (88, 24),
+            scenario: None,
+            save: None,
+            branches: 0,
+            record_signals: None,
+            replay_signals: None,
+        };
+        let mut it = std::env::args().skip(1);
+        while let Some(flag) = it.next() {
+            // Switches, without a value.
+            match flag.as_str() {
+                "--serve" => {
+                    args.serve = true;
+                    continue;
+                }
+                "--report" => {
+                    args.report = true;
+                    continue;
+                }
+                _ => {}
+            }
+            let value = it.next().unwrap_or_else(|| panic!("{flag} needs a value"));
+            match flag.as_str() {
+                "--plant" => args.plant = value,
+                "--seed" => args.seed = Some(parse(&flag, &value)),
+                "--hours" => args.hours = parse(&flag, &value),
+                "--speed" => args.speed = parse(&flag, &value),
+                "--warmup-hours" => args.warmup_hours = parse(&flag, &value),
+                "--csv" => args.csv = PathBuf::from(&value),
+                "--scenario" => args.scenario = Some(PathBuf::from(&value)),
+                "--save" => args.save = Some(PathBuf::from(&value)),
+                "--branches" => args.branches = parse(&flag, &value),
+                "--record-signals" => args.record_signals = Some(PathBuf::from(&value)),
+                "--replay-signals" => args.replay_signals = Some(PathBuf::from(&value)),
+                "--inspect" => args.inspect = Some(value),
+                "--frames" => {
+                    args.frames =
+                        value.split(',').map(|h| parse(&flag, h.trim())).collect();
+                }
+                "--size" => {
+                    let (cols, rows) = value
+                        .split_once('x')
+                        .unwrap_or_else(|| panic!("{flag} needs COLSxROWS"));
+                    args.size = (parse(&flag, cols), parse(&flag, rows));
+                }
+                _ => panic!("unknown option {flag}"),
+            }
+        }
+        args
+    }
+
+    /// Loads the chosen plant from its files (Volume 2, Chapter 1).
+    pub fn scenarios(&self) -> TwinScenariosPlugin {
+        TwinScenariosPlugin {
+            plant: self.plant.clone(),
+            seed: self.seed,
+        }
+    }
+}
+
+// ANCHOR: load_plant
+/// For apps that drive `app.update()` themselves (batch runs, tests): updates
+/// the app until the loading state has decided, and returns why it failed if
+/// it did. Loading happens on the IO task pool, so the loop gives it time.
+pub fn load_plant(app: &mut App) -> Result<(), Vec<String>> {
+    let started = Instant::now();
+    loop {
+        app.update();
+        match app.world().resource::<State<AppState>>().get() {
+            AppState::Ready => return Ok(()),
+            AppState::Failed => {
+                return Err(app.world().resource::<LoadErrors>().0.clone());
+            }
+            AppState::Loading if started.elapsed() > Duration::from_secs(30) => {
+                return Err(vec!["loading timed out".to_string()]);
+            }
+            AppState::Loading => std::thread::sleep(Duration::from_millis(1)),
+        }
+    }
+}
+// ANCHOR_END: load_plant
+
+// ANCHOR: run_until_exit
+/// Updates the app until a system asks it to exit, like the schedule runner
+/// of `MinimalPlugins`, but keeps the app, so that the caller can still read
+/// the World (and print a report from it). Each update lasts at least
+/// `frame`.
+pub fn run_until_exit(app: &mut App, frame: Duration) -> AppExit {
+    app.finish();
+    app.cleanup();
+    loop {
+        let started = Instant::now();
+        app.update();
+        if let Some(exit) = app.should_exit() {
+            return exit;
+        }
+        std::thread::sleep(frame.saturating_sub(started.elapsed()));
+    }
+}
+// ANCHOR_END: run_until_exit
+
+// ANCHOR: start_from_scenario
+/// Replaces the line the plant's files built with a saved scenario, as a new
+/// run, and lets it run (a scenario saved paused comes back paused).
+pub fn start_from_scenario(
+    world: &mut World,
+    path: &Path,
+) -> Result<ScenarioInfo, ScenarioError> {
+    let info = load_scenario(world, path)?;
+    let mut lines = world.query_filtered::<&mut RunState, With<ProductionLine>>();
+    for mut run_state in lines.iter_mut(world) {
+        *run_state = RunState::Running;
+    }
+    Ok(info)
+}
+// ANCHOR_END: start_from_scenario
+
+/// One line that says which scenario a run started from.
+pub fn describe_scenario(path: &Path, info: &ScenarioInfo) -> String {
+    format!(
+        "Scenario {}: \"{}\", run {} at {:.1} h, format {}",
+        path.display(),
+        info.name,
+        info.run,
+        info.run_time_s / 3600.0,
+        info.format
+    )
+}
+
+/// Mean, sample standard deviation, minimum and maximum of some values.
+pub fn summary(values: &[f64]) -> (f64, f64, f64, f64) {
+    let n = values.len() as f64;
+    let mean = values.iter().sum::<f64>() / n;
+    let var =
+        values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0);
+    let min = values.iter().copied().fold(f64::INFINITY, f64::min);
+    let max = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    (mean, var.sqrt(), min, max)
+}
+
+/// `OnEnter(AppState::Failed)` for apps that run on their own: says why the
+/// plant could not be loaded, and exits with an error.
+pub fn exit_on_failure(errors: Res<LoadErrors>, mut exit: MessageWriter<AppExit>) {
+    eprintln!("the plant could not be loaded:");
+    for error in &errors.0 {
+        eprintln!("  {error}");
+    }
+    exit.write(AppExit::error());
+}
+
+fn parse<T: std::str::FromStr>(flag: &str, value: &str) -> T {
+    value
+        .parse()
+        .unwrap_or_else(|_| panic!("invalid value for {flag}: {value}"))
+}
+
+// ANCHOR: report
+/// A plain-text KPI report of the current state of the twin.
+pub fn kpi_report(world: &mut World) -> String {
+    let kpis = world.resource::<LineKpis>().clone();
+    let alarms = world.resource::<AlarmLog>().failures;
+    let mut out = String::new();
+    let _ = writeln!(out, "Line KPIs after {:.1} h", kpis.sim_seconds / 3600.0);
+    let _ = writeln!(
+        out,
+        "  output        {} good, {} scrapped, {} failures",
+        kpis.completed, kpis.scrapped, alarms
+    );
+    let _ = writeln!(
+        out,
+        "  throughput    {:.1} parts/h",
+        kpis.throughput_per_hour
+    );
+    let _ = writeln!(
+        out,
+        "  lead time     {:.1} min (average)",
+        kpis.avg_lead_time_min
+    );
+    let _ = writeln!(
+        out,
+        "  WIP           {} now, {:.2} average",
+        kpis.wip, kpis.avg_wip
+    );
+    let _ = writeln!(out, "  line OEE      {:.1} %", kpis.line_oee * 100.0);
+    // Little's law: average WIP = departure rate x average time in line,
+    // i.e. (departed / T) x (time_sum / departed) = time_sum / T.
+    let little = kpis.departed_time_sum_s / kpis.sim_seconds;
+    let _ = writeln!(
+        out,
+        "  Little's law  L = {:.2}, lambda * W = {little:.2}",
+        kpis.avg_wip
+    );
+    let _ = writeln!(out);
+    let _ = writeln!(
+        out,
+        "{:<8} {:>6} {:>6} {:>6} {:>6} {:>6} {:>7} {:>7} {:>5}",
+        "station",
+        "avail",
+        "perf",
+        "qual",
+        "OEE",
+        "util",
+        "starved",
+        "blocked",
+        "fails"
+    );
+    let mut query = world.query::<(&Station, &Name, &StationParams, &StationStats)>();
+    let mut rows: Vec<_> = query.iter(world).collect();
+    rows.sort_by_key(|(station, ..)| station.index);
+    for (_, name, params, stats) in rows {
+        let oee = stats.oee(params.ideal_cycle_s);
+        let pct = |seconds: f64| 100.0 * seconds / stats.planned_s();
+        let _ = writeln!(
+            out,
+            concat!(
+                "{:<8} {:>5.1}% {:>5.1}% {:>5.1}% {:>5.1}%",
+                " {:>5.1}% {:>6.1}% {:>6.1}% {:>5}"
+            ),
+            name.as_str(),
+            oee.availability * 100.0,
+            oee.performance * 100.0,
+            oee.quality * 100.0,
+            oee.overall() * 100.0,
+            stats.utilization() * 100.0,
+            pct(stats.starved_s),
+            pct(stats.blocked_s),
+            stats.failures
+        );
+    }
+    rules_report(world, &mut out);
+    out
+}
+// ANCHOR_END: report
+
+// ANCHOR: rules_report
+/// The rules of Volume 2, Chapter 4, when a line has any: which stations
+/// decide by other rules than Volume 1's, how often each rule file was asked,
+/// which version of it ran, and what came of services and due dates. Nothing
+/// for a line that runs on Volume 1's rules, whose report stays as it was.
+fn rules_report(world: &mut World, out: &mut String) {
+    let mut query = world.query::<(&Station, &Name, &StationRules, &StationStats)>();
+    let mut stations: Vec<_> = query
+        .iter(world)
+        .filter(|(_, _, rules, stats)| {
+            **rules != StationRules::default() || stats.services > 0
+        })
+        .map(|(station, name, rules, stats)| {
+            (
+                station.index,
+                name.to_string(),
+                rules.clone(),
+                stats.clone(),
+            )
+        })
+        .collect();
+    stations.sort_by_key(|(index, ..)| *index);
+    let due_dates = world
+        .get_resource::<LineConfig>()
+        .is_some_and(|config| config.due_window_min.is_some());
+    if stations.is_empty() && !due_dates {
+        return;
+    }
+    let _ = writeln!(out);
+    let _ = writeln!(out, "Rules");
+    for (_, name, rules, stats) in &stations {
+        let _ = writeln!(
+            out,
+            "  {name:<8} dispatch {}, service {}: {} services, {:.1} h",
+            rules.dispatch,
+            rules.service,
+            stats.services,
+            stats.maintenance_s / 3600.0
+        );
+    }
+    if let Some(log) = world.get_resource::<RuleLog>() {
+        for rule in &log.rules {
+            let version = rule.versions.last().map_or(0, |v| v.hash);
+            let _ = writeln!(
+                out,
+                "  {} (version {:08x}): {} calls, {} failed",
+                rule.path,
+                version >> 32,
+                rule.calls,
+                rule.failures
+            );
+        }
+    }
+    if due_dates {
+        let kpis = world.resource::<LineKpis>();
+        let _ = writeln!(
+            out,
+            "  due dates: {} of {} parts late, {:.1} min late on average",
+            kpis.late,
+            kpis.completed,
+            kpis.lateness_sum_s / 60.0 / kpis.completed.max(1) as f64
+        );
+    }
+}
+// ANCHOR_END: rules_report
+
+/// The hourly history as CSV (all numeric, so no quoting is needed).
+pub fn history_csv(history: &KpiHistory) -> String {
+    let mut csv = String::from(concat!(
+        "hour,good_in_hour,scrapped_in_hour,wip,",
+        "throughput_per_hour,avg_lead_time_min,line_oee\n"
+    ));
+    for row in &history.hours {
+        let _ = writeln!(
+            csv,
+            "{},{},{},{},{:.2},{:.2},{:.4}",
+            row.hour,
+            row.good_in_hour,
+            row.scrapped_in_hour,
+            row.wip,
+            row.throughput_per_hour,
+            row.avg_lead_time_min,
+            row.line_oee
+        );
+    }
+    csv
+}

@@ -1,0 +1,18 @@
+[package]
+name = "twin2-io"
+description = "Production-line digital twin, version 2: the I/O layer (tokio runtime, drivers, link state; from Chapter 5)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# On crates.io the crate is `bevy-tokio-tasks`, with hyphens; its library is
+# `bevy_tokio_tasks`. (The workspace's `bevy_tokio_tasks` entry cannot be
+# resolved under that name.)
+bevy_tokio_tasks = { package = "bevy-tokio-tasks", version = "0.20.0" }
+tokio = { workspace = true }
+# CancellationToken, to stop driver tasks.
+tokio-util = { workspace = true }

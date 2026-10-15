@@ -1,0 +1,25 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_fw {
+    label="code/firmware: RISC-V, no_std"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    fw    [label="ch14-node\nesp-hal, esp-rtos, esp-radio,\nEmbassy, trouble-host"];
+    logic [label="ch14-node-logic\nNode, NodeIo, MQTT session", fillcolor="#dcfce7", color="#15803d"];
+  }
+  messages [label="twin2-messages\nno_std, postcard, heapless\nversion = protocol", fillcolor="#dcfce7", color="#15803d"];
+  subgraph cluster_app {
+    label="code/crates: the application's workspace"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    drivers [label="ch14-esp32\nSerialNode, MqttNode,\nbtleplug; the simulated node"];
+    source  [label="twin2-signals\nDeviceSource (Chapter 6)", fillcolor="#dbeafe", color="#1d4ed8"];
+  }
+
+  fw -> logic;
+  logic -> messages;
+  fw -> messages;
+  drivers -> messages;
+  drivers -> logic [label=" the simulated node", style=dashed];
+  drivers -> source [label=" DeviceUpdate,\n DeviceCommand"];
+}

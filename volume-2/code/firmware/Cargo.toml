@@ -1,0 +1,67 @@
+# The ESP32 firmware of Volume 2: a Cargo workspace of its own, because it
+# builds for another target (RISC-V, without an operating system) with other
+# dependencies than the application. The application's workspace is one
+# directory up; `twin2-messages`, the crate both sides share, lives there and
+# is used here by path.
+#
+# Build from this directory: `cargo build --release` (ESP32-C6, serial link);
+# `ch14-node/src/main.rs` lists the other links and the ESP32-C3.
+[workspace]
+resolver = "3"
+members = ["ch14-node", "ch14-node-logic"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# ANCHOR: versions
+# One tested combination, as `esp-generate` 1.4.0 produced it on 15 October
+# 2026. `esp-radio` is a beta whose API may change before 1.0, so it is pinned
+# exactly. So is `trouble-host`: the template still selects 0.7 (with
+# `bt-hci` 0.9), although 0.8 is out. `Cargo.lock` pins everything else.
+[workspace.dependencies]
+esp-hal = { version = "~1.2.2", features = ["unstable", "log-04"] }
+esp-rtos = { version = "0.4.0", features = ["embassy", "log-04"] }
+esp-bootloader-esp-idf = { version = "0.6.0", features = ["log-04"] }
+esp-println = { version = "0.18.0", default-features = false, features = [
+    "log-04",
+    "critical-section",
+    "colors",
+] }
+esp-backtrace = { version = "0.20.0", features = ["panic-handler", "println"] }
+esp-alloc = "0.11.0"
+esp-radio = { version = "=1.0.0-beta.1", features = ["unstable", "log-04"] }
+embassy-executor = { version = "0.10.0", features = ["log"] }
+embassy-time = { version = "0.5.1", features = ["log"] }
+embassy-sync = "0.8.0"
+embassy-futures = "0.1.2"
+embassy-net = { version = "0.9.1", features = [
+    "dhcpv4",
+    "medium-ethernet",
+    "proto-ipv4",
+    "tcp",
+    "log",
+] }
+embedded-io-async = "0.7.0"
+trouble-host = { version = "=0.7.0", features = ["gatt"] }
+bt-hci = "=0.9.0"
+sht4x = { version = "0.2.0", features = ["embedded-hal-async"] }
+heapless = "0.9.3"
+postcard = { version = "1.1.3", default-features = false }
+static_cell = "2.1.1"
+log = "0.4.27"
+# ANCHOR_END: versions
+
+# The default debug profile is too slow and too big for a microcontroller:
+# always optimize, for size.
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug = 2
+lto = "fat"
+opt-level = "s"

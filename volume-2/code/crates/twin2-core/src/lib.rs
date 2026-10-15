@@ -1,0 +1,256 @@
+//! # twin2-core: the simulation half of the production-line digital twin
+//!
+//! Version 2 of the twin starts from a copy of Volume 1's `twin-core` at the
+//! git tag `volume-1-twin`. The chapters of this volume change it piece by
+//! piece, and Chapter 20 lists every change.
+//!
+//! This crate is the *model* of the twin (Volume 1, Chapter 27). It contains no
+//! rendering, windowing, input or UI code, so the very same plugin runs:
+//! - inside the windowed `twin2-app` (with `twin2-viz` drawing it),
+//! - inside the headless `twin2-headless` batch runner and BRP server,
+//! - inside plain `cargo test` integration tests with `MinimalPlugins`.
+//!
+//! Required plugins: `MinimalPlugins` (or `DefaultPlugins`) and `StatesPlugin`
+//! (part of `DefaultPlugins`).
+//!
+//! `TwinCorePlugin` adds two plugins (refactoring 1 of the plan of this
+//! series): `TwinModelPlugin`, the types, resources and messages of the
+//! model, and `TwinSimPlugin`, everything that runs. A tool that only loads,
+//! inspects or saves scenarios needs the first alone.
+//!
+//! Two ways to start, chosen with `TwinCorePlugin::config`:
+//! - with a `LineConfig` (tests, tools that build the line in code): the app
+//!   is in `AppState::Ready` from the first frame;
+//! - without one: the app starts in `AppState::Loading`, and another plugin
+//!   (`twin2-scenarios` loads the configuration files) inserts the
+//!   `LineConfig` and moves the app on to `Ready` or `Failed`.
+
+use bevy::ecs::schedule::SingleThreadedExecutor;
+use bevy::prelude::*;
+use bevy_rand::prelude::EntropyPlugin;
+
+pub mod config;
+pub mod control;
+pub mod decisions;
+pub mod events;
+pub mod kpi;
+pub mod model;
+pub mod random;
+pub mod saved;
+pub mod signals;
+pub mod sim;
+
+/// Everything a consumer of the twin usually needs.
+pub mod prelude {
+    pub use crate::config::{
+        BuiltLine, ConveyorConfig, LineChange, LineConfig, LineReconfigured,
+        RebuildLine, SignalProgram, StationConfig, line_clock,
+    };
+    pub use crate::control::{
+        AppState, LineRun, LoadScenario, RunState, SaveScenario, ScenarioStatus,
+        SimClock, SimSpeed, SimState,
+    };
+    pub use crate::decisions::{
+        Controller, Controllers, Dispatch, DispatchDecision, Question, RuleRef,
+        RuleVersion, RuleVersions, Service, ServiceDecision, StationRules, WaitingPart,
+        ask,
+    };
+    pub use crate::events::{
+        Alarm, AlarmLog, PartCompleted, PartScrapped, StationFailed, StationRepaired,
+        StationServiced,
+    };
+    pub use crate::kpi::{HourlyKpis, KpiHistory, LineKpis, Oee};
+    pub use crate::model::*;
+    pub use crate::random::{
+        ChaCha8Rng, CycleTimeRng, FailureRng, OrdersRng, QualityRng, RepairRng,
+        StationStreams, stream_rng, stream_seed,
+    };
+    pub use crate::saved::{saved_components, saved_resources};
+    pub use crate::signals::{
+        InfeedSignals, ProcessValue, SignalControllers, StationSignals,
+        TwinSignalsPlugin, TwinSignalsSync, TwinSources, station_prefix, twin_tag_map,
+    };
+    pub use crate::sim::{PartSerials, fast_forward};
+    pub use crate::{
+        SimSystems, TwinCorePlugin, TwinModelPlugin, TwinSimPlugin, TwinStartup,
+    };
+}
+
+use config::{LineConfig, LineReconfigured};
+use control::*;
+use events::*;
+use kpi::*;
+use random::{ChaCha8Rng, global_seed};
+use sim::*;
+
+// ANCHOR: sim_sets
+/// The phases of one simulation tick, in order. Public so that other
+/// plugins can schedule their own systems relative to the simulation.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SimSystems {
+    /// The model's clock (`SimClock`) advances by one step.
+    Clock,
+    /// Time accounting for the state each station was in during the tick.
+    Account,
+    /// Breakdowns and repairs.
+    Reliability,
+    /// Work on the parts inside the stations.
+    Process,
+    /// Moving parts between stations and conveyors.
+    Transfer,
+    /// KPIs and history (read-only with respect to the model).
+    Measure,
+}
+
+/// The set in `OnEnter(AppState::Ready)` in which the line is spawned.
+/// Order systems that need the line `.after(TwinStartup)` in that schedule.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TwinStartup;
+// ANCHOR_END: sim_sets
+
+// ANCHOR: plugin
+/// The twin's core: the model and its simulation.
+#[derive(Default)]
+pub struct TwinCorePlugin {
+    /// `Some`: start `Ready`, with this line. `None` (the default): start in
+    /// `AppState::Loading` and wait for another plugin to provide the line.
+    pub config: Option<LineConfig>,
+}
+
+impl Plugin for TwinCorePlugin {
+    fn build(&self, app: &mut App) {
+        match &self.config {
+            Some(config) => {
+                // The twin owns the fixed clock: one tick = one simulation
+                // step. (`spawn_line` sets it again from the configuration.)
+                app.insert_resource(Time::<Fixed>::from_seconds(config.step_s))
+                    .insert_resource(config.clone())
+                    .insert_state(AppState::Ready);
+            }
+            None => {
+                app.init_state::<AppState>();
+            }
+        }
+        // The sensors and actuators of every station (Volume 2, Chapter 6).
+        app.add_plugins((TwinModelPlugin, TwinSimPlugin, signals::TwinSignalsPlugin));
+    }
+}
+// ANCHOR_END: plugin
+
+// ANCHOR: model_plugin
+/// The model: its types, its resources and its messages, and nothing that
+/// runs. Enough to load, inspect and save a scenario (refactoring 1).
+pub struct TwinModelPlugin;
+
+impl Plugin for TwinModelPlugin {
+    fn build(&self, app: &mut App) {
+        // Random streams (Volume 2, Chapter 2): registers `ChaCha8Rng` for
+        // reflection and serialization, and spawns the global generator,
+        // which `spawn_line` reseeds from the run seed for every run.
+        if !app.is_plugin_added::<EntropyPlugin<ChaCha8Rng>>() {
+            let seed = app
+                .world()
+                .get_resource::<LineConfig>()
+                .map_or(0, |c| c.seed);
+            app.add_plugins(EntropyPlugin::<ChaCha8Rng>::with_seed(global_seed(seed)));
+        }
+        app.init_resource::<PartSerials>()
+            .init_resource::<SimSpeed>()
+            .init_resource::<LineKpis>()
+            .init_resource::<KpiHistory>()
+            .init_resource::<AlarmLog>()
+            .init_resource::<ScenarioStatus>()
+            // Nobody decides until a controller is registered (Chapter 4).
+            .init_resource::<decisions::Controllers>()
+            .add_message::<PartCompleted>()
+            .add_message::<PartScrapped>()
+            .add_message::<LineReconfigured>();
+    }
+}
+// ANCHOR_END: model_plugin
+
+// ANCHOR: sim_plugin
+/// The simulation: run control, building the line and following its
+/// configuration, and the tick. Requires `TwinModelPlugin` and an `AppState`
+/// (`TwinCorePlugin` provides both).
+pub struct TwinSimPlugin;
+
+impl Plugin for TwinSimPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_observer(log_failure)
+            .add_observer(log_repair)
+            .add_observer(log_service);
+
+        // Run control. Remote clients read both states through reflection;
+        // they pause the twin by writing the line's `RunState`.
+        app.add_sub_state::<SimState>()
+            .register_type_state::<AppState>()
+            .register_type_state::<SimState>()
+            .add_systems(OnEnter(AppState::Loading), pause_clock)
+            .add_systems(OnEnter(SimState::Paused), pause_clock)
+            .add_systems(OnEnter(SimState::Running), resume_clock)
+            .add_systems(
+                PreUpdate,
+                (
+                    apply_speed.run_if(resource_changed::<SimSpeed>),
+                    follow_run_state.run_if(in_state(AppState::Ready)),
+                ),
+            );
+
+        // The line exists while the app is `Ready`, and follows `LineConfig`.
+        app.add_systems(
+            OnEnter(AppState::Ready),
+            config::spawn_line.in_set(TwinStartup),
+        )
+        .add_systems(
+            Update,
+            config::follow_line_config.run_if(
+                in_state(AppState::Ready)
+                    .and_then(resource_exists_and_changed::<LineConfig>),
+            ),
+        );
+
+        // A tick is a short chain of small systems over a handful of
+        // entities: far too little work to spread over threads. The
+        // single-threaded executor skips the coordination overhead; it made
+        // headless runs three to four times faster on the author's machine.
+        app.edit_schedule(FixedUpdate, |schedule| {
+            schedule.set_executor(SingleThreadedExecutor::new());
+        });
+
+        // One simulation tick. The chain makes the order explicit; Bevy
+        // inserts sync points between the sets, so commands (spawned and
+        // despawned parts, triggered events) are applied between phases.
+        // Only ticks that run the simulation advance the model's clock.
+        app.configure_sets(
+            FixedUpdate,
+            (
+                SimSystems::Clock,
+                SimSystems::Account,
+                SimSystems::Reliability,
+                SimSystems::Process,
+                SimSystems::Transfer,
+                SimSystems::Measure,
+            )
+                .chain()
+                .run_if(in_state(SimState::Running)),
+        )
+        .add_systems(
+            FixedUpdate,
+            (
+                advance_clock.in_set(SimSystems::Clock),
+                account_time.in_set(SimSystems::Account),
+                // The second decision point follows the failures (Chapter 4).
+                (fail_and_repair, ask_service)
+                    .chain()
+                    .in_set(SimSystems::Reliability),
+                advance_work.in_set(SimSystems::Process),
+                transfer_parts.in_set(SimSystems::Transfer),
+                (update_kpis, record_history)
+                    .chain()
+                    .in_set(SimSystems::Measure),
+            ),
+        );
+    }
+}
+// ANCHOR_END: sim_plugin

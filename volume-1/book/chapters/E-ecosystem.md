@@ -25,28 +25,36 @@ Before adding a plugin, check which Bevy version its latest release depends on:
 Popular crates usually catch up within days to a few weeks of a Bevy release; many
 publish release candidates during Bevy's own release-candidate phase.
 
-The table below is a snapshot taken on **9 October 2026, one day after Bevy 0.20 was
-released**. Expect most "0.19" entries to have moved on by the time you read this.
+The table below is a snapshot taken on **15 October 2026, one week after Bevy 0.20 was
+released**. By then, 11 of its 23 entries had a release for Bevy 0.20, and `egui_plot`
+works with the egui version that `bevy_egui` 0.43 uses. `big_space` had only a release
+candidate, built against Bevy's own release candidate, and Avian's maintainer had
+promised a 0.20 release for 17–18 October. Of the 10 entries still on 0.19 or older, 7
+had a port under way in a pull request or on their main branch. Expect several of
+them to have moved on by the time you read this.
 
 | Crate | Purpose | Latest release | Targets Bevy |
 |---|---|---|---|
-| `bevy_egui` | egui immediate-mode UI | 0.43.0-rc.1 | 0.20 (release candidate) |
+| `bevy_egui` | egui immediate-mode UI | 0.43.1 | 0.20 |
 | `bevy-inspector-egui` | runtime entity/resource inspector | 0.37.0 | 0.19 |
 | `egui_plot` | plots inside egui (egui 0.36) | 0.37.0 | — (egui crate) |
 | `avian2d` / `avian3d` | ECS-native physics | 0.7.0 | 0.19 |
-| `bevy_rapier3d` | Rapier physics integration | 0.36.0 | 0.19 |
-| `big_space` | floating origin for huge worlds | 0.14.0-rc.0 | 0.20 (release candidate) |
+| `bevy_rapier3d` | Rapier physics integration | 0.37.0 | 0.20 |
+| `big_space` | floating origin for huge worlds | 0.14.0-rc.0 | 0.20.0-rc.2 |
 | `bevy_rand` | ECS-friendly random number generators | 0.16.0 | 0.20 |
 | `leafwing-input-manager` | action-based input mapping | 0.21.0 | 0.19 |
+| `bevy_enhanced_input` | input actions in switchable contexts | 0.27.0 | 0.20 |
 | `bevy_prototype_lyon` | 2D vector shapes and paths | 0.17.0 | 0.19 |
-| `bevy_vector_shapes` | immediate-mode vector shapes | 0.13.1 | 0.19 |
+| `bevy_vector_shapes` | immediate-mode vector shapes | 0.14.0 | 0.20 |
 | `bevy_mod_outline` | mesh outlines (selection highlight) | 0.13.0 | 0.19 |
 | `bevy_obj` / `bevy_stl` | OBJ / STL mesh loaders | 0.19.0 / 0.18.0 | 0.19 / 0.18 |
-| `bevy_tokio_tasks` | run a Tokio runtime alongside Bevy | 0.19.0 | 0.19 |
-| `bevy_replicon` | server-authoritative replication | 0.44.3 | 0.19 |
+| `bevy_common_assets` / `bevy_asset_loader` | data files as assets / loading states | 0.18.0 / 0.28.1 | 0.20 |
+| `moonshine-save` | save and load selected entities | 0.8.0 | 0.20 |
+| `bevy_tokio_tasks` | run a Tokio runtime alongside Bevy | 0.20.0 | 0.20 |
+| `bevy_replicon` | server-authoritative replication | 0.45.1 | 0.20 |
 | `lightyear` | client/server networking | 0.30.1 | 0.19 |
-| `bevy_ratatui` | terminal user interfaces | 0.12.0 | 0.19 |
-| `bevy_mod_scripting` | Lua/Rhai scripting | 0.21.0 | 0.19 |
+| `bevy_ratatui` | terminal user interfaces | 0.13.0 | 0.20 |
+| `bevy_mod_scripting` | Lua/Rhai scripting | 0.23.0 | 0.20 |
 | `bevy_framepace` | frame pacing and limiting | 0.22.0 | 0.19 |
 | `bevy_mod_debugdump` | schedule and render graphs as Graphviz | 0.16.0 | 0.19 |
 | `bevy_mod_openxr` | OpenXR (VR/AR) | 0.6.0 | 0.19 |
@@ -118,8 +126,9 @@ it together with map tiles and grids.
 
 ### Randomness
 
-**`bevy_rand`** wraps random number generators as resources and components,
-including per-entity generators forked from a seeded global one. That is a convenient
+**`bevy_rand`** wraps random number generators as components, including
+per-entity generators forked from a seeded global one (itself an entity, marked
+`GlobalRng`, not a resource). That is a convenient
 way to get the reproducible, order-independent randomness that Chapter 11 discusses,
 and Volume 2, Chapter 2 replaces Chapter 11's hand-built streams with it.
 

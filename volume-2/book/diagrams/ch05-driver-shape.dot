@@ -1,0 +1,33 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  device [label="device: TCP, MQTT, OPC UA, Modbus, serial"];
+  subgraph cluster_tokio {
+    label="tokio runtime"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    driver [label="driver task\nconnect, run, reconnect with backoff"];
+  }
+  inbound  [label="inbound\nbounded, WhenFull", shape=cylinder, style="filled", fillcolor="#f1f5f9"];
+  events   [label="link events\nnever dropped", shape=cylinder, style="filled", fillcolor="#f1f5f9"];
+  outbound [label="outbound\nbounded", shape=cylinder, style="filled", fillcolor="#f1f5f9"];
+
+  // The Bevy app, in the order of one frame.
+  receive [label="PreUpdate\nIoSystems::Receive\nyour drain system", fillcolor="#ffedd5", color="#c2410c"];
+  linkst  [label="PreUpdate\nIoSystems::LinkState\nLinkStatus, LinkStateChanged", fillcolor="#ffedd5", color="#c2410c"];
+  tick    [label="FixedUpdate\nthe simulation", fillcolor="#ffedd5", color="#c2410c"];
+  send    [label="PostUpdate\nIoSystems::Send\nyour send system", fillcolor="#ffedd5", color="#c2410c"];
+
+  device -> driver [label=" readings, replies"];
+  driver -> device [label=" commands"];
+  driver -> inbound;
+  driver -> events;
+  outbound -> driver;
+  inbound -> receive;
+  events -> linkst;
+  receive -> linkst [label=" then"];
+  linkst -> tick -> send;
+  send -> outbound;
+  { rank=same; inbound; events; outbound; }
+}

@@ -1,0 +1,28 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  driver [label="device driver\n(tokio task, Chapter 5)"];
+  drain  [label="PreUpdate, IoSystems::Receive\ndrain the inbox", fillcolor="#ffedd5", color="#c2410c"];
+
+  subgraph cluster_step {
+    label="one step of the signal schedule (FixedUpdate by default)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    plant    [label="the model's step\nwrites TrueValue", fillcolor="#ffedd5", color="#c2410c"];
+    acquire  [label="Acquire\nsources write Sample messages", fillcolor="#ffedd5", color="#c2410c"];
+    evaluate [label="Evaluate\napply samples, judge quality,\nfollow commands", fillcolor="#ffedd5", color="#c2410c"];
+    control  [label="Control\nread Reading, write ActuatorCommand", fillcolor="#ffedd5", color="#c2410c"];
+    dispatch [label="Dispatch\nsources take the commands", fillcolor="#ffedd5", color="#c2410c"];
+    publish  [label="Publish\nrecorders, process images", fillcolor="#ffedd5", color="#c2410c"];
+  }
+
+  events [label="Edge, LimitCrossed,\nQualityChanged,\nCommandStateChanged", fillcolor="#fee2e2", color="#b91c1c"];
+
+  driver -> drain [label=" inbound channel"];
+  drain -> acquire [label=" pending updates"];
+  plant -> acquire -> evaluate -> control -> dispatch -> publish;
+  evaluate -> events [label=" observers"];
+  dispatch -> driver [label=" outbound channel", constraint=false];
+  dispatch -> plant [label=" Actuation (simulation),\n next step", style=dashed, constraint=false];
+}

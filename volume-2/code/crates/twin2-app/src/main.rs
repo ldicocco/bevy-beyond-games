@@ -1,0 +1,84 @@
+// harness: window frame=300 args="--inspect Mill --seed 3"
+//! The windowed digital twin: simulation core + 3D visualization + dashboard.
+//!
+//! Controls: left click a station to inspect it (Esc clears), right drag to
+//! orbit, middle drag to pan, wheel to zoom, Space to pause / resume, S to
+//! save a scenario into `scenarios/`, L to load the newest one (the buttons
+//! under the legend do the same; Volume 2, Chapter 3), G to hide or show
+//! the signal panel (Volume 2, Chapter 6).
+//!
+//! Run with: `cargo run -p twin2-app --bin twin2-app`
+//! Options:  `-- --plant line1 --seed 7 --speed 60 --warmup-hours 2 --inspect Mill`
+//!           `--record-signals FILE.csv`, `--replay-signals FILE.csv`
+
+use std::time::Duration;
+
+use bevy::prelude::*;
+use twin2_app::signal_files::add_signal_files;
+use twin2_app::{Args, exit_on_failure};
+use twin2_control::TwinControlPlugin;
+use twin2_core::prelude::*;
+use twin2_viz::{SelectedStation, TwinSignalPanelPlugin, TwinVizPlugin};
+
+// ANCHOR: main
+fn main() -> AppExit {
+    let args = Args::from_env(10.0);
+    let warmup = Duration::from_secs_f64(args.warmup_hours * 3600.0);
+
+    let mut app = App::new();
+    app.add_plugins(DefaultPlugins.set(WindowPlugin {
+        primary_window: Some(Window {
+            title: "Production line digital twin".into(),
+            resolution: (1280, 720).into(),
+            ..default()
+        }),
+        ..default()
+    }))
+    .add_plugins((
+        // The line comes from the plant's files (Volume 2, Chapter 1).
+        TwinCorePlugin::default(),
+        args.scenarios(),
+        // The stations' rules, built in or in files (Volume 2, Chapter 4).
+        TwinControlPlugin,
+        TwinVizPlugin,
+        // Each station's sensors and actuators (Volume 2, Chapter 6).
+        TwinSignalPanelPlugin,
+    ))
+    .insert_resource(SimSpeed(args.speed))
+    .insert_resource(InitialSelection(args.inspect))
+    .add_systems(
+        OnEnter(AppState::Ready),
+        (
+            // Start from a "warm" line: simulate the first hours before
+            // the line is shown, so the KPIs on screen are meaningful.
+            move |world: &mut World| fast_forward(world, warmup),
+            select_initial_station,
+        )
+            .after(TwinStartup),
+    )
+    .add_systems(OnEnter(AppState::Failed), exit_on_failure);
+    let record = args.record_signals.as_deref();
+    if let Err(error) =
+        add_signal_files(&mut app, record, args.replay_signals.as_deref())
+    {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
+    app.run()
+}
+// ANCHOR_END: main
+
+/// The station named with `--inspect`, if any.
+#[derive(Resource)]
+struct InitialSelection(Option<String>);
+
+fn select_initial_station(
+    initial: Res<InitialSelection>,
+    stations: Query<(Entity, &Name), With<Station>>,
+    mut selected: ResMut<SelectedStation>,
+) {
+    selected.0 = stations
+        .iter()
+        .find(|(_, name)| Some(name.as_str()) == initial.0.as_deref())
+        .map(|(entity, _)| entity);
+}

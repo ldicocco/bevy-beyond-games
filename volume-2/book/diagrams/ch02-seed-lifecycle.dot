@@ -1,0 +1,42 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.35, rankdir=TB, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  reseed [label="rng_commands().reseed(seed)", fillcolor="#ffedd5", color="#c2410c"];
+
+  subgraph cluster_global {
+    label="global generator entity"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8"; labeljust=l;
+    node [fillcolor="#dcfce7", color="#15803d"];
+    g_seed [label="RngSeed<ChaCha8Rng>"];
+    g_rng [label="ChaCha8Rng"];
+    g_links [label="RngLinks"];
+    { rank=same; g_rng; g_links; }
+  }
+
+  hook [label="RngSeed's on_insert hook:\ninsert ChaCha8Rng::from_seed (command)", fillcolor="#ffedd5", color="#c2410c"];
+  trigger [label="observer on Insert<ChaCha8Rng>:\nthe entity has RngLinks, so trigger SeedLinked", fillcolor="#fee2e2", color="#b91c1c"];
+  linked [label="SeedLinked observer:\nfork one seed per link, in link order", fillcolor="#fee2e2", color="#b91c1c"];
+
+  subgraph cluster_station {
+    label="each linked station"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8"; labeljust=l;
+    node [fillcolor="#dcfce7", color="#15803d"];
+    s_seed [label="RngSeed<ChaCha8Rng>"];
+    s_rng [label="ChaCha8Rng"];
+    s_source [label="RngSource"];
+    { rank=same; s_seed; s_rng; s_source; }
+  }
+
+  reseed -> g_seed [label=" insert"];
+  g_seed -> hook;
+  hook -> g_rng;
+  g_rng -> trigger;
+  g_links -> trigger [style=dashed, arrowhead=none];
+  trigger -> linked;
+  linked -> s_seed [label=" insert"];
+  s_seed -> s_rng [label="same hook"];
+  s_source -> g_links [style=dashed, arrowhead=none, constraint=false, label="relationship"];
+}

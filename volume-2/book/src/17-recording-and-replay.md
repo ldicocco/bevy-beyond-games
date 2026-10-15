@@ -1,0 +1,1010 @@
+# Recording and Replay
+
+A plant does not repeat itself on request. The jam that stopped the line on Tuesday
+night, the sensor that went silent for six seconds, the controller that sent two
+commands in the wrong order: by the time you sit down to look, they are gone, unless
+you recorded them.
+
+Chapter 6 promised that a recording is just another source, and this chapter keeps
+the promise. A *recorder* sits at the I/O boundary and writes every sample the signal
+layer applied, every conclusion it drew and every change of a link, with both of each
+sample's times, to a log file. A *replay source* reads the file and feeds the same
+signal entities, at the original pace, faster, or as fast as the machine can go. The
+rest of the application cannot tell the difference. That is what makes recordings
+useful: for debugging, for demonstrations, for regression tests that run in `cargo
+test`, and for running the twin in shadow mode against plant data without being
+connected to the plant.
+
+You will use two file formats, MCAP for recordings and Parquet for analysis, and meet
+one honest comparison: if all you need is to look at recorded sensor data, a dedicated
+viewer such as Rerun may serve you better than any Bevy application.
+
+**In this chapter you will learn:**
+
+- what to record so that a recording can be replayed: samples, the layer's
+  conclusions, link states and the tag map
+- how MCAP stores timestamped messages, what its two timestamps mean, and how to lay
+  out channels and messages so that other tools can read them
+- how a recorder thread writes without slowing a step, and what a crash leaves behind
+- how Chapter 6's replay source plays a file at its original pace, ten times faster,
+  or as fast as possible, and how to start in the middle
+- when Parquet is the better file, and how to export to it
+- how to turn a recording into a regression test, and how to run shadow mode against
+  recorded data
+- when Rerun is the better tool
+
+## What a recording contains
+
+Record at the boundary: what the application *saw*, not what the model computed. The
+model can always be computed again from its inputs; the plant's behavior on Tuesday
+night cannot. In the signal layer of Chapter 6 the boundary has a precise place. Every
+value enters as a `Sample` message in `SignalSystems::Acquire`, and by
+`SignalSystems::Publish` the step is complete: the layer has applied the samples,
+judged their quality and followed the commands. A recorder that copies the step's
+samples in `Publish` captures exactly what the application received, late and
+out-of-order ones included, with the time each value was true (`at_s`) and the time
+it arrived (`arrived_s`).
+
+Samples alone would be enough to replay the readings. Three more things make a
+recording worth keeping:
+
+- **The layer's conclusions.** Quality changes and command states are derived, and a
+  replay derives them again, but recording them costs little and turns every replay
+  into a check: did the layer conclude the same things at the same moments? Command
+  states are also the application's *outputs*, which is what a regression test
+  compares.
+- **Link states.** A lost link makes readings bad without any sample saying so. If
+  the recording does not keep the link's states, a replay shows the outage as mere
+  silence.
+- **What the numbers mean.** The tag map, with units, scaling and limits, and the
+  application, its version and its run seed. A recording without its tag map is a
+  pile of numbers.
+
+All of this lives in a new crate, `code/crates/twin2-recording`, which depends on
+`twin2-signals` and `twin2-io` and on nothing of the twin's core, as the signal layer
+itself does. The chapter's programs are in `code/crates/ch17-recording`, and they
+record Chapter 6's cell, the belt through a curing oven, so that the plant is one you
+already know.
+
+## MCAP
+
+MCAP is a container format for timestamped messages, made for robotics and now the
+log format of ROS 2 and of Foxglove. A file holds *schemas* (what a message looks
+like), *channels* (a topic, a message encoding and a schema), and *messages*, each
+with its channel and two timestamps. Messages are grouped into *chunks*, which are
+compressed, and a *summary* at the end of the file indexes the chunks by time and by
+channel, so that a reader can find "the oven's samples between 120 and 130 seconds"
+without decompressing the rest. Metadata records and attachments carry anything else
+the file should keep.
+
+![An MCAP recording: the data section is written as the run goes, with the metadata and the tag map first and then compressed chunks of messages; the summary written at the end indexes the chunks by time and channel. Each message has a log time and a publish time.](../images/ch17-mcap-file.svg)
+
+The order matters, and the figure shows why. Everything a reader needs to make sense
+of the numbers is written first, before the first sample. The summary is written last,
+by `Writer::finish`, which is where the trouble with crashes comes from (the section
+"What a crash leaves" returns to it).
+
+The Rust crate is `mcap` 0.25 (`mcap = "0.25.0"` in the workspace). It has no Bevy
+dependency and no runtime of its own: a `Writer` over any `Write + Seek`, and readers
+that either take the whole file as a byte slice or, in its `sans_io` module, ask *you*
+for the bytes they need next, so that you choose how to do the I/O.
+
+### Two timestamps
+
+Every MCAP message has a *log time* and a *publish time*, in nanoseconds. The
+specification defines log time as "Time at which the message was recorded" and
+publish time as "Time at which the message was published. If not available, must be
+set to the log time." Both count from "a user-understood epoch (i.e unix epoch, robot
+boot time, etc.)". The roles of the two follow from how tools use them: Foxglove's
+documentation says that "Messages are always delivered in log time order to panels,
+scripts, and range subscriptions", recommends log time as the primary timestamp for
+playback, and warns that by publish time messages may "appear out of order". The
+file's index, too, is built on log time.
+
+That is exactly Chapter 6's distinction. The time a value *arrived* is the recorder's
+time, monotonic, the order in which the application saw things: the log time. The
+time the value *was true* is the device's time, mapped onto the application's
+timeline, possibly out of order: the publish time. The epoch is the application's own
+timeline, seconds since it started (simulated time in the twin), which the format
+writes into the file's metadata so that no reader has to guess:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/format.rs:times}}
+```
+
+### Channels and messages
+
+The layout of a recording is the format's first decision, and it is fixed in
+`src/format.rs`:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/format.rs:layout}}
+```
+
+**One channel per signal.** The alternative, one channel for all samples with the tag
+in every message, is simpler to write and worse in every other way. Tools treat a
+channel as one time series: Foxglove plots a channel's field, `mcap cat --topics`
+filters by channel, and Rerun's importer turns each channel into an entity. MCAP's
+index is per channel, so reading one signal over a time range skips the chunks that
+do not contain it, and a partial replay ("only the oven") becomes a topic filter. The
+cost is one channel record per signal and an index entry per channel and chunk,
+negligible for a few hundred signals (channel ids are 16-bit numbers). Topics
+replace the tag's dots with slashes (`/signals/cell/oven_temp`), because generic
+tools use dots in paths to fields, and the tag itself goes into the channel's
+metadata, with the unit, the address and the source that fed the signal.
+
+**JSON messages with a JSON Schema.** A sample is a small object:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/format.rs:sample_message}}
+```
+
+A compact binary encoding such as `postcard` (the ESP32 nodes of Chapter 14 use it on
+the wire) would make smaller messages that only our programs can read. JSON is in the
+MCAP registry of well-known message encodings, `jsonschema` in its registry of schema
+encodings, and Foxglove's documentation lists JSON Schema among its supported formats,
+so tools that know MCAP's common encodings show these messages without our code (Rerun
+is an exception, explained in its section). The size difference matters
+less than it seems, because chunks are compressed: repeated keys compress to almost
+nothing, and the section "What the file is made of" measures where the bytes really
+go. Values are written with full precision, and a test in `src/format.rs` checks the
+text of a sample to the last digit.
+
+What was verified, and how: Foxglove is a desktop application that cannot run here,
+so its side rests on its documentation. The files themselves were checked with three
+independent readers: the MCAP project's command-line tool (`mcap doctor` finds no
+problem, and `mcap cat --json` decodes the messages through their schemas), the
+`mcap` Python library (a time-range read of one topic), and Rerun's MCAP importer (the
+section on Rerun shows what it makes of them).
+
+## Writing a recording
+
+### The writer
+
+`RecordingWriter` in `src/writer.rs` wraps the `mcap` crate's `Writer` and knows the
+layout. Creating one writes the header records before anything else:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/writer.rs:writer_header}}
+```
+
+`write_metadata` and `attach` close the current chunk and write their records between
+chunks, uncompressed, so even a damaged file shows them at its start. The writer then
+adds a schema for each kind of message and a channel for each event topic, with
+`add_schema` and `add_channel`, which return the numeric ids that messages refer to.
+A signal's channel is added the first time the signal is seen. Writing a sample is
+one call:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/writer.rs:write_sample}}
+```
+
+The private `write` serializes the message with `serde_json`, builds an
+`mcap::records::MessageHeader { channel_id, sequence, log_time, publish_time }` and
+calls `write_to_known_channel`, the fast path for a channel whose id you already have.
+The `sequence` field is optional in MCAP; the writer counts messages in it, so a reader
+can spot gaps.
+
+> [!NOTE]
+> JSON round-trips a floating-point number exactly only if the parser is careful.
+> `serde_json` writes the shortest representation that reads back to the same bits,
+> but by default it *parses* with a fast, best-effort algorithm. The first test of
+> this crate failed on `29.400000000000002`, which came back as `29.4`. The feature
+> `float_roundtrip` makes the parser exact, at about twice the cost per number, and
+> `twin2-recording` enables it, so that a replay feeds the layer exactly the values
+> the original run applied.
+
+### The recorder thread
+
+The writer compresses chunks and writes to disk, which must not happen inside a step:
+a slow disk would stretch the step, and the simulation would feel it. So the recorder
+follows Volume 1, Chapter 13: a thread owns the file, and the systems hand it entries
+through a bounded channel.
+
+![The recorder: in Publish, a system copies the step's samples; observers copy quality changes, command states and link changes. Both hand entries to a bounded queue without waiting, and a thread that owns the file writes them, closing a chunk every ten seconds of application time.](../images/ch17-recorder.svg)
+
+What crosses the queue is one enum:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/recorder.rs:entry}}
+```
+
+The samples are copied in `Publish`, from the same `Sample` messages the layer
+applied, with a `MessageReader` of the recorder's own (Volume 1, Chapter 7):
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/recorder.rs:record_samples}}
+```
+
+Without a recording in progress, the system clears its reader, so that a recording
+started later does not begin with the leftovers of earlier steps. The layer's
+conclusions arrive through observers on `QualityChanged` and `CommandStateChanged`,
+which send their entry at once. `LinkStateChanged` is different: Chapter 5's plugin
+applies link states in `PreUpdate`, outside the signal schedule, so the observer only
+notes the change, and `record_samples` writes it with the time of the next step, the
+first one whose readings the layer judged with the new state. That is the time a
+replay must apply it.
+
+Sending never waits:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/recorder.rs:send}}
+```
+
+Volume 1, Chapter 13 discussed the choice a bounded channel forces when it is full:
+block the producer, or drop. For a recorder, blocking means that a slow disk slows
+the simulation, or, in a monitoring tool, the reading of the devices. Dropping means
+a gap in the recording. Neither is free, so the recorder drops, counts, and writes the
+count into the file when it finishes it; a reader then knows whether the recording is
+complete. The queue holds 65,536 entries by default, more than half an hour of the
+cell's samples.
+
+The thread is a loop over the queue:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/recorder.rs:thread}}
+```
+
+The interesting line is the `flush` every `chunk_every_s` of application time.
+`Writer::flush` "finishes the current chunk, if we have one, and flushes the
+underlying writer", which makes everything up to that point readable whatever happens
+to the process later. The interval trades crash safety against compression: a chunk
+compresses better the larger it is, and the crate's default chunk size is 1 MiB, but
+a chunk that is still open when the process dies is lost. Ten seconds of the cell are
+about 25 kB before compression.
+
+Starting and stopping are functions on the `World` (and commands, `StartRecording` and
+`StopRecording`, for systems):
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/recorder.rs:start_recording}}
+```
+
+The tag map is built from the signals that exist, not read from the original file:
+the recording describes what was recorded, even if signals were spawned by code. The
+file is created on the calling thread, so that a bad path fails at once, not in the
+thread a minute later. `stop_recording` sends a last message, waits for the thread to
+finish the file and reports what it holds. The plugin also stops the recording in
+`Last` when the app exits, and the resource's `Drop` does the same as a last resort:
+`App::run` drops the world when the runner returns (Volume 1, Chapter 11), and a
+process that ends while its thread is still writing leaves a file without its summary.
+
+### What a crash leaves
+
+A recorder that dies, by a panic that aborts, a kill or a power cut, leaves a file
+without its end. In the `mcap` crate's writer, the record of the chunk being written
+starts with a placeholder length that is only filled in when the chunk is finished, so
+the last chunk is unreadable, and there is no summary, no index and no closing magic.
+Everything before the last closed chunk is intact, though, and a reader that goes
+through the file from the start can copy it into a new, indexed file:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/tools.rs:recover}}
+```
+
+`MessageStream` and `read::LinearReader` read a file from its start, and the option
+`IgnoreEndMagic` lets them accept one that has no end. Messages are copied with
+`Writer::write`, which adds their channel and schema as it meets them; metadata and
+attachments are copied first, so the tag map comes back too. The MCAP project's
+`mcap recover` command does the same for any MCAP file.
+
+### Putting it together: `ch17_record`
+
+`examples/ch17_record.rs` records ten simulated minutes of Chapter 6's cell, with two
+faults along the way. The scenario is in the chapter's library, `src/scenario.rs`,
+because several programs need the recording:
+
+```rust
+{{#include ../../code/crates/ch17-recording/src/scenario.rs:timeline}}
+```
+
+The app is Chapter 6's, with the recorder plugin added, and every update is one step
+of 50 ms:
+
+```rust
+{{#include ../../code/crates/ch17-recording/src/scenario.rs:record_app}}
+```
+
+`CELL_ASSETS` points the asset server at Chapter 6's crate, so that the cell loads
+the same `cell.tags.csv`. The recorder starts at the first step, with what a reader
+will need to know about the run:
+
+```rust
+{{#include ../../code/crates/ch17-recording/src/scenario.rs:start_recorder}}
+```
+
+The program records into a folder `ch17` in the system's temporary directory, so
+running it leaves nothing in the repository, prints what happened, reads the file
+back, and then imitates a crash by cutting a copy of the file at 60 % of its length:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_record.rs:crash}}
+```
+
+```sh
+cargo run -p ch17-recording --example ch17_record
+```
+
+```text
+recording 600 s of the cell into cell.mcap
+  0.05  recorder started
+120.00  fault: the temperature transmitter goes silent
+121.55  cell.oven_temp: good -> uncertain (stale)
+124.55  cell.oven_temp: uncertain (stale) -> bad (stale)
+126.00  the transmitter is back
+126.50  cell.oven_temp: bad (stale) -> good
+126.50  cell.heater := true: pending -> sent
+300.00  fault: the heater's contactor welds shut
+305.55  cell.heater := false: sent -> timed out
+307.50  cell.oven_temp: above its high limit (200.3 at 307.00 s)
+307.50  cell.belt_drive := 0: pending -> sent
+340.00  repair: the contactor is replaced
+344.50  cell.oven_temp: back below its high limit (191.7 at 344.00 s)
+344.50  cell.belt_drive := 0.5: pending -> sent
+600.00  finished: 14461 samples, 361 events, 61 chunks, 455 KiB, 0 dropped
+cell.mcap: 14822 messages from 0.05 s to 600.00 s, complete: true
+  /signals/cell/belt_drive      6001 samples  m/s    from simulation
+  /signals/cell/belt_encoder    6001 samples  count  from simulation
+  /signals/cell/entry_barrier    337 samples  bool   from simulation
+  /signals/cell/exit_barrier     335 samples  bool   from simulation
+  /signals/cell/heater          1201 samples  bool   from simulation
+  /signals/cell/oven_temp        586 samples  degC   from simulation
+a copy cut at 60 %: the file has no index (its writer did not finish it): recover it first
+recovered: 9168 messages up to 370.30 s, the tag map (6 signals), complete: false
+```
+
+The story is Chapter 6's, longer. The transmitter's silence turns its reading
+uncertain and then bad; the controller keeps the heater off while it cannot trust the
+temperature and switches it on with the first good sample. The welded contactor
+ignores the command to switch off, which times out; the oven crosses its limit and the
+belt stops until the repair. The recorder took 14,461 samples and 361 events (nine
+quality changes and 352 command states), dropped nothing, and closed a chunk every ten
+seconds. The cut copy cannot be opened, because it has no index; recovered, it holds
+everything up to 370.30 s, the end of the last chunk that was complete at the cut,
+and it knows that it is incomplete, because the metadata record written at the end
+is missing.
+
+### What the file is made of
+
+The MCAP project's command-line tool, `mcap`, reads the file without any of this
+chapter's code:
+
+```sh
+mcap info cell.mcap
+```
+
+```text
+library:     twin2-recording/1 mcap-rust/0.25.0
+profile:     
+messages:    14822
+duration:    9m59.95s
+start:       0.050000000
+end:         600.000000000
+compression:
+	zstd: [61/61 chunks] [1.42 MB/206.80 kB (85.39%)] [344.00 B/s]
+...
+```
+
+It goes on with the chunks and the nine channels, each with its message count and its
+schema, and `mcap cat` decodes the messages through those schemas:
+
+```sh
+mcap cat cell.mcap --topics /signals/cell/oven_temp --json
+```
+
+```text
+{"topic":"/signals/cell/oven_temp","sequence":27,"log_time":0.550000000,"publish_time":0.050000000,"data":{"value":20.1,"at_s":0.05,"arrived_s":0.55,"quality":"good"}}
+...
+```
+
+Note the transmitter's half second between publish and log time. The surprise is in
+`mcap du cell.mcap`, which counts the bytes by record type:
+
+```text
+record          	sum bytes	% of total file bytes
+------          	---------	---------------------
+message index   	243257   	52.107816
+chunk           	210035   	44.991367
+chunk index     	8767     	1.877969
+...
+```
+
+The compressed messages are less than half of the file. More than half is *message
+indexes*: after each chunk, for each channel, the log time and offset of every message,
+16 bytes per message, uncompressed. JSON compressed to about 14 bytes per message, so
+the index of a message is larger than the message. The index lets a reader seek to a
+single message inside a chunk, and the summary's chunk index lists the channels each
+chunk has message indexes for, which the `mcap` crate's indexed reader uses to skip
+chunks that do not hold a channel. With chunks of ten seconds, a reader loses little by
+decompressing whole chunks, and `RecorderSettings::message_indexes` (MCAP's
+`emit_message_indexes`) leaves those 237 KiB out. The default keeps them, as the
+`mcap` crate does, but the lesson generalizes: before choosing an encoding to save
+bytes, measure where the bytes go.
+
+## Parquet for analysis
+
+MCAP is made for appending messages as they happen and for playing them back. The
+people who analyze a month of data want something else: one column of one signal,
+read fast, from pandas, Polars, DuckDB or Spark. That is Parquet's job. A Parquet file
+stores each column on its own, compressed with an encoding that suits it (a column of
+tags repeats a few values and becomes a small dictionary), in *row groups* of many
+rows. A question about one column reads only that column. The price is the row group:
+Parquet is written in large batches, which makes it a poor fit for appending one
+message at a time from a live process. The division of labor follows: record in
+MCAP, export to Parquet when someone wants to analyze.
+
+The Rust implementation is the `parquet` crate of the Apache Arrow project, which
+writes through Arrow's in-memory columns. Both crates are released together with the
+same version number, often (version 60 came out on the day this chapter was written),
+and the writer takes the record batches of the `arrow` crate of the same version, so
+the chapter's manifest pins the two side by side:
+
+```toml
+{{#include ../../code/crates/ch17-recording/Cargo.toml:crates}}
+```
+
+`default-features = false` keeps Parquet's Arrow integration and the zstd codec, and
+leaves out the other codecs and Arrow's CSV and JSON support.
+`examples/ch17_to_parquet.rs` writes one table per value type, because a Parquet
+column has one type:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_to_parquet.rs:schema}}
+```
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_to_parquet.rs:write_table}}
+```
+
+Each column is an Arrow array built from an iterator (`Float64Array`, `StringArray`,
+`BooleanArray`), the arrays become a `RecordBatch`, and `ArrowWriter` writes it as one
+row group, compressed with zstd. The file's key-value metadata receives the
+recording's metadata and its tag map, so the meaning of the numbers travels into the
+Parquet file too. Reading back two of the five columns, as an analysis would:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_to_parquet.rs:read_columns}}
+```
+
+`ProjectionMask::leaves` selects columns by their index in the file's schema, and the
+reader decodes only those.
+
+```sh
+cargo run -p ch17-recording --example ch17_to_parquet
+```
+
+```text
+cell-numbers.parquet:  12588 rows in 1 row group
+cell-switches.parquet:  1873 rows in 1 row group
+sizes: MCAP 455 KiB (chunks 205 KiB, message indexes 237 KiB), Parquet 103 KiB, CSV 557 KiB
+  mean of cell.belt_drive           0.469 over 6001 samples
+  mean of cell.belt_encoder    141245.288 over 6001 samples
+  mean of cell.oven_temp          177.018 over 586 samples
+```
+
+The same 14,461 samples take 557 KiB as Chapter 6's CSV, 455 KiB as MCAP, and 103 KiB
+as Parquet, whose columns compress far better than messages. (`pyarrow` reads the two
+files with their schema and metadata; that was checked while writing this chapter.)
+
+## Replay
+
+### A reader for Chapter 6's replay source
+
+Chapter 6's `ReplaySource` reads through a small trait, `ReplayReader`: give me the
+next sample that arrived no later than this time, and tell me whether you are done.
+`McapReader` implements it for files, and the replay source does not change:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/reader.rs:mcap_reader}}
+```
+
+It reads one sample ahead (the field `next`) to compare its arrival with the time the
+replay has reached, and hands it out when that time comes. Underneath is the `mcap`
+crate's `IndexedReader`, from its `sans_io` module. `McapRecording::open` reads only
+the end of the file, the summary, through the footer (with a `SummaryReader` in the
+same style), plus the records that the summary's indexes point at: the two metadata
+records and the tag map. A reader for a time range and a set of signals is then a
+matter of options:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/reader.rs:time_range}}
+```
+
+The range is half-open, `log_time_on_or_after` inclusive and `log_time_before`
+exclusive, and `ReadOrder::LogTime` yields messages in log-time order, which is the
+order in which the application received them. The reader does no I/O itself. It
+returns events: either a message, or a request for the bytes of the next chunk it
+needs, which the caller reads from wherever the file is:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/reader.rs:next_message}}
+```
+
+This "sans I/O" design lets the same reader work on a local file, a memory map or a
+network stream, and it bounds memory: only the chunks in use are held, decompressed,
+so a recording of a day replays as easily as one of ten minutes. Each chunk is read
+inside the step that needs it; at a few kilobytes per chunk that is invisible, and a
+recording with much larger chunks would deserve a thread that reads ahead.
+
+### The replay clock
+
+A replay emits every sample whose arrival time the *replay clock* has reached.
+Everything about speed is in that clock, and in a Bevy app the clock is already
+there: Chapter 6's source maps recording time onto the application's timeline with a
+fixed offset, and the application's timeline is the virtual clock of the signal
+schedule (Volume 1, Chapter 9). Playing at the original pace means letting virtual time
+follow real time; ten times faster means `Time<Virtual>::set_relative_speed_f64(10.0)`;
+as fast as possible means stepping the app by hand, one fixed step per update, with
+`TimeUpdateStrategy::ManualDuration`, the loop of Volume 1, Chapter 11.
+
+`examples/ch17_replay.rs` does all three. Its replay app holds the signal layer, a
+replay source and Chapter 6's in-memory recorder, and nothing else: no plant, no
+device:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_replay.rs:replay_app}}
+```
+
+The signals come from the recording itself. `spawn_replay`, in the chapter's library
+(`src/replay.rs`), reads the tag map from the file and spawns the signals and the
+equipment they are mounted on, all fed by one replay source:
+
+```rust
+{{#include ../../code/crates/ch17-recording/src/replay.rs:spawn_replay}}
+```
+
+The paced runs sleep out the rest of each frame of 1/60 s, as a window's frame loop
+would. After each replay, the program compares what the layer applied, kept by the
+in-memory recorder, with the recording read once more, and the quality changes the
+replay app saw with the ones the original run recorded:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_replay.rs:check}}
+```
+
+```sh
+cargo run -p ch17-recording --example ch17_replay
+```
+
+```text
+cell.mcap: 6 signals from its own tag map, 0.05 s to 600.00 s
+1x   119-125 s: 6.0 s of recording in 6.1 s (1x), 146 samples, 2 quality changes, as recorded: true
+     121.55  cell.oven_temp: good -> uncertain (stale)
+     124.55  cell.oven_temp: uncertain (stale) -> bad (stale)
+10x  295-355 s: 60.0 s of recording in 6.0 s (10x), 1427 samples, 0 quality changes, as recorded: true
+     307.50  cell.oven_temp: above its high limit
+     344.50  cell.oven_temp: back below its high limit
+fast 0-600 s: 600.0 s of recording in 1.0 s (631x), 14461 samples, 3 quality changes, as recorded: true
+```
+
+The replays agree with the recording, and the agreement is not a tautology. The
+staleness of the transmitter is nowhere in the samples: the layer of the replay app
+found it again, from the silence between replayed arrivals, at 121.55 and 124.55
+seconds, as the original layer did. The limit crossings at 307.50 and 344.50 are not
+in the file either; the replayed temperatures crossed the limit at the moments the
+original ones did. The pace did not matter: replayed at one, ten or about six hundred
+times real time, the layer saw the same samples at the same moments of its timeline,
+because the replay clock is the fixed-step clock, and how fast real time runs only
+changes how many steps a frame contains. (The last speed depends on the machine.)
+
+### Starting in the middle
+
+A replay of the window from 119 seconds cannot start with empty signals: the belt's
+speed was reported a moment ago, but a barrier may not have changed for a minute.
+So a reader that starts at `from_s` first hands out the *state* at that moment, the
+last sample of every selected signal before it:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/reader.rs:state_at}}
+```
+
+`ReadOrder::ReverseLogTime` reads backwards from the start of the window, and the
+first message found per signal is its last value; thanks to the index, the reader
+visits only the chunks that hold that signal. A recording with very sparse signals
+could instead write periodic snapshots of every value, at the price of a few messages
+per chunk; this format does without them.
+
+One detail of the check above follows from this. The state arrives when the replay
+starts, so the replay source stamps it with that arrival time, not the original one,
+and the
+staleness of each signal counts from the start of the replay. A window that begins in
+the middle of a silence shows the silence shorter than it was. The check therefore
+compares the state's values and device times only, and the replays start a few
+seconds before the faults.
+
+Jumping somewhere else in a running replay, as a timeline does, is the same operation
+on a live world. `seek` in `src/replay.rs` spawns a new replay source that starts at
+the target time and points every signal at it. It must also make the signals forget
+what they showed: the application's time keeps running forward, so after a jump
+backwards a barrier's replayed state could carry a device time older than its current
+reading, and the layer, which never lets an older sample replace a newer one, would
+keep the stale reading:
+
+```rust
+{{#include ../../code/crates/ch17-recording/src/replay.rs:seek}}
+```
+
+A test in `tests/seek.rs` replays from 330 s, where the belt is stopped, jumps back to
+290 s and checks that the belt runs and the oven shows the recorded value.
+
+### Link states
+
+The cell's sources are simulated, so its recording has no link states. A recording
+from devices has them, and `tests/recording.rs` in `twin2-recording` records a link
+that drops, is lost and comes back. Replaying the samples alone shows the outage as
+silence, stale where the operator saw "reconnecting" and "lost". The layer judges
+readings by the `LinkStatus` of the signal's source, though, and a replay source is an
+entity like any other, so it can carry one:
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/replay.rs:link_replay}}
+```
+
+```rust
+{{#include ../../code/crates/twin2-recording/src/replay.rs:replay_links}}
+```
+
+`LinkReplay::from_recording` takes the states of one link from the file, starting with
+the state the link was in at the start of the selection. The system applies them in
+`Acquire`, before the layer judges the step's readings, and triggers
+`LinkStateChanged` so that panels and alarm lists hear about it as they would live.
+Chapter 6's device source listens to the same event to resend commands after a
+reconnect, but only on entities with a `DeviceSource`; a replay source has none, and
+nothing is sent. With one replay source per recorded link (the channel metadata names
+the link that fed each signal), the test's replay announces the same four quality
+changes as the original run, `link down` and `link lost` included.
+
+### Replay never writes to the plant
+
+Commands to replayed actuators go to the replay source's log and fail with
+`Failure::Replay` (Chapter 6). That is a property of the source, not of the
+application's discipline: whatever the control logic does, a signal fed by a replay
+has no device behind it. The replay apps of this chapter go one step further. They
+contain no device source and no link at all, so they could not write to the plant even
+if a signal were fed by something else. Keep it that way: a replay configuration that
+needs a device for some signals is shadow mode, and shadow mode never commands
+(section "Shadow mode with recorded data").
+
+### A replay panel
+
+`examples/ch17_replay_panel.rs` puts the replay on screen with `bevy_egui` and
+`egui_plot`, in the style of Chapter 6's signal panel. The overview at the top is not
+the replay: it is the whole recording, read from the file once at startup, with the
+moments worth a jump (quality changes and timed-out commands) as dotted lines and the
+replay's position as a solid one:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_replay_panel.rs:overview}}
+```
+
+Play, pause and the speed buttons write `Time<Virtual>`, nothing else. A click in the
+overview or on a moment asks for a jump, which a system with the whole world in hand
+performs before the next step:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_replay_panel.rs:apply_seek}}
+```
+
+The table shows the replayed readings and, for the actuators, the command the recorded
+run had given by then, taken from the file's command events: the replay app itself has
+no controller.
+
+```sh
+cargo run -p ch17-recording --example ch17_replay_panel -- --from 290 --speed 10
+```
+
+![The replay panel at 340 s of the recording, replayed ten times faster from 290 s: the overview shows the whole recording with the moments of the silence and the timeout; the table shows the belt stopped and the heater's recorded command "false: timed out"; the plots show the oven climbing past 240 degrees after the weld at 300 s and the belt stopping at 307.5 s.](../images/screens/ch17_replay_panel.png)
+
+> [!WARNING]
+> `Time<Virtual>` advances by at most `max_delta` per frame, 250 ms by default, and
+> the limit applies *after* the speed: at 60x and 60 frames per second, each frame asks
+> for one second and gets a quarter of it, so the replay quietly runs at 15x. The
+> panel raises `max_delta` to two seconds and shows the effective speed
+> (`effective_speed_f64`) next to the time.
+
+## Regression tests from recordings
+
+When a fault shows up in the plant, record it, fix the logic, and keep the recording as
+a test. The test replays the fault into the application, headless and as fast as
+possible, and asserts on what matters: the commands given, the alarms raised, the KPIs
+within their bounds (Volume 1, Chapter 14).
+
+A ten-minute recording is too large for a test and mostly uneventful. `trim` in
+`twin2-recording` writes a selection of a recording into a new one: the state of its
+signals at the start, then its samples and events, in log-time order, with the window
+noted in the metadata. `examples/ch17_trim.rs` cuts the 80 seconds around the welded
+contactor:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_trim.rs:trim}}
+```
+
+```text
+weld-280-360.mcap: 1901 samples and 31 events from 274.90 s to 359.90 s, 61 KiB
+  application: ch17_record
+  trimmed_from: cell.mcap
+  trimmed_from_s: 280
+  trimmed_to_s: 360
+```
+
+The file starts at 274.90 s because the state at 280 s includes the last change of the
+exit barrier, at 274.90 s. Where should such files live? Small fixtures, up to a few
+hundred kilobytes, belong in the repository next to the tests that use them, here
+`code/crates/ch17-recording/tests/fixtures/`: they are versioned with the code they
+test, and a clone runs the tests without anything else. Large recordings do not: git
+keeps every version of every binary file forever. They belong in an artifact store or
+in Git LFS, referenced by name and checksum, and fetched by the tests that need them.
+This repository holds only the 61 KiB fixture.
+
+The test, `tests/regression.rs`, runs Chapter 6's whole cell, its plant, its signals
+and its controller, and at the first step points every signal at a replay of the
+fixture, exactly as Chapter 6's example switched to its in-memory replay:
+
+```rust
+{{#include ../../code/crates/ch17-recording/tests/regression.rs:switch}}
+```
+
+The plant still runs, but nobody reads its sensors, and the controller's commands go
+to the replay's log. The test compares them with the commands the recorded run sent:
+
+```rust
+{{#include ../../code/crates/ch17-recording/tests/regression.rs:test}}
+```
+
+The warm-up is the lesson of this test. A trimmed recording restores the *inputs* at
+280 s, not the *application* at 280 s. The controller starts in its initial state,
+with no command given yet, while the recorded controller had been cycling the heater
+for minutes. With the warm-up set to zero, the test fails, and the difference shows
+exactly that:
+
+```text
+assertion `left == right` failed
+  left: [("cell.belt_drive", Number(0.5), "280.00"), ("cell.heater", Bool(false), "280.00"), ("cell.heater", Bool(true), "281.50"), ...
+ right: [("cell.heater", Bool(true), "281.50"), ...
+```
+
+The replayed controller states its intent at once (belt at 0.5 m/s, heater off),
+which the recorded one had done long before; from 281.50 s on the two lists are
+identical. A window that starts where the application's state follows from its inputs
+alone, or a warm-up long enough to reach such a point, makes the test meaningful. The
+alternative is to save the application's state with the recording (Chapter 3's
+scenarios) and start from it.
+
+When the logic changes on purpose, the recorded commands no longer match, and that is
+the test doing its job. Then the expected outputs are regenerated deliberately, by
+recording the scenario again with the new version, and the difference is reviewed like
+any other change, never silently. Such a test is only as deterministic as the
+application: seeded streams (Chapter 2) and, in Part II, reproducible physics (Chapter
+11) carry over.
+
+## Shadow mode with recorded data
+
+Shadow mode (Chapter 6) runs the twin next to the plant, fed by the plant's inputs,
+and compares what the twin predicts with what the plant measures. With a recording,
+you can do it before anyone lets you near the plant network. `examples/ch17_shadow.rs`
+replays the belt's inputs into a model of the belt: the entry barrier (a part enters)
+and the drive's measured speed. The model moves each part at the measured speed and
+predicts when it reaches the exit barrier, and the recorded exit barrier says when it
+did. The difference is the model's error.
+
+The replay reads only three signals, through MCAP's topic filter:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_shadow.rs:shadow_app}}
+```
+
+Parts enter and leave by edges, which carry the device time of the change (Chapter
+6):
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_shadow.rs:on_edge}}
+```
+
+A system in `Control` moves the parts by the measured speed times the step and, when
+a part passes the distance between the barriers, interpolates the moment within the
+step. The pairing waits for the end of the step:
+
+```rust
+{{#include ../../code/crates/ch17-recording/examples/ch17_shadow.rs:pair}}
+```
+
+The first version of this program paired each measured exit with a prediction
+directly in the edge observer, and its residuals were wrong by whole parts. Edges are
+triggered in `Evaluate`, before `Control`: when a part reached the exit within the step
+in which the model predicted it, the measurement arrived first, found no prediction,
+and every later pair was off by one. Comparing in `Publish`, when both sides of the
+step are known, fixes it, and it is the general rule for shadow mode: compare at the
+end of the step, at the same device time.
+
+Three models disagree about the distance between the barriers:
+
+```sh
+cargo run -p ch17-recording --example ch17_shadow
+```
+
+```text
+shadow mode: parts and belt speed in, exit times predicted
+  barriers 2.5 m apart: 167 parts, residual mean +0.200 s, largest 0.210 s
+  barriers 2.6 m apart: 167 parts, residual mean +0.000 s, largest 0.012 s
+  barriers 2.7 m apart: 167 parts, residual mean -0.200 s, largest 0.212 s
+```
+
+With the right distance, 2.6 m, the residuals stay well within one step of 50 ms,
+the resolution at which the barriers were sampled; ten centimeters off, every part is
+predicted 0.2 s early or late, a tenth of a meter at half a meter per second. The
+belt stopped for 37 seconds in the middle of the recording, and the model, which
+integrates the measured speed instead of assuming the nominal one, did not care. That
+is calibration in its simplest form: the residual's mean measures the error of a
+parameter, and Chapter 20 calibrates the discrete mode's transit times from the
+physical mode's in the same way.
+
+Which signals drive a model and which are only compared is a property of the setup,
+not of the signals: here the entry barrier and the drive are inputs, the exit barrier
+an output. A twin in shadow mode against the real plant feeds its inputs from devices
+and its outputs nowhere: it never commands.
+
+## Rerun, and when not to use Bevy
+
+Rerun is an SDK and a viewer for timestamped, multimodal data. A program logs scalars,
+images, point clouds and transforms to *entity paths* on *timelines*, and the viewer
+shows them with scrubbing, plots and 3D views. For a team that wants to look at
+recorded sensor data, Rerun does out of the box what this part of the book builds by
+hand. `examples/ch17_rerun.rs`, in a crate of its own (`code/crates/ch17-rerun`),
+logs the recording to a Rerun file:
+
+```rust
+{{#include ../../code/crates/ch17-rerun/examples/ch17_rerun.rs:log}}
+```
+
+`RecordingStreamBuilder::save` writes an `.rrd` file instead of connecting to a viewer,
+and `set_duration_secs` sets the time on a named timeline for everything logged after
+it, so each sample sits on two timelines, the time its value was true and the time it
+arrived, and the viewer switches between them. Quality changes and timeouts go to a
+`TextLog`.
+
+```text
+cell.rrd: 14461 samples of 6 signals and 4 events, 419 KiB (cell.mcap: 455 KiB)
+open it in Rerun's viewer: rerun cell.rrd
+```
+
+Rerun's own command line (`rerun rrd verify`) accepts the file. Does Rerun read MCAP
+directly? Yes: its viewer loads `.mcap` files, and the `rerun` binary has a `rerun mcap
+convert` command. What it makes of a file depends on the message encoding. Rerun 0.38's
+importer decodes ROS 2 and protobuf messages into its own types (with special support
+for Foxglove's message types); other channels, our JSON ones among them, are imported
+as raw message blobs, with `message_log_time` and `message_publish_time` timelines, but
+not as plottable values. Converting `cell.mcap` confirms it: every channel with
+messages arrives, as `McapMessage` data. To get plots from MCAP alone, the messages
+would have to be protobuf or ROS 2; logging through the SDK, as above, needs neither.
+
+The other side of the comparison is weight. The manifest asks for the SDK only:
+
+```toml
+{{#include ../../code/crates/ch17-rerun/Cargo.toml:crates}}
+```
+
+Even so, `cargo tree` counts 680 crates for `ch17-rerun` against 490 for
+`ch17-recording`, among them a gRPC client, TLS and Arrow 58, an older Arrow than the
+`parquet` crate's 60. That is why Rerun has a crate of its own: in `ch17-recording` it
+would have put two Arrows and a network stack into every program of the chapter. Its
+first build took four and a half minutes here.
+
+| Need | Bevy application | Rerun |
+|---|---|---|
+| Look at recorded signals over time | build it (egui plots, a timeline) | built in |
+| A model that reacts to the data (shadow mode, what-if runs) | yes | no, it is a viewer |
+| Operator actions and commands to devices | yes | no |
+| Views specific to your domain (the line, a schematic) | yes | 3D, 2D, plots, maps, but not your schematic |
+| Time to the first useful view | days | minutes |
+
+If the question is "what happened?", log to Rerun (or open the MCAP file in Foxglove)
+and look. If the question is "what would the twin have done?", or the data must drive
+something, you need the application; and the application can still log to Rerun, as
+one more sink next to its MCAP recorder, with one system in `Publish`.
+
+## The twin, version 2
+
+In this chapter's piece of the twin, the twin records and replays its own signals.
+`twin2-app` gains options to record a run into an MCAP file and to replay one in place
+of the simulation, so that the twin's interface and panels show yesterday's run, and
+the headless binary records batch runs as fixtures. Short recordings of the twin's
+own runs become regression tests for `twin2-core`, in the way the cell's fixture
+tested Chapter 6's controller, and a recording of the line's barriers, from devices
+(Chapters 14 and 16) or from the twin itself, drives the twin in shadow mode, with the
+residual of every belt's transit time on its signal panel.
+
+## When not to record this way
+
+- **You only need to look at the data.** Rerun or Foxglove, as above. A few values for
+  a report: CSV, as in Volume 1, Chapter 11.
+- **Years of plant data.** A historian or a time-series database keeps, compresses,
+  downsamples and serves long histories; this recorder is for sessions, incidents and
+  fixtures, not archives. Export to Parquet when an analysis needs a session's data
+  next to the archive's.
+- **Hard guarantees that nothing is lost.** The recorder drops entries rather than
+  slowing the application, and it counts what it drops. Regulatory records belong in a
+  system designed for them, fed by the controller, not by a supervisory application.
+- **Recording what the model computed.** Do not, as a rule: record inputs, and compute
+  outputs again. The exceptions are conclusions a replay or a test compares, such as
+  quality changes and commands.
+
+## Common pitfalls
+
+- **One timestamp.** A recording with only arrival times cannot be plotted correctly;
+  one with only device times cannot be replayed as the application experienced it.
+  Keep both, as log and publish time.
+- **A recording without its tag map.** Store what the numbers mean in the file.
+- **Writing the file inside a step.** Compression and disk I/O belong to a thread;
+  the step hands entries over without waiting.
+- **Never closing a chunk.** A crash loses the open chunk, and with the crate's default
+  of 1 MiB that can be minutes of a slow plant. Flush on a schedule.
+- **Trusting JSON with floats.** Without `serde_json`'s `float_roundtrip`, some values
+  come back one bit off, and an exact replay is no longer exact.
+- **A replay that starts with empty signals.** Start a window with the state at its
+  start, and remember that the state's arrival is the replay's start.
+- **A trimmed recording as if it restored the application.** It restores inputs; give
+  the application a warm-up, or start from a saved state.
+- **Speeds the virtual clock cannot reach.** `max_delta` clamps each frame after the
+  speed is applied.
+- **Comparing before the step is complete.** Events of a step arrive in `Evaluate`;
+  compare predictions and measurements in `Publish`.
+- **A replay configuration with device sources.** A replay that can reach a device is
+  not a replay.
+
+## Summary
+
+- A recording keeps what the application saw at the I/O boundary: every applied
+  sample with its device time and arrival time, the layer's conclusions (quality
+  changes, command states), link states, and the tag map with what the run was.
+- MCAP stores timestamped messages on channels, in compressed chunks, with an index by
+  time and channel at the end. Log time is when a message was recorded (the arrival),
+  publish time when it was published (when the value was true).
+- `twin2-recording` uses one channel per signal and JSON messages with JSON Schemas,
+  which the `mcap` tool, other MCAP libraries and Foxglove read without our code.
+- `McapRecorderPlugin` copies samples in `Publish` and events through observers to a
+  thread that owns the file, drops and counts instead of waiting, and closes a chunk
+  every ten seconds; `recover` rebuilds a file whose writer crashed, up to its last
+  closed chunk.
+- `McapReader` reads through MCAP's index, chunk by chunk, and plugs into Chapter 6's
+  `ReplaySource` unchanged. The replay clock is the app's virtual clock: 1x, 10x, or as
+  fast as possible with a manual time strategy, with the same result.
+- A replay that starts in the middle begins with the state at that moment; `LinkReplay`
+  replays link states; a replay never writes to the plant.
+- Parquet suits analysis: columns, compressed, read selectively. Record in MCAP, export
+  to Parquet.
+- A trimmed recording makes a regression test: the controller fed the recorded inputs
+  must give the recorded commands, after a warm-up.
+- Shadow mode against a recording feeds a model the recorded inputs and compares its
+  predictions with the recorded outputs at device time, at the end of the step.
+- Rerun is the better tool for looking at data; a Bevy application is the tool when
+  the data must drive a model or a panel of your own.
+
+## Exercises
+
+1. **Snapshots instead of reverse reads.** Make the recorder write, at the start of
+   every chunk, one message on a channel `/state` with the last sample of every
+   signal, and make `state_at` use the last snapshot before the target time. Measure
+   the file size and the time of a seek for both versions.
+   *Hint:* the recorder thread already knows when it closes a chunk; keep the last
+   sample per tag in a `HashMap` in the thread.
+2. **A recording as an asset.** Write an `AssetLoader` (Volume 1, Chapter 16) that
+   loads a small `.mcap` file into Chapter 6's in-memory `Recording`, so that an
+   application can ship a demonstration clip in its `assets` folder.
+   *Hint:* the loader receives the file's bytes; `MessageStream::new` reads the messages
+   from a slice, and `mcap::read::attachment`, with an index from `Summary::read`, the
+   attachment named `tags.csv`.
+3. **Rotating files.** Give `RecorderSettings` a maximum duration per file, and make
+   the thread finish the current file and start the next one (`cell-0001.mcap`, ...)
+   when it is reached. Each file must be replayable on its own.
+   *Hint:* each new file needs the tag map and, for on-change signals, the state at its
+   start; the thread can keep the last sample of each signal for that.
+4. **Messages without indexes.** Record the scenario with
+   `RecorderSettings::message_indexes` off, and compare the file size and the time
+   `ch17_replay` needs for its three replays. When would you choose each?
+   *Hint:* `McapRecording::index_bytes` reports the indexes' size; a seek reads backwards
+   through every chunk until it finds the signal.
+5. **A live sink for Rerun.** Add a system in `Publish` to the cell of Chapter 6 that
+   logs every applied sample to a Rerun recording stream while the app runs, next to
+   the MCAP recorder.
+   *Hint:* `RecordingStream` is cheap to clone and can live in a resource; set the
+   timelines from the sample's `at_s` and `arrived_s`, not from the frame.

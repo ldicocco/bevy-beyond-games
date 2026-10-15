@@ -1,0 +1,31 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_pools {
+    label="Bevy's task pools (Volume 1)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    pool [label="async-executor threads\nCPU jobs, files, smol-family I/O"];
+  }
+  subgraph cluster_tokio {
+    label="a tokio runtime"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    tokio [label="tokio worker threads\ntokio-based clients and servers"];
+  }
+  subgraph cluster_main {
+    label="the main thread, inside the schedule"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    defer [label="bevy_defer's executor\n(an exclusive system in Update)", fillcolor="#ffedd5", color="#c2410c"];
+  }
+
+  poll   [label="a system polls the Task\nor appends its CommandQueue", fillcolor="#ffedd5", color="#c2410c"];
+  drain  [label="a system drains\na bounded channel", fillcolor="#ffedd5", color="#c2410c"];
+  closure [label="run_on_main_thread closures\n(tick_runtime_update, Update)", fillcolor="#ffedd5", color="#c2410c"];
+  world  [label="World", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  pool -> poll -> world;
+  tokio -> drain [label="data"];
+  tokio -> closure [label="rare events"];
+  drain -> world;
+  closure -> world;
+  defer -> world [label="short, direct\naccess between awaits"];
+}

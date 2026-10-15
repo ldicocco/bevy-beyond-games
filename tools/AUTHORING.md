@@ -105,6 +105,14 @@ builds only the examples package. For the crates, pass `-p <crate>`. Avoid
 `--workspace`: it unifies Bevy's features across all members, and Bevy is
 recompiled whenever that union changes (Volume 1, Chapter 28 explains why).
 
+Volume 2 has no examples package. Almost every program there uses a third-party
+crate, so every chapter has a crate of its own, `code/crates/chNN-<slug>/`, with its
+programs in `examples/chNN_<name>.rs`, its data files in `assets/` and its tests in
+`tests/`; readers run `cargo run -p chNN-<slug> --example chNN_<name>`. The twin's
+version 2 is in the `twin2-*` crates, and the workspace's `default-members` is
+`crates/twin2-app`. The ESP32 firmware builds for another target and is a workspace
+of its own in `code/firmware/`.
+
 The volume's `code/Cargo.toml` defines Bevy once, with the extra features the
 volume needs, together with the other shared dependencies. An example that needs
 something else goes into its own crate under `code/crates/`; in Volumes 2 and 3,

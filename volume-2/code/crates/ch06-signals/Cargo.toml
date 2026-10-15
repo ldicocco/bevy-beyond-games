@@ -1,0 +1,32 @@
+[package]
+name = "ch06-signals"
+description = "Sensors and actuators as entities, with interchangeable sources (Chapter 6)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# The signal layer, written in this chapter, and the I/O layer of Chapter 5.
+twin2-signals = { path = "../twin2-signals" }
+twin2-io = { path = "../twin2-io" }
+# ANCHOR_END: crates
+bevy_common_assets = { workspace = true, features = ["csv"] }
+bevy_rand = { workspace = true, features = ["chacha20"] }
+rand_distr = { workspace = true }
+# The signal panel (Volume 1, Chapter 23).
+bevy_egui = { workspace = true }
+egui_plot = { workspace = true }
+# Tried for units in `ch06_units` (not in the workspace: only this chapter
+# uses it, and the chapter decides against it for the signal layer).
+uom = "0.38.0"
+# The simulated device of `ch06_device_link`.
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

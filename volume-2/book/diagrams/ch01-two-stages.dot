@@ -1,0 +1,24 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  files   [label="line1.line.toml, line1.layout.toml, line1.tags.csv"];
+  loaders [label="generic loaders (bevy_common_assets): bytes -> serde", fillcolor="#ffedd5", color="#c2410c"];
+  raw     [label="assets: the files as written\nLineFile, LayoutFile, LoadedCsv<TagRow>", fillcolor="#f3e8ff", color="#7e22ce"];
+  check   [label="PlantConfig::check\nevery problem, by name", fillcolor="#ffedd5", color="#c2410c"];
+  report  [label="problems reported;\nthe line runs on", fillcolor="#fee2e2", color="#b91c1c"];
+  compare [label="compare with\nCurrentPlant", fillcolor="#ffedd5", color="#c2410c"];
+  patch   [label="parameters:\npatch the entities", fillcolor="#dbeafe", color="#1d4ed8"];
+  rebuild [label="structure:\nrebuild the line", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  files -> loaders [label=" load, reload"];
+  loaders -> raw [label=" Ok"];
+  raw -> check [label=" Added, Modified"];
+  check -> report [label="Err"];
+  check -> compare [label="Ok"];
+  compare -> patch;
+  compare -> rebuild;
+  {rank=same; check; report;}
+}

@@ -1,0 +1,25 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  file     [label="rules/edd.lua"];
+  asset    [label="ScriptAsset\n(bytes, language)", fillcolor="#f3e8ff", color="#7e22ce"];
+  pipeline [label="loading pipeline (PreUpdate)\nLoading -> Loaded; Reloading", fillcolor="#ffedd5", color="#c2410c"];
+  context  [label="script context: a Lua state\nthe rule's functions", fillcolor="#f3e8ff", color="#7e22ce"];
+  ask      [label="ask(world, controller, question)\nrun_system_with, in FixedUpdate", fillcolor="#ffedd5", color="#c2410c"];
+  args     [label="question.arguments()\nScriptValue -> Lua tables", fillcolor="#fee2e2", color="#b91c1c"];
+  call     [label="RunScriptCallback::apply\nlock the context, call dispatch()", fillcolor="#ffedd5", color="#c2410c"];
+  answer   [label="question.answer(value)\nTake(serial) or Wait", fillcolor="#fee2e2", color="#b91c1c"];
+  fallback [label="fallback controller\nbuilt-in rule; failure logged", fillcolor="#ffedd5", color="#c2410c"];
+
+  file -> asset [label=" AssetServer::load,\n file watcher"];
+  asset -> pipeline [label=" AttachScript,\n AssetEvent::Modified"];
+  pipeline -> context [label=" load / reload"];
+  ask -> args -> call;
+  context -> call [style=dashed];
+  call -> answer [label=" Ok"];
+  call -> fallback [label=" Err, nothing,\n not a decision"];
+  {rank=same; context; call;}
+}

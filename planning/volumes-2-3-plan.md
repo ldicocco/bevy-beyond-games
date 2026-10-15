@@ -817,7 +817,7 @@ makes the signal model and the I/O boundary matter more than any plugin.
 
 | Area | Crates | Notes |
 |---|---|---|
-| Serial ports | `bevy_serialport` (Bevy 0.20), `serialport`, `tokio-serial` | `bevy_serialport` wraps `tokio-serial`; same author as `bevy_mqtt`, small user base; it documents only string writes, so binary `postcard` frames may need `serialport` on a thread |
+| Serial ports | `bevy_serialport` (Bevy 0.20), `serialport`, `tokio-serial` | `bevy_serialport` wraps `tokio-serial`; same author as `bevy_mqtt`, small user base; 0.13 also writes bytes (`send_message(port, Bytes)`), but has no reconnection or link state, so Chapter 14 uses `tokio-serial` inside a `twin2-io` driver |
 | MQTT | `rumqttc` (application), `rust-mqtt` or `minimq` (ESP32), `rumqttd` (a broker in Rust), `sparkplug-rs` (Sparkplug B payloads and topic names) | the ESP32 clients speak only MQTT 5, so the broker must too (Mosquitto does; `rumqttd` to check), while Sparkplug systems may expect MQTT 3.1.1; `sparkplug-rs` has no session handling (birth and death messages, sequence numbers, rebirth) |
 | OPC UA | `async-opcua` (client and server, pure Rust), `open62541` (bindings to the C library) | `async-opcua` continues `opcua`, whose last release was in January 2024 |
 | Modbus | `tokio-modbus` (client and server), `rmodbus` | |
@@ -1043,16 +1043,23 @@ Open technical points:
 
   | Crate | Contents | Built in Volume 2, chapters |
   |---|---|---|
-  | `twin2-core` | the refactored model, the discrete transport | 2, 20 |
-  | `twin2-control` | the built-in controller, the scripting host (decision 25) | 4, 19 |
-  | `twin2-scenarios` | configuration assets (TOML), the loading state, saving | 1, 3 |
-  | `twin2-signals` | the signal layer, sources, recording | 6, 17 |
-  | `twin2-io` | MQTT, OPC UA, Modbus, serial | 5, 13 |
+  | `twin2-core` | the refactored model, the discrete transport, the decisions the plant asks, the twin's signals | 1–4, 6, 20 |
+  | `twin2-control` | the built-in rules, the scripting host, routing to external controllers (decision 25) | 4, 19 |
+  | `twin2-scenarios` | configuration assets (TOML, CSV), the loading state, saving | 1, 3 |
+  | `twin2-signals` | the signal layer: sensors, actuators, quality, the tag map, simulation, replay and device sources | 6 |
+  | `twin2-io` | the tokio runtime, the driver shape, link state | 5 |
+  | `twin2-protocols` | MQTT, OPC UA and Modbus clients and servers over the signal layer; the ESP32 node driver | 13, 14 |
+  | `twin2-recording` | MCAP recording and replay of signals | 17 |
   | `twin2-physics` | Avian transport, sensors, the robot cell and packing line, vehicles | 7 to 12 |
   | `twin2-messages` | `no_std` message types shared with the firmware | 14 |
-  | `twin2-node` | the ESP32 firmware, in its own workspace | 14, 19 |
+  | `twin2-node` | the ESP32 firmware, in its own workspace (`code/firmware/`) | 14, 19 |
   | `twin2-viz` | the 3D scene and panels of Volume 1's twin, with a signal panel and collider picking | 6, 10 |
   | `twin2-app` | the binaries, a terminal dashboard for headless runs, BRP | 15, 20 |
+
+  The table follows the code as written on 15 October. `twin2-signals` depends on
+  `twin2-io` (its device source is a driver), so everything that needs both, the
+  protocols and the node driver, lives in `twin2-protocols`; recording got a crate of
+  its own to keep MCAP out of the signal layer.
 
   Volume 3 adds `twin2-workbench`, `twin2-schematic`, `twin2-net`,
   `twin2-viz-extras` and `twin2-studio` beside them (Section 9.7).
@@ -1273,8 +1280,11 @@ entry). Applied on 15 October 2026:
 
 Still open:
 
-- **Appendix E, version table:** dated 9 October 2026. Refresh it once Avian's 0.20
-  release is out (promised for 17–18 October), from Appendix A of this plan.
+- **Appendix E, version table:** refreshed on 15 October 2026 from a new survey that
+  matched Appendix A (Appendix C): 11 of its 23 entries support 0.20. It now also lists
+  `bevy_enhanced_input`, `bevy_common_assets`, `bevy_asset_loader` and `moonshine-save`
+  (Appendix A.2). Refresh it again once Avian's 0.20 release is out (promised for
+  17–18 October), and at Volume 2's cutoff.
 - **Chapter 20:** the input plugin is mouse-only; touch is mentioned in a sentence,
   which now points to Volume 3. No change needed.
 - **The twin's code (Chapter 27)** stays unchanged (decision 7). Tag the version that
@@ -1330,7 +1340,7 @@ Decisions 1 to 3, 6 to 9 and 11 to 31 are made (Section 2). Still open:
 | `bevy_mod_debugdump` | 0.16.0 | 2026-06-19 | Bevy 0.19 | PR #62 (rc.1, opened 2026-09-20; no maintainer review) |
 | `bevy_mod_openxr` | 0.6.0 | 2026-06-20 | Bevy 0.19 | PR #212 (a user reports it working on SteamVR, 2026-10-14) |
 | `bevy_panorbit_camera` | 0.35.1 | 2026-09-05 | Bevy 0.19 (+ `bevy_egui` 0.40, optional) | none found (no PR, issue or branch; last push 2026-09-05) |
-| `bevy_editor_cam` | 0.9.3 | 2026-10-08 | Bevy 0.18 | upstreamed into Bevy 0.20 |
+| `bevy_editor_cam` | 0.10.1 | 2026-10-08 | Bevy 0.19 | upstreamed into Bevy 0.20; 0.9.3, the same day, is for Bevy 0.18 |
 | `bevy_infinite_grid` | 0.18.0 | 2026-01-16 | Bevy 0.18 | upstreamed into `bevy_dev_tools` |
 
 ### A.2 Other candidates
@@ -1511,6 +1521,15 @@ crates without a Bevy dependency.
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 15 October 2026: Volume 1's Appendix E
+
+The crates in Volume 1's Appendix E, and those its table now adds, surveyed again later
+the same day to refresh that table (Section 12). No release since the refresh below:
+Avian still has only PR #1070 and the maintainer's promise for 17–18 October.
+`bevy_mod_debugdump` PR #62 was approved on 13 October by a contributor, not a
+maintainer. Correction to Appendix A.1: `bevy_editor_cam`'s highest version is 0.10.1
+(Bevy 0.19); 0.9.3, published seconds later the same day, is for Bevy 0.18.
 
 ### 15 October 2026
 

@@ -1,0 +1,42 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#c2410c", fillcolor="#ffedd5", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_startup {
+    label="Startup, in the first update"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    setup [label="context_setup\nalternate screen, raw mode,\ninserts RatatuiContext"];
+    kitty [label="kitty_setup\nkeyboard protocol,\nif the terminal has it"];
+    hook  [label="error_setup\na panic hook that\nrestores the terminal"];
+    { rank=same; setup; kitty; hook; }
+  }
+  subgraph cluster_pre {
+    label="PreUpdate, every update"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    events [label="crossterm_event_system\nreads pending input,\nnever waits"];
+    msg  [label="KeyMessage, MouseMessage,\nResizeMessage, ...", fillcolor="#fee2e2", color="#b91c1c"];
+    ctrlc  [label="control_c_interrupt\n(Ctrl+C key)"];
+    { rank=same; events; msg; ctrlc; }
+  }
+  subgraph cluster_update {
+    label="Update, PostUpdate: your systems"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    draw [label="draw\ncontext.draw(...)"];
+    keys [label="handle_keys"];
+    exit [label="AppExit", fillcolor="#fee2e2", color="#b91c1c"];
+    { rank=same; draw; keys; exit; }
+  }
+  subgraph cluster_last {
+    label="Last"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    cleanup [label="cleanup: removes RatatuiContext,\nwhose Drop restores the terminal"];
+  }
+
+  setup -> kitty;
+  setup -> events [style=invis];
+  events -> msg;
+  msg -> ctrlc;
+  msg -> keys;
+  keys -> exit [label="Q"];
+  ctrlc -> exit;
+  draw -> cleanup [style=invis];
+  exit -> cleanup;
+}

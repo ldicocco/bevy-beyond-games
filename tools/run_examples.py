@@ -104,6 +104,9 @@ def discover(vol: Volume) -> list[Program]:
             cands.append(("bin", b.stem, b))
         for e in sorted((crate / "examples").glob("*.rs")) if (crate / "examples").exists() else []:
             cands.append(("example", e.stem, e))
+        # A longer example is a folder with a main.rs, named after the folder.
+        for e in sorted((crate / "examples").glob("*/main.rs")) if (crate / "examples").exists() else []:
+            cands.append(("example", e.parent.name, e))
         for kind, name, src in cands:
             d = parse_directive(src)
             if d:

@@ -1,0 +1,29 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  file     [label="scenario file"];
+  document [label="read as a document\nevery value as RON text", fillcolor="#ffedd5", color="#c2410c"];
+  header   [label="check the header\nformat? configuration?", fillcolor="#ffedd5", color="#c2410c"];
+  migrate  [label="migrations\nformat 1 -> 2 -> ...", fillcolor="#ffedd5", color="#c2410c"];
+  reflect  [label="WorldDeserializer\nthe types of today", fillcolor="#ffedd5", color="#c2410c"];
+  refuse   [label="refused, with a message;\nthe world is untouched", fillcolor="#fee2e2", color="#b91c1c"];
+  unload   [label="moonshine-save: despawn\nevery Save and Unload entity", fillcolor="#dbeafe", color="#1d4ed8"];
+  write    [label="write_to_world\nnew entities, entity map", fillcolor="#dbeafe", color="#1d4ed8"];
+  loaded   [label="Loaded\nthe entity map", fillcolor="#fee2e2", color="#b91c1c"];
+  next     [label="next update: views rebuild;\nthe line runs if RunState says so", fillcolor="#ffedd5", color="#c2410c"];
+
+  file -> document;
+  document -> header;
+  header -> migrate [label=" older"];
+  header -> reflect [label=" current"];
+  migrate -> reflect;
+  reflect -> unload [label=" point of no return", fontcolor="#b91c1c"];
+  unload -> write -> loaded -> next;
+  document -> refuse [style=dashed, label=" not a world file"];
+  header -> refuse [style=dashed, label=" newer, other line"];
+  reflect -> refuse [style=dashed, label=" does not fit"];
+  {rank=same; header; refuse;}
+}

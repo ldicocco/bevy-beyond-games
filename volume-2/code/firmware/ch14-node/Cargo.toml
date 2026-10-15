@@ -1,0 +1,94 @@
+[package]
+name = "ch14-node"
+description = "Chapter 14's ESP32 node: a light barrier, a temperature sensor and a relay, linked to the application by USB serial, MQTT or Bluetooth LE"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "ch14-node"
+path = "src/main.rs"
+# A firmware has no test harness.
+test = false
+bench = false
+
+# ANCHOR: dependencies
+[dependencies]
+# The node's logic and the messages, shared with the application.
+ch14-node-logic = { path = "../ch14-node-logic" }
+twin2-messages = { path = "../../crates/twin2-messages" }
+# The chip, the scheduler and Embassy.
+esp-hal = { workspace = true }
+esp-rtos = { workspace = true }
+esp-bootloader-esp-idf = { workspace = true }
+esp-println = { workspace = true }
+esp-backtrace = { workspace = true }
+embassy-executor = { workspace = true }
+embassy-time = { workspace = true }
+embassy-sync = { workspace = true }
+embassy-futures = { workspace = true }
+embedded-io-async = { workspace = true }
+static_cell = { workspace = true }
+log = { workspace = true }
+# The temperature sensor's driver: `embedded-hal` traits, async flavor.
+sht4x = { workspace = true }
+# The radio links: Wi-Fi with MQTT, or Bluetooth LE. The radio drivers
+# allocate, so those links also need a heap.
+esp-radio = { workspace = true, optional = true }
+esp-alloc = { workspace = true, optional = true }
+embassy-net = { workspace = true, optional = true }
+trouble-host = { workspace = true, optional = true }
+bt-hci = { workspace = true, optional = true }
+heapless = { workspace = true, optional = true }
+postcard = { workspace = true, optional = true }
+# ANCHOR_END: dependencies
+
+# ANCHOR: features
+[features]
+default = ["esp32c6", "serial"]
+# The chip: exactly one.
+esp32c6 = [
+    "esp-hal/esp32c6",
+    "esp-rtos/esp32c6",
+    "esp-bootloader-esp-idf/esp32c6",
+    "esp-println/esp32c6",
+    "esp-backtrace/esp32c6",
+    "esp-radio?/esp32c6",
+    "esp-alloc?/esp32c6",
+]
+esp32c3 = [
+    "esp-hal/esp32c3",
+    "esp-rtos/esp32c3",
+    "esp-bootloader-esp-idf/esp32c3",
+    "esp-println/esp32c3",
+    "esp-backtrace/esp32c3",
+    "esp-radio?/esp32c3",
+    "esp-alloc?/esp32c3",
+]
+# The link: exactly one. The serial link sends frames on the USB port
+# (USB-Serial-JTAG) and its log on UART0; the radio links log on USB.
+serial = ["esp-println/uart"]
+mqtt = [
+    "radio",
+    "esp-radio/wifi",
+    "dep:embassy-net",
+    "ch14-node-logic/mqtt",
+]
+ble = [
+    "radio",
+    "esp-radio/ble",
+    "dep:trouble-host",
+    "dep:bt-hci",
+    "dep:heapless",
+    "dep:postcard",
+]
+radio = [
+    "dep:esp-radio",
+    "dep:esp-alloc",
+    "esp-rtos/esp-radio",
+    "esp-rtos/esp-alloc",
+    "esp-println/auto",
+]
+# ANCHOR_END: features

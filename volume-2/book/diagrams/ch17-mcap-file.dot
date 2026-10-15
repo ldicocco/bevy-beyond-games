@@ -1,0 +1,14 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.4, ranksep=0.6, rankdir=LR];
+  node  [shape=record, style="rounded,filled", fontname="Helvetica", fontsize=10,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.10,0.05"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  message [label="a message on /signals/cell/oven_temp|log time = arrived_s\n(order, index, playback)|publish time = at_s\n(when the value was true)|\{\"value\":143.2,\"at_s\":12.0,\n\"arrived_s\":12.5,\"quality\":\"good\"\}", fillcolor="#fee2e2", color="#b91c1c"];
+  data [label="data section, written as the run goes|header|metadata twin2.recording\n(what the numbers mean)|attachment tags.csv\n(the tag map)|<c1>chunk (zstd): schemas, channels,\nmessages of 0-10 s|message indexes of that chunk|<c2>chunk: messages of 10-20 s|message indexes|...|metadata twin2.recording.end|data end", fillcolor="#dcfce7", color="#15803d"];
+  summary [label="summary, written by finish()|schemas and channels, repeated|statistics: message counts,\nfirst and last log time|<ci>chunk indexes: time range,\noffset and channels of each chunk|attachment and metadata indexes|summary offsets, footer, magic", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  message -> data:c1 [arrowhead=none, style=dotted];
+  data:c1 -> summary:ci [label="seek by time", style=dashed, dir=back];
+  data:c2 -> summary:ci [style=dashed, dir=back];
+}

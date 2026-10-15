@@ -1,0 +1,21 @@
+# The reference board is an ESP32-C6 (RISC-V with atomics: `imac`). For an
+# ESP32-C3 (`imc`), build with
+# `--target riscv32imc-unknown-none-elf --no-default-features --features esp32c3,serial`
+# and flash with `--chip esp32c3`.
+[build]
+target = "riscv32imac-unknown-none-elf"
+rustflags = [
+    # Frame pointers make the backtraces of `esp-backtrace` work.
+    "-C", "force-frame-pointers",
+]
+
+# `cargo run` flashes the board over USB and shows its log.
+[target.riscv32imac-unknown-none-elf]
+runner = "espflash flash --monitor --chip esp32c6"
+
+[target.riscv32imc-unknown-none-elf]
+runner = "espflash flash --monitor --chip esp32c3"
+
+[env]
+# Log levels for `esp-println`'s logger, like RUST_LOG.
+ESP_LOG = "info"

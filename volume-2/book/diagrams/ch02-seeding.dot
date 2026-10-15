@@ -1,0 +1,34 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.25, ranksep=0.6, rankdir=LR, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_fork {
+    label="Forked in line order"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8";
+    global [label="global generator\n(GlobalRng entity)", fillcolor="#dbeafe", color="#1d4ed8"];
+    node [fillcolor="#dcfce7", color="#15803d"];
+    saw_f [label="Saw: 4 streams"];
+    deburr_f [label="Deburr: 4 streams\n(inserted)", style="rounded,filled,dashed"];
+    mill_f [label="Mill: 4 streams"];
+    drill_f [label="Drill: 4 streams"];
+    drill_f -> mill_f -> deburr_f -> saw_f [style=invis];
+    { rank=same; saw_f; deburr_f; mill_f; drill_f; }
+    global -> saw_f [label="draws 1-4"];
+    global -> deburr_f [label="draws 5-8", style=dashed];
+    global -> mill_f [label="5-8, now 9-12", color="#b91c1c", fontcolor="#b91c1c"];
+    global -> drill_f [label="9-12, now 13-16", color="#b91c1c", fontcolor="#b91c1c"];
+  }
+
+  subgraph cluster_keyed {
+    label="Keyed on names: nothing is drawn from a shared source"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8";
+    config [label="run seed 7\nstation \"Mill\"\npurpose \"cycle_time\""];
+    hash [label="stream_seed()\nFNV-1a hash", fillcolor="#ffedd5", color="#c2410c"];
+    mill_k [label="Mill: CycleTimeRng", fillcolor="#dcfce7", color="#15803d"];
+    config -> hash -> mill_k;
+  }
+
+  drill_f -> config [style=invis];
+}

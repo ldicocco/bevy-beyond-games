@@ -1,0 +1,35 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.55, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_workers {
+    label="worker threads: one App per run"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8";
+    w1 [label="worker 0\none_day, report_day"];
+    w2 [label="worker 1\none_day, report_day"];
+    wn [label="worker N\n..."];
+  }
+  channel [label="crossbeam channel\nProgress: Started,\nDay, Finished", fillcolor="#fee2e2", color="#b91c1c"];
+  cancel  [label="cancel: AtomicBool\nchecked between days", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  subgraph cluster_main {
+    label="main thread: the monitor App"; fontname="Helvetica"; fontsize=11;
+    style="rounded,dashed"; color="#94a3b8";
+    receive [label="receive_progress\n(PreUpdate)", fillcolor="#ffedd5", color="#c2410c"];
+    sweep   [label="Sweep\none row per run", fillcolor="#f3e8ff", color="#7e22ce"];
+    draw    [label="draw\n(PostUpdate)", fillcolor="#ffedd5", color="#c2410c"];
+    keys    [label="handle_keys\n(Update)", fillcolor="#ffedd5", color="#c2410c"];
+    receive -> sweep -> draw;
+  }
+
+  w1 -> channel;
+  w2 -> channel;
+  wn -> channel;
+  channel -> receive [label="try_iter()"];
+  cancel -> keys [dir=back, style=dashed, label="Q"];
+  w1 -> cancel [dir=back, style=dashed];
+  w2 -> cancel [dir=back, style=dashed];
+  wn -> cancel [dir=back, style=dashed];
+}

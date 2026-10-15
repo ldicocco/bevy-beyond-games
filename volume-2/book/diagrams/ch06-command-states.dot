@@ -1,0 +1,25 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.4, ranksep=0.55, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#dcfce7", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  idle      [label="Idle"];
+  pending   [label="Pending"];
+  sent      [label="Sent"];
+  ack       [label="Acknowledged"];
+  confirmed [label="Confirmed", color="#15803d"];
+  timedout  [label="TimedOut", fillcolor="#fee2e2", color="#b91c1c"];
+  failed    [label="Failed\nRejected, Disconnected,\nReadOnly, Replay", fillcolor="#fee2e2", color="#b91c1c"];
+
+  idle -> pending [label="set\n(application)"];
+  pending -> sent [label="Dispatch\n(source)"];
+  sent -> ack [label="ack\n(device)"];
+  ack -> confirmed [label="feedback\nmatches"];
+  sent -> confirmed [label="feedback matches\n(no ack)"];
+  ack -> timedout [label="no match within\ntimeout_s"];
+  sent -> timedout;
+  ack -> failed [label="refused"];
+  pending -> failed [label="cannot be sent"];
+  { rank=same; confirmed; timedout; failed; }
+}

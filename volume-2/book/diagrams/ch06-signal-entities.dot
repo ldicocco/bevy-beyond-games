@@ -1,0 +1,25 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.6, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  cell [label="Cell\n(equipment)", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  temp [label="cell.oven_temp\nSignal, Reading, History", fillcolor="#dbeafe", color="#1d4ed8"];
+  heater [label="cell.heater\nSignal, Reading (feedback),\nActuatorCommand", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  subgraph cluster_sources {
+    label="sources: exactly one feeds each signal"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+    sim    [label="simulation\nSimulationSource", fillcolor="#dbeafe", color="#1d4ed8"];
+    replay [label="replay\nReplaySource", fillcolor="#dbeafe", color="#1d4ed8"];
+    link   [label="oven-io (a twin2-io link)\nLinkStatus, Inbox, Outbox,\nDeviceSource", fillcolor="#dbeafe", color="#1d4ed8"];
+  }
+
+  temp -> cell [label="MountedOn"];
+  heater -> cell [label="MountedOn"];
+  temp -> sim [label="FedBy"];
+  heater -> sim [label="FedBy"];
+  temp -> replay [style=dashed, label="or"];
+  temp -> link [style=dashed, label="or"];
+}

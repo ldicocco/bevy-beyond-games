@@ -1,0 +1,27 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_model {
+    label="the model: entities that require Save"; fontname="Helvetica"; fontsize=10;
+    color="#1d4ed8"; style="rounded";
+    line     [label="line\nRunState, SimClock, LineCounters", fillcolor="#dbeafe", color="#1d4ed8"];
+    stations [label="stations\nstatus, work slot, statistics,\nfour random streams", fillcolor="#dbeafe", color="#1d4ed8"];
+    belts    [label="conveyors\nload: VecDeque<Carried>", fillcolor="#dbeafe", color="#1d4ed8"];
+    parts    [label="parts\nserial, release time", fillcolor="#dbeafe", color="#1d4ed8"];
+  }
+  header [label="ScenarioInfo\nformat, configuration", fillcolor="#f3e8ff", color="#7e22ce"];
+  file   [label="scenario file\n.scn.ron"];
+  build  [label="build_stack_lights\nAdded<Station>", fillcolor="#ffedd5", color="#c2410c"];
+  lights [label="the view: stack lights\nrequire Unload", fillcolor="#dcfce7", color="#15803d"];
+
+  line -> file [label=" save"];
+  stations -> file;
+  belts -> file;
+  parts -> file;
+  header -> file [label=" included"];
+  stations -> build [style=dashed, label=" spawned\n or loaded"];
+  build -> lights;
+}

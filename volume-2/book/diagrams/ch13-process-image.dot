@@ -1,0 +1,29 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_step {
+    label="one step of the signal schedule"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    control [label="Control\napply_client_writes:\nActuatorCommand::set", fillcolor="#ffedd5", color="#c2410c"];
+    publish [label="Publish\npublish_image", fillcolor="#ffedd5", color="#c2410c"];
+  }
+  signals [label="Signal, Reading,\nActuatorCommand", fillcolor="#dcfce7", color="#15803d"];
+  image   [label="ProcessImage\nlatest Snapshot\n(watch channel)", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  subgraph cluster_tokio {
+    label="server tasks on tokio (twin2-io links)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    opcua  [label="OpcUaServer\nnamespace from the tags"];
+    modbus [label="ModbusServer\nregister map from the addresses"];
+    mqtt   [label="MqttPublisher\ntopics from the tags"];
+  }
+  clients [label="SCADA, HMI, PLC,\nhistorian"];
+
+  signals -> publish [label=" read"];
+  publish -> image [label=" send_replace"];
+  image -> opcua; image -> modbus; image -> mqtt;
+  opcua -> clients [dir=both]; modbus -> clients [dir=both]; mqtt -> clients [dir=both, label=" broker"];
+  {opcua modbus mqtt} -> control [label=" ClientRequest\n (Inbox)", style=dashed, constraint=false];
+  control -> signals [label=" commands", constraint=false];
+}

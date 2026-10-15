@@ -1,0 +1,26 @@
+[package]
+name = "twin2-recording"
+description = "Production-line digital twin, version 2: signals recorded to MCAP files and replayed (from Chapter 17)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# The signal layer this crate records and replays (Chapter 6), and the link
+# states of Chapter 5's I/O layer.
+twin2-signals = { path = "../twin2-signals" }
+twin2-io = { path = "../twin2-io" }
+# The file format: MCAP, with JSON messages described by JSON Schemas.
+mcap = { workspace = true }
+serde = { workspace = true }
+# `float_roundtrip`: without it, serde_json parses some floats one bit off
+# (29.400000000000002 comes back as 29.4), and a replay would not be exact.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+# The tag map travels inside each recording as a CSV attachment.
+csv = { workspace = true }
+# The recorder thread's queue (Volume 1, Chapter 13).
+crossbeam-channel = { workspace = true }
+thiserror = { workspace = true }

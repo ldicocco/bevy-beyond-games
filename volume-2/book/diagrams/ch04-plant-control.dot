@@ -1,0 +1,34 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_plant {
+    label="the plant"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
+    stations [label="stations, buffers,\nfailures, parts", fillcolor="#dbeafe", color="#1d4ed8"];
+    point    [label="decision point\n(an exclusive system)", fillcolor="#ffedd5", color="#c2410c"];
+  }
+
+  question [label="question: the facts\nDispatch, Service", fillcolor="#fee2e2", color="#b91c1c"];
+  decision [label="decision\nTake(serial), Wait,\nService, Continue", fillcolor="#fee2e2", color="#b91c1c"];
+
+  subgraph cluster_control {
+    label="the control: one controller per question"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
+    builtin  [label="built-in rule\n(a Rust system)", fillcolor="#ffedd5", color="#c2410c"];
+    script   [label="rule file\n(Lua or Rhai)", fillcolor="#ffedd5", color="#c2410c"];
+    external [label="external controller\nover signals\n(Chapters 6, 13, 19)", fillcolor="#f1f5f9", color="#475569", style="rounded,filled,dashed"];
+    {rank=same; builtin; script; external;}
+  }
+
+  stations -> point [label=" a station\n is free"];
+  point -> question;
+  question -> builtin;
+  question -> script;
+  question -> external [style=dashed];
+  script -> builtin [label="fails:\nfallback", style=dotted, constraint=false];
+  builtin -> decision;
+  script -> decision;
+  external -> decision [style=dashed];
+  decision -> point [constraint=false, label=" in the same step"];
+}

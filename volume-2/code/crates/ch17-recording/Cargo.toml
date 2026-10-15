@@ -1,0 +1,31 @@
+[package]
+name = "ch17-recording"
+description = "Recording signals to MCAP, replaying them, Parquet for analysis (Chapter 17)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# The signal layer (Chapter 6), and the recorder and replay files written in
+# this chapter.
+twin2-signals = { path = "../twin2-signals" }
+twin2-recording = { path = "../twin2-recording" }
+# Parquet files, written through Arrow. The two crates are released together,
+# with the same version number, and must stay on the same one: `parquet`'s
+# writer takes `arrow`'s record batches.
+parquet = { version = "60.0.0", default-features = false, features = ["arrow", "zstd"] }
+arrow = { version = "60.0.0", default-features = false }
+# ANCHOR_END: crates
+# Chapter 6's cell: the plant that the recordings come from.
+ch06-signals = { path = "../ch06-signals" }
+mcap = { workspace = true }
+# The replay panel (Volume 1, Chapter 23).
+bevy_egui = { workspace = true }
+egui_plot = { workspace = true }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

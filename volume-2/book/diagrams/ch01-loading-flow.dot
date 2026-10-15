@@ -1,0 +1,24 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.4, ranksep=0.32, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_loading {
+    label="AppState::Loading"; labeljust="l"; fontname="Helvetica"; fontsize=11;
+    style="rounded"; color="#475569";
+    keys      [label="read plants/line1.assets.ron: keys -> paths"];
+    files     [label="load the files of PlantFiles (untyped)"];
+    insert    [label="all loaded with dependencies: insert PlantFiles", fillcolor="#f3e8ff", color="#7e22ce"];
+    checktask [label="check_plant, a tracked task", fillcolor="#ffedd5", color="#c2410c"];
+    progress  [label="ProgressTracker: every task done?", fillcolor="#f3e8ff", color="#7e22ce"];
+    keys -> files -> insert -> checktask -> progress;
+  }
+  ready  [label="AppState::Ready\nspawn the line", fillcolor="#dbeafe", color="#1d4ed8"];
+  failed [label="AppState::Failed\nsay why", fillcolor="#fee2e2", color="#b91c1c"];
+
+  progress -> ready [label=" yes"];
+  files -> failed [label=" a file fails", style=dashed];
+  checktask -> failed [label=" the files\n disagree", style=dashed];
+  {rank=same; ready; failed;}
+}

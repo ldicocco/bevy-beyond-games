@@ -1,0 +1,601 @@
+// harness: headless timeout=120 args="--hours 8 --seed 42"
+//! The headless digital twin: no window, no renderer, just the simulation.
+//!
+//! The line comes from the plant's files (`--plant`, default `line1`; see
+//! `assets/plants/`), loaded before anything runs. Two modes:
+//! - batch (default): simulate `--hours` as fast as possible, print a KPI
+//!   report and write the hourly KPIs to `--csv`;
+//! - `--serve`: run at `--speed` x real time and expose the live twin over
+//!   the Bevy Remote Protocol on http://127.0.0.1:15702 until `--hours`.
+//!
+//! In a terminal, both modes show a live dashboard (Volume 2, Chapter 15)
+//! and print the same report when it closes; with their output in a pipe or
+//! a file, or with `--report`, they print only the report. Dashboard keys:
+//! Space pauses and resumes, N runs to the next full hour while paused (batch
+//! mode), Tab switches between throughput and failures, Q stops and reports.
+//!
+//! Saved scenarios (Volume 2, Chapter 3): `--scenario FILE` starts from a
+//! saved state instead of an empty line and runs `--hours` more; `--save
+//! FILE` saves the state when the run ends; `--branches N` with `--scenario`
+//! runs N branches of `--hours` from the scenario and summarizes them. With
+//! `--serve`, BRP clients save and load with `twin/save` and `twin/load`.
+//!
+//! Run with: `cargo run -p twin2-app --bin twin2-headless -- --hours 8 --seed 42`
+//! Options:  `-- --plant line1-mill2` (another plant), `--csv PATH`, `--serve`,
+//!           `--report`, `--frames HOURS,...` (print the dashboard at those
+//!           simulated hours as text), `--size COLSxROWS` (for `--frames`),
+//!           `--scenario FILE`, `--save FILE`, `--branches N`,
+//!           `--record-signals FILE.csv` (record the twin's signals),
+//!           `--replay-signals FILE.csv` (feed its sensors from a recording)
+
+use std::io::IsTerminal;
+use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+
+use bevy::app::TerminalCtrlCHandlerPlugin;
+use bevy::prelude::*;
+use bevy::remote::{BrpError, BrpResult, RemotePlugin, http::RemoteHttpPlugin};
+use bevy::state::app::StatesPlugin;
+use bevy::time::TimeUpdateStrategy;
+use serde_json::{Value, json};
+use twin2_app::dashboard::{
+    DashboardRun, TwinDashboardPlugin, line_paused, release_terminal, render_frame,
+};
+use twin2_app::signal_files::{add_signal_files, finish_signal_files};
+use twin2_app::{
+    Args, describe_scenario, history_csv, kpi_report, load_plant, run_until_exit,
+    start_from_scenario, summary,
+};
+use twin2_control::prelude::*;
+use twin2_core::prelude::*;
+use twin2_scenarios::prelude::*;
+
+/// Fixed steps per `app.update()` in a plain batch run: one simulated hour.
+const STEPS_PER_UPDATE: u32 = 7200;
+/// Simulated time per update under the dashboard: short enough for keys and
+/// redraws to stay responsive, long enough to keep the overhead small.
+const DASHBOARD_CHUNK_S: f64 = 300.0;
+
+fn main() -> AppExit {
+    let args = Args::from_env(60.0);
+    if args.branches > 0 {
+        branches(&args)
+    } else if args.serve {
+        serve(&args)
+    } else {
+        batch(&args)
+    }
+}
+
+// ANCHOR: headless_output
+/// Where a run shows its progress.
+enum Output {
+    /// Only the final report: a pipe, a file, a CI job, a service.
+    Report,
+    /// A live dashboard: standard output is a terminal.
+    Dashboard,
+    /// The dashboard at the given simulated hours, printed as text.
+    Frames(Vec<f64>),
+}
+
+impl Output {
+    fn choose(args: &Args) -> Self {
+        if !args.frames.is_empty() {
+            Output::Frames(args.frames.clone())
+        } else if args.report || !std::io::stdout().is_terminal() {
+            Output::Report
+        } else {
+            Output::Dashboard
+        }
+    }
+}
+// ANCHOR_END: headless_output
+
+// ANCHOR: batch
+fn batch(args: &Args) -> AppExit {
+    let output = Output::choose(args);
+    // Updated once the start is known (a scenario starts further on).
+    let target_s = args.hours * 3600.0;
+    let mut app = App::new();
+    app.add_plugins((
+        MinimalPlugins,
+        // SIGINT, SIGTERM and SIGHUP end the run cleanly, with its report.
+        TerminalCtrlCHandlerPlugin,
+        // Headless apps add the asset plugin themselves (Volume 1, Ch. 16).
+        AssetPlugin::default(),
+        StatesPlugin,
+        TwinCorePlugin::default(),
+        args.scenarios(),
+        // The stations' rules, built in or in files (Volume 2, Chapter 4).
+        TwinControlPlugin,
+    ));
+    // Every update pretends that STEPS_PER_UPDATE fixed timesteps of real
+    // time have passed, so `FixedUpdate` runs exactly that many times. The
+    // dashboard replaces this with shorter chunks, and none while paused.
+    app.insert_resource(TimeUpdateStrategy::FixedTimesteps(STEPS_PER_UPDATE));
+    // ANCHOR: signal_files
+    // `--record-signals`, `--replay-signals` (Volume 2, Chapter 6).
+    let record = args.record_signals.as_deref();
+    let replay = args.replay_signals.as_deref();
+    if let Err(error) = add_signal_files(&mut app, record, replay) {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
+    // ANCHOR_END: signal_files
+    if !matches!(output, Output::Report) {
+        app.add_plugins(TwinDashboardPlugin {
+            target_s: Some(target_s),
+            chunk_s: Some(DASHBOARD_CHUNK_S),
+            terminal: matches!(output, Output::Dashboard),
+        });
+    }
+
+    // We drive the app ourselves instead of calling `app.run()`, so we
+    // still own the World (and its results) when the loop ends. The plant
+    // is loaded first; the virtual clock stands still until it is.
+    app.finish();
+    app.cleanup();
+    let loading = Instant::now();
+    if let Err(errors) = load_plant(&mut app) {
+        release_terminal(app.world_mut());
+        print_load_errors(&errors);
+        return AppExit::error();
+    }
+    let config = app.world().resource::<LineConfig>();
+    let mut plant = format!(
+        "Plant {}: {}, {} stations, loaded in {:.2} s",
+        args.plant,
+        config.name,
+        config.stations.len(),
+        loading.elapsed().as_secs_f64()
+    );
+    let seed = config.seed;
+    // ANCHOR: from_scenario
+    // `--scenario`: a saved state replaces the line the files built, as a
+    // new run, and the run goes on for `--hours` from there (Chapter 3).
+    let mut start_s = 0.0;
+    if let Some(path) = &args.scenario {
+        match start_from_scenario(app.world_mut(), path) {
+            Ok(info) => {
+                plant = format!("{plant}\n{}", describe_scenario(path, &info));
+                start_s = info.run_time_s;
+            }
+            Err(error) => {
+                release_terminal(app.world_mut());
+                eprintln!("{}: {error}", path.display());
+                return AppExit::error();
+            }
+        }
+    }
+    let target_s = start_s + args.hours * 3600.0;
+    if let Some(mut run) = app.world_mut().get_resource_mut::<DashboardRun>() {
+        run.target_s = Some(target_s);
+    }
+    // ANCHOR_END: from_scenario
+    // In a terminal, the dashboard owns the screen until the run is over.
+    if !matches!(output, Output::Dashboard) {
+        println!("{plant}");
+    }
+    // The step comes from the configuration. The virtual clock must be
+    // allowed to advance STEPS_PER_UPDATE steps in one go.
+    let step = app.world().resource::<Time<Fixed>>().timestep();
+    app.world_mut()
+        .resource_mut::<Time<Virtual>>()
+        .set_max_delta(step * STEPS_PER_UPDATE);
+
+    let started = Instant::now();
+    let exit = match &output {
+        Output::Report => run_flat_out(&mut app, target_s),
+        Output::Dashboard => run_dashboard(&mut app),
+        Output::Frames(hours) => print_frames(&mut app, target_s, hours, args.size),
+    };
+    let wall = match app.world().get_resource::<DashboardRun>() {
+        Some(run) if run.reached_at.is_some() => run.wall(),
+        _ => started.elapsed(),
+    };
+    if matches!(output, Output::Dashboard) {
+        release_terminal(app.world_mut());
+        println!("{plant}");
+    }
+
+    // The time this process simulated (a scenario started further on).
+    let sim_s = app.world().resource::<LineKpis>().sim_seconds - start_s;
+    println!(
+        "Simulated {} h (seed {seed}) in {:.2} s of wall time: {:.0}x real time\n",
+        sim_s / 3600.0,
+        wall.as_secs_f64(),
+        sim_s / wall.as_secs_f64()
+    );
+    print!("{}", kpi_report(app.world_mut()));
+    let csv = history_csv(app.world().resource::<KpiHistory>());
+    match std::fs::write(&args.csv, csv) {
+        Ok(()) => println!("\nHourly KPIs written to {}", args.csv.display()),
+        Err(error) => {
+            eprintln!("could not write {}: {error}", args.csv.display());
+            return AppExit::error();
+        }
+    }
+    match finish_signal_files(app.world_mut()) {
+        Ok(lines) => lines.iter().for_each(|line| println!("{line}")),
+        Err(error) => {
+            eprintln!("{error}");
+            return AppExit::error();
+        }
+    }
+    if let Some(path) = &args.save
+        && let Err(error) = save_paused(app.world_mut(), path)
+    {
+        eprintln!("could not save {}: {error}", path.display());
+        return AppExit::error();
+    }
+    exit
+}
+
+// ANCHOR: save_paused
+/// `--save`: pauses the line, so the scenario comes back paused, and saves.
+fn save_paused(world: &mut World, path: &Path) -> Result<(), ScenarioError> {
+    let mut lines = world.query_filtered::<&mut RunState, With<ProductionLine>>();
+    for mut run_state in lines.iter_mut(world) {
+        *run_state = RunState::Paused;
+    }
+    let name = path.file_name().map_or(String::new(), |f| {
+        f.to_string_lossy().trim_end_matches(".scn.ron").to_string()
+    });
+    let info = save_scenario(world, path, &name, "saved by twin2-headless")?;
+    println!(
+        "Scenario saved to {}: run {} at {:.1} h, format {}",
+        path.display(),
+        info.run,
+        info.run_time_s / 3600.0,
+        info.format
+    );
+    Ok(())
+}
+// ANCHOR_END: save_paused
+
+/// The plain batch run: an hour per update until the target, or a signal.
+fn run_flat_out(app: &mut App, target_s: f64) -> AppExit {
+    while app.world().resource::<LineKpis>().sim_seconds < target_s {
+        app.update();
+        if let Some(exit) = app.should_exit() {
+            return exit;
+        }
+    }
+    AppExit::Success
+}
+// ANCHOR_END: batch
+
+// ANCHOR: run_dashboard
+/// The batch run under the dashboard: flat out while the line runs, at a
+/// relaxed 50 updates per second while it is paused or finished (there is
+/// nothing to simulate, only keys to read), until Q, Ctrl+C or a signal.
+fn run_dashboard(app: &mut App) -> AppExit {
+    app.world_mut().resource_mut::<DashboardRun>().started = Instant::now();
+    loop {
+        let started = Instant::now();
+        app.update();
+        if let Some(exit) = app.should_exit() {
+            return exit;
+        }
+        if line_paused(app.world_mut()) {
+            std::thread::sleep(
+                Duration::from_millis(20).saturating_sub(started.elapsed()),
+            );
+        }
+    }
+}
+// ANCHOR_END: run_dashboard
+
+// ANCHOR: print_frames
+/// Runs like the plain batch, and prints the dashboard as text when the
+/// run reaches each of `hours`.
+fn print_frames(
+    app: &mut App,
+    target_s: f64,
+    hours: &[f64],
+    size: (u16, u16),
+) -> AppExit {
+    app.world_mut().resource_mut::<DashboardRun>().started = Instant::now();
+    let mut pending: Vec<f64> = hours.to_vec();
+    pending.sort_by(f64::total_cmp);
+    loop {
+        let sim_s = app.world().resource::<LineKpis>().sim_seconds;
+        while let Some(&hour) = pending.first()
+            && sim_s >= hour * 3600.0
+        {
+            pending.remove(0);
+            println!("After {hour} h:");
+            print!("{}", render_frame(app.world_mut(), size.0, size.1));
+        }
+        if sim_s >= target_s {
+            return AppExit::Success;
+        }
+        app.update();
+        if let Some(exit) = app.should_exit() {
+            return exit;
+        }
+    }
+}
+// ANCHOR_END: print_frames
+
+fn print_load_errors(errors: &[String]) {
+    eprintln!("the plant could not be loaded:");
+    for error in errors {
+        eprintln!("  {error}");
+    }
+}
+
+// ANCHOR: serve
+fn serve(args: &Args) -> AppExit {
+    let target_s = args.hours * 3600.0;
+    let mut app = App::new();
+    app.add_plugins((
+        MinimalPlugins,
+        TerminalCtrlCHandlerPlugin,
+        AssetPlugin::default(),
+        StatesPlugin,
+        TwinCorePlugin::default(),
+        args.scenarios(),
+        TwinControlPlugin,
+        RemotePlugin::default()
+            .with_method_main("twin/kpis", kpis_method)
+            .with_method_main("twin/save", save_method)
+            .with_method_main("twin/load", load_method),
+        RemoteHttpPlugin::default(),
+    ))
+    .insert_resource(SimSpeed(args.speed))
+    .add_systems(
+        OnEnter(AppState::Failed),
+        |mut exit: MessageWriter<AppExit>| {
+            exit.write(AppExit::error());
+        },
+    )
+    .add_systems(
+        Last,
+        move |kpis: Res<LineKpis>, mut exit: MessageWriter<AppExit>| {
+            if kpis.sim_seconds >= target_s {
+                exit.write(AppExit::Success);
+            }
+        },
+    );
+    // In a terminal, the live twin gets the dashboard too. Its clock runs by
+    // itself here (scaled real time), so the dashboard does not pace it.
+    if !args.report && std::io::stdout().is_terminal() {
+        app.add_plugins(TwinDashboardPlugin {
+            target_s: Some(target_s),
+            chunk_s: None,
+            terminal: true,
+        });
+    }
+
+    // 60 updates per second of real time, like a display would do. The loop
+    // keeps the World, so the report is printed after the dashboard is gone.
+    let exit = run_until_exit(&mut app, Duration::from_secs_f64(1.0 / 60.0));
+    release_terminal(app.world_mut());
+    if *app.world().resource::<State<AppState>>().get() == AppState::Failed {
+        print_load_errors(&app.world().resource::<LoadErrors>().0);
+    } else {
+        print!("{}", kpi_report(app.world_mut()));
+    }
+    exit
+}
+
+/// A custom BRP method: a compact JSON summary for external dashboards.
+/// `SimState` exists only once the plant is loaded.
+fn kpis_method(
+    In(_params): In<Option<Value>>,
+    kpis: Res<LineKpis>,
+    app_state: Res<State<AppState>>,
+    state: Option<Res<State<SimState>>>,
+    stations: Query<(&Name, &StationStatus)>,
+) -> BrpResult {
+    let statuses: serde_json::Map<String, Value> = stations
+        .iter()
+        .map(|(name, status)| (name.to_string(), json!(format!("{status:?}"))))
+        .collect();
+    Ok(json!({
+        "sim_hours": kpis.sim_seconds / 3600.0,
+        "state": match state {
+            Some(state) => format!("{:?}", state.get()),
+            None => format!("{:?}", app_state.get()),
+        },
+        "throughput_per_hour": kpis.throughput_per_hour,
+        "wip": kpis.wip,
+        "line_oee": kpis.line_oee,
+        "stations": statuses,
+    }))
+}
+// ANCHOR_END: serve
+
+// ANCHOR: brp_scenarios
+/// `twin/save`: saves the live twin, at the end of the current frame, into
+/// the scenario folder. Params (all optional): `{"name": "...", "note":
+/// "..."}`; an empty name is made of the run and its time.
+fn save_method(In(params): In<Option<Value>>, world: &mut World) -> BrpResult {
+    let text = |key: &str| {
+        params
+            .as_ref()
+            .and_then(|p| p.get(key))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let path = scenario_path(world, &text("name"));
+    let name = path.file_name().map_or(String::new(), |f| {
+        f.to_string_lossy().trim_end_matches(".scn.ron").to_string()
+    });
+    let info = save_scenario(world, &path, &name, &text("note"))
+        .map_err(BrpError::resource_error)?;
+    Ok(json!({
+        "file": path.display().to_string(),
+        "format": info.format,
+        "run": info.run,
+        "run_hours": info.run_time_s / 3600.0,
+    }))
+}
+
+/// `twin/load`: loads a scenario from the scenario folder (`{"name":
+/// "..."}`; without a name, the newest file), or says why it was refused.
+fn load_method(In(params): In<Option<Value>>, world: &mut World) -> BrpResult {
+    let name = params
+        .as_ref()
+        .and_then(|p| p.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let path = if name.is_empty() {
+        newest_scenario(&world.resource::<ScenarioFolder>().0)
+            .ok_or_else(|| BrpError::resource_error("no scenario to load"))?
+    } else {
+        scenario_path(world, name)
+    };
+    let info = load_scenario(world, &path).map_err(BrpError::resource_error)?;
+    Ok(json!({
+        "file": path.display().to_string(),
+        "name": info.name,
+        "format": info.format,
+        "run_hours": info.run_time_s / 3600.0,
+    }))
+}
+// ANCHOR_END: brp_scenarios
+
+// ANCHOR: branches
+/// `--branches N --scenario FILE`: N runs of `--hours` from the same saved
+/// state, each in an app of its own on a worker thread, with branch seeds 1
+/// to N (Chapter 3's `branch`: new streams, the drawn futures drawn again).
+fn branches(args: &Args) -> AppExit {
+    let Some(path) = &args.scenario else {
+        eprintln!("--branches needs --scenario FILE");
+        return AppExit::error();
+    };
+    // The plant's files, loaded once: every branch runs this configuration.
+    let mut loader = App::new();
+    loader.add_plugins((
+        MinimalPlugins,
+        AssetPlugin::default(),
+        StatesPlugin,
+        TwinCorePlugin::default(),
+        args.scenarios(),
+    ));
+    loader.finish();
+    loader.cleanup();
+    if let Err(errors) = load_plant(&mut loader) {
+        print_load_errors(&errors);
+        return AppExit::error();
+    }
+    let config = loader.world().resource::<LineConfig>().clone();
+    println!(
+        "Plant {}: {}, {} stations",
+        args.plant,
+        config.name,
+        config.stations.len()
+    );
+    let info = match read_scenario(loader.world(), path) {
+        Ok((info, _)) => info,
+        Err(error) => {
+            eprintln!("{}: {error}", path.display());
+            return AppExit::error();
+        }
+    };
+    println!("{}", describe_scenario(path, &info));
+
+    let started = Instant::now();
+    let next = AtomicU64::new(1);
+    let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let mut results: Vec<(u64, BranchResult)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut done = Vec::new();
+                    loop {
+                        let seed = next.fetch_add(1, Ordering::Relaxed);
+                        if seed > args.branches {
+                            break;
+                        }
+                        done.push((seed, run_branch(&config, path, seed, args.hours)));
+                    }
+                    done
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|handle| handle.join().expect("a branch panicked"))
+            .collect()
+    });
+    results.sort_by_key(|(seed, _)| *seed);
+    println!(
+        "{} branches of {} h, branch seeds 1 to {}, in {:.1} s of wall time",
+        args.branches,
+        args.hours,
+        args.branches,
+        started.elapsed().as_secs_f64()
+    );
+    let column = |value: fn(&BranchResult) -> f64| -> Vec<f64> {
+        results.iter().map(|(_, result)| value(result)).collect()
+    };
+    for (label, values) in [
+        ("good parts", column(|r| r.good)),
+        ("failures", column(|r| r.failures)),
+        ("lead time, min", column(|r| r.lead_time_min)),
+    ] {
+        let (mean, sd, min, max) = summary(&values);
+        println!(
+            "  {label:<15} mean {mean:6.1}, sd {sd:5.1}, min {min:6.1}, max {max:6.1}"
+        );
+    }
+    AppExit::Success
+}
+
+/// What one branch did after the scenario's state.
+struct BranchResult {
+    good: f64,
+    failures: f64,
+    lead_time_min: f64,
+}
+
+fn run_branch(config: &LineConfig, path: &Path, seed: u64, hours: f64) -> BranchResult {
+    let mut app = App::new();
+    app.add_plugins((
+        MinimalPlugins,
+        AssetPlugin {
+            watch_for_changes_override: Some(false),
+            ..default()
+        },
+        StatesPlugin,
+        TwinCorePlugin {
+            config: Some(config.clone()),
+        },
+        ScenarioPlugin,
+        TwinControlPlugin,
+    ))
+    .insert_resource(TimeUpdateStrategy::FixedTimesteps(STEPS_PER_UPDATE));
+    let step = app.world().resource::<Time<Fixed>>().timestep();
+    app.world_mut()
+        .resource_mut::<Time<Virtual>>()
+        .set_max_delta(step * STEPS_PER_UPDATE);
+    app.finish();
+    app.cleanup();
+    // `Ready`: the configured line exists, and is replaced; the rule files
+    // are loaded before the branch takes its first decision.
+    settle_rules(&mut app);
+    let info = start_from_scenario(app.world_mut(), path).expect("checked before");
+    branch(app.world_mut(), seed);
+    let before = app.world().resource::<LineKpis>().clone();
+    let failures_before = app.world().resource::<AlarmLog>().failures;
+    let target_s = info.run_time_s + hours * 3600.0;
+    while app.world().resource::<LineKpis>().sim_seconds < target_s {
+        app.update();
+    }
+    let after = app.world().resource::<LineKpis>();
+    let good = after.completed - before.completed;
+    let lead_s = after.lead_time_sum_s - before.lead_time_sum_s;
+    BranchResult {
+        good: good as f64,
+        failures: f64::from(
+            app.world().resource::<AlarmLog>().failures - failures_before,
+        ),
+        lead_time_min: lead_s / good.max(1) as f64 / 60.0,
+    }
+}
+// ANCHOR_END: branches

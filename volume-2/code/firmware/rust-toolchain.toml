@@ -1,0 +1,6 @@
+# Upstream stable Rust builds the RISC-V ESP32s (C3, C6); only the Xtensa
+# ones (ESP32, S2, S3) need Espressif's toolchain from `espup`.
+[toolchain]
+channel = "stable"
+components = ["rust-src"]
+targets = ["riscv32imac-unknown-none-elf", "riscv32imc-unknown-none-elf"]

@@ -1,0 +1,29 @@
+[package]
+name = "twin2-core"
+description = "Production-line digital twin, version 2: the pure simulation model (from Volume 1, Chapter 27)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The workspace Bevy has rendering features enabled because other crates need
+# them, but this crate only *uses* the headless parts: ECS, app, states, time
+# and reflection. Nothing here touches rendering, windows or assets, which is
+# why the crate runs unchanged under `MinimalPlugins` (see Volume 1, Chapter 27).
+bevy = { workspace = true }
+# Random streams (Volume 2, Chapter 2): bevy_prng's ChaCha8Rng, Volume 1's
+# generator as a reflectable, serializable component, and the samplers of
+# rand_distr instead of Volume 1's hand-written ones.
+bevy_rand = { workspace = true, features = ["chacha20"] }
+rand = { workspace = true }
+rand_distr = { workspace = true }
+# The signal layer (Volume 2, Chapter 6): every station's sensors and
+# actuators as entities, fed by the simulation.
+twin2-signals = { path = "../twin2-signals" }
+
+[dev-dependencies]
+# The streams test writes a saved world as RON text and reads it back.
+ron = { workspace = true }
+serde = { workspace = true }

@@ -1,0 +1,29 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_node {
+    label="the node (ESP32-C6, Embassy tasks on esp-rtos)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    sensor  [label="climate_task\nSHT40 on I2C, every 1 s", fillcolor="#ffedd5", color="#c2410c"];
+    climate [label="CLIMATE\nSignal: latest only", fillcolor="#f3e8ff", color="#7e22ce"];
+    pins    [label="GPIO: barrier in, relay out;\nthe watchdog"];
+    scan    [label="scan_task, every 2 ms\nNode::receive, Node::scan\n(ch14-node-logic)", fillcolor="#ffedd5", color="#c2410c"];
+    inbox   [label="INBOX\nChannel, 8", fillcolor="#f3e8ff", color="#7e22ce"];
+    outbox  [label="OUTBOX\nChannel, 16", fillcolor="#f3e8ff", color="#7e22ce"];
+    link    [label="link tasks: serial, or\nWi-Fi + MQTT, or Bluetooth LE", fillcolor="#ffedd5", color="#c2410c"];
+    { rank=same; sensor; pins; }
+    { rank=same; climate; inbox; }
+  }
+  app [label="the application: a twin2-io driver\n(Chapter 5's tokio task)"];
+
+  sensor -> climate [label=" signal"];
+  climate -> scan [label=" try_take"];
+  pins -> scan [label=" NodeIo", dir=both];
+  inbox -> scan [label=" try_receive"];
+  scan -> outbox [label=" try_send"];
+  outbox -> link [label=" receive().await"];
+  link -> inbox [label=" HostMessage", constraint=false];
+  link -> app [label=" NodeMessage, HostMessage", dir=both];
+}
