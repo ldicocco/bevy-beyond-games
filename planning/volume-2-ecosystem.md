@@ -79,7 +79,8 @@ them.
 
 Registered on 15 October 2026. Decisions 1 to 7 keep the numbers of the open
 decisions they close; 11 and 12 are directions given later the same day, and 13 to 17
-settle questions those directions raised. The remaining questions are in Section 13.
+settle questions those directions raised. 8, 9 and 18 to 27 accept the suggestions
+made for them in Section 13. The remaining questions are in Section 13.
 
 | # | Decision |
 |---|---|
@@ -88,6 +89,8 @@ settle questions those directions raised. The remaining questions are in Section
 | 3 | Vector graphics use **both lyon and Vello**, unless there is a reason to do otherwise. |
 | 6 | The scope is **expanded**: every candidate chapter, plus the ones decisions 2 and 3 add. |
 | 7 | The capstone builds **a new version of Volume 1's twin** that actively uses the ecosystem crates Volume 1 does not use, refactoring existing parts on the way. Volume 2 refers to Volume 1's twin; Volume 1's code stays unchanged. |
+| 8 | The cutoff for crates to reach 0.20 is **mid-January 2027**. |
+| 9 | Volume 2's code lives in **its own Cargo workspace**; which repository is still open. |
 | 11 | **Sensors and actuators**, simulated and real, are a main theme: a part of their own and a signal layer in the twin. |
 | 12 | The hardware is mainly the **Raspberry Pi and ESP32** families. |
 | 13 | Chapter 32's controllers are an **ESP32 running the book's own control firmware** (hardware in the loop) and **OpenPLC** as a free soft PLC; vendor simulators appear only as pointers. |
@@ -95,6 +98,16 @@ settle questions those directions raised. The remaining questions are in Section
 | 15 | "Raspberry Pi" means the **classic, Linux-based boards**, not the Pico microcontrollers. |
 | 16 | **ROS 2 only for interoperability:** chapter 31 is built on Zenoh and Copper, and reaches ROS 2 through Zenoh or the pure-Rust `ros2-client`, in one section. |
 | 17 | ESP32 code is **`no_std` with Embassy** (`esp-hal`, `esp-rtos`, `esp-radio`), not the `std` route over ESP-IDF. |
+| 18 | The physical mode steps at **64 Hz**, Bevy's default fixed step. |
+| 19 | Raspberry Pi: **`gpiocdev` with `gpiocdev-embedded-hal`** for GPIO, **`linux-embedded-hal`** for I²C and SPI. |
+| 20 | Line-wide state moves **onto the line entity** (refactoring 10); discrete part positions come from conveyor loads, and only the physical mode replicates transforms. |
+| 21 | The robot cell feeds **a short packing line** from the end of the main line. |
+| 22 | `egui_dock` or `egui_tiles` is **decided by a trial** in Chapter 2's example. |
+| 23 | The twin uses the **built-in camera with touch input**. |
+| 24 | **Chapter 11** presents the comparison with Volume 1's twin as a method, **Chapter 34** the result, from Volume 1's CSV output. |
+| 25 | A **`twin2-control`** crate; saveable random state and a loading state join the refactorings; the generator is chosen in Chapter 11. |
+| 26 | The twin's configuration is **TOML**. |
+| 27 | No capstone piece from Chapter 31; an **optional** editor from Chapter 3. |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Chapter 27 includes.
@@ -132,7 +145,8 @@ crates, which would have changed the 40 code regions Chapter 27 includes.
   with `bevy_vello` (chapter 20).
 - `bevy_svg` drops out: `bevy_vello` renders SVG files itself (through `vello_svg`).
   `bevy_svg`, which tessellates SVG with lyon, stays the fallback if `bevy_vello`
-  misses 0.20.
+  misses 0.20, but it is itself still on 0.19 with no 0.20 work, so it is not a safe
+  one (Section 10).
 - In the capstone's schematic view, lyon draws the line elements as pickable entities
   and Vello draws standard symbols (SVG) and the annotation layer (Section 9.5).
 - Neither crate has any 0.20 work yet, so the vector chapters carry two risks instead
@@ -179,17 +193,20 @@ crates, which would have changed the 40 code regions Chapter 27 includes.
   (Section 8.6). Each family gets a chapter (28 and 29).
 - Firmware and application share one message crate, and sensor drivers written
   against `embedded-hal` run on both kinds of board.
-- `rppal` is archived; the Pi chapters use `gpiocdev` and `linux-embedded-hal`.
+- `rppal` is archived; the Pi chapters use `gpiocdev` with `gpiocdev-embedded-hal` for
+  GPIO and `linux-embedded-hal` for I²C and SPI (decision 19).
 - Which ESP32 variants and which Pi boards: decisions 14 and 15.
 
 **Decisions 13 to 17 (controllers, boards, robots, firmware):**
 
 - **13:** chapter 32 shows both kinds of controller. The ESP32 firmware reuses chapter
   28 and costs only a board; OpenPLC brings the PLC case (IEC 61131-3 programs,
-  Modbus) without a vendor licence. Before writing, check how OpenPLC polls a Modbus
-  device, since the twin would act as its remote I/O. OpenPLC's runtime also runs on a
-  Raspberry Pi, which could put the PLC on chapter 29's board (check with the current
-  version).
+  Modbus) without a vendor licence. The risk: the twin would act as OpenPLC's remote
+  I/O, but OpenPLC's current runtime (version 4, 2026) is headless with a REST API, and
+  polling Modbus devices is documented only for version 3. If version 4 cannot do it,
+  the roles swap: OpenPLC runs its own Modbus server and the twin is the client.
+  OpenPLC's runtime also runs on a Raspberry Pi, which could put the PLC on chapter
+  29's board (check with the current version).
 - **14:** the examples build with upstream Rust for the RISC-V targets; Espressif's
   Xtensa toolchain (`espup`) appears only in S3 sections. The reference board is
   picked when chapter 28 is drafted: the C6 adds Wi-Fi 6 and 802.15.4 (Thread,
@@ -212,6 +229,32 @@ crates, which would have changed the 40 code regions Chapter 27 includes.
     chapters;
   - Embassy's tasks and channels on the ESP32 mirror tokio's in the application
     (chapter 9), a thread chapter 28 can follow.
+
+**Decisions 8, 9 and 18 to 27 (suggestions accepted on 15 October):**
+
+- **8:** crates have until mid-January 2027 to reach Bevy 0.20 (Section 10).
+- **9:** Volume 2's code lives in its own Cargo workspace, so Volume 1's lock file and
+  build stay as published. Which repository holds it is still open (Section 13).
+- **18:** the physical mode steps at Bevy's default 64 Hz; only the discrete mode
+  overrides the clock.
+- **19:** on the Raspberry Pi, GPIO with `gpiocdev` and `gpiocdev-embedded-hal`, I²C and
+  SPI with `linux-embedded-hal`.
+- **20:** refactoring 10 moves line-wide state onto the line entity. In the discrete
+  mode, part positions are computed from conveyor loads; only the physical mode
+  replicates transforms (Section 9.3).
+- **21:** the robot cell moves finished parts from the end of the line onto a short
+  packing line in the configuration.
+- **22:** a trial in Chapter 2's example chooses between `egui_dock` and `egui_tiles`.
+- **23:** the twin uses the built-in camera with touch input; `bevy_panorbit_camera`
+  appears only in Chapter 4.
+- **24:** Chapter 11 presents the statistical method, Chapter 34 the result for the
+  whole twin, reading the CSV files of Volume 1's `twin-headless`.
+- **25:** a `twin2-control` crate holds the built-in controller and the scripting host;
+  Section 9.6 maps crates to chapters; saveable random state and a loading state are
+  refactorings 11 and 12; Chapter 11 chooses the random generator.
+- **26:** the twin's configuration is TOML.
+- **27:** Chapter 31 adds no piece to the capstone; Chapter 3 may add an optional
+  editor for Chapter 26's signal-processing chain or Chapter 12's dispatch rules.
 
 ## 3. How Volume 1 relates to the ecosystem
 
@@ -299,9 +342,9 @@ means no 0.20 work was found in the repository.
 
 | Topic | Crates | Status |
 |---|---|---|
-| Very large worlds, GIS precision | `big_space` | 0.20 release candidate (0.14.0-rc.0) |
+| Very large worlds, GIS precision | `big_space` | release candidate 0.14.0-rc.0, built against Bevy 0.20.0-rc.2, not final 0.20 |
 | Map tiles | `bevy_slippy_tiles` | 0.19 |
-| Reality capture (scanned plants as Gaussian splats) | `bevy_gaussian_splatting` | 0.19 |
+| Reality capture (scanned plants as Gaussian splats) | `bevy_gaussian_splatting` | 0.19; default features need nightly Rust |
 | Flow visualization with GPU particles | `bevy_hanabi` | 0.19; PR #576 |
 | Routing for automated vehicles (material flow) | `vleue_navigator`, `bevy_landmass` | 0.19; landmass has a `bevy-0.20` branch |
 | Keyboard shortcuts, action mapping | `leafwing-input-manager`, `bevy_enhanced_input` | enhanced_input: 0.20; leafwing: main on 0.20, not released |
@@ -333,7 +376,7 @@ a real gap.
 | Crate | Reason |
 |---|---|
 | `bevy_rapier2d`, `bevy_rapier3d` | decision 2 (Avian); mentioned only as the alternative in chapter 13 |
-| `bevy_svg` | decision 3: `bevy_vello` renders SVG itself; fallback if `bevy_vello` misses 0.20 |
+| `bevy_svg` | decision 3: `bevy_vello` renders SVG itself; fallback if `bevy_vello` misses 0.20, though itself still on 0.19 |
 | `bevy_spatial` | Bevy 0.16, last release May 2025; Avian's spatial queries cover neighbor search (chapter 16) |
 | `bevy_urdf` | Bevy 0.16 (leaves a gap for robot models; `urdf-rs` plus a custom loader is an option; chapter 15 builds its robot from Avian joints directly) |
 | `oxidized_navigation`, `big-brain` | Bevy 0.15 |
@@ -347,7 +390,7 @@ a real gap.
 | `bevy_ratatui_camera` | Bevy 0.17 |
 | `egui_node_graph2` | egui 0.29; `egui-snarl` is the maintained option |
 | `bevy_serial` | Bevy 0.19, few users; `bevy_serialport` supports 0.20 |
-| `rppal` | archived in July 2025; `gpiocdev` and `linux-embedded-hal` instead |
+| `rppal` | archived in July 2025; `gpiocdev` and `linux-embedded-hal` instead (decision 19) |
 | `opcua` | no release since January 2024; `async-opcua` continues it |
 | `rseip` | no release since 2022 |
 | `bevy-hid`, `bevy_event_bus` | Bevy 0.18 and 0.19, few users |
@@ -469,7 +512,8 @@ API was not checked (Appendix B); confirm each item against the 0.20 release.
 | Character controller | `character_controller` (on main; check that it is in the 0.20 release) | 18 |
 | Cross-platform determinism | `enhanced-determinism` | 17 |
 | Double precision | `f64`, `parry-f64` | 22 |
-| Serializable physics components | `serialize`, `bevy_scene` | 8, 33 |
+| Serializable physics components | `serialize` | 8, 33 |
+| Colliders for loaded scenes | `bevy_scene` (enables `bevy/bevy_world_serialization`; not a serialization feature) | 10 |
 | 2D physics | `avian2d` | 18 (2D floor plans) |
 
 ### 7.2 Avian outside Part IV
@@ -500,7 +544,7 @@ API was not checked (Appendix B); confirm each item against the 0.20 release.
   chapter contain the damage, but each Avian release means revising up to fourteen
   chapters.
 - **Time scales.** Volume 1's twin ticks every 0.5 s of simulated time; physics needs
-  steps of about 1/60 s (Section 9.4).
+  steps at Bevy's default of 64 Hz (Section 9.4, decision 18).
 
 ## 8. Sensors and actuators
 
@@ -604,7 +648,7 @@ Each has its own role:
 |---|---|---|---|
 | Role | sensor and actuator node next to the machine | gateway and edge computer | twin, workbench, operator tools |
 | Runs | `no_std` Rust firmware with Embassy: `esp-hal`, `esp-rtos`, `esp-radio` (decision 17) | Linux, Rust services, a headless Bevy app | the Bevy application |
-| Reaches sensors and actuators through | its own GPIO, ADC, I²C, SPI, PWM and CAN (TWAI) | GPIO, I²C and SPI, with `gpiocdev` and `linux-embedded-hal` | the Pi or the ESP32 |
+| Reaches sensors and actuators through | its own GPIO, ADC, I²C, SPI, PWM and CAN (TWAI) | GPIO with `gpiocdev`, I²C and SPI with `linux-embedded-hal` (decision 19) | the Pi or the ESP32 |
 | Talks to the rest over | USB serial, Wi-Fi (MQTT), Bluetooth LE, ESP-NOW | Ethernet or Wi-Fi: an MQTT broker, OPC UA, Modbus | MQTT, OPC UA, Modbus, serial |
 
 What the two chapters on boards (28 and 29) teach:
@@ -616,19 +660,20 @@ What the two chapters on boards (28 and 29) teach:
   has no allocator, so the types use fixed-size arrays or `heapless` collections, not
   `String` or `Vec`.
 - **One driver, two boards.** Sensor drivers written against `embedded-hal` 1.0 run on
-  the ESP32 (`esp-hal` implements the traits) and on the Pi (`linux-embedded-hal`), so
+  the ESP32 (`esp-hal` implements the traits) and on the Pi (`linux-embedded-hal`, and
+  `gpiocdev-embedded-hal` for pins), so
   the same driver crate reads the same sensor on both.
 - **Three links from an ESP32 to Bevy:** USB serial straight into the application
   (`bevy_serialport`, or `serialport` on a task); Wi-Fi and MQTT through a broker,
-  often on the Pi (`rust-mqtt` or `minimq` on the ESP32, `rumqttc` in the
-  application); Bluetooth LE (`trouble-host` on the ESP32, `btleplug` in the
+  often on the Pi (`rust-mqtt` or `minimq` on the ESP32, both MQTT 5 only, `rumqttc`
+  in the application); Bluetooth LE (`trouble-host` on the ESP32, `btleplug` in the
   application).
 - **Bevy on the Pi.** A headless Bevy application (Volume 1, Chapter 11) runs the twin
   core next to the line and needs no GPU. A windowed or touch operator panel on the Pi
   depends on how well wgpu runs on the Pi's GPU: measure on the target model before
   planning around it.
-- **Building and deploying.** Cross-compiling for 64-bit ARM Linux (`cargo-zigbuild`
-  or `cross`) and running as a service on the Pi; `espflash` to flash the ESP32. The
+- **Building and deploying.** Cross-compiling for 64-bit ARM Linux (`cargo-zigbuild`;
+  `cross` has had no release since 2023) and running as a service on the Pi; `espflash` to flash the ESP32. The
   RISC-V members of the family (ESP32-C3, C6, H2) build with upstream Rust; the Xtensa
   ones (ESP32, S2, S3) need Espressif's toolchain, installed with `espup`. The
   examples use the C3 or C6 and reach for the S3 only when they need it (decision 14).
@@ -638,7 +683,11 @@ What the two chapters on boards (28 and 29) teach:
   and an ESP32 simulator (Wokwi, to check) cover the rest.
 - **Not `rppal`.** The usual Raspberry Pi crate was archived in July 2025: it works up
   to the Pi 5 but gets no more updates. `gpiocdev` (the Linux GPIO character device)
-  and `linux-embedded-hal` work on every Pi and on other Linux boards.
+  and `linux-embedded-hal` work on every Pi and on other Linux boards, but they are two
+  stacks: `linux-embedded-hal` builds its GPIO pins on the older `gpio-cdev`, while
+  `gpiocdev-embedded-hal` gives `gpiocdev` the `embedded-hal` traits. The book uses
+  `gpiocdev` with `gpiocdev-embedded-hal` for GPIO and `linux-embedded-hal` for I²C and
+  SPI (decision 19).
 
 ### 8.7 The crates
 
@@ -648,12 +697,12 @@ makes the signal model and the I/O boundary matter more than any plugin.
 
 | Area | Crates | Notes |
 |---|---|---|
-| Serial ports | `bevy_serialport` (Bevy 0.20), `serialport`, `tokio-serial` | `bevy_serialport` wraps `tokio-serial`; same author as `bevy_mqtt`, small user base |
-| MQTT | `rumqttc` (application), `rust-mqtt` or `minimq` (ESP32), `rumqttd` (a broker in Rust), `sparkplug-rs` (Sparkplug B payloads) | Mosquitto is the usual broker on a Pi |
+| Serial ports | `bevy_serialport` (Bevy 0.20), `serialport`, `tokio-serial` | `bevy_serialport` wraps `tokio-serial`; same author as `bevy_mqtt`, small user base; it documents only string writes, so binary `postcard` frames may need `serialport` on a thread |
+| MQTT | `rumqttc` (application), `rust-mqtt` or `minimq` (ESP32), `rumqttd` (a broker in Rust), `sparkplug-rs` (Sparkplug B payloads and topic names) | the ESP32 clients speak only MQTT 5, so the broker must too (Mosquitto does; `rumqttd` to check), while Sparkplug systems may expect MQTT 3.1.1; `sparkplug-rs` has no session handling (birth and death messages, sequence numbers, rebirth) |
 | OPC UA | `async-opcua` (client and server, pure Rust), `open62541` (bindings to the C library) | `async-opcua` continues `opcua`, whose last release was in January 2024 |
 | Modbus | `tokio-modbus` (client and server), `rmodbus` | |
 | ESP32 firmware (`no_std`, decision 17) | `esp-hal`, `esp-rtos` (scheduler and Embassy integration), `esp-radio` (Wi-Fi, Bluetooth, ESP-NOW; in beta), `embassy-executor`, `embassy-net`, `embassy-sync`, `embassy-time`, `trouble-host` (Bluetooth LE), `embedded-tls`, `heapless`, `esp-generate` (project template), `espflash` | `esp-idf-svc`, the `std` route, is not used |
-| Raspberry Pi | `gpiocdev`, `linux-embedded-hal` | `rppal` is archived |
+| Raspberry Pi | `gpiocdev` with `gpiocdev-embedded-hal` (GPIO), `linux-embedded-hal` (I²C, SPI) | decision 19; `linux-embedded-hal`'s own GPIO pins build on the older `gpio-cdev`; `rppal` is archived |
 | Shared messages | `postcard`, `serde` | |
 | Other buses and devices | `socketcan` (CAN on Linux, for example a CAN HAT on the Pi), `ethercrab` (EtherCAT), `hidapi`, `nusb`, `btleplug` | sections, not chapters |
 | Robotics | `zenoh`, Copper (`cu29`); for ROS 2 interoperability, Zenoh or `ros2-client` (pure Rust), not `r2r` or `rclrs`, which need a ROS 2 installation (decision 16) | Copper's demo robot (`cu_rp_balancebot`) runs on Raspberry Pi drivers, or in a Bevy and Avian simulation, or as a deterministic replay of its logs; Copper is on Bevy 0.19 |
@@ -709,7 +758,8 @@ It is a time-stepped queueing model. One tick is 0.5 s of simulated time. Statio
 have log-normal cycle times and exponential failures, each station with its own
 hand-seeded `ChaCha8Rng`. Conveyors are FIFO queues with a capacity and a transit
 time. Parts have no position in the model: `twin-viz` places them along a conveyor
-from the time they got on. The line is built in code (`demo_line`).
+from the time they got on. The line is built in code: the `Default` of `LineConfig` (the `demo_line` region
+that Chapter 27 includes).
 
 Chapter 27 includes 40 anchored regions of these crates, so Volume 1's text depends
 on the code staying as it is. Decision 7 keeps it that way.
@@ -723,10 +773,10 @@ crate that Volume 2 teaches:
 | Volume 1's twin | Version 2 | Chapter |
 |---|---|---|
 | A `ChaCha8Rng` per station, seeded by hand from a master seed | `bevy_rand` streams, seeded from the line configuration | 11 |
-| The line built in code (`demo_line`) | Line and layout from YAML or TOML assets, hot reloaded; loading states with `bevy_asset_loader` | 7 |
+| The line built in code (`LineConfig`'s `Default`) | Line and layout from TOML assets (decision 26), hot reloaded; loading states with `bevy_asset_loader` | 7 |
 | A hand-built inspector panel (Feathers) | `bevy-inspector-egui` | 1 |
 | KPI dashboard and alarm list (Feathers, BSN) | A docked egui workbench: 3D view, `egui_plot` trends, `egui_table` station lists | 2 |
-| Mouse-only mapping for the built-in `PanOrbitCamera` | Touch input, or `bevy_panorbit_camera` | 4 |
+| Mouse-only mapping for the built-in `PanOrbitCamera` | Touch input for the built-in camera (decision 23) | 4 |
 | Hard-coded keys (Space pauses) | Input actions with `leafwing-input-manager` or `bevy_enhanced_input` | 5 |
 | A BRP server with a custom method | Plus `bevy_brp_extras`, `bevy_brp_mcp` and `bevy_console` commands | 6 |
 | Headless batch runs that print a report | A terminal dashboard for batch runs with `bevy_ratatui` | 25 |
@@ -753,9 +803,11 @@ Version 2 changes it where Volume 2's extensions need it:
    (`station_position`, `STATION_SPACING`). Move them into the configuration, so the
    3D view, the schematic and physics share one layout (chapters 7, 14, 19, 20).
 4. **Part positions from the transport.** `twin-viz` interpolates each part along its
-   conveyor. In version 2 the discrete transport writes the part's `Transform`, and
-   Avian writes it in the physical mode; the view draws parts where their
-   `Transform` puts them.
+   conveyor. In version 2, Avian moves the parts in the physical mode. In the discrete
+   mode, positions are still computed from each conveyor's load and the clock, as in
+   Volume 1, but next to the layout instead of in the view, so every view and every
+   replication client computes them the same way and only the loads are replicated
+   (decision 20).
 5. **Entity references that survive saving and replication.** `WorkSlot::part` and
    `Carried::part` hold `Entity` values. Bevy maps relationships itself, but these
    fields need entity mapping for `moonshine-save` and `bevy_replicon` (chapters 8,
@@ -775,6 +827,16 @@ Version 2 changes it where Volume 2's extensions need it:
 9. **A signal layer.** Sensors and actuators become entities between the model and
    everything outside it (Section 8.2). Both modes produce readings and consume
    commands, and a recording or a device can replace the model as their source.
+10. **Line-wide state on the line entity.** Volume 1 keeps `LineKpis`, `AlarmLog` and
+    `SimSpeed` in resources and the run state in `SimState`. `bevy_replicon` replicates
+    entities and components only, so version 2 keeps this state on the line entity
+    (Chapter 33, decision 20).
+11. **Saveable random state.** Volume 1's `StationRng` does not derive `Reflect`.
+    Version 2's generators (`bevy_rand`, Chapter 11) must be reflectable, so a saved
+    scenario restores them (Chapter 8, decision 25).
+12. **A loading state.** Volume 1's `SimState` starts in `Running`. Version 2 starts
+    in a loading state until its configuration assets are ready (Chapter 7, decision
+    25).
 
 ### 9.4 Two modes: discrete and physical
 
@@ -784,8 +846,8 @@ Decision 2's largest effect. Version 2 runs in either mode, chosen at startup:
 |---|---|---|
 | Conveyor | FIFO with a capacity and a transit time | A belt carrying parts as rigid bodies; capacity follows from length and part size |
 | A part arrives | when `transit_s` has elapsed | when it enters a sensor at the end of the belt |
-| Step | 0.5 s | about 1/60 s, with substeps |
-| Speed | a simulated year in seconds, headless | real time or a few times faster |
+| Step | 0.5 s | 64 Hz, Bevy's default (decision 18), with substeps |
+| Speed | an eight-hour shift in 0.5 to 1 s, headless (Volume 1, Chapter 27), so a year in 10 to 20 minutes | real time or a few times faster |
 | Good for | what-if batch runs, KPIs, optimization | mechanisms (robot cell, vehicles), collisions, jams, visual fidelity |
 
 The two modes check each other: transit times measured in the physical mode
@@ -797,13 +859,15 @@ Open technical points:
 - **The clock.** The twin owns `Time<Fixed>` and sets it to its step; Avian also
   runs in fixed time. In the physical mode the step becomes the physics step. The
   simulation systems already read `dt` from `Time` (they do not assume 0.5 s); check
-  that the tick's logic stays correct at small steps.
+  that the tick's logic stays correct at small steps, in particular the `f32`
+  countdowns `remaining_s` and `until_failure_s`, decremented about 32 times as often.
 - **Executors.** Volume 1 runs `FixedUpdate` on a single-threaded executor (three to
   four times faster headless); Avian's `parallel` feature uses threads in its own
   schedule. Measure both modes.
 - **Determinism.** The discrete mode keeps a determinism test. The physical mode is
   deterministic on one machine with a fixed step, and across platforms only with
-  `enhanced-determinism` (chapter 17).
+  `enhanced-determinism` (chapter 17); check that Avian's `parallel` feature keeps
+  results on one machine identical.
 - **Speed control.** At high `SimSpeed` the physical mode runs many physics steps per
   frame; cap the speed in that mode.
 
@@ -811,7 +875,7 @@ Open technical points:
 
 | Capability | Crates | Chapter |
 |---|---|---|
-| A robot cell (pick and place between two lines) with joints and motors | Avian | 15 |
+| A robot cell that moves finished parts from the end of the line onto a short packing line (decision 21), with joints and motors | Avian | 15 |
 | Light curtains and distance sensors as ray casts; jam detection with shape queries | Avian | 16 |
 | Automated guided vehicles carrying finished parts to a warehouse | Avian, `vleue_navigator` or `bevy_landmass` | 18 |
 | The signal layer: every sensor and actuator as a tag, fed by the model, a recording or a device | `mcap` | 26, 30 |
@@ -833,16 +897,35 @@ Open technical points:
   `twin2-workbench` (egui UI), `twin2-scenarios` (configuration assets, saving),
   `twin2-net` (replication), `twin2-signals` (signal layer, sources, recording),
   `twin2-io` (MQTT, OPC UA, Modbus, serial), `twin2-messages` (`no_std` message types
-  shared with the firmware), and `twin2-app` (binaries). They do not depend on Volume
-  1's crates. The ESP32 firmware (`twin2-node`) lives in its own workspace, with its
-  own target and toolchain, and depends on `twin2-messages`.
+  shared with the firmware), `twin2-control` (the built-in controller and the
+  scripting host, decision 25), and `twin2-app` (binaries). They live in Volume 2's
+  own Cargo workspace (decision 9) and do not depend on Volume 1's crates. The ESP32
+  firmware (`twin2-node`) lives in a workspace of its own, with its own target and
+  toolchain, and depends on `twin2-messages`.
+
+  | Crate | Contents | Built in chapters |
+  |---|---|---|
+  | `twin2-core` | the refactored model, the discrete transport | 11, 34 |
+  | `twin2-control` | the built-in controller, the scripting host | 12, 32 |
+  | `twin2-physics` | Avian transport, sensors, robot cell, vehicles | 13 to 18 |
+  | `twin2-viz` | the 3D scene | 4, 10, 16, 21 |
+  | `twin2-schematic` | the 2D schematic with lyon and Vello | 19, 20 |
+  | `twin2-workbench` | the egui UI | 1, 2, 5 |
+  | `twin2-scenarios` | configuration assets, saving | 7, 8 |
+  | `twin2-net` | replication | 33 |
+  | `twin2-signals` | the signal layer, sources, recording | 26, 30 |
+  | `twin2-io` | MQTT, OPC UA, Modbus, serial | 9, 27 |
+  | `twin2-messages` | `no_std` message types shared with the firmware | 28 |
+  | `twin2-app` | the binaries | 6, 25 |
+  | `twin2-node` | the ESP32 firmware, in its own workspace | 28, 32 |
 - **Start from a tagged copy** of Volume 1's twin, so Volume 2 can cite the exact
   code it diverges from.
 - **Keep Volume 1's tests** (determinism, Little's law, pause, observers) as the first
   tests of `twin2-core`. With `bevy_rand` the random streams change, so version 2 will
   not match Volume 1's twin run for run; compare the two statistically instead
-  (throughput and lead times over many seeds). That comparison is a good section of
-  the capstone.
+  (throughput and lead times over many seeds). Chapter 11 presents the method,
+  Chapter 34 the result for the whole twin, reading the CSV files of Volume 1's
+  `twin-headless` (decision 24).
 - **`twin2-core` comes first.** Most chapters build their piece of version 2 on it,
   next to their own smaller examples. The capstone chapter assembles the pieces,
   explains the refactorings and compares the two modes.
@@ -857,36 +940,38 @@ targets Bevy 0.20.
 - **Only released crates.** Published code depends only on crates.io releases for
   0.20 (for crates without a Bevy dependency, on their current releases). PR branches
   and forks are for drafting.
-- **One workspace crate per chapter** (`code/crates/<name>`, as `tools/AUTHORING.md`
-  already recommends for code with extra dependencies), plus the `twin2-*` crates
-  (Section 9.6). A crate that falls behind then blocks one chapter, not the whole
+- **One crate per chapter** in Volume 2's own Cargo workspace (decision 9), as
+  `tools/AUTHORING.md` already recommends for code with extra dependencies, plus the
+  `twin2-*` crates (Section 9.6). A crate that falls behind then blocks one chapter, not the whole
   build, and chapters can be published (or dropped) independently.
-- **Write in order of readiness.** Released for 0.20 today: chapters 2, 3, 7, 8, 9,
-  11, 12 and 25, and 5 if decision 5 picks `bevy_enhanced_input`. Physics (13–17)
+- **Write in order of readiness.** Released for 0.20 today: chapters 2 (except its
+  localization section), 3, 7, 8, 9, 11, 12 and 25, and 5 if decision 5 picks `bevy_enhanced_input`. Physics (13–17)
   follows Avian's release. `twin2-core` can start at once. Part VI's chapters 26–30
   use drivers and protocol stacks that do not depend on Bevy (and `bevy_serialport`,
   which supports 0.20), so they can start now too.
-- **A cutoff** (Section 13): after it, chapters whose crates are still missing take
-  their fallback or move to the next edition.
+- **A cutoff in mid-January 2027** (decision 8): after it, chapters whose crates are
+  still missing take their fallback or move to the next edition.
 
 Chapters waiting for crates, on 15 October:
 
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
-| 1 Inspectors | `bevy-inspector-egui` | PR #324, no maintainer review; no push since June | next edition; until then, the workbench uses Volume 1's hand-built inspector |
+| 1 Inspectors | `bevy-inspector-egui` | PR #324, no maintainer review; no push since June; the PR depends on a fork of `bevy_egui` | next edition; until then, the workbench uses Volume 1's hand-built inspector |
+| 2 Workbench, localization section | `bevy_fluent` | PR #61 | `fluent-bundle` through a small asset loader, or drop the section |
 | 4 Cameras | `bevy_panorbit_camera` | no 0.20 work | the built-in camera only, with touch input |
-| 6 Developer tooling | `bevy_mod_debugdump` | PR #62, no maintainer review; same maintainer as the inspector | the chapter without schedule graphs |
+| 6 Developer tooling | `bevy_mod_debugdump`; Avian for the physics-schedule section | PR #62, no maintainer review; same maintainer as the inspector | schedule graphs from BRP's `schedule.graph` (Volume 1, Chapter 17) converted to Graphviz; check `bevy_dev_tools` for built-in schedule data |
 | 10 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as in Volume 1, Chapter 16 |
 | 13–17 Physics | Avian | release promised for 17–18 Oct | Part IV and the physical mode move to the next edition |
-| 18 Vehicles | `vleue_navigator` or `bevy_landmass` | landmass branch on rc.1; vleue only a Dependabot bump | Avian bodies following paths on a graph (Volume 1, Chapter 8) |
+| 18 Vehicles | `vleue_navigator` or `bevy_landmass` | landmass branch on rc.1; vleue only a Dependabot bump | track-guided vehicles following a graph (Volume 1, Chapter 8); only the free-navigation half of the chapter is lost |
 | 19 Shapes | `bevy_prototype_lyon` | no 0.20 work | `bevy_vector_shapes` alone; the schematic in Vello only |
-| 20 Vector scenes | `bevy_vello` | no 0.20 work | `bevy_svg` for SVG; the schematic in lyon only |
-| 21 Selection | `bevy_mod_outline` | no 0.20 work | fold into chapter 16 (collider picking), highlighting with materials |
-| 22 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | rc; no work; PR #642 | drop the missing crate's section |
+| 20 Vector scenes | `bevy_vello` | no 0.20 work | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19) |
+| 19 and 20 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
+| 21 Selection | `bevy_mod_outline` | no 0.20 work | fold into chapter 16 (collider picking), highlighting with materials; if Avian slips too, mesh picking (Volume 1, Chapter 22) |
+| 22 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | rc built against Bevy's rc; no work; PR #642 | drop the missing crate's section |
 | 23 Particles | `bevy_hanabi` | PR #576 | next edition |
-| 24 Reality capture | `bevy_gaussian_splatting` | no 0.20 work | next edition |
+| 24 Reality capture | `bevy_gaussian_splatting` | no 0.20 work; default features need nightly Rust | next edition |
 | 31 Robots | Copper (`cu29`) | Bevy 0.19, Avian 0.7; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
-| 32 Virtual commissioning | Avian, for the physical mode | release promised for 17–18 Oct | the discrete mode only |
+| 32 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | Avian promised for 17–18 Oct; polling documented only for OpenPLC 3 | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 | 33 Multi-user | a transport for `bevy_replicon`, or `lightyear` | `bevy_replicon_renet` waits on `bevy_renet` (still 0.19); `aeronet_replicon` still requires `bevy_replicon` 0.44; lightyear PR is a draft | `bevy_replicon_example_backend` (released for 0.20, but "intended only for examples") for a local-network chapter |
 
 Other rules:
@@ -1008,23 +1093,23 @@ Volume 1:
 
 ## 13. Open decisions
 
-Decisions 1 to 3, 6, 7 and 11 to 17 are made (Section 2). Still open, keeping the original
-numbers and adding the questions the decisions raise:
+Decisions 1 to 3, 6 to 9 and 11 to 27 are made (Section 2). Still open:
 
 - **4. `bevy_replicon` or `lightyear`** for multi-user tools, and which transport.
   `bevy_replicon_renet` is ported on its main branch but waits on a `bevy_renet`
   release; `aeronet_replicon` still requires `bevy_replicon` 0.44; `lightyear`'s 0.20
   PR is still a draft. Physics replication (chapter 33) now matters for the choice.
+  Not yet surveyed: the transports `bevy_replicon_renet2`, `bevy_replicon_quinnet` and
+  `bevy_replicon_matchbox`, listed in replicon's README. Replicon has no maintained
+  interpolation crate (`bevy_replicon_snap` is marked unmaintained; `bevy_rewind` does
+  rollback).
 - **5. `leafwing-input-manager` or `bevy_enhanced_input`** for input actions:
   `bevy_enhanced_input` released 0.20 support (0.27.0) on 14 October;
   `leafwing-input-manager` has it only on its main branch.
-- **8. A cutoff date** for crates to reach 0.20 (from decision 1). Suggestion: mid-
-  January 2027, about three months after the 0.20 release and before 0.21.
-- **9. Where Volume 2's code lives** (from decision 7). Version 2 of the twin does
-  not depend on Volume 1's crates. Suggestion: a separate Cargo workspace, so Volume
-  1's lock file and build stay exactly as published; whether in this repository
-  (next to a second book directory, since `tools/build_book.py` reads only
-  `book/src/`) or in a new one is open.
+- **9 (the repository).** Decision 9 settled a separate Cargo workspace for Volume 2.
+  Still open: whether it lives in this repository, next to a second book directory
+  (`tools/build_book.py` reads only `book/src/`; `planning/volume-2-sketches/build.py`
+  shows a second build working), or in a new one.
 - **10. Further scope** (from decision 6): XR (`bevy_mod_openxr`, PR #212, reported
   working on SteamVR) as a chapter, and agent behaviors with state machines or
   behavior trees (`bevior_tree`, `seldom_state`, `bevy_behave`), which are behind on
@@ -1307,3 +1392,35 @@ OpenPLC), 14 (ESP32-C3 or C6 by default), 15 (classic Raspberry Pi only, no Pico
 code `no_std` with Embassy) registered (Section 2). For decision 17: `esp-rtos`
 (0.4.0, August 2026) has replaced `esp-hal-embassy` as the Embassy integration of
 `esp-hal`, and `esp-generate` creates `no_std` projects (Appendix A.3).
+
+### 15 October 2026: corrections from the chapter sketches
+
+Writing the 34 chapter sketches (`planning/volume-2-sketches/`) checked the plan
+against the crates' sources and documentation. Corrected in place:
+
+- The discrete twin runs an eight-hour shift in 0.5 to 1 s (Volume 1, Chapter 27),
+  not "a simulated year in seconds" (Section 9.4).
+- Avian's `bevy_scene` feature builds colliders for loaded scenes; only `serialize`
+  is about saving (Section 7.1).
+- `linux-embedded-hal` and `gpiocdev` are two GPIO stacks (Sections 8.6, 8.7).
+- The ESP32 MQTT clients speak only MQTT 5; `sparkplug-rs` has no session handling
+  (Section 8.7).
+- OpenPLC 4 may not poll Modbus devices; a fallback swaps the roles (Sections 2.1, 10).
+- `bevy_svg` is no safe fallback, and both vector crates can miss together; `big_space`
+  is built against Bevy's release candidate; `bevy_gaussian_splatting` needs nightly
+  Rust by default; Chapter 2's localization section waits for `bevy_fluent`; the
+  inspector's PR depends on a fork of `bevy_egui`; `cross` has had no release since
+  2023; `bevy_serialport` documents only string writes (Sections 5, 8, 10).
+- `demo_line` is the anchor around `LineConfig`'s `Default`, not a function
+  (Section 9).
+
+Checked: Copper's balance-bot example depends on `avian3d` in its `Cargo.toml`, though
+its README mentions only Bevy. New open decisions 18 to 27 (Section 13); decision 4
+gains the transports and the interpolation gap.
+
+### 15 October 2026: decisions 8, 9 and 18 to 27
+
+The suggestions for open decisions 8, 9 and 18 to 27 were accepted (Section 2) and
+carried into Sections 7, 8, 9 and 10, and into the chapter sketches. Section 9.3 now
+has twelve refactorings, Section 9.6 maps crates to chapters, and Section 13 keeps
+decisions 4, 5 and 10, and the repository question of decision 9.
