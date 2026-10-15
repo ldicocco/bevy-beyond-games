@@ -7,10 +7,10 @@ RON file named by the `CI_TESTING_CONFIG` environment variable; we generate one
 that takes a named screenshot at `--frame` and sends `AppExit` shortly after.
 No code in the example itself needs to change.
 
-Usage (from anywhere):
-    tools/screenshot.py ch19_oscilloscope
-    tools/screenshot.py ch19_oscilloscope --frame 240 --out book/images/screens/x.png
-    tools/screenshot.py --package twin-app --bin twin-app --name ch27_twin_app
+Usage (from anywhere; `--volume` may be left out inside a volume's directory):
+    tools/screenshot.py --volume 1 ch19_oscilloscope
+    tools/screenshot.py --volume 1 ch19_oscilloscope --frame 240 --out /tmp/x.png
+    tools/screenshot.py --volume 1 --package twin-app --bin twin-app --name ch27_twin_app
 
 Honours CARGO_TARGET_DIR like any cargo invocation.
 """
@@ -25,18 +25,18 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-MANIFEST = ROOT / "code" / "Cargo.toml"
+import volumes
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("example", nargs="?", help="example name (in the bevy-beyond-games-examples package)")
+    p.add_argument("example", nargs="?", help="example name (in the volume's examples package)")
+    volumes.add_argument(p, help="the volume whose workspace has the program (default: the one around the current directory)")
     p.add_argument("--package", "-p", help="workspace package that owns the binary/example")
     p.add_argument("--bin", help="binary name (instead of an example)")
     p.add_argument("--name", help="output base name (default: example or bin name)")
     p.add_argument("--frame", type=int, default=120, help="frame at which to take the screenshot")
-    p.add_argument("--out", help="output PNG path (default: book/images/screens/<name>.png)")
+    p.add_argument("--out", help="output PNG path (default: volume-N/book/images/screens/<name>.png)")
     p.add_argument("--timeout", type=int, default=180, help="seconds before the run is killed")
     p.add_argument("--max-size", type=int, default=1600, help="downscale so the longest side is at most this")
     p.add_argument("--realtime", action="store_true",
@@ -50,14 +50,17 @@ def main() -> int:
 
     if not a.example and not a.bin:
         p.error("give an example name or --bin")
+    vol = volumes.get(a.volume) if a.volume else volumes.containing(Path.cwd())
+    if vol is None:
+        p.error("give --volume, or run from inside a volume's directory")
     name = a.name or a.example or a.bin
-    out = Path(a.out) if a.out else ROOT / "book" / "images" / "screens" / f"{name}.png"
+    out = Path(a.out) if a.out else vol.screens / f"{name}.png"
     out = out if out.is_absolute() else (Path.cwd() / out)
     out.parent.mkdir(parents=True, exist_ok=True)
 
     target = ["--example", a.example] if a.example else ["--bin", a.bin]
     pkg = ["-p", a.package] if a.package else []
-    cargo = ["cargo", "run", "--manifest-path", str(MANIFEST), *pkg, "--features", "screenshots", *target]
+    cargo = ["cargo", "run", "--manifest-path", str(vol.manifest), *pkg, "--features", "screenshots", *target]
 
     with tempfile.TemporaryDirectory(prefix="bevy-shot-") as tmp:
         tmpdir = Path(tmp)

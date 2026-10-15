@@ -1,12 +1,13 @@
 # Cargo build output (at any level)
 target/
 
-# Book build intermediates (tools/pdf_build.py)
-/book/.build/
+# Book and sketch build intermediates (tools/pdf_build.py, tools/build_sketches.py)
+/volume-*/book/.build/
+/volume-*/sketches/.build/
 
-# Files the examples write when run from code/
-/code/screenshots/
-/code/twin_kpis.csv
+# Files the examples write when run from a volume's code/
+/volume-*/code/screenshots/
+/volume-1/code/twin_kpis.csv
 
 # Python
 __pycache__/
@@ -14,6 +15,3 @@ __pycache__/
 
 # OS
 .DS_Store
-
-# Sketch build intermediates for Volumes 2 and 3 (planning/sketches/build.py)
-/planning/sketches/.build/

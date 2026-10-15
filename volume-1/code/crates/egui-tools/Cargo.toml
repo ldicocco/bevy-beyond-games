@@ -1,0 +1,19 @@
+[package]
+name = "egui-tools"
+description = "Immediate-mode tool UIs with bevy_egui (Chapter 23)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# bevy_egui 0.43 is the release line for Bevy 0.20. egui_plot must use the same
+# egui version (0.36) as bevy_egui.
+bevy_egui = "0.43.1"
+egui_plot = "0.37.0"
+
+[features]
+# Only used by the course tooling (tools/screenshot.py).
+screenshots = ["bevy/bevy_ci_testing"]

@@ -1,12 +1,18 @@
-// Typst template for "Bevy 0.20 Beyond Games".
+// Typst template for "Bevy Beyond Games", a course in three volumes.
 //
 // Used by tools/pdf_build.py, which converts each Markdown chapter to a Typst
 // fragment with pandoc and then compiles either a single chapter
-// (`chapter-doc`) or the whole book (`book-doc`).
+// (`chapter-doc`) or a whole volume (`book-doc`), and by tools/typst/sketch.typ
+// for the chapter sketches of volumes being planned.
 
-#let book-title = "Bevy 0.20 Beyond Games"
+// Also in tools/volumes.py, which lists the volumes and their titles.
+#let book-title = "Bevy Beyond Games"
 #let book-subtitle = "Building Simulations, Visualizations and Tools with Rust's Data-Driven Engine"
 #let book-author = "Luciano Di Cocco"
+
+#let volume-name(volume) = "Volume " + str(volume)
+// The left side of the running header: the series and the volume.
+#let running-title(volume) = book-title + " · " + volume-name(volume)
 
 #let serif = ("Charter", "Libertinus Serif", "New Computer Modern")
 #let sans = ("Avenir Next", "Helvetica Neue", "Helvetica", "Fira Sans")
@@ -232,15 +238,24 @@
   counter(heading).update(n - 1)
 }
 
-#let title-page(edition, date) = {
+// The title page of a volume. The sketches pass their own kicker and notes.
+#let title-page(
+  volume,
+  volume-title,
+  kicker: "A practical course",
+  left: [Covers Bevy 0.20.0 · Rust 2024 edition (1.97+)],
+  right: [],
+) = {
   set page(header: none, footer: none, numbering: none)
   set par(justify: false)
   v(3.2cm)
-  text(font: sans, size: 13pt, weight: "semibold", fill: accent, tracking: 0.16em, upper("A practical course"))
+  text(font: sans, size: 13pt, weight: "semibold", fill: accent, tracking: 0.16em, upper(kicker))
   v(0.6em)
   text(font: sans, size: 38pt, weight: "bold", fill: ink, book-title)
-  v(0.4em)
-  block(width: 85%, text(font: sans, size: 16pt, fill: muted, book-subtitle))
+  v(0.1em)
+  text(font: sans, size: 26pt, weight: "semibold", fill: accent, volume-name(volume))
+  v(0.5em)
+  block(width: 85%, text(font: sans, size: 16pt, fill: muted, volume-title))
   v(2.4cm)
   text(font: sans, size: 15pt, weight: "semibold", fill: ink, book-author)
   v(1fr)
@@ -248,8 +263,8 @@
   v(0.4em)
   grid(
     columns: (1fr, auto),
-    text(font: sans, size: 10pt, fill: muted)[Covers Bevy 0.20.0 · Rust 2024 edition (1.97+)],
-    text(font: sans, size: 10pt, fill: muted)[#edition · #date],
+    text(font: sans, size: 10pt, fill: muted, left),
+    text(font: sans, size: 10pt, fill: muted, right),
   )
   pagebreak()
 }
@@ -258,12 +273,12 @@
 // Documents
 // ------------------------------------------------------------------------------
 
-// A single chapter, appendix or the preface as a standalone PDF.
-#let chapter-doc(kind: "chapter", number: 1, body) = {
-  set document(title: book-title, author: book-author)
+// A single chapter, appendix or the preface as a standalone PDF (a preview).
+#let chapter-doc(volume: 1, kind: "chapter", number: 1, body) = {
+  set document(title: running-title(volume), author: book-author)
   show: base-style
   show: chapter-title-style
-  show: page-setup.with(book-title)
+  show: page-setup.with(running-title(volume))
   if kind == "chapter" {
     set heading(numbering: chapter-numbering, supplement: [Chapter])
     counter(heading).update(number - 1)
@@ -278,13 +293,13 @@
   }
 }
 
-// The whole book. Front matter is passed in; chapters are included by the
+// A whole volume. Front matter is passed in; chapters are included by the
 // generated main file between `book-doc` and the end of the document.
-#let book-doc(body) = {
-  set document(title: book-title, author: book-author)
+#let book-doc(volume: 1, volume-title: "", body) = {
+  set document(title: running-title(volume) + ": " + volume-title, author: book-author)
   show: base-style
   show: chapter-title-style
-  show: page-setup.with(book-title)
+  show: page-setup.with(running-title(volume))
   body
 }
 

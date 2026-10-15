@@ -4,7 +4,7 @@ Planning notes for the volumes that follow Volume 1, dedicated to crates from th
 ecosystem: **Volume 2, *Simulation, Physics and Devices***, and **Volume 3,
 *Engineering Tools and Visualization*** (decision 28). They were planned as one volume
 until 15 October 2026. Not part of the book build
-(`tools/build_book.py` only reads `book/src/`).
+(`tools/build_book.py` reads only the volumes' `book/src/`).
 
 **Snapshot: 12 October 2026**, four days after the Bevy 0.20.0 release, **refreshed
 15 October 2026**. Crate versions and Bevy support change weekly at this point in the
@@ -87,8 +87,8 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
   simulator, staying with `bevy_panorbit_camera` is the better choice (Section 11).
-- **Volume 1 needs a few small corrections** found along the way (Section 12),
-  including an inaccurate sentence about `bevy_panorbit_camera` in Appendix E.
+- **Volume 1 is revised with Volumes 2 and 3 in mind** (Section 12): the series
+  framing, forward references, Appendix E and the final `bevy_egui` release.
 
 ## 2. Decisions
 
@@ -107,7 +107,7 @@ refactorings. The remaining questions are in Section 13. Chapter numbers below a
 | 6 | The scope is **expanded**: every candidate chapter, plus the ones decisions 2 and 3 add. |
 | 7 | Volume 2's capstone builds **a new version of Volume 1's twin** that actively uses the ecosystem crates Volume 1 does not use, refactoring existing parts on the way. Volume 2 refers to Volume 1's twin; Volume 1's code stays unchanged. |
 | 8 | The cutoff for crates to reach 0.20 is **mid-January 2027**. |
-| 9 | Volume 2's code lives in **its own Cargo workspace**; which repository is still open. |
+| 9 | Volume 2's code lives in **its own Cargo workspace**, in this repository (`volume-2/code/`), like Volume 3's (`volume-3/code/`). |
 | 11 | **Sensors and actuators**, simulated and real, are a main theme: a part of their own and a signal layer in the twin. |
 | 12 | The hardware is mainly the **Raspberry Pi and ESP32** families. |
 | 13 | The controllers of virtual commissioning (Volume 2, Chapter 19) are an **ESP32 running the book's own control firmware** (hardware in the loop) and **OpenPLC** as a free soft PLC; vendor simulators appear only as pointers. |
@@ -257,7 +257,9 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
 
 - **8:** crates have until mid-January 2027 to reach Bevy 0.20 (Section 10).
 - **9:** Volume 2's code lives in its own Cargo workspace, so Volume 1's lock file and
-  build stay as published. Which repository holds it is still open (Section 13).
+  build stay as they are. It lives in this repository, which holds the three volumes
+  side by side, each in its own directory with its book, its workspace and, while it
+  is planned, its sketches (`volume-N/`; Appendix C, last entry).
 - **18:** the physical mode steps at Bevy's default 64 Hz; only the discrete mode
   overrides the clock.
 - **19:** on the Raspberry Pi, GPIO with `gpiocdev` and `gpiocdev-embedded-hal`, I²C and
@@ -310,12 +312,12 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   Volume 2 adds its own (Section 4).
 - **Numbering.** Chapter numbers are per volume. The earlier entries of Appendix C use
   the single-volume numbers; its last entry maps them.
-- **Sketches.** `planning/sketches/volume-2/` and `planning/sketches/volume-3/`, built
-  by `planning/sketches/build.py`.
+- **Sketches.** `volume-2/sketches/` and `volume-3/sketches/`, built by
+  `tools/build_sketches.py`.
 
 **Decisions 29 and 30 (Volume 3's version and code):**
 
-- **29:** the three volumes share Bevy 0.20, as the series title says. Volume 3's
+- **29:** the three volumes share Bevy 0.20 in the first edition of the series. Volume 3's
   crates have until spring 2027. At Volume 2's cutoff in mid-January, the vector,
   inspector and outline crates will have shown whether they follow 0.20 at all, and
   the choice is reviewed then. Chapters whose crates miss the cutoff take their
@@ -351,22 +353,22 @@ teaching version of something a crate provides, or stops at the edge of the engi
 
 | Chapter | What Volume 1 does | Where the ecosystem continues |
 |---|---|---|
-| [8](../book/src/08-relationships-hierarchies.md) Relationships | Graphs as edge entities; suggests a `petgraph` cache for heavy algorithms | `petgraph` (not a Bevy crate) |
-| [9](../book/src/09-time-and-fixed-timestep.md) Time and fixed timestep | Fixed-step simulation; the twin's 0.5 s tick | Avian's physics schedule, substeps and transform interpolation |
-| [11](../book/src/11-headless-simulation.md) Headless simulation | Gives every agent its own `ChaCha8Rng` stream, by hand, for order-independent randomness | `bevy_rand` |
-| [12](../book/src/12-performance-parallelism.md) Performance | Spatial hash for neighbor search, by hand | Avian's spatial queries (`bevy_spatial` is stuck on Bevy 0.16) |
-| [13](../book/src/13-async-and-io.md) Async and I/O | Threads and channels; "Where tokio fits" is only a sketch | `bevy_tokio_tasks`, `bevy_defer`, `bevy_http_client`; device and protocol crates (Section 8) |
-| [14](../book/src/14-errors-testing-debugging.md) Errors, testing, debugging | Logging, diagnostics, `DiagnosticsOverlay` | `bevy_console`, `bevy_mod_debugdump`, `bevy_brp_extras` |
-| [15](../book/src/15-reflection-serialization-bsn.md) Reflection | Builds a reflection-based editor function: "Every editor, inspector and scripting bridge in the Bevy ecosystem is a more polished version of this function." Also: "Bevy 0.20 does not ship a `.bsn` loader." | `bevy-inspector-egui`, `bevy_mod_scripting`, `moonshine-save` |
-| [16](../book/src/16-assets-data-files.md) Assets | Custom loaders for CSV and RON | `bevy_common_assets`, `bevy_asset_loader` |
-| [17](../book/src/17-remote-protocol.md) Remote protocol | BRP server, custom method, `ureq` client | `bevy_brp_extras`, `bevy_brp_mcp`; for many users, replication crates; for plant equipment, OPC UA, Modbus and MQTT (Section 8) |
-| [18](../book/src/18-rendering-fundamentals.md), [19](../book/src/19-gizmos-plots.md) Rendering, gizmos | Charts from meshes and gizmos, which have limited styling | `bevy_vector_shapes`, `bevy_prototype_lyon`, `bevy_vello` |
-| [20](../book/src/20-procedural-meshes-sciviz.md) Procedural meshes | Writes its own mouse-only input plugin for the built-in `PanOrbitCamera` (`ch20_support/pan_orbit_input.rs`, 140 lines) | touch input; `bevy_panorbit_camera` (Section 11) |
-| [22](../book/src/22-picking-node-editor.md) Picking, node editor | Node editor by hand; wires as gizmo Bézier curves; 3D selection | `egui-snarl`, `bevy_mod_outline`, Avian's collider picking |
-| [23](../book/src/23-bevy-egui.md) bevy_egui | Builds the inspector by hand because `bevy-inspector-egui` had no 0.20 release | `bevy-inspector-egui`, `egui_dock`, `egui_tiles`, `egui_table` |
-| [24](../book/src/24-offscreen-export.md) Offscreen export | Image sequences, video via the `ffmpeg` command line | (no crate needed) |
-| [26](../book/src/26-desktop-applications.md) Desktop applications | "Bevy has none built in; the `rfd` crate provides native file dialogs." | `rfd` (not a Bevy crate) |
-| [27](../book/src/27-capstone-digital-twin.md) Capstone | Discrete simulation, one user, no physics, everything hand-built | the twin, version 2 (Section 9) |
+| [8](../volume-1/book/src/08-relationships-hierarchies.md) Relationships | Graphs as edge entities; suggests a `petgraph` cache for heavy algorithms | `petgraph` (not a Bevy crate) |
+| [9](../volume-1/book/src/09-time-and-fixed-timestep.md) Time and fixed timestep | Fixed-step simulation; the twin's 0.5 s tick | Avian's physics schedule, substeps and transform interpolation |
+| [11](../volume-1/book/src/11-headless-simulation.md) Headless simulation | Gives every agent its own `ChaCha8Rng` stream, by hand, for order-independent randomness | `bevy_rand` |
+| [12](../volume-1/book/src/12-performance-parallelism.md) Performance | Spatial hash for neighbor search, by hand | Avian's spatial queries (`bevy_spatial` is stuck on Bevy 0.16) |
+| [13](../volume-1/book/src/13-async-and-io.md) Async and I/O | Threads and channels; "Where tokio fits" is only a sketch | `bevy_tokio_tasks`, `bevy_defer`, `bevy_http_client`; device and protocol crates (Section 8) |
+| [14](../volume-1/book/src/14-errors-testing-debugging.md) Errors, testing, debugging | Logging, diagnostics, `DiagnosticsOverlay` | `bevy_console`, `bevy_mod_debugdump`, `bevy_brp_extras` |
+| [15](../volume-1/book/src/15-reflection-serialization-bsn.md) Reflection | Builds a reflection-based editor function: "Every editor, inspector and scripting bridge in the Bevy ecosystem is a more polished version of this function." Also: "Bevy 0.20 does not ship a `.bsn` loader." | `bevy-inspector-egui`, `bevy_mod_scripting`, `moonshine-save` |
+| [16](../volume-1/book/src/16-assets-data-files.md) Assets | Custom loaders for CSV and RON | `bevy_common_assets`, `bevy_asset_loader` |
+| [17](../volume-1/book/src/17-remote-protocol.md) Remote protocol | BRP server, custom method, `ureq` client | `bevy_brp_extras`, `bevy_brp_mcp`; for many users, replication crates; for plant equipment, OPC UA, Modbus and MQTT (Section 8) |
+| [18](../volume-1/book/src/18-rendering-fundamentals.md), [19](../volume-1/book/src/19-gizmos-plots.md) Rendering, gizmos | Charts from meshes and gizmos, which have limited styling | `bevy_vector_shapes`, `bevy_prototype_lyon`, `bevy_vello` |
+| [20](../volume-1/book/src/20-procedural-meshes-sciviz.md) Procedural meshes | Writes its own mouse-only input plugin for the built-in `PanOrbitCamera` (`ch20_support/pan_orbit_input.rs`, 140 lines) | touch input; `bevy_panorbit_camera` (Section 11) |
+| [22](../volume-1/book/src/22-picking-node-editor.md) Picking, node editor | Node editor by hand; wires as gizmo Bézier curves; 3D selection | `egui-snarl`, `bevy_mod_outline`, Avian's collider picking |
+| [23](../volume-1/book/src/23-bevy-egui.md) bevy_egui | Builds the inspector by hand because `bevy-inspector-egui` had no 0.20 release | `bevy-inspector-egui`, `egui_dock`, `egui_tiles`, `egui_table` |
+| [24](../volume-1/book/src/24-offscreen-export.md) Offscreen export | Image sequences, video via the `ffmpeg` command line | (no crate needed) |
+| [26](../volume-1/book/src/26-desktop-applications.md) Desktop applications | "Bevy has none built in; the `rfd` crate provides native file dialogs." | `rfd` (not a Bevy crate) |
+| [27](../volume-1/book/src/27-capstone-digital-twin.md) Capstone | Discrete simulation, one user, no physics, everything hand-built | the twin, version 2 (Section 9) |
 
 ## 4. Organizing ideas for Volumes 2 and 3
 
@@ -1244,25 +1246,37 @@ The cube simulator (`~/dev_pos/cube-exploration`, crate `cube-sim`, Bevy 0.19.1)
 
 ## 12. Notes for Volume 1
 
-Found along the way. None of these needs Volume 2, but they affect the published
-Volume 1:
+The repository stays private until the three volumes are finished, so Volume 1 is no
+longer frozen: its text is revised with Volumes 2 and 3 in mind (Appendix C, last
+entry). Applied on 15 October 2026:
 
-- **Appendix E, "Things you no longer need a crate for":** "Editor and CAD camera
-  controllers (`bevy_editor_cam` and, for most uses, `bevy_panorbit_camera`)". True
-  for `bevy_editor_cam`; too strong for `bevy_panorbit_camera` (turntable model,
-  angle and radius limits, built-in touch input; see Section 11).
-- **Appendix E, version table:** dated 9 October 2026. Since then, `bevy_egui` 0.43.0
-  and 0.43.1 are final, and `bevy_rapier3d` 0.37.0, `bevy_tokio_tasks` 0.20.0,
-  `bevy_replicon` 0.45.1, `bevy_mod_scripting` 0.23.0, `bevy_ratatui` 0.13.0 and
-  `bevy_vector_shapes` 0.14.0 support Bevy 0.20 (details in Appendix A); Avian is
-  expected on 17–18 October. You decided to wait before updating it.
-- **Chapter 23 and `code/crates/egui-tools/Cargo.toml`:** both describe `bevy_egui`
-  0.43 as a release candidate (`0.43.0-rc.1`). The final 0.43.1 is out.
-- **Chapter 20:** the input plugin is mouse-only; touch is mentioned in a sentence
-  only. Fine for Volume 1; Volume 3, Chapter 4 takes it up.
-- **Appendix E, "Things you no longer need a crate for":** could add
-  `bevy_simple_subsecond_system`, replaced by Bevy's `hotpatching` cargo feature.
-  Volume 1 does not mention hot-patching anywhere.
+- **The series.** The preface introduces the three volumes and the edition (Bevy
+  0.20); the Part IV introduction, Chapter 27 (new section "Where the twin goes
+  next"), Chapter 28 (new section "Beyond this volume") and Appendix G point to
+  Volumes 2 and 3; the preface and Appendix A describe the volume directories; the
+  outline is titled for Volume 1.
+- **Forward references** where Volume 1 stops at a hand-built version (Section 3's
+  table): Chapters 1, 9, 11 to 17, 19, 20, 22, 23 and 26, and Appendix E. Volume 2's
+  chapters are named by number; Volume 3's only by volume, because more of its
+  chapters depend on crates that may miss the cutoff. Check every reference at each
+  cutoff: `grep -rn 'Volume [23]' volume-1/book/src`.
+- **Appendix E.** The camera sentence now names only `bevy_editor_cam` as upstreamed
+  and presents `bevy_panorbit_camera` as a separate crate (Section 11); hot-patching
+  (Bevy's `hotpatching` feature, checked in the 0.20 sources) replaces
+  `bevy_simple_subsecond_system`; new sections on data files, loading and saving, and
+  on devices and protocols; `egui_dock`, `egui_tiles`, `egui-snarl`, `bevy_vello` and
+  `bevy_enhanced_input` added; a rule on containing each dependency in its own crate.
+  Appendix C's matching row names `bevy_editor_cam`.
+- **Chapter 23 and `egui-tools`:** `bevy_egui` 0.43.1, the final release. The crate
+  builds with `-D warnings`, its three programs run, and the screenshots are
+  unchanged.
+
+Still open:
+
+- **Appendix E, version table:** dated 9 October 2026. Refresh it once Avian's 0.20
+  release is out (promised for 17–18 October), from Appendix A of this plan.
+- **Chapter 20:** the input plugin is mouse-only; touch is mentioned in a sentence,
+  which now points to Volume 3. No change needed.
 - **The twin's code (Chapter 27)** stays unchanged (decision 7). Tag the version that
   Volume 2's twin starts from, so Volume 2 can cite it.
 
@@ -1281,10 +1295,6 @@ Decisions 1 to 3, 6 to 9 and 11 to 31 are made (Section 2). Still open:
 - **5. `leafwing-input-manager` or `bevy_enhanced_input`** for input actions (Volume
   3, Chapter 5): `bevy_enhanced_input` released 0.20 support (0.27.0) on 14 October;
   `leafwing-input-manager` has it only on its main branch.
-- **9 (the repository).** Decision 9 settled a separate Cargo workspace for Volume 2.
-  Still open: whether the code of Volumes 2 and 3 lives in this repository, next to
-  further book directories (`tools/build_book.py` reads only `book/src/`;
-  `planning/sketches/build.py` shows further builds working), or in a new one.
 - **10. Further scope** (from decision 6): XR (`bevy_mod_openxr`, PR #212, reported
   working on SteamVR) as a chapter of Volume 3, and agent behaviors with state
   machines or behavior trees (`bevior_tree`, `seldom_state`, `bevy_behave`, all behind
@@ -1632,3 +1642,18 @@ binaries become new crates, `twin2-viz-extras` and `twin2-studio`, and its setti
 view configuration of its own (Sections 9.6, 9.7 and 10, and the sketches of Volume 3,
 Chapters 1, 2, 4 to 7, 9 to 11 and 13 to 15). Section 13 keeps decisions 4, 5 and 10,
 and the repository question of decision 9.
+
+### 15 October 2026: three volumes in one repository
+
+The book became a series of three equal volumes, *Bevy Beyond Games* (no version in
+the title: each edition targets one Bevy version, the first one 0.20), with Volume 1
+titled *Foundations*. The repository holds them side by side: `volume-1/`,
+`volume-2/` and `volume-3/`, each with `book/` (sources, `SUMMARY.md`, generated
+chapters and PDF), a Cargo workspace in `code/` once it has code, and `sketches/`
+while it is planned. The tools in `tools/` take `--volume N` (`build_sketches.py`
+replaces `planning/sketches/build.py`; `SKETCHES.md` replaces the sketches' README),
+and CI checks every volume's workspace. This settles the open part of decision 9
+(Sections 2 and 13). The repository stays private until the three volumes are
+finished, so Volume 1's text is no longer frozen: it is revised with Volumes 2 and 3
+in mind (Section 12).
+

@@ -1,39 +1,37 @@
 #!/usr/bin/env python3
-"""Build tool for the course book.
+"""Build tool for the books of the course, one per volume.
 
-Sub-commands
-    check [FILES...]   validate includes, anchors and image links (default: all of book/src)
-    md                 expand includes -> book/chapters/NN-slug.md (numbered titles)
-    diagrams           render book/diagrams/*.dot -> book/images/*.svg
-    pdf [--only SLUG]  per-chapter PDFs + the full book PDF (pandoc -> Typst)
-    all                diagrams + md + pdf
-    readme             refresh the table of contents in README.md
+Sub-commands (each takes `--volume N`; without it, every volume)
+    check [FILES...]   validate includes, anchors and image links (default: every book/src)
+    md                 expand includes -> volume-N/book/chapters/NN-slug.md (numbered titles)
+    diagrams           render volume-N/book/diagrams/*.dot -> volume-N/book/images/*.svg
+    pdf [--only SLUG]  the whole volume's PDF (pandoc -> Typst); with --only, a preview of
+                       one chapter in volume-N/book/.build/ instead (not kept)
+    all                diagrams + md + readme + pdf
+    readme             refresh the contents of each volume's README.md and the list of
+                       volumes in the top-level README.md
 
-Markdown sources live in book/src and use mdBook-style includes:
+Markdown sources live in volume-N/book/src and use mdBook-style includes:
     {{#include ../../code/examples/examples/ch05_x.rs:anchor}}
     {{#include ../../code/examples/examples/ch05_x.rs}}
     {{#include ../../code/examples/examples/ch05_x.rs:10:20}}
 Anchors are delimited by `// ANCHOR: name` and `// ANCHOR_END: name` lines.
+A volume's SUMMARY.md lists every planned chapter; chapters without a source file yet
+are skipped by the build and shown as planned in the README.
 """
 
 from __future__ import annotations
 
 import argparse
 import re
-import shutil
 import subprocess
 import sys
 import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-BOOK = ROOT / "book"
-SRC = BOOK / "src"
-OUT = BOOK / "chapters"
-IMAGES = BOOK / "images"
-DIAGRAMS = BOOK / "diagrams"
-TOOLS = ROOT / "tools"
+import volumes
+from volumes import ROOT, TOOLS, Volume
 
 INCLUDE_RE = re.compile(r"\{\{#include\s+([^}\s]+)\s*\}\}")
 ANCHOR_RE = re.compile(r"^\s*(?://|#|--|/\*)\s*ANCHOR(_END)?:\s*([A-Za-z0-9_\-]+)")
@@ -55,9 +53,11 @@ class Entry:
     part_intro: str | None = None  # source file for a part introduction page
 
 
-def read_summary() -> list[Entry]:
-    """Parse book/src/SUMMARY.md (mdBook format) into an ordered list of entries."""
-    summary = SRC / "SUMMARY.md"
+def read_summary(vol: Volume) -> list[Entry]:
+    """Parse a volume's SUMMARY.md (mdBook format) into an ordered list of entries."""
+    summary = vol.src / "SUMMARY.md"
+    if not summary.exists():
+        return []
     entries: list[Entry] = []
     chapter_no = 0
     appendix_no = 0
@@ -91,6 +91,10 @@ def read_summary() -> list[Entry]:
             chapter_no += 1
             entries.append(Entry("chapter", file, title, str(chapter_no)))
     return entries
+
+
+def written(vol: Volume, entry: Entry) -> bool:
+    return entry.file is not None and (vol.src / entry.file).exists()
 
 
 # --------------------------------------------------------------------------------------
@@ -172,8 +176,9 @@ def normalize_fences(text: str) -> str:
 # check
 # --------------------------------------------------------------------------------------
 
-def check_file(md: Path) -> list[str]:
+def check_file(vol: Volume, md: Path) -> list[str]:
     errors: list[str] = []
+    name = md.relative_to(ROOT)
     text = md.read_text()
     for m in INCLUDE_RE.finditer(text):
         spec = m.group(1)
@@ -182,27 +187,27 @@ def check_file(md: Path) -> list[str]:
         try:
             content = extract(target, parts[1] if len(parts) > 1 else None)
             if not content.strip():
-                errors.append(f"{md.name}: include '{spec}' is empty")
+                errors.append(f"{name}: include '{spec}' is empty")
         except IncludeError as e:
-            errors.append(f"{md.name}: {e}")
+            errors.append(f"{name}: {e}")
     for m in IMAGE_RE.finditer(text):
         ref = m.group(1)
         if re.match(r"^[a-z]+://", ref):
             continue
         p = (md.parent / ref).resolve()
         if not p.exists():
-            dot = DIAGRAMS / (p.stem + ".dot")
+            dot = vol.diagrams / (p.stem + ".dot")
             if p.suffix == ".svg" and dot.exists():
                 continue  # rendered at build time
-            errors.append(f"{md.name}: image not found: {ref}")
+            errors.append(f"{name}: image not found: {ref}")
     # Unbalanced fences
     fences = sum(1 for ln in text.splitlines() if FENCE_RE.match(ln))
     if fences % 2:
-        errors.append(f"{md.name}: odd number of code fences ({fences})")
+        errors.append(f"{name}: odd number of code fences ({fences})")
     if not re.search(r"^# ", text, re.M):
-        errors.append(f"{md.name}: missing H1 title")
+        errors.append(f"{name}: missing H1 title")
     if len(re.findall(r"^# ", strip_code(text), re.M)) > 1:
-        errors.append(f"{md.name}: more than one H1 heading")
+        errors.append(f"{name}: more than one H1 heading")
     return errors
 
 
@@ -217,16 +222,27 @@ def strip_code(text: str) -> str:
     return "\n".join(out)
 
 
-def cmd_check(files: list[str]) -> int:
-    paths = [Path(f).resolve() for f in files] if files else sorted(SRC.glob("*.md"))
+def cmd_check(vols: list[Volume], files: list[str]) -> int:
+    if files:
+        paths = []
+        for f in files:
+            p = Path(f).resolve()
+            vol = volumes.containing(p)
+            if vol is None:
+                raise SystemExit(f"{f} is not in a volume's directory")
+            paths.append((vol, p))
+    else:
+        paths = [(vol, p) for vol in vols for p in sorted(vol.src.glob("*.md"))]
     errors: list[str] = []
-    for p in paths:
-        if p.name in ("SUMMARY.md",) or p.name.startswith("part-"):
+    checked = 0
+    for vol, p in paths:
+        if p.name == "SUMMARY.md" or p.name.startswith("part-"):
             continue
-        errors += check_file(p)
+        errors += check_file(vol, p)
+        checked += 1
     for e in errors:
         print("error:", e)
-    print(f"checked {len(paths)} file(s): {len(errors)} error(s)")
+    print(f"checked {checked} file(s): {len(errors)} error(s)")
     return 1 if errors else 0
 
 
@@ -246,30 +262,23 @@ def numbered_title(entry: Entry, text: str) -> str:
     return re.sub(r"^# (.*)$", fix, text, count=1, flags=re.M)
 
 
-def render_md(entry: Entry) -> str:
-    src = SRC / entry.file
+def render_md(vol: Volume, entry: Entry) -> str:
+    src = vol.src / entry.file
     text = src.read_text()
     text = expand_includes(src, text)
     text = normalize_fences(text)
     return numbered_title(entry, text)
 
 
-def out_name(entry: Entry) -> str:
-    return Path(entry.file).name
-
-
-def cmd_md() -> int:
-    OUT.mkdir(parents=True, exist_ok=True)
-    entries = read_summary()
+def cmd_md(vol: Volume) -> int:
     n = 0
-    for e in entries:
-        if e.kind == "part" or not e.file or not (SRC / e.file).exists():
-            if e.file and not (SRC / e.file).exists():
-                print(f"warning: missing source {e.file}")
+    for e in read_summary(vol):
+        if e.kind == "part" or not written(vol, e):
             continue
-        (OUT / out_name(e)).write_text(render_md(e))
+        vol.chapters.mkdir(parents=True, exist_ok=True)
+        (vol.chapters / Path(e.file).name).write_text(render_md(vol, e))
         n += 1
-    print(f"wrote {n} chapter file(s) to {OUT.relative_to(ROOT)}")
+    print(f"wrote {n} chapter file(s) to {vol.chapters.relative_to(ROOT)}")
     return 0
 
 
@@ -277,16 +286,16 @@ def cmd_md() -> int:
 # diagrams
 # --------------------------------------------------------------------------------------
 
-def cmd_diagrams() -> int:
-    IMAGES.mkdir(parents=True, exist_ok=True)
+def cmd_diagrams(vol: Volume) -> int:
     n = 0
-    for dot in sorted(DIAGRAMS.glob("*.dot")):
-        svg = IMAGES / (dot.stem + ".svg")
+    for dot in sorted(vol.diagrams.glob("*.dot")):
+        vol.images.mkdir(parents=True, exist_ok=True)
+        svg = vol.images / (dot.stem + ".svg")
         if svg.exists() and svg.stat().st_mtime >= dot.stat().st_mtime:
             continue
         subprocess.run(["dot", "-Tsvg", str(dot), "-o", str(svg)], check=True)
         n += 1
-    print(f"rendered {n} diagram(s)")
+    print(f"{vol.name}: rendered {n} diagram(s)")
     return 0
 
 
@@ -294,33 +303,74 @@ def cmd_diagrams() -> int:
 # readme
 # --------------------------------------------------------------------------------------
 
-README_START = "<!-- toc:start -->"
-README_END = "<!-- toc:end -->"
+TOC_START, TOC_END = "<!-- toc:start -->", "<!-- toc:end -->"
+VOLUMES_START, VOLUMES_END = "<!-- volumes:start -->", "<!-- volumes:end -->"
 
 
-def cmd_readme() -> int:
-    """Rewrite the table of contents between the markers in README.md."""
-    readme = ROOT / "README.md"
+def replace_block(path: Path, start: str, end: str, lines: list[str]) -> None:
+    block = start + "\n" + "\n".join(lines).strip("\n") + "\n" + end
+    text = path.read_text()
+    a, b = text.index(start), text.index(end) + len(end)
+    path.write_text(text[:a] + block + text[b:])
+
+
+def volume_toc(vol: Volume) -> list[str]:
+    """The contents of one volume, with links relative to its README."""
     lines = []
-    for e in read_summary():
+    for e in read_summary(vol):
         if e.kind == "part":
             lines.append(f"\n**{e.title}**\n")
-            lines.append("| | Chapter | Markdown | PDF |")
-            lines.append("|---|---|---|---|")
+            lines.append("| | Chapter |")
+            lines.append("|---|---|")
             continue
-        name = Path(e.file).stem
-        md = f"book/chapters/{name}.md"
-        pdf = f"book/chapters/{name}.pdf"
-        label = {"chapter": e.label, "appendix": e.label}.get(e.kind, "")
+        md = f"book/chapters/{Path(e.file).name}"
+        title = f"[{e.title}]({md})" if written(vol, e) else f"{e.title} (planned)"
         if e.kind == "preface":
-            lines.append(f"[{e.title}]({md}) ([PDF]({pdf}))\n")
-            continue
-        lines.append(f"| {label} | {e.title} | [md]({md}) | [pdf]({pdf}) |")
-    block = README_START + "\n" + "\n".join(lines).strip("\n") + "\n" + README_END
-    text = readme.read_text()
-    a, b = text.index(README_START), text.index(README_END) + len(README_END)
-    readme.write_text(text[:a] + block + text[b:])
-    print("updated README.md table of contents")
+            lines.append(f"{title}\n")
+        else:
+            lines.append(f"| {e.label} | {title} |")
+    return lines
+
+
+def volume_status(vol: Volume) -> str:
+    entries = read_summary(vol)
+    chapters = [e for e in entries if e.kind == "chapter"]
+    appendices = [e for e in entries if e.kind == "appendix"]
+    done = sum(written(vol, e) for e in chapters)
+    if chapters and done == len(chapters):
+        status = f"{len(chapters)} chapters"
+        if appendices:
+            status += f", {len(appendices)} appendices"
+        return status
+    if done == 0:
+        return f"{len(chapters)} chapters planned"
+    return f"{done} of {len(chapters)} chapters written"
+
+
+def volumes_table() -> list[str]:
+    """One row per volume, with links relative to the top-level README."""
+    lines = ["| Volume | Title | Contents | Read |", "|---|---|---|---|"]
+    for vol in volumes.VOLUMES:
+        here = vol.dir.relative_to(ROOT)
+        read = []
+        if vol.pdf.exists():
+            read.append(f"[PDF]({vol.pdf.relative_to(ROOT)})")
+        if any(written(vol, e) for e in read_summary(vol) if e.kind != "part"):
+            read.append(f"[chapters]({here}/README.md#contents)")
+        if vol.sketches_pdf.exists():
+            read.append(f"[sketches]({vol.sketches_pdf.relative_to(ROOT)})")
+        lines.append(
+            f"| [{vol.number}]({here}/README.md) | {vol.title} | {volume_status(vol)} | {' · '.join(read)} |"
+        )
+    return lines
+
+
+def cmd_readme(vols: list[Volume]) -> int:
+    for vol in vols:
+        replace_block(vol.readme, TOC_START, TOC_END, volume_toc(vol))
+        print(f"updated {vol.readme.relative_to(ROOT)}")
+    replace_block(ROOT / "README.md", VOLUMES_START, VOLUMES_END, volumes_table())
+    print("updated README.md")
     return 0
 
 
@@ -333,34 +383,39 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check")
     c.add_argument("files", nargs="*")
-    sub.add_parser("md")
-    sub.add_parser("diagrams")
+    volumes.add_argument(c)
+    volumes.add_argument(sub.add_parser("md"))
+    volumes.add_argument(sub.add_parser("diagrams"))
     p = sub.add_parser("pdf")
-    p.add_argument("--only", help="build only the chapter whose file name starts with this")
-    p.add_argument("--no-book", action="store_true", help="skip the full-book PDF")
-    sub.add_parser("all")
-    sub.add_parser("readme")
+    p.add_argument("--only", help="preview only the chapter whose file name starts with this")
+    volumes.add_argument(p)
+    volumes.add_argument(sub.add_parser("all"))
+    volumes.add_argument(sub.add_parser("readme"))
     a = ap.parse_args()
+    vols = volumes.select(a.volume)
     if a.cmd == "readme":
-        return cmd_readme()
+        return cmd_readme(vols)
     if a.cmd == "check":
-        return cmd_check(a.files)
+        return cmd_check(vols, a.files)
     if a.cmd == "md":
-        return cmd_md()
+        return max(cmd_md(vol) for vol in vols)
     if a.cmd == "diagrams":
-        return cmd_diagrams()
+        return max(cmd_diagrams(vol) for vol in vols)
     if a.cmd in ("pdf", "all"):
-        try:
-            import pdf_build  # noqa: WPS433  (tools/pdf_build.py)
-        except ImportError:
-            sys.path.insert(0, str(TOOLS))
-            import pdf_build
+        sys.path.insert(0, str(TOOLS))
+        import pdf_build
+        status = 0
         if a.cmd == "all":
-            cmd_diagrams()
-            cmd_md()
-            cmd_readme()
-            return pdf_build.build(read_summary(), only=None, book=True)
-        return pdf_build.build(read_summary(), only=a.only, book=not a.no_book)
+            for vol in vols:
+                cmd_diagrams(vol)
+                cmd_md(vol)
+            cmd_readme(vols)
+            for vol in vols:
+                status |= pdf_build.build(vol, read_summary(vol))
+            return status
+        for vol in vols:
+            status |= pdf_build.build(vol, read_summary(vol), only=a.only)
+        return status
     return 1
 
 
