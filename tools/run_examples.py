@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Verify every runnable program of the course.
+"""Verify every runnable program of the course, in every volume's Cargo workspace.
 
-Each example (and each binary in code/crates/*) carries a directive on one of
-its first lines:
+Each example (and each binary in volume-N/code/crates/*) carries a directive on one
+of its first lines:
 
     // harness: headless [timeout=SECONDS] [args="..."]   must exit with code 0
     // harness: window [frame=N] [args="..."]             run unattended, screenshot at frame N
     // harness: build-only                                 only compiled
 
 Usage:
-    tools/run_examples.py                 # everything
-    tools/run_examples.py --only ch05     # names starting with ch05
-    tools/run_examples.py --screens       # also refresh book/images/screens/*.png
-    tools/run_examples.py --tests         # also run `cargo test` for the crates
+    tools/run_examples.py                       # every volume
+    tools/run_examples.py --volume 1            # one volume
+    tools/run_examples.py --volume 1 --only ch05   # names starting with ch05
+    tools/run_examples.py --screens             # also refresh volume-N/book/images/screens/*.png
+    tools/run_examples.py --tests               # also run `cargo test` for the crates
 
 Honours CARGO_TARGET_DIR. Windowed programs briefly open a window.
 """
@@ -32,14 +33,15 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-CODE = ROOT / "code"
-MANIFEST = CODE / "Cargo.toml"
+import volumes
+from volumes import Volume
+
 HARNESS_RE = re.compile(r"^\s*//\s*harness:\s*(\S+)(.*)$")
 
 
 @dataclass
 class Program:
+    volume: Volume
     name: str          # example or binary name
     package: str
     kind: str          # "example" | "bin"
@@ -69,18 +71,29 @@ def package_name(crate_dir: Path) -> str:
     return tomllib.loads((crate_dir / "Cargo.toml").read_text())["package"]["name"]
 
 
-def discover() -> list[Program]:
+def examples_package(vol: Volume) -> str | None:
+    """The volume's package of single-file examples (`code/examples`), if it has one."""
+    pkg = vol.code / "examples"
+    return package_name(pkg) if (pkg / "Cargo.toml").exists() else None
+
+
+def crates(vol: Volume) -> list[Path]:
+    root = vol.code / "crates"
+    return [c for c in sorted(root.iterdir()) if (c / "Cargo.toml").exists()] if root.is_dir() else []
+
+
+def discover(vol: Volume) -> list[Program]:
     progs: list[Program] = []
-    examples_pkg = package_name(CODE / "examples")
-    ex_dir = CODE / "examples" / "examples"
-    for p in sorted(ex_dir.iterdir()):
+    examples_pkg = examples_package(vol)
+    ex_dir = vol.code / "examples" / "examples"
+    for p in sorted(ex_dir.iterdir()) if examples_pkg and ex_dir.is_dir() else []:
         src = p / "main.rs" if p.is_dir() else p
         if src.suffix != ".rs" or not src.exists():
             continue
         d = parse_directive(src)
         if d:
-            progs.append(Program(p.stem, examples_pkg, "example", d[0], d[1], src))
-    for crate in sorted((CODE / "crates").iterdir()):
+            progs.append(Program(vol, p.stem, examples_pkg, "example", d[0], d[1], src))
+    for crate in crates(vol):
         if not (crate / "Cargo.toml").exists():
             continue
         pkg = package_name(crate)
@@ -94,7 +107,7 @@ def discover() -> list[Program]:
         for kind, name, src in cands:
             d = parse_directive(src)
             if d:
-                progs.append(Program(name, pkg, kind, d[0], d[1], src))
+                progs.append(Program(vol, name, pkg, kind, d[0], d[1], src))
     return progs
 
 
@@ -106,15 +119,16 @@ def run_headless(p: Program) -> tuple[bool, str]:
     timeout = int(p.opts.get("timeout", 120))
     args = shlex.split(p.opts.get("args", ""))
     # Build first without a time limit; the timeout applies to running only.
-    build = subprocess.run(["cargo", "build", "-q", "--manifest-path", str(MANIFEST), *cargo_target(p)],
-                           capture_output=True, text=True, cwd=CODE)
+    manifest, code = str(p.volume.manifest), p.volume.code
+    build = subprocess.run(["cargo", "build", "-q", "--manifest-path", manifest, *cargo_target(p)],
+                           capture_output=True, text=True, cwd=code)
     if build.returncode != 0:
         return False, "build failed: " + build.stderr.strip()[-300:]
-    cmd = ["cargo", "run", "-q", "--manifest-path", str(MANIFEST), *cargo_target(p)]
+    cmd = ["cargo", "run", "-q", "--manifest-path", manifest, *cargo_target(p)]
     if args:
         cmd += ["--", *args]
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=CODE)
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=code)
     except subprocess.TimeoutExpired:
         return False, f"timed out after {timeout}s"
     tail = (res.stdout + res.stderr).strip().splitlines()[-3:]
@@ -123,10 +137,11 @@ def run_headless(p: Program) -> tuple[bool, str]:
 
 def run_window(p: Program, screens: bool) -> tuple[bool, str]:
     frame = p.opts.get("frame", "120")
-    out = ROOT / "book" / "images" / "screens" / f"{p.name}.png" if screens else Path(
+    out = p.volume.screens / f"{p.name}.png" if screens else Path(
         tempfile.mkdtemp(prefix="shot-")) / f"{p.name}.png"
-    cmd = [sys.executable, str(ROOT / "tools" / "screenshot.py"), "--frame", frame, "--out", str(out)]
-    if p.kind == "example" and p.package == package_name(CODE / "examples"):
+    cmd = [sys.executable, str(volumes.TOOLS / "screenshot.py"), "--volume", str(p.volume.number),
+           "--frame", frame, "--out", str(out)]
+    if p.kind == "example" and p.package == examples_package(p.volume):
         cmd.append(p.name)
     elif p.kind == "example":
         cmd += ["--package", p.package, p.name]
@@ -141,7 +156,7 @@ def run_window(p: Program, screens: bool) -> tuple[bool, str]:
 
 
 def build_only(p: Program, features: list[str] | None = None) -> tuple[bool, str]:
-    cmd = ["cargo", "build", "-q", "--manifest-path", str(MANIFEST), *cargo_target(p)]
+    cmd = ["cargo", "build", "-q", "--manifest-path", str(p.volume.manifest), *cargo_target(p)]
     res = subprocess.run(cmd, capture_output=True, text=True)
     return res.returncode == 0, "built" if res.returncode == 0 else res.stderr.strip()[-300:]
 
@@ -150,11 +165,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", help="only programs whose name starts with this prefix")
     ap.add_argument("--package", action="append", help="only programs of this package (repeatable)")
-    ap.add_argument("--screens", action="store_true", help="refresh book/images/screens/*.png")
+    ap.add_argument("--screens", action="store_true", help="refresh volume-N/book/images/screens/*.png")
     ap.add_argument("--tests", action="store_true", help="also run `cargo test` for every crate in code/crates")
+    volumes.add_argument(ap, help="only this volume (default: every volume with a Cargo workspace)")
     a = ap.parse_args()
 
-    progs = [p for p in discover() if not a.only or p.name.startswith(a.only)]
+    vols = [v for v in volumes.select(a.volume) if v.has_code]
+    progs = [p for v in vols for p in discover(v) if not a.only or p.name.startswith(a.only)]
     if a.package:
         progs = [p for p in progs if p.package in a.package]
     results = []
@@ -168,20 +185,19 @@ def main() -> int:
             ok, info = build_only(p)
         dt = time.time() - t0
         results.append((p, ok, info, dt))
-        print(f"{'PASS' if ok else 'FAIL'}  {p.mode:<10} {p.package}/{p.name:<32} {dt:6.1f}s  {info[:140]}", flush=True)
+        print(f"{'PASS' if ok else 'FAIL'}  {p.mode:<10} {p.volume.number}:{p.package}/{p.name:<32} {dt:6.1f}s  {info[:140]}", flush=True)
 
     if a.tests:
-        for crate in sorted((CODE / "crates").iterdir()):
-            if not (crate / "Cargo.toml").exists():
-                continue
-            pkg = package_name(crate)
-            t0 = time.time()
-            res = subprocess.run(["cargo", "test", "-q", "--manifest-path", str(MANIFEST), "-p", pkg],
-                                 capture_output=True, text=True)
-            ok = res.returncode == 0
-            summary = [ln for ln in (res.stdout + res.stderr).splitlines() if ln.startswith("test result")]
-            print(f"{'PASS' if ok else 'FAIL'}  tests      {pkg:<43} {time.time() - t0:6.1f}s  {' / '.join(summary)[:140]}")
-            results.append((Program(pkg, pkg, "test", "tests"), ok, "", 0))
+        for vol in vols:
+            for crate in crates(vol):
+                pkg = package_name(crate)
+                t0 = time.time()
+                res = subprocess.run(["cargo", "test", "-q", "--manifest-path", str(vol.manifest), "-p", pkg],
+                                     capture_output=True, text=True)
+                ok = res.returncode == 0
+                summary = [ln for ln in (res.stdout + res.stderr).splitlines() if ln.startswith("test result")]
+                print(f"{'PASS' if ok else 'FAIL'}  tests      {vol.number}:{pkg:<41} {time.time() - t0:6.1f}s  {' / '.join(summary)[:140]}")
+                results.append((Program(vol, pkg, pkg, "test", "tests"), ok, "", 0))
 
     failed = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed")
