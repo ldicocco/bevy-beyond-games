@@ -14,3 +14,6 @@ __pycache__/
 
 # OS
 .DS_Store
+
+# Sketch build intermediates for Volumes 2 and 3 (planning/sketches/build.py)
+/planning/sketches/.build/
