@@ -87,10 +87,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
   the `twin2-*` crates. Part II, Chapters 18–20 print as their sketches until their
   crates are released (Appendix C).
-- **Volume 3's preliminary edition (16 October):** Chapters 2, 3 and 5 are written,
+- **Volume 3's preliminary edition (16 October):** Chapters 2 to 5 are written,
   with their crates in `volume-3/code/`; the order in which the other chapters are
   written, from a crate survey of the same day, is Section 10.1. Chapter 5's trial
-  chose `bevy_enhanced_input` for input actions (decision 5).
+  chose `bevy_enhanced_input` for input actions (decision 5); Chapter 4 gives the
+  built-in camera touch input, and describes `bevy_panorbit_camera`, which still has
+  no 0.20 release, from its 0.35.1 source.
 - **The pan-orbit camera:** Bevy 0.20's built-in `PanOrbitCamera` is an upstreamed
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
@@ -1156,7 +1158,7 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   localization section) and Chapter 3 are ready, and Chapter 5 if decision 5 picks
   `bevy_enhanced_input`.
   **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written (Appendix C).
-  **Done for Volume 3 on 16 October:** Chapters 2, 3 and 5 are written (Appendix C).
+  **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written (Appendix C).
   The order for the other chapters is Section 10.1.
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
   crates are still missing take their fallback or move to the next edition. Volume
@@ -1177,7 +1179,7 @@ Volume 3's chapters waiting for crates, on 15 October:
 |---|---|---|---|
 | 1 Inspectors | `bevy-inspector-egui` | PR #324, no maintainer review; no push since June; the PR depends on a fork of `bevy_egui` | next edition; until then, the workbench uses Volume 1's hand-built inspector |
 | 2 Workbench, localization section | `bevy_fluent` | PR #61 | `fluent-bundle` through a small asset loader, or drop the section |
-| 4 Cameras | `bevy_panorbit_camera` | no 0.20 work | the built-in camera only, with touch input |
+| 4 Cameras | `bevy_panorbit_camera` | no 0.20 work (none on 16 October either; the chapter is written without it) | the built-in camera only, with touch input |
 | 6 Developer tooling | `bevy_mod_debugdump` | PR #62, no maintainer review; same maintainer as the inspector | schedule graphs from BRP's `schedule.graph` (Volume 1, Chapter 17) converted to Graphviz; check `bevy_dev_tools` for built-in schedule data |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as in Volume 1, Chapter 16 |
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work | `bevy_vector_shapes` alone; the schematic in Vello only |
@@ -1211,7 +1213,7 @@ Other rules:
 
 ### 10.1 The order of writing Volume 3
 
-From the survey of 16 October (Appendix C). Chapters 2, 3 and 5 are written; for the
+From the survey of 16 October (Appendix C). Chapters 2 to 5 are written; for the
 others, three things decide when they can be written: a crate release, Avian's release
 and Volume 2's physics chapters (Part II), and the tagged release of Volume 2's twin,
 which every piece of the twin in Volume 3 depends on (decision 30).
@@ -1219,7 +1221,7 @@ which every piece of the twin in Volume 3 depends on (decision 30).
 | Chapter | Crates on 16 October | Also needs | Can start |
 |---|---|---|---|
 | 5 Input actions | both candidates released (`bevy_enhanced_input` 0.27, `leafwing-input-manager` 0.22) | decision 5 | written on 16 October; the trial settled decision 5 |
-| 4 Cameras | built-in camera ready; `bevy_panorbit_camera` has no 0.20 work | — | now, without the `bevy_panorbit_camera` section |
+| 4 Cameras | built-in camera ready; `bevy_panorbit_camera` has no 0.20 work | — | written on 16 October; the `bevy_panorbit_camera` section is planned until the crate has a release |
 | 6 Developer tooling | BRP extras, MCP and console released; `bevy_mod_debugdump` PR #62 unreviewed | Avian, for its schedule as the example | after Avian |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders | after Avian |
 | 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking) | after Volume 2, Chapter 10 |
@@ -1236,11 +1238,11 @@ Suggested order:
 1. **Chapter 5, input actions.** Done on 16 October: the trial of both crates in the
    chapter's example chose `bevy_enhanced_input` (decision 5), on Chapter 2's
    workbench (Appendix C).
-2. **Chapter 4, cameras.** Bevy 0.20's camera and Volume 1's input plugin are all it
-   needs; touch input is new code. Chapter 2's scene tab already routes the pointer to
-   a camera through the tab's response, so Chapter 4 feeds the built-in camera from
-   there. Leave the `bevy_panorbit_camera` comparison as a short planned section until
-   the crate has a release, and drop it at the cutoff otherwise (Section 10's table).
+2. **Chapter 4, cameras.** Done on 16 October: touch input for the built-in camera,
+   gated by the 3D view's egui response as Chapter 2 promised (Appendix C). The
+   `bevy_panorbit_camera` comparison stays a short section on the 0.35.1 API, and its
+   program `ch04_turntable` is planned, until the crate has a release; drop both at the
+   cutoff otherwise (Section 10's table).
 3. **Chapter 6, developer tooling**, once Avian is released (promised for 17–18
    October): its example graph is Avian's schedule. Use the fallback for schedule
    graphs (BRP's `schedule.graph` converted to Graphviz) unless `bevy_mod_debugdump`
@@ -1341,6 +1343,11 @@ The cube simulator (`~/dev_pos/cube-exploration`, crate `cube-sim`, Bevy 0.19.1)
   touch input for the built-in one, and closes a gap Volume 1 leaves open (its input
   plugin is mouse-only). In Volume 1, Appendix E should not say the built-in camera
   replaces `bevy_panorbit_camera` "for most uses" (Section 12).
+- **Written on 16 October:** Volume 3's `ch04-cameras` crate supplies each of steps
+  1–5 above (`CameraInputPlugin`, `OrbitPivot`, `DistanceLimits`, `PitchLimits`,
+  `set_view`), which makes the cube simulator's migration smaller if
+  `bevy_panorbit_camera` stays behind; it still lacks yaw limits and focus bounds, and
+  its touch input is tested with scripted touches only (Appendix C).
 
 ## 12. Notes for Volume 1
 
@@ -1612,6 +1619,66 @@ crates without a Bevy dependency.
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 16 October 2026: Volume 3, Chapter 4
+
+Chapter 4 of Volume 3 (cameras for inspection) was written, with its crate
+`volume-3/code/crates/ch04-cameras`: Bevy's built-in `PanOrbitCamera`, with the
+`pan_orbit_gizmo` feature for its anchor indicator, and `bevy_egui`; no third-party camera
+crate. Three programs (the headless `ch04_gesture_trace` and `ch04_view_math`, the
+windowed `ch04_touch_orbit` with `--demo` and `--pivot`) and 20 tests.
+`bevy_panorbit_camera` still had no 0.20 release (0.35.1 on Bevy 0.19, checked on
+crates.io), so the planned `ch04_turntable` waits, and the chapter describes the crate's
+0.35.1 API from its source, as Section 10's fallback says. Decisions and findings, beyond
+the plan:
+
+- **Choices left to the chapter:** a gesture recognizer of its own, a pure state machine
+  over contacts (fingers, or the mouse with a button held): a slop of 6 logical pixels
+  separates taps from gestures (egui's `max_click_dist` is 6 points too), a press is
+  judged from its second frame, one finger orbits, two fingers pan and pinch in one
+  `PanZoom` motion, a second finger turns an orbit into a pinch, and after a finger
+  lifts, the remaining one waits until all are up. The mouse takes the same path, with
+  the primary button orbiting (Volume 1's plugin orbits with the right button). Anchors
+  come from `MeshRayCast`, also for the two-finger midpoint, instead of picking hits;
+  over empty space, from the ray under the fingers at the last anchor depth. Taps are
+  `CameraTap` messages, not picking clicks, which follow drags. A fixed pivot is an
+  `OrbitPivot` component used as the anchor of every motion; zoom limits are kept as
+  distances (`DistanceLimits`) and converted to pixel sizes whenever the view's height
+  changes; a pitch limit (`PitchLimits`) clamps after the controller by rotating about
+  the motion's anchor; views are set by yaw, pitch and distance (`set_view` stops the
+  motion and sets `last_anchor_depth`). The 3D view is the central area of an egui root
+  `Ui`, and its response's `hovered()` is the gate (`PointerGate`), as Chapter 2
+  promised. The twin piece (touch input in `twin2-viz-extras`) is described, not built.
+- **Findings:** the controller moves by the latest smoothed input only, so a second
+  `send_zoom_input` in one frame replaces the first (measured: pinches did nothing until
+  the plugin called it once per frame). Its smoothing runs on wall-clock time
+  (`Instant::now()`), so the headless trace turns smoothing and momentum off. Its zoom
+  limits are in *logical* pixels (a window of 2560 x 1600 physical pixels at scale factor
+  2 measures 800 pixels high), and it checks them before each step without shortening
+  the step (a fast pinch ended at 0.115 m for a limit of 0.12 m). The zoom input of a
+  pinch with spread ratio r is `(1 - 1/r) h fov / (2 tan(fov/2))`, exact for an anchor in
+  the middle of the view (measured: 0.400 m x 210 / 400 = 0.210 m). Rotating the camera
+  about the anchor leaves the anchor's view-space position unchanged, so a clamp after
+  the controller does not fight it. `Touch::delta()` repeats the last movement in frames
+  without touch messages (tested). winit sends every touch as `TouchInput` and as
+  `WindowEvent::TouchInput`, and picking reads only the latter. `PinchGesture` and the
+  other gesture messages are documented as macOS and iOS only. `EguiWantsInput` is stale
+  for a finger's first frame, and counts the pointer as used while a drag-sensing 3D
+  view is pressed; `bevy_panorbit_camera`'s source documents the same one-frame lag.
+  `LookToTrigger` stops the motion and turns about the point straight ahead at the last
+  anchor depth. Bevy's default plugins without `WinitPlugin` and with
+  `WgpuSettings { backends: None }` still compute camera viewports from a window entity,
+  and `RenderTarget::None { size }` sizes a camera without a window. The anchor
+  indicator is a gizmo, hidden inside the part unless gizmos draw on top
+  (`depth_bias = -1`).
+- **Not verified:** real touch hardware (no Windows touch screen, phone or tablet), and
+  the web build: the workspace's `dev` feature enables `file_watcher`, which does not
+  build for wasm (the chapter's Exercise 5).
+- **Process:** the second screenshot, `ch04_touch_orbit_pivot`, is the same program at
+  frame 230 (`tools/screenshot.py --volume 3 --package ch04-cameras ch04_touch_orbit
+  --frame 230 --name ch04_touch_orbit_pivot -- --demo`); `run_examples.py --screens`
+  refreshes only the first. The demo computes its touch positions at frame 10, from the
+  view's rectangle and the camera.
 
 ### 16 October 2026: Volume 3, Chapter 5
 

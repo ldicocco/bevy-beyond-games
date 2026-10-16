@@ -701,6 +701,7 @@ dependencies = [
  "bevy_curve",
  "bevy_derive",
  "bevy_ecs",
+ "bevy_gizmos",
  "bevy_image",
  "bevy_input",
  "bevy_log",
@@ -2403,6 +2404,14 @@ dependencies = [
  "rand_distr",
  "ron",
  "serde",
+]
+
+[[package]]
+name = "ch04-cameras"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_egui",
 ]
 
 [[package]]

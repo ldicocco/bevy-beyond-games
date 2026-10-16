@@ -1,0 +1,20 @@
+[package]
+name = "ch04-cameras"
+description = "Bevy's built-in PanOrbitCamera with touch input, a fixed pivot, limits and views from code (Chapter 4)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# ANCHOR: crates
+# The built-in camera needs no crate: it is Bevy's `pan_orbit_camera` feature,
+# enabled for the whole workspace. `pan_orbit_gizmo` adds its anchor
+# indicator, a small cross drawn at the point the camera orbits around.
+bevy = { workspace = true, features = ["pan_orbit_gizmo"] }
+bevy_egui = { workspace = true }
+# ANCHOR_END: crates
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

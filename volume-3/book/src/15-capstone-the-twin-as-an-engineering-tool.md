@@ -78,7 +78,7 @@ inside this volume: Volume 2 is published first, so nothing can fall back into i
 |---|---|---|---|
 | A hand-built inspector panel (Feathers) | `bevy-inspector-egui` in a tab | 1 | not ready; else the hand-built one in a tab |
 | KPI dashboard, alarm list, signal panel (Feathers, BSN) | a docked egui workbench; `rfd` dialogs; English and German | 2 | released; `bevy_fluent` not ready |
-| A mouse-only mapping for the built-in camera | touch input (decision 23) | 4 | built into Bevy 0.20 |
+| A mouse-only mapping for the built-in camera | touch input (decision 23) | 4 | built into Bevy 0.20; Chapter 4's input plugin (16 October) |
 | Keys read directly (Space pauses) | input actions for every command, with `bevy_enhanced_input` | 5 | released; chosen by Chapter 5's trial (decision 5, 16 October) |
 | A BRP server with a custom method | console commands, `bevy_brp_extras`, `bevy_brp_mcp` | 6 | released |
 | Boxes with hand-placed colliders | CAD station models with colliders | 7 | not ready; else custom loaders |
@@ -114,7 +114,8 @@ Plan:
   permission check and the pending state are the same for every trigger.
 - Every command has an action with a default binding, shown next to its menu entry;
   commands that reach real equipment get no single-key shortcut (Chapter 5; Volume 2,
-  Chapter 6). The camera's gestures are actions of the scene context (Chapter 4).
+  Chapter 6). The camera's keys are actions of the Scene context (Chapter 5); its
+  gestures come from Chapter 4's recognizer, which no input crate replaces.
 - Developer builds add the world inspector, the console, `bevy_brp_extras` and the
   `bevy_brp_mcp` setup behind a feature (Chapters 1 and 6). Operator builds have none
   of them, and with a device source active, BRP is read-only.
@@ -124,7 +125,8 @@ Plan:
 Plan:
 - The 3D view: station models from CAD files with colliders (Chapter 7), placed by the
   layout Volume 2 moved into the configuration (refactoring 3); the built-in camera
-  with touch input (Chapter 4), listening only while a finger or pointer is over it.
+  with touch input (Chapter 4), listening only while the scene tab's response lets the
+  pointer through.
 - The schematic (`twin2-schematic`, Chapters 8 and 9): lyon draws stations, conveyors,
   buffers and sensors as pickable shapes on the model's entities; Vello draws the
   symbols and the annotation layer.

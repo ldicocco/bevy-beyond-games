@@ -1,0 +1,27 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_turntable {
+    label="turntable: bevy_panorbit_camera"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
+    t_gesture [label="gesture", shape=plaintext, style=""];
+    t_state   [label="focus, yaw,\npitch, radius", fillcolor="#dcfce7", color="#15803d"];
+    t_limits  [label="clamp: radius,\npitch, yaw, focus", fillcolor="#ffedd5", color="#c2410c"];
+    t_xform   [label="Transform\n(computed)", fillcolor="#f1f5f9"];
+    t_gesture -> t_state [label=" changes"];
+    t_state -> t_limits -> t_xform;
+  }
+
+  subgraph cluster_builtin {
+    label="CAD camera: Bevy's PanOrbitCamera"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
+    b_gesture [label="gesture", shape=plaintext, style=""];
+    b_anchor  [label="anchor, per motion\npoint under the pointer,\nin view space", fillcolor="#fee2e2", color="#b91c1c"];
+    b_xform   [label="Transform\n(the only state)", fillcolor="#dcfce7", color="#15803d"];
+    b_depth   [label="last anchor depth\nfallback over\nempty space", fillcolor="#f1f5f9"];
+    b_gesture -> b_anchor [label=" starts at"];
+    b_anchor -> b_xform [label=" moves relative to"];
+    b_anchor -> b_depth [style=dashed];
+  }
+}

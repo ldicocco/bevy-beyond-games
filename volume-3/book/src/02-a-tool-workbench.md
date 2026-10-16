@@ -224,7 +224,7 @@ both, and `true` once an egui window was under the pointer. A camera gated by Vo
 tab's response avoids that by construction, and leaves Bevy's picking working in the
 scene tab, since bevy_egui blocks picking only where egui wants the pointer. When
 Chapter 4 brings the built-in `PanOrbitCamera`, which has no input mapping of its own,
-its input comes from the same response.
+the same response decides when the camera may listen.
 
 ### Fitting the camera
 

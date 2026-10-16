@@ -1,0 +1,23 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.4, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  idle    [label="Idle"];
+  pending [label="Pending\ndown, within\nthe slop", fillcolor="#f3e8ff", color="#7e22ce"];
+  orbit   [label="Orbit\none contact", fillcolor="#dcfce7", color="#15803d"];
+  panzoom [label="PanZoom\ntwo fingers,\nor right button", fillcolor="#dcfce7", color="#15803d"];
+  done    [label="Done\nwait until\nall are up"];
+
+  idle -> pending [label=" contact down"];
+  pending -> idle [label=" all up: Tap", fontcolor="#b91c1c"];
+  pending -> orbit [label=" beyond slop,\n accepted: Begin", fontcolor="#b91c1c"];
+  pending -> panzoom [label=" beyond slop,\n accepted: Begin", fontcolor="#b91c1c"];
+  pending -> done [label=" refused"];
+  orbit -> panzoom [label=" second finger:\n End, Begin", fontcolor="#b91c1c"];
+  orbit -> idle [label=" up: End", fontcolor="#b91c1c"];
+  panzoom -> done [label=" one finger up:\n End", fontcolor="#b91c1c"];
+  done -> idle [label=" all up"];
+  {rank=same; orbit; panzoom;}
+}

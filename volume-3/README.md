@@ -9,14 +9,15 @@ worlds, GPU particles and reality capture. Part III brings several users into on
 tool, and the capstone assembles the twin as an engineering tool. Where Volume 1
 built an interface by hand, this volume uses the crate that does the job in full.
 
-**Status:** preliminary edition, being written. Chapters 2, 3 and 5 are written. Their
+**Status:** preliminary edition, being written. Chapters 2 to 5 are written. Their
 crates depend on egui (`egui_dock`, `egui_tiles`, `egui_table`, `egui_extras`,
 `egui-snarl`), which works with Bevy 0.20 through `bevy_egui`, on neither egui nor Bevy
-(`rfd`, `fluent-bundle`), or on input crates released for Bevy 0.20
-(`bevy_enhanced_input`, `leafwing-input-manager`). The other chapters wait for crates
-without a Bevy 0.20 release, are written next, or come last (the capstone); until then
-the book prints their **sketches**, which fix their scope. The plan behind the volume,
-with the order in which its chapters are written, is
+(`rfd`, `fluent-bundle`), on input crates released for Bevy 0.20 (`bevy_enhanced_input`,
+`leafwing-input-manager`), or, for Chapter 4's touch input, on Bevy's built-in camera
+alone; its comparison crate, `bevy_panorbit_camera`, has no Bevy 0.20 release yet. The
+other chapters wait for crates without a Bevy 0.20 release, are written next, or come
+last (the capstone); until then the book prints their **sketches**, which fix their
+scope. The plan behind the volume, with the order in which its chapters are written, is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter
