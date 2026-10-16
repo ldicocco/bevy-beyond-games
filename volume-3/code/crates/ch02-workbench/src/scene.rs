@@ -48,9 +48,10 @@ impl SceneTab {
 }
 // ANCHOR_END: scene_tab
 
-/// The camera's position around the cell.
+/// The camera's position around the point it looks at.
 #[derive(Resource)]
 pub struct Orbit {
+    pub target: Vec3,
     pub yaw: f32,
     pub pitch: f32,
     pub distance: f32,
@@ -59,6 +60,7 @@ pub struct Orbit {
 impl Default for Orbit {
     fn default() -> Self {
         Self {
+            target: Vec3::new(0.0, 0.6, 0.0),
             yaw: 0.55,
             pitch: 0.5,
             distance: 14.0,
@@ -210,10 +212,9 @@ fn place_camera(
 ) {
     if orbit.is_changed() {
         let rotation = Quat::from_euler(EulerRot::YXZ, orbit.yaw, -orbit.pitch, 0.0);
-        let target = Vec3::new(0.0, 0.6, 0.0);
+        let position = orbit.target + rotation * Vec3::Z * orbit.distance;
         **camera =
-            Transform::from_translation(target + rotation * Vec3::Z * orbit.distance)
-                .looking_at(target, Vec3::Y);
+            Transform::from_translation(position).looking_at(orbit.target, Vec3::Y);
     }
 }
 

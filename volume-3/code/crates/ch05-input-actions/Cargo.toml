@@ -1,0 +1,31 @@
+[package]
+name = "ch05-input-actions"
+description = "Operator shortcuts as input actions, with bevy_enhanced_input and leafwing-input-manager side by side (Chapter 5)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# The two candidates of the trial. leafwing-input-manager's default features
+# add gamepads, picking and assets, which these shortcuts do not need; its
+# `timing` feature reports how long an action has been held.
+bevy_enhanced_input = "0.27.0"
+leafwing-input-manager = { version = "0.22.0", default-features = false, features = [
+    "keyboard",
+    "mouse",
+    "timing",
+] }
+# ANCHOR_END: crates
+# The cell, its views and the dock come from Chapter 2.
+ch02-workbench = { path = "../ch02-workbench" }
+bevy_egui = { workspace = true }
+egui_dock = { workspace = true }
+egui_extras = { workspace = true }
+serde = { workspace = true }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

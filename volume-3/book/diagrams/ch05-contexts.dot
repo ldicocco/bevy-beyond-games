@@ -1,0 +1,21 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  press    [label="Ctrl+S goes down", shape=plaintext, style=""];
+  dialog   [label="Dialog (4)\nEnter, Esc\noff: no modal dialog", fillcolor="#f1f5f9", color="#94a3b8", fontcolor="#64748b"];
+  bench    [label="Workbench (3)\nCtrl+S Save: fires,\nconsumes Ctrl and S", fillcolor="#dcfce7", color="#15803d"];
+  scene    [label="Scene (2)\nS Side view: S was taken,\nreads nothing", fillcolor="#dcfce7", color="#15803d"];
+  table    [label="Table (2)\noff: the scene tab\nhas the focus", fillcolor="#f1f5f9", color="#94a3b8", fontcolor="#64748b"];
+  operator [label="Operator (1)\nSpace, ., [, ], A:\nnot pressed", fillcolor="#dcfce7", color="#15803d"];
+  save     [label="CommandRequest\nSaveAlarms", fillcolor="#fee2e2", color="#b91c1c"];
+
+  press -> dialog [style=dashed, label=" skipped"];
+  dialog -> bench [style=dashed];
+  bench -> scene;
+  scene -> table [style=dashed, label=" skipped"];
+  table -> operator [style=dashed];
+  bench -> save [constraint=false];
+}

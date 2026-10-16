@@ -1,0 +1,26 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  keys     [label="keys\nButtonInput<KeyCode>", fillcolor="#f3e8ff", color="#7e22ce"];
+  data     [label="Shortcuts\nchords per shortcut,\nuser's changes", fillcolor="#f3e8ff", color="#7e22ce"];
+  focus    [label="KeyFocus\ntab, typing, modal", fillcolor="#f3e8ff", color="#7e22ce"];
+  adapter  [label="input crate + adapter\ncontexts, actions,\nbindings"];
+  menu     [label="menus", fillcolor="#ffedd5", color="#c2410c"];
+  script   [label="scripts, tests", shape=plaintext, style=""];
+  request  [label="CommandRequest\ncommand, via", fillcolor="#fee2e2", color="#b91c1c"];
+  systems  [label="command systems\nrun control, view,\nalarms, files", fillcolor="#ffedd5", color="#c2410c"];
+  model    [label="RunControl, Orbit,\nSelected, Acknowledged", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  keys -> adapter;
+  data -> adapter [label=" built from"];
+  focus -> adapter [label=" which contexts"];
+  adapter -> request [label=" action started"];
+  menu -> request;
+  script -> request;
+  request -> systems -> model;
+  {rank=same; keys; data; focus;}
+  {rank=same; adapter; menu; script;}
+}

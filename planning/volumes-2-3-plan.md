@@ -87,9 +87,10 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
   the `twin2-*` crates. Part II, Chapters 18–20 print as their sketches until their
   crates are released (Appendix C).
-- **Volume 3's preliminary edition (16 October):** Chapters 2 and 3 are written,
+- **Volume 3's preliminary edition (16 October):** Chapters 2, 3 and 5 are written,
   with their crates in `volume-3/code/`; the order in which the other chapters are
-  written, from a crate survey of the same day, is Section 10.1.
+  written, from a crate survey of the same day, is Section 10.1. Chapter 5's trial
+  chose `bevy_enhanced_input` for input actions (decision 5).
 - **The pan-orbit camera:** Bevy 0.20's built-in `PanOrbitCamera` is an upstreamed
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
@@ -104,13 +105,15 @@ decisions they close; 11 and 12 are directions given later the same day, and 13 
 settle questions those directions raised. 8, 9 and 18 to 27 accept the suggestions
 made for them in Section 13. 28 splits the plan into two volumes; 29 and 30 accept the
 suggestions made for Volume 3's version and code; 31 settles a conflict between two
-refactorings. The remaining questions are in Section 13. Chapter numbers below are the current ones, per volume.
+refactorings. 5 was settled on 16 October by the trial in Volume 3, Chapter 5. The
+remaining questions are in Section 13. Chapter numbers below are the current ones, per volume.
 
 | # | Decision |
 |---|---|
 | 1 | The first version of Volume 2 targets **Bevy 0.20**. |
 | 2 | Physics uses **Avian**, and Avian gets a larger role across the volume. |
 | 3 | Vector graphics use **both lyon and Vello**, unless there is a reason to do otherwise. |
+| 5 | Input actions use **`bevy_enhanced_input`**, chosen by a trial in Volume 3, Chapter 5 (16 October); `leafwing-input-manager` stays in the chapter as the comparison. |
 | 6 | The scope is **expanded**: every candidate chapter, plus the ones decisions 2 and 3 add. |
 | 7 | Volume 2's capstone builds **a new version of Volume 1's twin** that actively uses the ecosystem crates Volume 1 does not use, refactoring existing parts on the way. Volume 2 refers to Volume 1's twin; Volume 1's code stays unchanged. |
 | 8 | The cutoff for crates to reach 0.20 is **mid-January 2027**. |
@@ -181,6 +184,23 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   of one. Reasons "to do otherwise" would be one crate missing the cutoff, or the two
   not combining cleanly in one view: check how `bevy_vello` layers its output with
   Bevy's own 2D content before designing the schematic around both.
+
+**Decision 5 (input actions):**
+
+- The trial ran the same key scripts through both crates, with the same shortcut table
+  and focus rules (Volume 3, Chapter 5). `bevy_enhanced_input` resolves Ctrl+S before S
+  across contexts (priority and `consume_input`); `leafwing-input-manager` resolves
+  clashes only within one `InputMap`, so it needs one map for all contexts. `Pulse`
+  repeats and `require_reset` have no leafwing counterpart.
+- Volume 3's tools and the twin (`twin2-workbench`, Section 9.7) use
+  `bevy_enhanced_input`; Chapter 5 keeps `leafwing-input-manager` as the comparison,
+  with the same shortcuts (`--leafwing`).
+- Chapter 5's command layer (`CommandRequest`) and shortcut table carry over to the
+  twin; the run commands write the line entity's `RunState` (decision 31), never
+  `NextState<SimState>`.
+- **Risk:** `bevy_enhanced_input` changes its API often (0.23 in February 2026 to 0.27
+  in October; `actions!` and `bindings!` deprecated in 0.26 for BSN). The shortcuts are
+  data and the adapter is about 130 lines, so a new release costs that adapter.
 
 **Decision 6 (scope):**
 
@@ -580,8 +600,8 @@ twin.
 3. **Node graphs:** `egui-snarl` compared with the Volume 1 editor [22]
 4. **Cameras for inspection:** the built-in `PanOrbitCamera` with touch input, and
    `bevy_panorbit_camera` [20] (Section 11)
-5. **Shortcuts and input actions:** `leafwing-input-manager` or `bevy_enhanced_input`
-   [21, 26]
+5. **Shortcuts and input actions:** `bevy_enhanced_input` (decision 5), compared with
+   `leafwing-input-manager` [21, 26]
 6. **Developer tooling:** `bevy_brp_extras`, `bevy_brp_mcp`, `bevy_console`,
    `bevy_mod_debugdump`, with Avian's physics schedule as the example graph
    [6, 14, 17]
@@ -923,7 +943,7 @@ replaces them:
 | A hand-built inspector panel (Feathers) | `bevy-inspector-egui` | 1 |
 | KPI dashboard and alarm list (Feathers, BSN) | A docked egui workbench: 3D view, `egui_plot` trends, `egui_table` station lists | 2 |
 | Mouse-only mapping for the built-in `PanOrbitCamera` | Touch input for the built-in camera (decision 23) | 4 |
-| Hard-coded keys (Space pauses) | Input actions with `leafwing-input-manager` or `bevy_enhanced_input` | 5 |
+| Hard-coded keys (Space pauses) | Input actions with `bevy_enhanced_input` (decision 5) | 5 |
 | A BRP server with a custom method | Plus `bevy_brp_extras`, `bevy_brp_mcp` and `bevy_console` commands | 6 |
 | Boxes as station geometry | Station models from OBJ or STL files, with colliders | 7 |
 | A gizmo box around the selected station | Outlines with `bevy_mod_outline` | 10 |
@@ -1096,7 +1116,7 @@ pieces.
 
 | Crate | Contents | Built in Volume 3, chapters |
 |---|---|---|
-| `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions | 1, 2, 5 |
+| `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions with `bevy_enhanced_input` | 1, 2, 5 |
 | `twin2-schematic` | the 2D schematic with lyon and Vello | 8, 9 |
 | `twin2-net` | replication, several operators with roles | 14 |
 | `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, outlines; the view configuration | 4, 7, 10 |
@@ -1136,8 +1156,8 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   localization section) and Chapter 3 are ready, and Chapter 5 if decision 5 picks
   `bevy_enhanced_input`.
   **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written (Appendix C).
-  **Done for Volume 3 on 16 October:** Chapters 2 and 3 are written (Appendix C). The
-  order for the other chapters is Section 10.1.
+  **Done for Volume 3 on 16 October:** Chapters 2, 3 and 5 are written (Appendix C).
+  The order for the other chapters is Section 10.1.
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
   crates are still missing take their fallback or move to the next edition. Volume
   3's crates have until spring 2027 (decision 29).
@@ -1191,14 +1211,14 @@ Other rules:
 
 ### 10.1 The order of writing Volume 3
 
-From the survey of 16 October (Appendix C). Chapters 2 and 3 are written; for the
+From the survey of 16 October (Appendix C). Chapters 2, 3 and 5 are written; for the
 others, three things decide when they can be written: a crate release, Avian's release
 and Volume 2's physics chapters (Part II), and the tagged release of Volume 2's twin,
 which every piece of the twin in Volume 3 depends on (decision 30).
 
 | Chapter | Crates on 16 October | Also needs | Can start |
 |---|---|---|---|
-| 5 Input actions | both candidates released (`bevy_enhanced_input` 0.27, `leafwing-input-manager` 0.22) | decision 5 | now |
+| 5 Input actions | both candidates released (`bevy_enhanced_input` 0.27, `leafwing-input-manager` 0.22) | decision 5 | written on 16 October; the trial settled decision 5 |
 | 4 Cameras | built-in camera ready; `bevy_panorbit_camera` has no 0.20 work | — | now, without the `bevy_panorbit_camera` section |
 | 6 Developer tooling | BRP extras, MCP and console released; `bevy_mod_debugdump` PR #62 unreviewed | Avian, for its schedule as the example | after Avian |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders | after Avian |
@@ -1213,10 +1233,9 @@ which every piece of the twin in Volume 3 depends on (decision 30).
 
 Suggested order:
 
-1. **Chapter 5, input actions.** The only chapter with every crate released and no
-   other dependency. Settle decision 5 the way decision 22 was settled, with a trial of
-   both crates in the chapter's example; the workbench of Chapter 2 gives it real
-   actions (reset layout, open recording, switch language).
+1. **Chapter 5, input actions.** Done on 16 October: the trial of both crates in the
+   chapter's example chose `bevy_enhanced_input` (decision 5), on Chapter 2's
+   workbench (Appendix C).
 2. **Chapter 4, cameras.** Bevy 0.20's camera and Volume 1's input plugin are all it
    needs; touch input is new code. Chapter 2's scene tab already routes the pointer to
    a camera through the tab's response, so Chapter 4 feeds the built-in camera from
@@ -1365,7 +1384,7 @@ Still open:
 
 ## 13. Open decisions
 
-Decisions 1 to 3, 6 to 9 and 11 to 31 are made (Section 2). Still open:
+Decisions 1 to 3, 5 to 9 and 11 to 31 are made (Section 2). Still open:
 
 - **4. `bevy_replicon` or `lightyear`** for multi-user tools (Volume 3, Chapter 14),
   and which transport. On 16 October `bevy_replicon` 0.45.2 has two released
@@ -1377,10 +1396,6 @@ Decisions 1 to 3, 6 to 9 and 11 to 31 are made (Section 2). Still open:
   releases. Physics replication matters for the choice. Replicon has no maintained
   interpolation crate (`bevy_replicon_snap` is marked unmaintained; `bevy_rewind` does
   rollback).
-- **5. `leafwing-input-manager` or `bevy_enhanced_input`** for input actions (Volume
-  3, Chapter 5): both are released for Bevy 0.20, `bevy_enhanced_input` 0.27.0 on 14
-  October and `leafwing-input-manager` 0.22.0 on 15 October. Suggested: decide by a
-  trial in the chapter's example, as decision 22 was (Section 10.1).
 - **10. Further scope** (from decision 6): XR (`bevy_mod_openxr`, PR #212, reported
   working on SteamVR) as a chapter of Volume 3, and agent behaviors with state
   machines or behavior trees (`bevior_tree`, `seldom_state`, `bevy_behave`, all behind
@@ -1597,6 +1612,58 @@ crates without a Bevy dependency.
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 16 October 2026: Volume 3, Chapter 5
+
+Chapter 5 of Volume 3 (shortcuts and input actions) was written, with its crate
+`volume-3/code/crates/ch05-input-actions`: `bevy_enhanced_input` 0.27.0 and
+`leafwing-input-manager` 0.22.0 (without default features; `keyboard`, `mouse` and
+`timing`), on Chapter 2's crate for the cell, the views and the dock. Three programs (the
+headless `ch05_first_actions` and `ch05_shortcut_trial`, the windowed
+`ch05_operator_keys` with `--leafwing`, `--defaults` and `--demo`) and 14 tests.
+Chapter 2's `Orbit` got a `target`, in code its text does not show, so that the
+selection can be framed. Decisions and findings, beyond the plan:
+
+- **Decision 5:** the trial chose `bevy_enhanced_input` (Section 2.1). The same key
+  scripts ran through three adapters: `bevy_enhanced_input`, and
+  `leafwing-input-manager` with one input map per context and with one map for all.
+  With a map per context, Ctrl+S in the scene runs Save and Side view, because leafwing
+  resolves clashes only within a map; one map is right. leafwing has no counterpart of
+  `Pulse` (the repeat is written from `current_duration`) or of `require_reset`. The
+  adapters came to 133 and 147 lines of code.
+- **Choices left to the chapter:** commands are a `CommandRequest { command, via }`
+  message that shortcuts, menus, scripts and tests send; the shortcuts are data
+  (`SHORTCUTS`, contexts Dialog, Workbench, Scene, Table and Operator, a platform-neutral
+  "Primary" modifier), and both crates' bindings are rebuilt from them after every
+  change; `bevy_enhanced_input` gets one action type for all shortcuts, with the
+  shortcut's index on the action entity, and one context component with the context as
+  data, on five entities; a `KeyFocus` resource (focused tab, typing, modal) decides
+  which contexts are active, so headless tests need no egui; only the user's changes are
+  saved, as chord texts (`Primary+Shift+KeyS`) in a `bevy_settings` group; key labels
+  are learned from `KeyboardInput::logical_key`. The twin piece (shortcuts in
+  `twin2-workbench`) is described, not built.
+- **Findings:** both crates fire on key *states*: released modifier first, Ctrl+S runs
+  Save and then Side view in both, so the adapters run a non-repeating shortcut only in
+  the frame its key went down (`RequireKeyPress`), which also does leafwing's missing
+  `require_reset`. `Press` on an action that consumes its input gives the keys back
+  after one frame, and a held Ctrl+S then runs Side view (measured): keep `Down` and
+  observe `Start`. A one-key `ButtonlikeChord` never clashes in leafwing. Both preludes
+  export an `ActionState` (in `bevy_enhanced_input`, a deprecated alias of
+  `TriggerState`), an ambiguity error when both are glob-imported. `EguiWantsInput`'s
+  keyboard flag works for a docked text field, unlike its pointer flags (Chapter 2).
+  bevy_egui takes text only from `KeyboardInput` messages addressed to its window.
+  bevy_egui's optional absorb system runs in `PreUpdate`, unordered with both input
+  crates. In egui 0.36 a click gives the keyboard focus only to widgets that ask for it
+  (text fields). A paused virtual clock can be stepped with
+  `Time<Fixed>::accumulate_overstep`.
+- **Survey:** `bevy_enhanced_input` released 0.23 to 0.27 between 2 February and 14
+  October 2026; `leafwing-input-manager` 0.20 (7 January), 0.21 (22 June) and 0.22 (15
+  October). `bevy_brp_extras` 0.23 has a `brp_extras/send_keys` method (Chapter 6).
+- **Process:** the second screenshot, `ch05_operator_keys_typing`, is the same program
+  at frame 175 (`tools/screenshot.py --volume 3 --package ch05-input-actions
+  ch05_operator_keys --frame 175 --name ch05_operator_keys_typing -- --demo
+  --defaults`); `run_examples.py --screens` refreshes only the first. The demo sends its
+  keys to the primary window, or egui would not see them as text.
 
 ### 16 October 2026: Volume 3, Chapter 2
 

@@ -1,0 +1,27 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_lw {
+    label="leafwing-input-manager: two components on one entity"; fontname="Helvetica"; fontsize=11; color="#cbd5e1"; style=rounded;
+    map   [label="entity\nKeyMap", fillcolor="#dbeafe", color="#1d4ed8"];
+    imap  [label="InputMap<ShortcutAction>\nShortcutAction(i) -> KeyCode\nor ButtonlikeChord", fillcolor="#dcfce7", color="#15803d"];
+    state [label="ActionState<ShortcutAction>\npressed, just_pressed,\ndisabled, how long", fillcolor="#dcfce7", color="#15803d"];
+    map -> imap;
+    map -> state;
+  }
+  subgraph cluster_bei {
+    label="bevy_enhanced_input: entities linked by relationships"; fontname="Helvetica"; fontsize=11; color="#cbd5e1"; style=rounded;
+    ctx     [label="context entity\nKeyContext(Operator)\nContextPriority, ContextActivity", fillcolor="#dbeafe", color="#1d4ed8"];
+    pause   [label="action entity (pause)\nAction<Shortcut>, ShortcutIndex,\nActionSettings, TriggerState", fillcolor="#dbeafe", color="#1d4ed8"];
+    step    [label="action entity (step)\nthe same, and a Pulse", fillcolor="#dbeafe", color="#1d4ed8"];
+    space   [label="binding entity\nBinding::Keyboard { Space }", fillcolor="#dbeafe", color="#1d4ed8"];
+    period  [label="binding entity\nBinding::Keyboard { Period }", fillcolor="#dbeafe", color="#1d4ed8"];
+    ctx -> pause [label=" Actions<KeyContext>"];
+    ctx -> step;
+    pause -> space [label=" Bindings"];
+    step -> period;
+  }
+}

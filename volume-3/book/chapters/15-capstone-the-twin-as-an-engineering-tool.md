@@ -79,7 +79,7 @@ inside this volume: Volume 2 is published first, so nothing can fall back into i
 | A hand-built inspector panel (Feathers) | `bevy-inspector-egui` in a tab | 1 | not ready; else the hand-built one in a tab |
 | KPI dashboard, alarm list, signal panel (Feathers, BSN) | a docked egui workbench; `rfd` dialogs; English and German | 2 | released; `bevy_fluent` not ready |
 | A mouse-only mapping for the built-in camera | touch input (decision 23) | 4 | built into Bevy 0.20 |
-| Keys read directly (Space pauses) | input actions for every command | 5 | open (decision 5); `bevy_enhanced_input` released |
+| Keys read directly (Space pauses) | input actions for every command, with `bevy_enhanced_input` | 5 | released; chosen by Chapter 5's trial (decision 5, 16 October) |
 | A BRP server with a custom method | console commands, `bevy_brp_extras`, `bevy_brp_mcp` | 6 | released |
 | Boxes with hand-placed colliders | CAD station models with colliders | 7 | not ready; else custom loaders |
 | No 2D view | a schematic: lyon shapes, Vello symbols | 8, 9 | not ready; else one alone, or `bevy_vector_shapes` |
@@ -217,7 +217,7 @@ Plan:
 > `twin2-viz`'s plugin group lets `twin2-viz-extras` replace the mouse mapping and the
 > station boxes; if not, `twin2-viz` is the one crate to copy (decision 30). Decision
 > 4 decides `twin2-net` and whether
-> a tablet client can be a web build; decision 5 decides the input crate. Which crates
+> a tablet client can be a web build; decision 5 chose `bevy_enhanced_input`. Which crates
 > make the cutoff decides the replacement table: on 15 October the inspector and
 > `bevy_mod_debugdump` were the weakest, and lyon, Vello, `bevy_mod_outline`, the mesh
 > loaders and a replicon transport had no 0.20 release. Check a read-only inspector on
