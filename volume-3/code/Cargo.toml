@@ -1,0 +1,58 @@
+[workspace]
+resolver = "3"
+# Every chapter keeps its programs in a crate of its own (`crates/chNN-*`), so a
+# third-party crate that falls behind a Bevy release blocks one chapter, not the
+# whole build. The crates that turn Volume 2's twin into an engineering tool
+# (`twin2-workbench`, `twin2-studio` and the others) will join them, on a tagged
+# release of Volume 2's `twin2-*` crates.
+members = ["crates/*"]
+# Commands without `-p` select only this crate. Without this, Cargo would unify
+# Bevy's features across every crate in the workspace and recompile Bevy whenever
+# any crate changes them (Volume 1, Chapter 28).
+default-members = ["crates/ch03-node-graphs"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# One shared definition of every dependency used by more than one crate, so that
+# each is compiled once and all crates agree on its version. Bevy has the same
+# extra features as in Volumes 1 and 2: developer tools and hot reloading (`dev`),
+# the Bevy Remote Protocol, the built-in pan/orbit camera, the Feathers widget
+# set, serde support and the settings plugin. A crate adds features it alone
+# needs in its own manifest.
+[workspace.dependencies]
+bevy = { version = "0.20.0", features = [
+    "dev",
+    "bevy_remote",
+    "pan_orbit_camera",
+    "bevy_feathers",
+    "serialize",
+    "bevy_settings",
+] }
+
+# The egui family. bevy_egui 0.43 is the release line for Bevy 0.20; every crate
+# below must use the same egui version (0.36), or the build would contain two
+# incompatible copies of egui.
+bevy_egui = "0.43.1"
+egui_plot = "0.37.0"
+egui-snarl = "0.12.0"           # Chapter 3
+
+# Crates without a Bevy dependency.
+rand = "0.10.3"
+rand_distr = "0.6.0"
+chacha20 = { version = "0.10.0", default-features = false, features = ["rng"] }
+serde = { version = "1", features = ["derive"] }
+ron = "0.12"
+
+# Bevy is slow in a fully unoptimized build. These settings keep our own code
+# quick to compile (opt-level 1) while optimizing all dependencies, including
+# Bevy itself (opt-level 3). See Volume 1, Appendix A.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

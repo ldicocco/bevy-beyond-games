@@ -1,0 +1,140 @@
+# Preface
+
+Volume 1 taught Bevy itself and, on purpose, used almost no crates from the ecosystem.
+Where an application needed an inspector, a dashboard, a node editor, a camera that
+follows the mouse or a set of keyboard shortcuts, Volume 1 built a small version by
+hand, so that you could see how it works. Volume 2 added the crates a simulation needs,
+physics with Avian and real sensors and actuators, and ended with version 2 of the
+production-line twin, driven by a real controller. Its interface, though, is still the
+one Volume 1 built by hand.
+
+This volume, *Engineering Tools and Visualization*, is about that interface and about
+what the screen can show. It covers the tools around an application: inspectors
+generated from reflection, docked workbenches, node graphs, cameras for inspecting
+machines, input actions and developer tooling. It covers engineering geometry from CAD
+files, vector shapes and scenes, selection and highlighting, maps and large worlds,
+particles for flow fields, and scanned reality. And it brings several users into one
+tool. You will still not find a player character. You will find signal chains,
+calibrations, station models, schematics, site maps and operators with roles, and a
+twin that becomes an engineering tool.
+
+## Who this volume is for
+
+This volume assumes Volumes 1 and 2, or equivalent experience. From Volume 1 you need the
+ECS, schedules, the fixed timestep, assets, reflection, picking, `bevy_egui` and the Bevy
+Remote Protocol; from Volume 2, the loading flows of its configuration files, saved
+scenarios, the signal model of its Chapter 6, physics with Avian and the twin's version
+2. The chapters refer back to both volumes by chapter number whenever they build on
+something they taught.
+
+You do not need a background in CAD, geodesy or networking. Where a chapter uses an idea
+from those fields (a mesh's units and frame, a map projection, a floating origin, an
+authoritative server), it explains it from first principles, in the same way Volume 1
+explained the ECS.
+
+## One idea
+
+**Volume 1 built it by hand; this volume uses the crate.** Each chapter recalls the
+mechanism you built in Volume 1, introduces the crate that does the job in full,
+explains how the crate works inside a Bevy application (which systems, in which
+schedules, which components and resources it adds, and where its data lives), builds an
+example, and closes with when the hand-built version is enough. You learn to judge
+crates rather than copy them. Some of the most important questions turn out to be the
+same in every chapter: does the crate keep its data in the ECS or beside it, who owns
+the truth, and what happens when the crate falls behind a Bevy release.
+
+## The twin as an engineering tool
+
+Volume 2's twin has the interface it inherited from Volume 1: Feathers and BSN panels, a
+hand-built inspector, a camera that knows only the mouse, keys read directly. Most
+chapters of this volume build one piece of a new one, in crates beside Volume 2's, on a
+tagged release of Volume 2's `twin2-*` crates:
+
+- `twin2-workbench`, the docked workbench, with the inspector, tables and plots, file
+  dialogs, localization and input actions (Chapters 1, 2 and 5);
+- `twin2-schematic`, a 2D schematic of the line with vector shapes and scenes
+  (Chapters 8 and 9);
+- `twin2-viz-extras`, additions to the 3D view: touch input for the camera, station
+  models from CAD files with colliders, outlines (Chapters 4, 7 and 10);
+- `twin2-net`, several operators with roles (Chapter 14);
+- `twin2-studio`, the engineering tool's binaries, with a console and the developer
+  tools (Chapters 6 and 15).
+
+Volume 2's crates stay exactly as Volume 2 describes them. The capstone (Chapter 15)
+assembles the pieces, and closes the circle: every piece of interface Volume 1 built by
+hand, next to the crate that replaced it, with what each cost in dependencies and in
+waiting for releases.
+
+## How this volume is organized
+
+**Part I — Building Tools** (Chapters 1–6) replaces Volume 1's hand-built tools with the
+crates the ecosystem maintains: an inspector generated from reflection, docked egui
+workbenches, node graphs, cameras that work with mouse and touch, input actions instead
+of hard-coded keys, and the developer tools that look inside a running application.
+
+**Part II — Geometry and Visualization** (Chapters 7–13) is about what the screen can
+show: meshes from CAD files, 2D shapes as entities and vector scenes, selection and
+highlighting, maps, grids and worlds too large for `f32`, flow fields drawn with GPU
+particles, and Gaussian splats of real halls.
+
+**Part III — Many Users, and a Capstone** (Chapters 14–15) brings several users into one
+tool, and assembles the twin as an engineering tool.
+
+Read Chapters 1 and 2 first: later chapters put their tools into the workbench. Part II
+is largely independent of Part I, and its chapters of each other, except where a chapter
+says it builds on another. Chapter 14 assumes Volume 2's physics; Chapter 15 assumes the
+whole volume.
+
+## The status of this edition
+
+This is a preliminary edition. Chapter 3 is written. The other chapters appear as
+**sketches**: a short plan of the chapter, with draft prose where the content was
+already defined, the programs it will build, and the open questions to settle before
+writing. Each sketch says so on its first lines. Several chapters wait for crates that
+had no Bevy 0.20 release when this edition was produced (the inspector, the CAD mesh
+loaders, the vector-graphics crates, outlines, maps, particles, Gaussian splatting and a
+replication transport); each of their sketches names a fallback. The pieces of the twin
+are built once Volume 2's twin is released, and the capstone is written last.
+
+## Conventions
+
+Everything said in Volume 1's preface about conventions holds here: listings are copied
+from files that compile when the book is built, output is copied from real runs, and the
+notes marked **Changed in 0.20:** tell you where older material differs.
+
+The code is laid out as in Volume 2. Every chapter keeps its programs in a crate of its
+own, so that a crate that falls behind a Bevy release blocks one chapter, not the whole
+volume:
+
+```text
+volume-3/code/
+├── Cargo.toml        the workspace: Bevy and every shared dependency, defined once
+└── crates/
+    ├── ch03-node-graphs/   one crate per chapter: src/, examples/, assets/, tests/
+    ├── ...
+    └── twin2-*/            the twin's new pieces, beside a tagged release of Volume 2's
+```
+
+All commands are run from `volume-3/code/`. You run a chapter's program by naming its
+crate and example:
+
+```sh
+cargo run -p ch03-node-graphs --example ch03_signal_graph
+```
+
+Paths in the text, such as `code/crates/ch03-node-graphs/src/compile.rs`, are relative to
+`volume-3/`. Name the crate with `-p`, and avoid `--workspace`: it would unify Bevy's
+features across every crate, and Bevy would be recompiled whenever that union changes
+(Volume 1, Chapter 28).
+
+## A note on versions
+
+This first edition of the series targets **Bevy 0.20** in all three volumes. Every
+third-party crate is pinned in the workspace's `Cargo.toml` to a release that supports
+it, and published code uses only crates with a release on crates.io. This volume leans on
+the ecosystem more than the other two, and on one family of crates in particular: the
+egui crates (`bevy_egui`, `egui_plot`, `egui-snarl`, the docking and table crates) must
+all use the same version of egui, or the build contains two copies whose types do not
+mix. The workspace pins them together. As in Volume 2, the chapters explain how each
+crate works, not only how to call it, so that the next release is a matter of renaming,
+not of relearning.

@@ -19,7 +19,7 @@ around programs that compile and run. This first edition targets **Bevy 0.20**.
 |---|---|---|---|
 | [1](volume-1/README.md) | Foundations | 28 chapters, 7 appendices | [PDF](volume-1/book/Bevy-Beyond-Games-Volume-1.pdf) · [chapters](volume-1/README.md#contents) |
 | [2](volume-2/README.md) | Simulation, Physics and Devices | 20 chapters | [PDF](volume-2/book/Bevy-Beyond-Games-Volume-2.pdf) · [chapters](volume-2/README.md#contents) |
-| [3](volume-3/README.md) | Engineering Tools and Visualization | 15 chapters planned | [sketches](volume-3/sketches/Volume-3-Sketches.pdf) |
+| [3](volume-3/README.md) | Engineering Tools and Visualization | 15 chapters | [PDF](volume-3/book/Bevy-Beyond-Games-Volume-3.pdf) · [chapters](volume-3/README.md#contents) |
 <!-- volumes:end -->
 
 - **Volume 1, *Foundations*,** teaches Bevy itself: the ECS, the app and its
@@ -51,13 +51,16 @@ cargo run -p twin-app --bin twin-app         # larger programs live in code/crat
 cargo test -p twin-core
 ```
 
-Volume 2 has no examples package: every chapter has a crate of its own, and the
-twin's version 2 lives in the `twin2-*` crates:
+Volumes 2 and 3 have no examples package: every chapter has a crate of its own, and
+the twin's version 2 lives in Volume 2's `twin2-*` crates:
 
 ```sh
 cd volume-2/code
 cargo run -p ch02-randomness --example ch02_streams      # chapter crates: crates/chNN-*
 cargo run -p twin2-app --bin twin2-headless -- --hours 8
+
+cd ../../volume-3/code
+cargo run -p ch03-node-graphs --example ch03_signal_graph
 ```
 
 The first build of a workspace compiles Bevy and takes a few minutes; later builds

@@ -1,9 +1,9 @@
 # Chapter sketches
 
 While a volume is planned, each of its chapters has a sketch: a short plan of the
-chapter, with draft prose where the content can already be defined. Volume 3,
-*Engineering Tools and Visualization* (15 chapters in three parts, built on Volume 2
-and on its twin), has sketches today.
+chapter, with draft prose where the content can already be defined. No volume is in
+that stage today: Volumes 2 and 3 have moved their sketches into their books (below),
+and the builder stays for the next volume that is planned this way.
 
 They follow the plan in [`../planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md),
 which covers Volumes 2 and 3 and holds the decisions, the crate survey and the readiness
@@ -15,7 +15,9 @@ chapters not yet written move to `book/src/` too, as placeholder chapters, so th
 volume's PDF has every chapter; each says on its first lines that it is a sketch. The
 volume's `sketches/` folder is then removed. Volume 2 went this way on 16 October 2026:
 Chapters 1–6 and 13–17 were written, and Part II, Chapters 18–20 kept their sketches
-in `volume-2/book/src/`.
+in `volume-2/book/src/`. Volume 3 followed the same day, with Chapter 3 written and the
+other 14 chapters as sketches in `volume-3/book/src/`; its front matter
+(`00-about.md`) became the book's preface.
 
 ## Layout
 

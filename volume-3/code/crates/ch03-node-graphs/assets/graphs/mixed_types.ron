@@ -1,0 +1,64 @@
+(
+    version: 2,
+    graph: (
+        nodes: {
+            0: (
+                value: Sensor(tag: "TT-101", base: 21.0, swing: 4.0, period_s: 20.0, noise: 0.4, seed: 101),
+                pos: (x: 0.0, y: 40.0),
+                open: true,
+            ),
+            1: (
+                value: Scale(gain: 1.02, offset: -0.3),
+                pos: (x: 190.0, y: 40.0),
+                open: true,
+            ),
+            2: (
+                value: MovingAverage(window: 32),
+                pos: (x: 400.0, y: 40.0),
+                open: true,
+            ),
+            3: (
+                value: Limit(high: 24.0, hysteresis: 0.5),
+                pos: (x: 610.0, y: 40.0),
+                open: true,
+            ),
+            4: (
+                value: Alarm(label: "TT-101 high"),
+                pos: (x: 800.0, y: 40.0),
+                open: true,
+            ),
+            5: (
+                value: Plot(label: "filtered"),
+                pos: (x: 800.0, y: 200.0),
+                open: true,
+            ),
+            6: (
+                value: Alarm(label: "TT-101 high (raw)"),
+                pos: (x: 610.0, y: 330.0),
+                open: true,
+            ),
+        },
+        wires: [
+            (
+                out_pin: (node: 0, output: 0),
+                in_pin: (node: 1, input: 0),
+            ),
+            (
+                out_pin: (node: 1, output: 0),
+                in_pin: (node: 2, input: 0),
+            ),
+            (
+                out_pin: (node: 2, output: 0),
+                in_pin: (node: 3, input: 0),
+            ),
+            (
+                out_pin: (node: 3, output: 0),
+                in_pin: (node: 4, input: 0),
+            ),
+            (
+                out_pin: (node: 3, output: 0),
+                in_pin: (node: 5, input: 0),
+            ),
+        ],
+    ),
+)

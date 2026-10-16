@@ -1,0 +1,35 @@
+// A graph saved by the first version of the tool, where the moving average
+// was called `Average`. The `serde(alias)` on `SignalNode::MovingAverage`
+// still reads it.
+(
+    version: 1,
+    graph: (
+        nodes: {
+            0: (
+                value: Sensor(tag: "TT-101", base: 21.0, swing: 4.0, period_s: 20.0, noise: 0.4, seed: 101),
+                pos: (x: 0.0, y: 40.0),
+                open: true,
+            ),
+            1: (
+                value: Average(window: 32),
+                pos: (x: 190.0, y: 40.0),
+                open: true,
+            ),
+            2: (
+                value: Plot(label: "filtered"),
+                pos: (x: 400.0, y: 40.0),
+                open: true,
+            ),
+        },
+        wires: [
+            (
+                out_pin: (node: 0, output: 0),
+                in_pin: (node: 1, input: 0),
+            ),
+            (
+                out_pin: (node: 1, output: 0),
+                in_pin: (node: 2, input: 0),
+            ),
+        ],
+    ),
+)

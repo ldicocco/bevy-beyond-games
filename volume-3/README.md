@@ -9,45 +9,52 @@ worlds, GPU particles and reality capture. Part III brings several users into on
 tool, and the capstone assembles the twin as an engineering tool. Where Volume 1
 built an interface by hand, this volume uses the crate that does the job in full.
 
-**Status:** being written, after Volume 2. Until a chapter is written, its sketch in
-[`sketches/`](sketches/) fixes its scope ([all sketches as one PDF](sketches/Volume-3-Sketches.pdf)).
-The plan behind them is [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
-The volume's code will be a Cargo workspace of its own in `code/`, depending on a
-tagged release of Volume 2's twin.
+**Status:** preliminary edition, being written. Chapter 3 is written; its crate,
+`egui-snarl`, depends only on egui and supports Bevy 0.20 through `bevy_egui`. The
+other chapters wait for crates without a Bevy 0.20 release, are written next, or come
+last (the capstone); until then the book prints their **sketches**, which fix their
+scope. The plan behind the volume is
+[`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
+
+The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter
+(`crates/chNN-*`). The crates that turn the twin into an engineering tool will join
+them, on a tagged release of Volume 2's `twin2-*` crates. Run everything from
+`volume-3/code/`, for example
+`cargo run -p ch03-node-graphs --example ch03_signal_graph`.
 
 ## Contents
 
 <!-- toc:start -->
-Preface (planned)
+[Preface](book/chapters/00-preface.md)
 
 
 **Part I — Building Tools**
 
 | | Chapter |
 |---|---|
-| 1 | Inspectors from Reflection (planned) |
-| 2 | A Tool Workbench (planned) |
-| 3 | Node Graphs (planned) |
-| 4 | Cameras for Inspection (planned) |
-| 5 | Shortcuts and Input Actions (planned) |
-| 6 | Developer Tooling (planned) |
+| 1 | [Inspectors from Reflection](book/chapters/01-inspectors-from-reflection.md) |
+| 2 | [A Tool Workbench](book/chapters/02-a-tool-workbench.md) |
+| 3 | [Node Graphs](book/chapters/03-node-graphs.md) |
+| 4 | [Cameras for Inspection](book/chapters/04-cameras-for-inspection.md) |
+| 5 | [Shortcuts and Input Actions](book/chapters/05-shortcuts-and-input-actions.md) |
+| 6 | [Developer Tooling](book/chapters/06-developer-tooling.md) |
 
 **Part II — Geometry and Visualization**
 
 | | Chapter |
 |---|---|
-| 7 | Engineering Geometry (planned) |
-| 8 | Shapes as Entities (planned) |
-| 9 | Vector Scenes with Vello (planned) |
-| 10 | Selection and Highlighting (planned) |
-| 11 | Maps, Grids and Large Worlds (planned) |
-| 12 | Flow Visualization with GPU Particles (planned) |
-| 13 | Reality Capture (planned) |
+| 7 | [Engineering Geometry](book/chapters/07-engineering-geometry.md) |
+| 8 | [Shapes as Entities](book/chapters/08-shapes-as-entities.md) |
+| 9 | [Vector Scenes with Vello](book/chapters/09-vector-scenes-with-vello.md) |
+| 10 | [Selection and Highlighting](book/chapters/10-selection-and-highlighting.md) |
+| 11 | [Maps, Grids and Large Worlds](book/chapters/11-maps-grids-and-large-worlds.md) |
+| 12 | [Flow Visualization with GPU Particles](book/chapters/12-flow-visualization-with-gpu-particles.md) |
+| 13 | [Reality Capture](book/chapters/13-reality-capture.md) |
 
 **Part III — Many Users, and a Capstone**
 
 | | Chapter |
 |---|---|
-| 14 | Multi-User Tools (planned) |
-| 15 | Capstone: The Twin as an Engineering Tool (planned) |
+| 14 | [Multi-User Tools](book/chapters/14-multi-user-tools.md) |
+| 15 | [Capstone: The Twin as an Engineering Tool](book/chapters/15-capstone-the-twin-as-an-engineering-tool.md) |
 <!-- toc:end -->

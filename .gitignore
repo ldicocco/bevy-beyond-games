@@ -9,6 +9,7 @@ target/
 /volume-*/code/screenshots/
 /volume-1/code/twin_kpis.csv
 /volume-2/code/twin2_kpis.csv
+/volume-3/code/signal_graph.ron
 
 # Python
 __pycache__/

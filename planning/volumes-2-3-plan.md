@@ -316,9 +316,9 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   Volume 2 adds its own (Section 4).
 - **Numbering.** Chapter numbers are per volume. The earlier entries of Appendix C use
   the single-volume numbers; its last entry maps them.
-- **Sketches.** `volume-3/sketches/`, built by `tools/build_sketches.py`. Volume 2's
-  sketches moved into its book on 16 October: the written chapters replaced theirs, and
-  the others are placeholder chapters in `volume-2/book/src/` (Appendix C).
+- **Sketches.** Both volumes' sketches moved into their books on 16 October: the
+  written chapters replaced theirs, and the others are placeholder chapters in
+  `volume-N/book/src/` (Appendix C). `tools/build_sketches.py` stays for later volumes.
 
 **Decisions 29 and 30 (Volume 3's version and code):**
 
@@ -1131,6 +1131,7 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   localization section) and Chapter 3 are ready, and Chapter 5 if decision 5 picks
   `bevy_enhanced_input`.
   **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written (Appendix C).
+  **Done for Volume 3 on 16 October:** Chapter 3 is written (Appendix C).
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
   crates are still missing take their fallback or move to the next edition. Volume
   3's crates have until spring 2027 (decision 29).
@@ -1528,6 +1529,35 @@ crates without a Bevy dependency.
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 16 October 2026: Volume 3's preliminary edition
+
+Chapter 3 of Volume 3 (node graphs) was written, with its crate
+`volume-3/code/crates/ch03-node-graphs` (`egui-snarl` 0.12 with its `serde` feature) in
+a new workspace, `volume-3/code/`, whose `default-members` is that crate until the
+twin's crates arrive. The other 14 chapters moved into `volume-3/book/src/` as sketch
+chapters; the sketches' `00-about.md` became the preface (`00-preface.md`), and
+`volume-3/sketches/` was removed. Decisions and findings of the writing, beyond the plan:
+
+- **Choices left to the chapter:** the graph is a draft compiled on Apply into an
+  evaluation plan in a resource (not into entities; that is an exercise); a node keeps
+  its state on Apply if its id, kind and parameters are unchanged; graphs are saved as
+  RON documents with a format version, read and written with file I/O, not loaded as
+  assets; the topological order is computed by hand (Kahn), not with `petgraph`. The
+  optional twin piece (decision 27) is not built; the chapter names both candidates.
+- **Findings on `egui-snarl` 0.12:** wires are kept in a hash set with a randomly seeded
+  hasher, so `wires()` and saved files change order from run to run; node ids are slab
+  indices, reused after a node is removed; `Snarl::connect` checks nothing and panics on
+  a missing node; `show_input`/`show_output` return `impl SnarlPin` (returning `PinInfo`
+  in the impl triggers `refining_impl_trait`); the first view fits the node positions
+  plus 100 units, zooming up to `max_scale` (default 2), so wide nodes at the right edge
+  are cut off; `get_selected_nodes(id, ctx)` needs an explicit `SnarlWidget::id`.
+- **Finding on Bevy:** with `TimeUpdateStrategy::FixedTimesteps(n)`, the first `update`
+  only records the first instant and runs no fixed step.
+- **Not done:** the sketch's measurement of the widget with about two hundred nodes.
+- **Survey:** `leafwing-input-manager` 0.22.0 (15 October) depends on Bevy 0.20, so both
+  candidates of decision 5 now have a release; the sketch of Chapter 5 and Section 13
+  still describe the state of 15 October.
 
 ### 16 October 2026: Volume 2's preliminary edition
 
