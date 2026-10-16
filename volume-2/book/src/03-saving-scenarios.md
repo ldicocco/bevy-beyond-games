@@ -40,8 +40,8 @@ Three kinds of data look alike in a file and behave differently in a program:
 
 | | Example | Changes | Lives in |
 |---|---|---|---|
-| Configuration | stations, cycle times, layout, tag map | when engineers edit it | TOML assets (Chapter 1) |
-| State | parts in work slots, station status, time to the next failure, the clock, random streams | every tick | components |
+| Configuration | stations, cycle times, layout, tag map | when engineers edit it | TOML and CSV assets (Chapter 1) |
+| State | parts in work slots, station status, time to the next failure, the clock, random streams | every tick | components, a few resources |
 | Scenario | a state, the configuration it belongs to, a name and a note | when someone saves | a scenario file |
 
 A scenario refers to its configuration; it does not repeat it. Loading a scenario
@@ -54,18 +54,18 @@ content, and the program refuses a file whose hash does not match.
 The code of this chapter is in `code/crates/ch03-scenarios`: a library in `src/` (the
 line in `line.rs`, its view in `view.rs`, scenario files in `scenario.rs`), two
 programs, two committed scenario files in `assets/scenarios/`, and tests. The line is
-the twin of Volume 1, Chapter 27 in miniature: Saw, Mill and Drill with the twin's
-parameters, conveyors for four parts and 20 seconds, parts as entities, and Chapter 2's
-four random streams per station, keyed on the station's name with `stream_rng` from
-the crate `ch02-randomness`.
+the twin of Volume 1, Chapter 27 in miniature: Saw, Mill and Drill with nearly the
+twin's parameters (the Saw's cycle times vary a little more), conveyors for four parts
+and 20 seconds, parts as entities, and Chapter 2's four random streams per station,
+keyed on the station's name with `stream_rng` from the crate `ch02-randomness`.
 
 ## Save the model, rebuild the view
 
 Volume 1's twin is already split: `twin-core` holds the model, and `twin-viz` decorates
-its entities with meshes, materials and labels. That is exactly the split saving needs.
-Meshes, the selected station and the camera are not part of the plant; they are derived
-from it and can be derived again. Saved, they make files larger, break whenever the
-view changes, and come back as stale decorations on top of fresh ones.
+its entities with meshes, materials and transforms. That is exactly the split saving
+needs. Meshes, the selected station and the camera are not part of the plant; they are
+derived from it and can be derived again. Saved, they make files larger, break
+whenever the view changes, and come back as stale decorations on top of fresh ones.
 
 `moonshine-save` turns the split into two marker components. `Save` marks the entities
 that form the model, usually as a required component of a model type, so that a
@@ -96,8 +96,8 @@ the colored lamp columns on top of real machines, one entity per station:
 `StackLight` does not derive `Reflect`, so it could not end up in a file even by
 mistake: the world serializer skips every component without reflection data. And the
 system that builds the lights reacts to `Added<Station>`, whether a station was spawned
-by `spawn_line` or written into the world by a load. The section "Entity references"
-explains why it is a system and not an observer.
+by `spawn_line` or written into the world by a load. The section "Observers during a
+load" explains why it is a system and not an observer.
 
 ![The model's entities require Save and go into the scenario file, together with a header resource; the view's stack lights require Unload and are built again by a system that reacts to every added station, spawned or loaded.](../images/ch03-model-view.svg)
 
@@ -128,8 +128,8 @@ function that also writes the scenario's header:
 ```
 
 `SaveWorld::default_into_file(path)` selects every entity with `Save` and writes into a
-file; `default_into_stream` takes any `Write` instead. The builder methods narrow or
-extend the selection:
+file; `default_into_stream` takes any `Write` that is also `Send + Sync + 'static`
+instead. The builder methods narrow or extend the selection:
 
 - `include_resource::<R>()` adds a resource. None are saved by default: most of Bevy's
   own resources are not safely serializable. The header, `ScenarioInfo`, is one of this
@@ -141,8 +141,10 @@ extend the selection:
   (Bevy's `WorldFilter`) take allow-lists and block-lists directly.
 
 `SaveWorld::<F>::into_file(path)` selects the entities that match another query filter
-`F`, and `all_into_file` all of them. Every save triggers `Saved`, which carries the
-saved `DynamicWorld`; with `SaveOutput::Drop`, that event is the only output.
+`F`, and `all_into_file` all of them. Each is an event type of its own, so it needs an
+observer of its own, `save_on::<SaveWorld<F>>`; with only the default observers it
+silently does nothing. Every save triggers `Saved`, which carries the saved
+`DynamicWorld`; with `SaveOutput::Drop`, that event is the only output.
 
 `trigger_save` exists on `Commands` and on `World`. `ScenarioPlugin` adds the observers
 that do the work, the crate's `save_on_default_event` and `load_on_default_event`.
@@ -173,10 +175,12 @@ neither marker, a camera, a UI panel, Chapter 2's global generator, stay. When t
 is done, `moonshine-save` triggers `Loaded`, with the entity map from the file's
 entities to the new ones.
 
-`load_scenario` returns a `Result`; `moonshine-save`'s own load cannot. Its observer
-queues the work as a command, and a failing command only writes an error to the log.
-There is no failure event, so a program that must tell the user why a file did not load
-has to find out before it triggers the load.
+`load_scenario` returns a `Result`, but only for what it checks before the load;
+`moonshine-save`'s own load cannot return one. Its observer queues the work as a
+command, and a failing command only writes an error to the log, so `load_scenario`
+returns `Ok` even when `write_to_world` fails afterwards. There is no failure event,
+so a program that must tell the user why a file did not load has to find out before it
+triggers the load.
 
 ### Under the hood
 
@@ -218,11 +222,11 @@ thousands. Paths are relative to the process's working directory, not the asset 
 | Entity map | your `EntityHashMap` | built by the load, sent with `Loaded` |
 
 > [!NOTE]
-> **Older `moonshine-save` code** and its README use other names. `OnSave` and `OnLoad`
-> became `Saved` and `Loaded` in 0.5.2, and the deprecated aliases remain;
-> `LoadInput::Scene` is now `LoadInput::World`. The README still links to
-> `DynamicScene` and `DynamicSceneBuilder`, the names that Bevy 0.19 changed to
-> `DynamicWorld` and `DynamicWorldBuilder` (Volume 1, Chapter 15).
+> **Older `moonshine-save` code** and some of the crate's doc comments use other
+> names. `OnSave` and `OnLoad` became `Saved` and `Loaded` in 0.5.2, and the
+> deprecated aliases remain; `LoadInput::Scene` is now `LoadInput::World`. The README
+> still links to `DynamicScene` and `DynamicSceneBuilder`, the names that Bevy 0.19
+> changed to `DynamicWorld` and `DynamicWorldBuilder` (Volume 1, Chapter 15).
 
 ## Entity references
 
@@ -267,7 +271,8 @@ therefore be saved, which the default component filter does.
 > no attribute. With Bevy 0.20 that compiles and maps nothing: the `MapEntities` derive
 > maps only fields marked `#[entities]`, and `write_to_world` calls the component's
 > `Component::map_entities`, not the reflected `MapEntities`. The crate's own example,
-> `army.rs`, marks the field. A test in `tests/mapping.rs` checks both.
+> `army.rs`, marks the field. Tests in `tests/mapping.rs` check both: the README's
+> recipe alone maps nothing, and a marked field is mapped.
 
 ### When a reference is not mapped
 
@@ -284,7 +289,8 @@ opposite mistake is a reference to an entity that was not saved, because it has 
 `Save`. The field is mapped, but the map has no entry for it, and Bevy's
 `SceneEntityMapper` then hands out an id that is guaranteed never to belong to a living
 entity. The first lookup fails, which is the better of the two failures: it happens
-during the first tick, not after a day of wrong KPIs.
+during the first tick, not after a day of wrong KPIs. Code that only passes the id
+along notices nothing, though.
 
 ### Testing the mapping
 
@@ -513,10 +519,11 @@ mirrors its old shape and write it back with `RawValue::from_rust` in the new on
 The chapter's line went through such a change while this chapter was written. Its
 counters (parts released, completed and scrapped, and the integral of the work in
 progress) started as a resource, as Volume 1's twin keeps its KPIs, and then moved onto
-the line entity, the twin's refactoring 10 in miniature. A scenario saved before the
-move, by the code of that time, is committed as
-`assets/scenarios/demo-line-format1.scn.ron`. Apart from its header and its entity ids,
-it differs from a file of today in one place:
+the line entity, the twin's refactoring 10 in miniature. (The twin itself still keeps
+its KPIs, their history, the alarm log and the part serials in resources, and its
+scenarios save them as resources.) A scenario saved before the move, by the code of
+that time, is committed as `assets/scenarios/demo-line-format1.scn.ron`. Apart from
+its header and its entity ids, it differs from a file of today in one place:
 
 ```ron
   resources: {
@@ -708,12 +715,14 @@ the simulation, which is the definition of a correct save.
 The branches answer the opening question with a distribution instead of a number: from
 this state, the next hour yields between 27 and 66 parts, 54 on average, plus or minus
 5.4 at 95 %. Keeping the drawn futures distorts it: the mill then fails in every
-branch, after the 41 minutes of work its saved clock says, the saw and the drill never
-do, and the spread drops from 11.6 to 7.4 parts and the worst hour from 27 parts to 44.
-The averages happen to agree; the spreads, which are what a what-if study is about, do
-not. With new failure clocks the mill failed in 14 of 20 branches, although the chance
-of a failure within its 55 minutes or so of work per hour is $1 - e^{-55/90}$, about
-46 %: twenty branches are a small sample, and the width of the interval says so.
+branch, after the 41 minutes of work its saved time to failure says, the saw and the
+drill never do, and the spread drops from 11.6 to 7.4 parts and the worst hour from 27
+parts to 44. The averages happen to agree; the spreads, which are what a what-if study
+is about, do not. With new failure clocks the mill failed in 14 of 20 branches,
+although the chance of a failure within its 55 minutes or so of work per hour is
+$1 - e^{-55/90}$, about 46 %. Fourteen or more of twenty would happen only about once
+in forty such experiments: twenty branches are a small sample, and these drew more
+failures than most.
 
 ## The twin, version 2
 
@@ -754,7 +763,7 @@ hands to `moonshine-save`:
 {{#include ../../code/crates/twin2-core/src/saved.rs:saved_components}}
 ```
 
-Later chapters extend the lists: Chapter 4 added the rules each station decides by
+Later chapters extend the lists: Chapter 4 adds the rules each station decides by
 (`StationRules`), the versions of the rule files a run used (`RuleVersions`) and the
 stream of due dates (`OrdersRng`). The meshes, transforms and picking observers that
 `twin2-viz` adds to the same entities never reach the file, and neither do `RngSeed`,
@@ -878,10 +887,10 @@ conveyor without its stations.
   `Saved` event carries, or simply fewer saves.
 
 Volume 1's Appendix E advises looking at a crate's release history. `moonshine-save`
-0.8.0 came out on 11 October 2026, three days after Bevy 0.20. The crate is small, two
-source files of about 600 and 500 lines with their documentation and tests, and the
-fallback is the code of Volume 1, Chapter 15 with the same split into model and view, so
-the dependency is a convenience you can always undo.
+0.8.0 came out on 11 October 2026, three days after Bevy 0.20. The crate is small, three
+source files of about 600, 500 and 130 lines with their documentation and tests, and
+the fallback is the code of Volume 1, Chapter 15 with the same split into model and
+view, so the dependency is a convenience you can always undo.
 
 ## Common pitfalls
 
@@ -945,12 +954,12 @@ the dependency is a convenience you can always undo.
    paired interval of the difference compare with one from independent seeds?
    *Hint:* change the mill's `StationParams::mttr_s` after `branch`, and use
    `Difference::paired` from `ch02_randomness::stats` (Chapter 2).
-4. **A third format.** Rename the conveyor's field `entered_at_s` to `on_belt_since_s`,
-   raise `FORMAT` to 3, write the migration and add the format-3 file. Check that the
-   format-1 file still loads, through both migrations.
-   *Hint:* parse each `line::Conveyor` value with `into_rust` into a serde struct with
-   the old names and write it back with `RawValue::from_rust` from one with the new
-   names; the ignored test in `tests/versions.rs` saves the new file.
+4. **A third format.** Rename the field `Carried::entered_at_s` of the conveyor's load
+   to `on_belt_since_s`, raise `FORMAT` to 3, write the migration and add the format-3
+   file. Check that the format-1 file still loads, through both migrations. *Hint:*
+   parse each `line::Conveyor` value with `into_rust` into a serde struct with the old
+   names and write it back with `RawValue::from_rust` from one with the new names; the
+   ignored test in `tests/versions.rs` saves the new file.
 5. **Undo in memory.** Keep the last ten states of the line in memory and add an "undo"
    that loads the newest of them.
    *Hint:* `SaveWorld::<With<Save>>::new(SaveOutput::Drop)` saves without a file, and an

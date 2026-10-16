@@ -1764,7 +1764,7 @@ fn measure_line(
 diagnostics plugin works with `MinimalPlugins` too. `add_measurement` takes a
 closure that is only called if the diagnostic is enabled, so expensive measurements
 cost nothing when nobody is looking. Measurements are buffered and merged into the
-store at the end of the system's schedule, like commands.
+store at the next sync point, like commands.
 
 The diagnostics example runs the line 20 times faster than real time for three
 seconds and logs everything:
@@ -1836,8 +1836,10 @@ DEBUG report{n=3}: line_diagnostics: mean lead time 13.08 s
 ```
 
 Frame times and frame counts on your machine will differ; they are real
-measurements. The line values are deterministic because the line runs in
-`FixedUpdate`. A few things to read in this output:
+measurements. The simulation itself is deterministic, because the line runs in
+`FixedUpdate`, but the diagnostics sample it once per frame and print once per real
+second, so their line values vary slightly between runs too. A few things to read in
+this output:
 
 - The `report{n=1}` prefix is the span from `shift_report`, and the `DEBUG` line
   appears because the filter enables `debug` for this module only.

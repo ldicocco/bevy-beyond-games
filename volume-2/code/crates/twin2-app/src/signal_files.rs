@@ -383,7 +383,7 @@ pub fn finish_signal_files(world: &mut World) -> Result<Vec<String>, String> {
         lines.push(line);
     }
     let replayed = world.get_resource::<Replay>().map(|replay| {
-        let (mut delivered, mut skipped) = (0, 0);
+        let (mut delivered, mut skipped, mut failure) = (0, 0, None);
         for played in replay
             .sources
             .iter()
@@ -391,23 +391,28 @@ pub fn finish_signal_files(world: &mut World) -> Result<Vec<String>, String> {
         {
             delivered += played.delivered;
             skipped += played.skipped;
+            failure = failure.or(played.failure().map(str::to_string));
         }
         (
             replay.path.clone(),
             replay.sources.clone(),
             delivered,
             skipped,
+            failure,
         )
     });
-    if let Some((path, sources, delivered, skipped)) = replayed
+    if let Some((path, sources, delivered, skipped, failure)) = replayed
         && !sources.is_empty()
     {
         let mut fed = world.query::<&FedBy>();
         let sensors = fed.iter(world).filter(|f| sources.contains(&f.0)).count();
+        // A replay cut short by a damaged file must not look complete.
+        let failure = failure.map(|f| format!(", stopped early: {f}"));
         lines.push(format!(
             "Signals replayed from {}: {delivered} samples to {sensors} sensors, \
-             {skipped} skipped",
-            path.display()
+             {skipped} skipped{}",
+            path.display(),
+            failure.unwrap_or_default()
         ));
     }
     Ok(lines)

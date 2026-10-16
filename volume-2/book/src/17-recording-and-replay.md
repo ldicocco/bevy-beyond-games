@@ -491,15 +491,19 @@ files with their schema and metadata; that was checked while writing this chapte
 ### A reader for Chapter 6's replay source
 
 Chapter 6's `ReplaySource` reads through a small trait, `ReplayReader`: give me the
-next sample that arrived no later than this time, and tell me whether you are done.
-`McapReader` implements it for files, and the replay source does not change:
+next sample that arrived no later than this time, tell me whether you are done, and,
+if you stopped early, why. `McapReader` implements it for files, and the replay source
+does not change:
 
 ```rust
 {{#include ../../code/crates/twin2-recording/src/reader.rs:mcap_reader}}
 ```
 
 It reads one sample ahead (the field `next`) to compare its arrival with the time the
-replay has reached, and hands it out when that time comes. Underneath is the `mcap`
+replay has reached, and hands it out when that time comes. A read error, in a file
+damaged halfway, ends the replay there; `failure` keeps the error, and the twin's
+report adds it to the replay's line, so that a replay cut short does not pass for a
+complete one. Underneath is the `mcap`
 crate's `IndexedReader`, from its `sans_io` module. `McapRecording::open` reads only
 the end of the file, the summary, through the footer (with a `SummaryReader` in the
 same style), plus the records that the summary's indexes point at: the two metadata

@@ -87,7 +87,7 @@ wrong winding is invisible from the front and visible from behind, a classic
 source of "my mesh has holes" confusion. In the grid above, a cell with corners
 `i`, `right`, `below` and `below + 1` is split into `(i, below, right)` and
 `(right, below, below + 1)`: viewed from +Y, looking down at the XZ plane with
-+X to the right and +Z towards the bottom of the screen, both turn
++X to the right and +Z toward the bottom of the screen, both turn
 counterclockwise.
 
 For open surfaces that people will look at from both sides, such as a height
@@ -250,11 +250,12 @@ the per-entity opt-out). Per entity, `WireframeColor`, `WireframeLineWidth`,
 `WireframeConfig`. `WireframeTopology::Quads` tries to detect pairs of triangles
 that form quads and draws only their outline, which suits grids.
 
-Wireframes rely on a GPU feature, line polygon mode, that WebGPU and WebGL do not
-offer. The plugin checks for it at startup and logs a warning (and does nothing)
-when it is missing. Requesting the feature explicitly in the `RenderPlugin`
-settings, as the heat example does, turns a silent absence into an error at
-startup on hardware that cannot draw wireframes:
+Wireframes rely on two GPU features: line polygon mode, which WebGPU and WebGL do not
+offer, and immediates (small blocks of data set inside a render pass). The plugin
+checks for both at startup and logs a warning (and does nothing) when one is
+missing. Requesting the features explicitly in the `RenderPlugin` settings, as the
+heat example does, turns a silent absence into an error at startup on hardware that
+cannot draw wireframes:
 
 ```rust
 {{#include ../../code/examples/examples/ch20_heat_surface.rs:plugins}}
@@ -280,16 +281,16 @@ The `dev` feature of the course's Bevy dependency enables `bevy_dev_tools`.
 ### The pan/orbit camera
 
 > [!NOTE]
-> **New in 0.20:** Bevy ships camera controllers in `bevy_camera_controller`:
+> **New in 0.20:** `bevy_camera_controller`, which since 0.19 has offered
+> `FreeCamera` for fly-through navigation and `PanCamera` for 2D, gained
 > `PanOrbitCamera` for inspecting 3D content (an upstreamed version of the
-> `bevy_editor_cam` crate), `FreeCamera` for fly-through navigation and
-> `PanCamera` for 2D. They are behind the cargo features `pan_orbit_camera`,
-> `free_camera` and `pan_camera`; the course enables the first.
+> `bevy_editor_cam` crate). The three are behind the cargo features
+> `pan_orbit_camera`, `free_camera` and `pan_camera`; the course enables the first.
 
 `PanOrbitCamera` is the controller you want for scientific and engineering
 views. Its design goals are those of CAD software: the point under the cursor
 stays under the cursor while panning, orbiting rotates around the point you
-clicked on, the mouse wheel zooms *towards* what you point at and slows down as
+clicked on, the mouse wheel zooms *toward* what you point at and slows down as
 you approach a surface, and all of this works in perspective and orthographic
 projections. To know what is under the cursor it uses `bevy_picking` (Chapter
 22): any picking backend works, and `MeshPickingPlugin`, which ray-casts against
@@ -338,8 +339,8 @@ space; and, while a motion is active, feed it the mouse movement in logical
 pixels and the zoom amount. A wheel-only zoom has no release event, so it ends
 when the smoothed zoom velocity drops to zero. Because the binding is yours, you
 can map it to whatever your tool needs: a modifier key for panning, a 3D mouse,
-or touch gestures. Volume 3 adds touch input to this plugin and compares the
-built-in camera with the `bevy_panorbit_camera` crate.
+or touch gestures. Volume 3 writes an input plugin of its own, with touch input, and
+compares the built-in camera with the `bevy_panorbit_camera` crate.
 
 The component's public fields configure the behavior:
 
@@ -361,7 +362,7 @@ about its current anchor until it faces a given direction, which is exactly
 what "view along X / Y / Z" buttons need; `auto_snap_up_direction` picks a
 sensible up vector. `DollyZoomTrigger` animates to a new `Projection`, keeping
 the anchor the same size on screen during the transition. The Lorenz example
-binds both to keys:
+(`code/examples/examples/ch20_lorenz_attractor.rs`) binds both to keys:
 
 ```rust
 {{#include ../../code/examples/examples/ch20_lorenz_attractor.rs:keys}}
@@ -454,7 +455,7 @@ With the wireframe on, you can see the 95 by 95 cells deform around the hot spot
 Try orbiting around the peak with the right mouse button: the pivot is the point
 of the surface under the cursor, found by mesh picking against the very mesh we
 rewrite every frame (this is one reason it keeps `MAIN_WORLD` in its usages).
-Zoom with the wheel towards a detail and notice how the zoom slows as you
+Zoom with the wheel toward a detail and notice how the zoom slows as you
 approach the surface.
 
 ## Putting it together: the Lorenz attractor
@@ -585,7 +586,7 @@ oriented.
 - **A pan/orbit camera that does not move.** `DefaultPanOrbitCameraPlugins` needs
   an input mapping and a picking backend.
 - **Wireframes that never appear.** Check the log for "WireframePlugin not
-  loaded"; the GPU or the web backend lacks line polygon mode.
+  loaded"; the GPU or the web backend lacks line polygon mode or immediates.
 
 ## Summary
 
@@ -602,8 +603,8 @@ oriented.
   world and a full upload, so write in place, update only on change, and chunk
   growing data.
 - Perceptual colormaps such as viridis, written to the linear `COLOR` attribute,
-  make data readable; use unlit materials and no tonemapping when exact colors
-  matter.
+  make data readable; use unlit materials and `Tonemapping::Linear` when exact
+  colors matter.
 - `WireframePlugin`, `InfiniteGrid` and the new `PanOrbitCamera` (with a picking
   backend and an input mapping) turn a scene into a usable 3D viewer;
   `LookToTrigger` and `DollyZoomTrigger` add axis views and orthographic
@@ -613,11 +614,12 @@ oriented.
 
 ## Exercises
 
-1. **Color bar.** Add a vertical color bar with tick labels in °C to the heat
+1. **Color bar.** Add a vertical color bar with temperature tick labels to the heat
    example, and make the surface unlit with `Tonemapping::Linear` so the colors
    match the bar.
    *Hint:* the bar can be a small UI column of colored nodes, or a second
-   procedural mesh in front of an orthographic camera with a higher `order`.
+   procedural mesh in front of an orthographic camera with a higher `order`. Bevy's
+   default font has no `°`: write `C`, or load one of the bundled fonts.
 2. **Measure the cost.** Change `N` in the heat example to 32, 96, 192 and 384,
    and record the frame time for each, with and without the `is_changed()` guard.
    *Hint:* `FrameTimeDiagnosticsPlugin` and `LogDiagnosticsPlugin` (Chapter 14)

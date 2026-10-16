@@ -282,9 +282,11 @@ fn detect_alarms(
     let overspeed = control.speed > 1.2;
     if overspeed != *was_overspeed {
         *was_overspeed = overspeed;
-        if overspeed {
-            log.0.push((t, "Speed above 120 %: increased wear".into()));
-        }
+        log.0.push(if overspeed {
+            (t, "Speed above 120 %: increased wear".into())
+        } else {
+            (t, "Speed back to 120 % or less".into())
+        });
     }
 }
 // ANCHOR_END: kpis

@@ -240,7 +240,12 @@ fn fit_inset_viewport(
         ..default()
     };
     // Only write when something changed, so change detection stays meaningful.
-    if inset.viewport.as_ref().map(|v| v.physical_size) != Some(inset_size) {
+    if inset
+        .viewport
+        .as_ref()
+        .map(|v| (v.physical_position, v.physical_size))
+        != Some((viewport.physical_position, viewport.physical_size))
+    {
         inset.viewport = Some(viewport);
     }
 }

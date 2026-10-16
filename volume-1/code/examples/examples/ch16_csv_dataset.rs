@@ -152,7 +152,8 @@ fn main() {
 ///
 /// In a plugin crate you would write `embedded_asset!(app, "reference_run.csv")`
 /// next to `lib.rs`; that macro derives the asset path from the crate layout.
-/// A cargo example lives outside `src/`, so we call the registry directly.
+/// A cargo example lives outside `src/`; calling the registry directly lets us
+/// choose the asset path.
 fn embed_reference_run(app: &mut App) {
     let registry = app.world().resource::<EmbeddedAssetRegistry>();
     registry.insert_asset(

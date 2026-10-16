@@ -78,7 +78,26 @@ pub fn compile(graph: &Snarl<SignalNode>) -> Result<Program, Vec<CompileError>> 
     let mut wires: Vec<(OutPinId, InPinId)> = graph.wires().collect();
     wires.sort();
 
-    // 1. Every wire joins two pins of the same type, and every input has at
+    // 1. Every wire joins two nodes that exist. The editor removes a node's
+    //    wires with the node, but a file can name a node it does not have,
+    //    and `graph[id]` panics on one. Such a wire is reported at an end
+    //    that exists, if one does, and left out of the other checks.
+    let exists = |id: NodeId| graph.get_node(id).is_some();
+    wires.retain(|&(from, to)| {
+        let (at, pin, missing) = if !exists(from.node) {
+            (to.node, format!("input {}", to.input), from.node)
+        } else if !exists(to.node) {
+            (from.node, format!("output {}", from.output), to.node)
+        } else {
+            return true;
+        };
+        let message =
+            format!("{pin} is wired to node {}, which does not exist", missing.0);
+        errors.push(error(at, message));
+        false
+    });
+
+    // 2. Every wire joins two pins of the same type, and every input has at
     //    most one wire. The editor enforces both, but a file can break them.
     let mut feeds: BTreeMap<InPinId, OutPinId> = BTreeMap::new();
     for &(from, to) in &wires {
@@ -97,16 +116,20 @@ pub fn compile(graph: &Snarl<SignalNode>) -> Result<Program, Vec<CompileError>> 
         }
     }
 
-    // 2. Every input is connected.
+    // 3. Every input is connected, and every moving average has a sample to
+    //    average: the mean of none would be 0 / 0.
     for (id, node) in graph.node_ids() {
         for input in 0..node.inputs().len() {
             if !feeds.contains_key(&InPinId { node: id, input }) {
                 errors.push(error(id, format!("input {input} is not connected")));
             }
         }
+        if let SignalNode::MovingAverage { window: 0 } = node {
+            errors.push(error(id, "the window must hold at least one sample"));
+        }
     }
 
-    // 3. There is an order in which to evaluate the nodes.
+    // 4. There is an order in which to evaluate the nodes.
     let order = topological_order(graph, &wires).unwrap_or_else(|cycle| {
         for id in cycle {
             errors.push(error(id, "is part of a cycle"));

@@ -889,10 +889,12 @@ virtual clock by 100 ms (Chapter 9 explains `TimeUpdateStrategy`):
 
 3. **Weak stages.** Replace `.chain()` in `configure_sets` with
    `.chain_weak()` and run the shuffled experiment again. Do the results
-   change? Now make `log_rejections` communicate with `print_report` through a
-   `Mutex` inside a resource that both only read. What happens?
+   change? Now add two small systems, one in `Pipeline::Validate` and one in
+   `Pipeline::Report`, that communicate through a `Mutex` inside a resource
+   that both only read, and access nothing else. What happens?
    *Hint:* with only `Res` access on both sides, there is no tracked
-   conflict, so the weak ordering between them is dropped.
+   conflict, so the weak ordering between them is dropped. (`log_rejections`
+   and `print_report` would not show it: both access `QualityStats`.)
 
 4. **Recalibration on demand.** Add a `RecalibrationRequested` message and a
    system that runs the one-shot system whenever such a message arrives,

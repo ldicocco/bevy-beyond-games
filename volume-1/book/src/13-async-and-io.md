@@ -104,7 +104,7 @@ app.add_plugins(MinimalPlugins.set(TaskPoolPlugin { task_pool_options: options }
 
 Because the pools are global and initialized once (`get_or_init`), the first app in
 a process decides their sizes. That matters when a process runs several Bevy apps,
-as the parameter sweep of Chapter 11 or the BRP client of Chapter 17 do.
+as the parameter sweep of Chapter 11 does.
 
 ### Tasks are futures
 
@@ -201,7 +201,7 @@ the next sync point, like any other deferred change (Chapter 5).
 
 A related subtlety: if the future *panics*, the panic is stored and re-raised in the
 thread that polls the handle. A bug inside a background job therefore surfaces in
-your polling system, on the main thread, not silently in a worker. Chapter 14 shows
+your polling system, not silently in a worker. Chapter 14 shows
 how systems turn panics into errors.
 
 ## Tasks that return commands
@@ -235,18 +235,18 @@ changed: the entity captured when the task started may have been despawned by th
 That is why the closure uses `world.get_entity_mut(...)`, which returns a `Result`,
 instead of `world.entity_mut(...)`, which would panic. And a `CommandQueue` created
 with `CommandQueue::default()` logs a warning if it is dropped while it still
-contains commands, which can happen if the job is cancelled at the wrong moment;
+contains commands, which can happen if the job is canceled at the wrong moment;
 `CommandQueue::silent()` creates one that does not warn.
 
 ## Cancellation: dropping a `Task`
 
 Dropping a `Task` cancels the task. There is no `abort()` call to remember: remove the
 component that holds the handle, despawn its entity, or overwrite the component with a
-new job, and the old task is cancelled. This is RAII applied to background work, and
+new job, and the old task is canceled. This is RAII applied to background work, and
 it fits the ECS well, because the lifetime of a job is tied to the lifetime of the
 data that owns it.
 
-What "cancelled" means is precise and worth understanding. The executor will never
+What "canceled" means is precise and worth understanding. The executor will never
 poll the future again; the next time the task would have been scheduled, the future
 is dropped instead, running the destructors of everything it owns. But a future can
 only be stopped *between* polls, that is, at an `.await`. A long loop with no await
@@ -264,7 +264,7 @@ Three details make the cancellation observable and effective:
 
 - `future::yield_now().await` (from `bevy::tasks::futures_lite`) after each chunk is a
   cancellation point. It returns `Pending` once, which hands the thread back to the
-  executor; if the task was cancelled meanwhile, the executor drops the future
+  executor; if the task was canceled meanwhile, the executor drops the future
   instead of resuming it. Yielding also lets other tasks on the same pool make
   progress, which matters on the small async compute pool.
 - The `DropFlag` guard lives inside the future. Its `Drop` implementation sets a
@@ -289,10 +289,10 @@ happened to finish just before. In a system you normally just drop the handle.
 Because dropping cancels, this innocent-looking line does nothing useful:
 
 ```rust,ignore
-IoTaskPool::get().spawn(async move { write_report(&path, &csv) }); // cancelled at once
+IoTaskPool::get().spawn(async move { write_report(&path, &csv) }); // canceled at once
 ```
 
-The returned `Task` is dropped at the end of the statement, so the task is cancelled
+The returned `Task` is dropped at the end of the statement, so the task is canceled
 before it gets a chance to run. The compiler warns about it, because `Task` is
 `#[must_use]` with the message "tasks get canceled when dropped, use `.detach()` to
 run them in the background". `detach()` gives up the handle and lets the task run to
@@ -326,7 +326,7 @@ printouts within a frame appear in a fixed order:
 ```
 
 The app runs at roughly 100 frames per second (`ScheduleRunnerPlugin::run_loop` with
-a 10 ms wait) and exits once the report has been archived and the cancelled job has
+a 10 ms wait) and exits once the report has been archived and the canceled job has
 been confirmed dead. A typical run printed:
 
 ```text
@@ -352,15 +352,15 @@ main loop: 89 frames, longest frame 17 ms
 The frame numbers will differ on your machine, but the shape of the run will not.
 The jobs finish in order of size while the main loop keeps ticking, and the last
 line proves it: almost 90 frames went by while 15 million samples were generated
-and sorted, and no frame took longer than 17 ms (10 ms of that is the runner's
-deliberate pause). Had the same statistics been computed inside a system, the app
+and sorted, and no frame took longer than 17 ms (the runner stretches every frame to
+at least 10 ms). Had the same statistics been computed inside a system, the app
 would have had one frame lasting most of a second.
 
-The re-analysis job hit its 300 ms budget at frame 26 and was cancelled; one more
+The re-analysis job hit its 300 ms budget at frame 26 and was canceled; one more
 chunk finished, because it was already running when the handle was dropped, and then
 the executor destroyed the future. In some runs that last step takes a few frames
 instead of one. The async compute pool has only a few threads, and while all of them
-are busy sorting (which never yields), nobody is free to process the cancelled
+are busy sorting (which never yields), nobody is free to process the canceled
 task. Cancellation is not just cooperative on the inside of a task; it also waits
 for a thread.
 
@@ -649,7 +649,7 @@ tokio task would block one of the runtime's worker threads, which is the async
 equivalent of blocking the frame.
 
 This bridge is all you need for one or two async libraries. When tokio does more of
-the work, crates such as `bevy_tokio_tasks` run the runtime for you and let a task
+the work, crates such as `bevy-tokio-tasks` run the runtime for you and let a task
 reach back into the world. Volume 2, Chapter 5 compares them with this bridge, and
 Chapters 13 and 14 of that volume put them to work with industrial protocols and
 microcontrollers.

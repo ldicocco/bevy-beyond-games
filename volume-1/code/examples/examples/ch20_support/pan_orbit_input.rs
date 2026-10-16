@@ -7,7 +7,7 @@
 //!
 //! - right drag: orbit around the point under the cursor
 //! - left drag: pan (the point under the cursor sticks to the cursor)
-//! - mouse wheel: zoom towards the point under the cursor
+//! - mouse wheel: zoom toward the point under the cursor
 //!
 //! Shared by the Chapter 20 examples (`ch20_heat_surface`, `ch20_lorenz_attractor`).
 

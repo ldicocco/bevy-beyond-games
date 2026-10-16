@@ -361,15 +361,18 @@ The `embedded_asset!` macro is the usual way. In a plugin crate, called from
 `src/lib.rs` as `embedded_asset!(app, "reference_run.csv")`, it embeds the file next
 to `lib.rs` and serves it as `embedded://<crate_name>/reference_run.csv`, deriving
 the path from the crate layout. A cargo example is not laid out like a crate (it
-lives in `examples/`, not `src/`), so the course example calls the registry that
-the macro uses under the hood, choosing the path explicitly:
+lives in `examples/`, not `src/`). The macro has a three-argument form for such
+cases, whose second argument replaces the `src` directory it looks for; the course
+example instead calls the registry that the macro uses under the hood, choosing the
+path explicitly:
 
 ```rust
 /// Ships a known-good reference run inside the executable.
 ///
 /// In a plugin crate you would write `embedded_asset!(app, "reference_run.csv")`
 /// next to `lib.rs`; that macro derives the asset path from the crate layout.
-/// A cargo example lives outside `src/`, so we call the registry directly.
+/// A cargo example lives outside `src/`; calling the registry directly lets us
+/// choose the asset path.
 fn embed_reference_run(app: &mut App) {
     let registry = app.world().resource::<EmbeddedAssetRegistry>();
     registry.insert_asset(

@@ -88,9 +88,9 @@ Two behavioral changes are easy to miss because they do not cause compile errors
   `world.entity_count()` and `Query<Entity>` include them. Code that assumed the first
   spawned entity is `0v0`, or that counted all entities to count "objects", needs
   adjusting.
-- **Freed entity indices are not reused immediately** in 0.20. Tests that despawned
-  and respawned an entity and expected to see a new generation of the same index no
-  longer behave that way.
+- **Freed entity indices are not reused immediately**, in 0.19 as in 0.20. Tests
+  that despawned and respawned an entity and expected to see a new generation of the
+  same index no longer behave that way.
 
 ## Events, messages and observers
 
@@ -151,7 +151,7 @@ The vocabulary changed twice. In **0.17**, the old buffered "events" were rename
 | `EditableText` as a complete widget | `EditableText` (state) + `TextInput` (behavior) | 0.20 |
 | features `experimental_bevy_feathers`, `experimental_ui_widgets` | `bevy_feathers`, `bevy_ui_widgets` | 0.19 |
 | `UpdateNumberInput` event for Feathers number inputs | insert a `NumberInputValue` component | 0.20 |
-| `InputFocus.0` | `InputFocus::get()`, `set(e)`, `clear()` | 0.19 |
+| `InputFocus.0` | `InputFocus::get()`, `set(e, cause)`, `clear()` | 0.19 |
 
 ## Text and UI layout
 

@@ -147,7 +147,7 @@ impl Story {
         match (reading.point, reading.value) {
             (PARTS, Value::Int(n)) => {
                 println!(
-                    "{t:7.3}  node:  part {n}, the beam broken at {:.3} s",
+                    "{t:7.3}  node:  part {n}, the barrier settled at {:.3} s",
                     secs(reading.at_us)
                 );
             }

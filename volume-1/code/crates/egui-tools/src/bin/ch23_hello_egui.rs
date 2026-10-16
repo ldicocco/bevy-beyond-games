@@ -72,8 +72,8 @@ fn controls(
     mut speed: ResMut<SpinSpeed>,
     cubes: Query<&Transform, With<Spinner>>,
 ) -> Result {
-    // `ctx_mut` fails if there is no primary context (e.g. no camera yet);
-    // returning the error skips this frame's UI instead of panicking.
+    // `ctx_mut` fails if there is no primary context (e.g. no camera). With `?`
+    // the error goes to Bevy's error handler, which panics by default.
     let ctx = contexts.ctx_mut()?;
     egui::Window::new("Spinner").show(ctx, |ui| {
         ui.add(egui::Slider::new(&mut speed.0, -5.0..=5.0).text("rad/s"));

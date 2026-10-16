@@ -560,8 +560,9 @@ fn ron_round_trip(world: &mut World, press: Entity, registry: &TypeRegistry) {
         copy.cycle_time_s
     );
 
-    // A partial document cannot become a Calibration (no `offset`, no Default),
-    // so it stays a dynamic value that merely *represents* a Calibration...
+    // A partial document cannot become a Calibration (no `offset`, and no
+    // `#[reflect(Default)]` to fill it in), so it stays a dynamic value that
+    // merely *represents* a Calibration...
     let mut ron = ron::Deserializer::from_str("(gain: 0.98)").unwrap();
     let patch = TypedReflectDeserializer::of::<Calibration>(registry)
         .deserialize(&mut ron)
@@ -618,10 +619,11 @@ reflect deserializers first build the dynamic representation and then, if the ty
 `ReflectFromReflect` type data (every `#[derive(Reflect)]` type registers it), convert
 it with `FromReflect`. Older documentation says that you always get a dynamic value;
 in 0.20 you get one only when the conversion fails. That is what happens to the
-*partial* document `(gain: 0.98)`: `Calibration` has two fields and no `Default`, so
-`FromReflect` cannot build one and you receive a `DynamicStruct` that represents a
-`Calibration`. You cannot downcast it, but you can `apply` it on top of a real value,
-which changes exactly the fields it contains. Partial documents used as patches are a
+*partial* document `(gain: 0.98)`: `Calibration` has two fields, and although it
+derives `Default`, it lacks `#[reflect(Default)]`, so `FromReflect` cannot build one
+and you receive a `DynamicStruct` that represents a `Calibration`. You cannot
+downcast it, but you can `apply` it on top of a real value, which changes exactly the
+fields it contains. Partial documents used as patches are a
 simple and robust way to implement "settings overrides" or remote edits.
 
 (If a struct has `#[reflect(Default)]`, its `FromReflect` starts from `Default::default()`
@@ -1233,8 +1235,9 @@ struct OverTemperature {
 }
 ```
 
-You cannot derive both `FromTemplate` and `Default` on the same type: both would
-provide the `FromTemplate` implementation. If you want a dynamic name *and* a
+You can derive both `FromTemplate` and `Default` on the same type: the derived
+`FromTemplate` opts the type out of the blanket `Default + Clone` implementation, so it
+wins (Bevy's own `WorldAssetRoot` derives both). If you want a dynamic name *and* a
 reference, write `#Station Name({format!("Station {i}")})`: the explicit `Name` patches
 over the one created by `#Station`.
 
@@ -1482,8 +1485,8 @@ state, glTF for 3D content, or your own RON/CSV format read by a custom asset lo
   reflected component and resource, including time and internal state. Use an
   allow-list for anything that must be loaded back.
 - **BSN requirements.** A component used in `bsn!` needs `Default + Clone` or
-  `FromTemplate`; one with `Entity` or `Handle` fields needs `FromTemplate`, and it
-  cannot also derive `Default`.
+  `FromTemplate`; one with `Entity` or `Handle` fields needs `FromTemplate`, which takes
+  precedence if the type also derives `Default`.
 - **Patch order.** An `@include` overwrites fields set *before* it; put overrides after
   the includes.
 - **Silent command errors.** `commands.spawn_scene` logs resolution errors instead of

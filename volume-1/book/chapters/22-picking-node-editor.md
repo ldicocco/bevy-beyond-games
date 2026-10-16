@@ -139,7 +139,7 @@ add what they need:
 | `PointerMove` | the pointer moves over the entity | `delta` |
 | `PointerPress` / `PointerRelease` | a button goes down or up over it | `button`, `count` (press) |
 | `PointerClick` | press and release on the same entity | `button`, `duration`, `count` |
-| `PointerDragStart` / `PointerDrag` / `PointerDragEnd` | the pressed entity is dragged | `button`, `delta`, `distance` |
+| `PointerDragStart` / `PointerDrag` / `PointerDragEnd` | the pressed entity is dragged | `button`; `delta` and `distance` (drag), `distance` (end) |
 | `PointerDragEnter` / `PointerDragOver` / `PointerDragLeave` / `PointerDragDrop` | something is dragged over or dropped on the entity | `button`, `dragged` or `dropped` |
 | `PointerScroll` | the wheel or touchpad scrolls over it | `unit`, `x`, `y`, `phase` |
 | `PointerCancel` | the pointer is canceled (touch) | |

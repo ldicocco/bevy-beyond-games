@@ -66,7 +66,7 @@ pub fn sample_lognormal(rng: &mut impl Rng, mean: f32, cv: f32) -> f32 {
 // ANCHOR: sample_life
 /// The operating time until a station's next failure. With a wear shape of
 /// 1, Volume 1's exponential failures, drawn exactly as before. Above 1, a
-/// Weibull life with the same mean: failures crowd towards an age, so an old
+/// Weibull life with the same mean: failures crowd toward an age, so an old
 /// station is likelier to fail than a new one (Volume 2, Chapter 4).
 pub fn sample_life(rng: &mut impl Rng, params: &StationParams) -> f32 {
     if params.wear_shape == 1.0 {

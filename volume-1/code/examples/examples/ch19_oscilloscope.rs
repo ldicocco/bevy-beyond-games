@@ -182,8 +182,12 @@ fn sensor_value(index: usize, t: f64, rng: &mut ChaCha8Rng) -> f32 {
             let envelope = 1.0 + 0.6 * (TAU * 0.12 * t).sin();
             1.5 * envelope * (TAU * 2.3 * t).sin() + 0.25 * noise
         }
-        // Bearing temperature: a slow drift; tiny compared to its offset.
-        _ => 61.0 + 0.8 * (TAU * 0.05 * t).sin() + 0.05 * t + 0.08 * noise,
+        // Bearing temperature: slow drifts (periods 20 s and 2 min) of a degree or
+        // two; tiny compared to its offset.
+        _ => {
+            let drift = 0.8 * (TAU * 0.05 * t).sin() + (TAU * t / 120.0).sin();
+            61.0 + drift + 0.08 * noise
+        }
     };
     value as f32
 }
@@ -241,7 +245,7 @@ fn target_range(buffer: &RingBuffer) -> (f32, f32) {
     (lo - margin, hi + margin)
 }
 
-/// Eases each channel's view range towards its data range, so the axes glide
+/// Eases each channel's view range toward its data range, so the axes glide
 /// instead of jumping every time a new extreme value arrives.
 fn autoscale(time: Res<Time>, mut scope: ResMut<Scope>) {
     let blend = 1.0 - (-3.0 * time.delta_secs()).exp();

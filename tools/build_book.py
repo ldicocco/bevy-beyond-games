@@ -150,7 +150,17 @@ def expand_includes(md_path: Path, text: str) -> str:
         file_part = parts[0]
         selector = parts[1] if len(parts) > 1 else None
         target = (md_path.parent / file_part).resolve()
-        return extract(target, selector)
+        code = extract(target, selector)
+        # A directive indented inside a list item: indent every included line
+        # like the directive, or the fence ends after the first line.
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        indent = text[line_start : m.start()]
+        if indent and not indent.strip():
+            code = "\n".join(
+                (indent + line) if line.strip() and i else line
+                for i, line in enumerate(code.split("\n"))
+            )
+        return code
 
     return INCLUDE_RE.sub(repl, text)
 

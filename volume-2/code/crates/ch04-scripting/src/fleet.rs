@@ -29,7 +29,7 @@ const LIFE_SCALE_H: f64 = 200.0;
 /// spare parts. A planned service: 90 minutes.
 const REPAIR_H: (f64, f64) = (8.0, 0.5);
 const SERVICE_H: f64 = 1.5;
-/// Vibration: 2 mm/s when new, rising steeply towards 6 mm/s at the end of
+/// Vibration: 2 mm/s when new, rising steeply toward 6 mm/s at the end of
 /// the life, read with a noise of 0.3 mm/s.
 const VIBRATION_MM_S: (f64, f64, f64) = (2.0, 4.0, 0.3);
 /// Only four failures in five announce themselves in the vibration (a worn
@@ -93,7 +93,7 @@ fn new_life(rng: &mut ChaCha8Rng) -> (f64, bool) {
     (life_h, rng.random_bool(SHOWS_WEAR))
 }
 
-/// Ageing, failures, repairs and services.
+/// Aging, failures, repairs and services.
 fn operate(
     time: Res<Time>,
     mut machines: Query<(&mut Machine, &mut FailureRng, &mut RepairRng)>,

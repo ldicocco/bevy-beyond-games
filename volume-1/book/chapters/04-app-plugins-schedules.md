@@ -66,8 +66,9 @@ The builder methods you will use most simply forward to the main World or its
 `app.run()` moves the app into its runner and returns whatever the runner returns.
 What the runner does depends on which plugins you added:
 
-- **No runner plugin:** the default runner builds the plugins, calls
-  `app.update()` **once**, and returns. Useful for one-shot tools and tests.
+- **No runner plugin:** the default runner waits until the plugins are ready,
+  finishes them, calls `app.update()` **once**, and returns. Useful for one-shot
+  tools and tests.
 - **`ScheduleRunnerPlugin`** (part of `MinimalPlugins`): a headless loop. By default
   it calls `app.update()` over and over as fast as possible and stops when a system
   requests an exit. `ScheduleRunnerPlugin::run_loop(Duration)` waits so that each
@@ -487,8 +488,8 @@ downstream station slows down for a tool change (steps 6 to 11), parts accumulat
 the belt and the controller throttles the press; afterwards it opens up again to
 refill the belt to its target level. The `Report` schedule ran only when the loop
 asked for it, and the app's own decision to stop (`finish_batch` writing `AppExit`)
-reached the loop through `app.should_exit()`, which returns the exit request of the
-most recent update, if any.
+reached the loop through `app.should_exit()`, which returns an exit request written
+during the last two updates, if any.
 
 > [!TIP]
 > When you step an app manually, `Time` still measures *real* elapsed time between

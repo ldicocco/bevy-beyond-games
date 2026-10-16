@@ -68,6 +68,60 @@ fn a_file_can_break_the_rules_the_editor_enforces() {
 }
 
 #[test]
+fn a_wire_to_a_missing_node_is_an_error_not_a_panic() {
+    // A hand edit removed node 1 but left its wires: `Snarl`'s deserializer
+    // does not check that a wire's nodes exist.
+    let text = r#"(
+        version: 2,
+        graph: (
+            nodes: {
+                0: (value: Sensor(tag: "TT-1", base: 20.0, swing: 0.0,
+                        period_s: 10.0, noise: 0.0, seed: 1),
+                    pos: (x: 0.0, y: 0.0), open: true),
+                2: (value: Plot(label: "p"), pos: (x: 0.0, y: 0.0), open: true),
+            },
+            wires: [
+                (out_pin: (node: 0, output: 0), in_pin: (node: 1, input: 0)),
+                (out_pin: (node: 1, output: 0), in_pin: (node: 2, input: 0)),
+            ],
+        ),
+    )"#;
+    let file: files::GraphFile = ron::from_str(text).unwrap();
+    let errors = compile(&file.graph).unwrap_err();
+    let messages: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
+    assert_eq!(
+        messages,
+        [
+            "node 0: output 0 is wired to node 1, which does not exist",
+            "node 2: input 0 is wired to node 1, which does not exist",
+            "node 2: input 0 is not connected",
+        ]
+    );
+}
+
+#[test]
+fn a_moving_average_needs_at_least_one_sample() {
+    let mut graph = Snarl::new();
+    let probe = graph.insert_node(pos2(0.0, 0.0), sensor());
+    let average =
+        graph.insert_node(pos2(0.0, 0.0), SignalNode::MovingAverage { window: 0 });
+    let plot =
+        graph.insert_node(pos2(0.0, 0.0), SignalNode::Plot { label: "p".into() });
+    wire(&mut graph, probe, average);
+    wire(&mut graph, average, plot);
+    let errors = compile(&graph).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].node, average);
+    assert_eq!(
+        errors[0].message,
+        "the window must hold at least one sample"
+    );
+
+    graph[average] = SignalNode::MovingAverage { window: 1 };
+    assert!(compile(&graph).is_ok());
+}
+
+#[test]
 fn an_older_file_reads_a_renamed_kind() {
     let graph = load("lab_v1.ron");
     assert!(matches!(

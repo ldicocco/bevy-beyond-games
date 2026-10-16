@@ -160,7 +160,8 @@ struct would be `ch17_remote_server::Station`; move it into a module and it beco
 `ch17_remote_server::line::Station`. Every client that used the old string breaks.
 
 Reflection lets you choose the path explicitly with the `#[type_path]` attribute, and
-the server example does that for all its domain types:
+the server example (`code/examples/examples/ch17_remote_server.rs`) does that for all
+its domain types:
 
 ```rust
 {{#include ../../code/examples/examples/ch17_remote_server.rs:reflect_types}}
@@ -256,8 +257,8 @@ BRP listening on http://127.0.0.1:15702/
 
 At ten ticks per frame and 60 frames per second you would expect 1,200 ticks every
 two seconds; the run above, on a heavily loaded machine, managed about 900. The
-runner's wait is a minimum pause between frames, not a guarantee of the frame rate,
-which is one more reason why `line.step` exists.
+runner's wait only stretches each frame to a minimum duration; it does not guarantee
+the frame rate, which is one more reason why `line.step` exists.
 
 ## Talking to it with curl
 
@@ -358,10 +359,11 @@ curl -s http://127.0.0.1:15702/ -d '{
 
 Each row has the `entity` (the `Entity` serialized as an opaque 64-bit number) and a
 `components` map from type path to value. Structs become JSON objects with their
-field names, the `Name` component is a plain string. The filter keeps the two
-conveyors out of the result: they have a `Name` but no `Counters`. Entity numbers
-are only valid within one run of the app: look entities up by a name or a marker
-component each time, never hard-code them.
+field names, the `Name` component is a plain string. The two conveyors are not in the
+result: they have a `Name` but no `Station`, and every component listed under `data`
+must be present (the `with` filter would exclude them too, since they have no
+`Counters`). Entity numbers are only valid within one run of the app: look entities
+up by a name or a marker component each time, never hard-code them.
 
 The line was started with `--paused`, so nothing has happened yet. The custom method
 `line.step` advances it by an exact number of ticks, and `line.status` summarizes it:

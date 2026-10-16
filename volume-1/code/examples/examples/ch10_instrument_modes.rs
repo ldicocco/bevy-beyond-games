@@ -1,5 +1,5 @@
 // harness: headless
-//! Operating modes of a quality-control instrument, modelled with states.
+//! Operating modes of a quality-control instrument, modeled with states.
 //!
 //! A spectrometer at the end of the production line goes through
 //! Idle -> Calibrating -> Acquiring <-> Paused -> Report -> Idle. While it

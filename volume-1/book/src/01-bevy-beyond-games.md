@@ -142,7 +142,7 @@ from a three-line headless tool to a full 3D editor, is made of the same few par
 
 **The World holds all the data.** It contains *entities*, which are just unique IDs.
 Each entity has a set of *components* attached: plain Rust values such as
-`Temperature(21.5)` or `Name("Lab")`. The World also holds *resources*: global,
+`Temperature(21.5)` or `Name::new("Lab")`. The World also holds *resources*: global,
 one-of-a-kind values such as the current time or the outdoor temperature. Chapter 2
 looks at the World in detail.
 
@@ -282,9 +282,10 @@ messages and documentation much easier to navigate.
 > **Changed in 0.20:** geometric primitives such as `Circle` and `Cuboid` moved from
 > `bevy_math` into the new `bevy_shape` crate. Curves moved into `bevy_curve`.
 > Extraction (the copying of data into the render world) moved into `bevy_extract`.
-> Scene serialization, formerly `DynamicScene` in `bevy_scene`, now lives in
-> `bevy_world_serialization`, while `bevy_scene` hosts the new BSN scene system. If you
-> import everything through `bevy::prelude::*`, most of this is invisible.
+> **Changed in 0.19:** scene serialization, formerly `DynamicScene` in `bevy_scene`,
+> moved to `bevy_world_serialization`, while `bevy_scene` became the home of the BSN
+> scene system. If you import everything through `bevy::prelude::*`, most of this is
+> invisible.
 
 Which crates end up in your program is controlled by Cargo features. By default,
 `bevy` enables a full 2D, 3D, UI and audio stack. The course workspace adds a few
@@ -489,9 +490,10 @@ Here is its `main` function:
 The differences from the headless version are small:
 
 - `DefaultPlugins` replaces `MinimalPlugins`. It contains everything in
-  `MinimalPlugins` plus windowing, input, the renderer, text, UI, assets and more.
-  The `.set(WindowPlugin { ... })` part configures one of those plugins, here to give
-  the window a title. Chapter 4 explains plugin configuration.
+  `MinimalPlugins` except the schedule runner, plus windowing, input, the renderer,
+  text, UI, assets and more. The `.set(WindowPlugin { ... })` part configures one of
+  those plugins, here to give the window a title. Chapter 4 explains plugin
+  configuration.
 - The schedule runner is gone. With a window, the operating system's event loop
   drives the application, so updates happen once per displayed frame.
 - There is a second group of systems, the visualization, ordered `.after(heat_flow)`

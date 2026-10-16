@@ -206,7 +206,7 @@ fn parameter_panel() -> impl Scene {
     }
 }
 
-/// A labelled row; the caller adds the editor widget as a child.
+/// A labeled row; the caller adds the editor widget as a child.
 fn row(text: &'static str) -> impl Scene {
     bsn! {
         Node {
@@ -422,7 +422,7 @@ fn draw_plot(params: Res<Params>, mut gizmos: Gizmos) {
     let points = (0..=SAMPLES).map(|i| {
         let s = i as f32 / SAMPLES as f32;
         let t = s * t_end;
-        let decay = (-params.damping * t * slow / TAU).exp();
+        let decay = (-params.damping * t).exp();
         let r = params.amplitude * decay * PLOT_RADIUS;
         let x = (params.freq_x as f32 * t + params.phase * TAU).sin();
         let y = (params.freq_y as f32 * t).sin();

@@ -80,7 +80,7 @@ particles, and Gaussian splats of real halls.
 **Part III — Many Users, and a Capstone** (Chapters 14–15) brings several users into one
 tool, and assembles the twin as an engineering tool.
 
-Read Chapters 1 and 2 first: later chapters put their tools into the workbench. Part II
+Read Chapter 2 first: later chapters put their tools into its workbench. Part II
 is largely independent of Part I, and its chapters of each other, except where a chapter
 says it builds on another. Chapter 14 assumes Volume 2's physics; Chapter 15 assumes the
 whole volume.
@@ -113,7 +113,7 @@ volume-3/code/
 └── crates/
     ├── ch03-node-graphs/   one crate per chapter: src/, examples/, assets/, tests/
     ├── ...
-    └── twin2-*/            the twin's new pieces, beside a tagged release of Volume 2's
+    └── twin2-*/            the twin's new pieces, once Volume 2's twin is tagged
 ```
 
 All commands are run from `volume-3/code/`. You run a chapter's program by naming its
@@ -131,8 +131,9 @@ features across every crate, and Bevy would be recompiled whenever that union ch
 ## A note on versions
 
 This first edition of the series targets **Bevy 0.20** in all three volumes. Every
-third-party crate is pinned in the workspace's `Cargo.toml` to a release that supports
-it, and published code uses only crates with a release on crates.io. This volume leans on
+third-party crate is pinned, through `Cargo.lock`, to a release that supports it: in the
+workspace's `Cargo.toml` when several crates share it, in the chapter's crate otherwise.
+Published code uses only crates with a release on crates.io. This volume leans on
 the ecosystem more than the other two, and on one family of crates in particular: the
 egui crates (`bevy_egui`, `egui_plot`, `egui-snarl`, the docking and table crates) must
 all use the same version of egui, or the build contains two copies whose types do not

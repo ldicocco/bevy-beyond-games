@@ -257,9 +257,9 @@ hour ago says so. Commands are never retained, because a retained command would 
 delivered again to a machine that restarts hours later. `status` and `heartbeat` are
 reserved as the first level below the root. Chapter 14's ESP32 nodes follow the same
 layout, with the same status, last will and heartbeat; their value payloads are
-`postcard` messages rather than JSON, compact enough for a microcontroller without an
-allocator, so the twin reads them with a driver of their own. The topic layout is the
-plant's convention; the payload is a contract between a publisher and its
+`postcard` messages rather than JSON, compact enough for a microcontroller and encoded
+without an allocator, so the twin reads them with a driver of their own. The topic
+layout is the plant's convention; the payload is a contract between a publisher and its
 subscribers. For this chapter's publishers it is JSON:
 
 ```rust
@@ -481,7 +481,8 @@ understand.
 - **A fixed topic namespace**: `spBv1.0/<group>/<message type>/<edge node>`, for
   example `spBv1.0/Line1/NDATA/cell`. The message types are the node's birth, death,
   data and commands (`NBIRTH`, `NDEATH`, `NDATA`, `NCMD`), the same for devices behind
-  the node (`DBIRTH` and so on), and `STATE` for host applications.
+  the node (`DBIRTH` and so on), and `STATE` for host applications, on a topic of its
+  own that names the host instead of a group and a node.
 - **A protobuf payload** of *metrics*: named, typed and timestamped values. A birth
   declares every metric with its name, type, current value and an optional numeric
   *alias*; data messages may then send only aliases, which keeps them short.
@@ -584,9 +585,10 @@ without a DISCONNECT, and a new session with the next bdSeq.
 > [!NOTE]
 > Over MQTT 5, Sparkplug 3.0 asks a node that leaves cleanly to send a DISCONNECT
 > with reason code 0x04, "Disconnect with Will Message", so that the broker delivers
-> the death certificate itself. `rumqttc` 0.25's `disconnect` sends no reason code, so
-> the example's node follows the specification's MQTT 3.1.1 rule instead: it
-> publishes its `NDEATH` itself, then disconnects.
+> the death certificate itself. `rumqttc` 0.25's `disconnect` always sends reason code
+> 0x00, a normal disconnection, which discards the will, so the example's node follows
+> the specification's MQTT 3.1.1 rule instead: it publishes its `NDEATH` itself, then
+> disconnects.
 
 The example leaves out what a production host adds: the `STATE` messages with which a
 *primary host* tells edge nodes that it is online (nodes may hold their data until it

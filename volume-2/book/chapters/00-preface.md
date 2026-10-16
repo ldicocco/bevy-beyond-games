@@ -144,7 +144,7 @@ the whole volume:
 
 ```text
 volume-2/code/
-├── Cargo.toml        the workspace: Bevy and every shared dependency, defined once
+├── Cargo.toml        the workspace: Bevy and most shared dependencies
 ├── crates/
 │   ├── ch01-data-formats/   one crate per chapter: examples/, assets/, tests/
 │   ├── ch02-randomness/
@@ -168,9 +168,10 @@ union changes (Volume 1, Chapter 28).
 ## A note on versions
 
 This first edition of the series targets **Bevy 0.20** in all three volumes. Every
-third-party crate is pinned in the workspace's `Cargo.toml` to a release that supports
-it, and published code uses only crates with a release on crates.io. Ecosystem crates
-change faster than Bevy itself: several of the crates in this volume published a
-breaking release within days of Bevy's. The chapters therefore explain how each crate
-works, not only how to call it, so that the next release is a matter of renaming, not
-of relearning.
+third-party crate is pinned, through `Cargo.lock`, to a release that supports it; most
+are required in the workspace's `Cargo.toml`, the others in the crate of the chapter
+that needs them. Published code uses only crates with a release on crates.io.
+Ecosystem crates change faster than Bevy itself: several of the crates in this volume
+published a breaking release within days of Bevy's. The chapters therefore explain how
+each crate works, not only how to call it, so that the next release is a matter of
+renaming, not of relearning.

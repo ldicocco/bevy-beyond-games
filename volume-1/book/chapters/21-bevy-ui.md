@@ -581,9 +581,11 @@ fn detect_alarms(
     let overspeed = control.speed > 1.2;
     if overspeed != *was_overspeed {
         *was_overspeed = overspeed;
-        if overspeed {
-            log.0.push((t, "Speed above 120 %: increased wear".into()));
-        }
+        log.0.push(if overspeed {
+            (t, "Speed above 120 %: increased wear".into())
+        } else {
+            (t, "Speed back to 120 % or less".into())
+        });
     }
 }
 ```
@@ -863,8 +865,9 @@ fn line_button(label: &str, kind: LineButton, color: Color) -> impl Scene {
 
 The panel also contains the small hint box near the bottom left corner of the window:
 declared here, next to the controls it explains, but placed against the window (38
-pixels from its left and bottom edges) thanks to `FixedNode`. It is the last child of
-the panel, so `GlobalZIndex(10)` makes sure it is drawn above everything else.
+pixels from its left and bottom edges) thanks to `FixedNode`. As a child of the panel,
+it would be drawn under the panels declared after this one; `GlobalZIndex(10)` makes
+sure it is drawn above everything else.
 
 The slider is a good example of a headless widget wearing custom clothes. `Slider`
 handles dragging, clicking on the track and arrow keys; it finds the thumb by its
@@ -1574,7 +1577,7 @@ fn parameter_panel() -> impl Scene {
     }
 }
 
-/// A labelled row; the caller adds the editor widget as a child.
+/// A labeled row; the caller adds the editor widget as a child.
 fn row(text: &'static str) -> impl Scene {
     bsn! {
         Node {
@@ -1792,7 +1795,7 @@ fn draw_plot(params: Res<Params>, mut gizmos: Gizmos) {
     let points = (0..=SAMPLES).map(|i| {
         let s = i as f32 / SAMPLES as f32;
         let t = s * t_end;
-        let decay = (-params.damping * t * slow / TAU).exp();
+        let decay = (-params.damping * t).exp();
         let r = params.amplitude * decay * PLOT_RADIUS;
         let x = (params.freq_x as f32 * t + params.phase * TAU).sin();
         let y = (params.freq_y as f32 * t).sin();

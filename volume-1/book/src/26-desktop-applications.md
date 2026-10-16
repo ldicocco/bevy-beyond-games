@@ -70,9 +70,9 @@ The fields you are most likely to set for a tool:
 | `title`, `name` | title bar text; `name` is the app ID or window class (Linux, Windows) |
 | `resolution` | requested size, e.g. `(1100, 680).into()` |
 | `position` | `Automatic`, `Centered(MonitorSelection::Primary)`, or `At(IVec2)` |
-| `resize_constraints`, `resizable` | minimum and maximum size |
+| `resize_constraints`, `resizable` | minimum and maximum size; whether the user may resize |
 | `mode` | `Windowed`, `BorderlessFullscreen(..)`, `Fullscreen(..)` |
-| `present_mode` | vsync behavior: `AutoVsync` (default), `AutoNoVsync`, `Fifo`, ... |
+| `present_mode` | vsync behavior: `Fifo` (default, vsync on), `AutoVsync`, `AutoNoVsync`, ... |
 | `window_level` | `Normal`, `AlwaysOnTop` (handy for small monitor windows) |
 | `focused`, `visible` | whether to take focus on creation, whether to show it |
 | `decorations`, `transparent` | frameless and see-through windows |
@@ -99,7 +99,7 @@ fn plot_rect(window: &Window) -> Rect {
 Because every system recomputes the layout from the window size, resizing the window
 just works: the plot area, lanes and labels follow.
 
-Three `WindowPlugin` fields decide what happens at the end: `exit_condition`
+Two `WindowPlugin` fields decide what happens at the end: `exit_condition`
 (`OnAllClosed` by default, or `OnPrimaryClosed`, or `DontExit`), and
 `close_when_requested`, which you will meet again when the viewer asks before closing.
 
@@ -269,10 +269,10 @@ The file is read with `std::fs` and parsed with the `csv` crate, synchronously:
 Why not the `AssetServer` (Chapter 16)? Dropped files can be anywhere on disk, while
 asset paths are relative to asset sources, and a viewer has no use for hot reloading
 or handles here. For files of a few megabytes, reading synchronously in a system is
-fine; beyond that, move the parse to the `IoTaskPool` and wake the loop when it is done,
-as described above. If you want a classic "Open..." dialog in addition to drag and
-drop, Bevy has none built in; the `rfd` crate provides native file dialogs, and
-Volume 3 uses it in a tool workbench.
+fine; beyond that, move the parse to the `AsyncComputeTaskPool` and wake the loop
+when it is done, as described above. If you want a classic "Open..." dialog in
+addition to drag and drop, Bevy has none built in; the `rfd` crate provides native
+file dialogs, and Volume 3 uses it in a tool workbench.
 
 ## The clipboard
 
@@ -476,7 +476,8 @@ interactive area is.
   "if changed" relies on change ticks, so do not dereference the settings mutably
   unless you change them.
 - **A settings type is ignored, or the app panics at startup.** The type must derive
-  `Reflect` and be `#[reflect(Resource, SettingsGroup, Default)]`.
+  `Reflect` and be `#[reflect(SettingsGroup, Default)]` (adding `Resource` to the list
+  is optional: `SettingsGroup` registers it too).
 - **The close button does nothing.** With `close_when_requested: false`, you are
   responsible for closing windows and exiting.
 - **Cursor icons flicker between two values.** Two systems set the window's

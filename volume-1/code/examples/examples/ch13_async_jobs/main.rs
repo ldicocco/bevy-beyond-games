@@ -6,7 +6,7 @@
 //! longer than one frame, so every station gets its own background task. When all
 //! statistics are in, a second job estimates the line's throughput and returns a
 //! `CommandQueue` that applies its findings to the world. A deliberately slow
-//! "deep re-analysis" job is cancelled when it exceeds its time budget, and a
+//! "deep re-analysis" job is canceled when it exceeds its time budget, and a
 //! detached I/O task archives the final report as CSV.
 //!
 //! Files: `main.rs` (the ECS side) and `stats.rs` (plain statistics functions).
@@ -335,7 +335,7 @@ fn start_reanalysis(mut commands: Commands) {
                 total += rng.random::<f64>();
             }
             chunks.store(chunk, Ordering::SeqCst);
-            // An await point: the only place where this task can be cancelled.
+            // An await point: the only place where this task can be canceled.
             future::yield_now().await;
         }
         total

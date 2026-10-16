@@ -195,6 +195,10 @@ fn a_misspelled_kind_fails_to_parse() {
     let text = "tag,station,kind,unit,address\nsaw.part_present,Saw,sensr,bool,di:0\n";
     let mut reader = csv::Reader::from_reader(text.as_bytes());
     let error = reader.deserialize::<TagRow>().next().unwrap().unwrap_err();
-    assert!(error.to_string().contains("line: 2"));
-    assert!(error.to_string().contains("unknown variant `sensr`"));
+    // The message the chapter shows.
+    assert_eq!(
+        error.to_string(),
+        "CSV deserialize error: record 1 (line: 2, byte: 30): unknown variant \
+         `sensr`, expected `sensor` or `actuator`"
+    );
 }

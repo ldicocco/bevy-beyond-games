@@ -162,7 +162,7 @@ fn run_commands(
 }
 ```
 
-Stepping uses a detail of Bevy's fixed timestep (Volume 1, Chapter 11). Each frame, Bevy
+Stepping uses a detail of Bevy's fixed timestep (Volume 1, Chapter 9). Each frame, Bevy
 adds the virtual clock's delta to `Time<Fixed>`'s accumulated time and runs
 `FixedUpdate` until that time is spent. A paused virtual clock adds nothing, but time
 added by hand with `accumulate_overstep` is still spent: one second of device time, the
@@ -1042,7 +1042,7 @@ repeat also keeps going while the cell is paused.
 
 The trial in `src/trial.rs` runs scripted key presses through headless apps, one fresh
 app per script and adapter. Time advances by exactly 1/60 s per update, so every run is
-the same (Volume 1, Chapter 14, level 3):
+the same (Volume 1, Chapter 14's tests of a whole plugin in an `App`):
 
 ```rust
 /// A headless app with the cell, the shortcuts and one input crate. Time
@@ -1281,7 +1281,8 @@ decides:
 pub struct KeyFocus {
     /// The workbench tab the user last clicked into.
     pub tab: Option<View>,
-    /// egui takes every key: a text field has the focus, or a menu is open.
+    /// egui wants the keyboard: a widget has its keyboard focus (a text field,
+    /// or a button reached with Tab), or a menu is open.
     pub typing: bool,
     /// A modal dialog is open.
     pub modal: bool,
@@ -1317,13 +1318,15 @@ pub fn follow_egui(wants: Res<EguiWantsInput>, mut focus: ResMut<KeyFocus>) {
 }
 ```
 
-`wants_any_keyboard_input` is true while a `TextEdit` has the focus or a popup, such as an
-open menu, is shown. The timing works out: bevy_egui stores the answer after the egui
-pass, at the end of the frame, and the next frame reads it in `PreUpdate` before any
-action is evaluated, so the first key typed after clicking into a field is already
-quiet. Chapter 2 found that `EguiWantsInput` does not count a docked view as egui for the
-*pointer*; for the keyboard there is no such problem, because egui reports a focused
-widget wherever it is.
+`wants_any_keyboard_input` is true while any widget has egui's keyboard focus, or a
+popup, such as an open menu, is shown. The focused widget is usually a text field the
+user clicked into, but a button reached with Tab counts too: it turns the Operator,
+Scene and Table contexts off until Escape or a click elsewhere takes the focus away. The
+timing works out: bevy_egui stores the answer after the egui pass, at the end of the
+frame, and the next frame reads it in `PreUpdate` before any action is evaluated, so the
+first key typed after clicking into a field is already quiet. Chapter 2 found that
+`EguiWantsInput` does not count a docked view as egui for the *pointer*; for the
+keyboard there is no such problem, because egui reports a focused widget wherever it is.
 
 The dock knows which tab the user last clicked: `egui_dock` moves its focus to a tab when
 the user clicks its title or anywhere in its body. The workbench system reads it after
@@ -1614,7 +1617,7 @@ fn save_shortcuts(
 After Step was moved to N, a check written for this chapter found this
 `settings.toml`, and a second app started from it had N for Step:
 
-```text
+```toml
 [shortcuts.changed]
 step = ["KeyN"]
 ```
@@ -1974,8 +1977,9 @@ capstone.
 clearer, and a `CommandRequest`-style message costs nothing if the tool grows.
 
 **Moving between widgets.** Tab and Shift+Tab across a form are the job of the UI:
-`TabNavigationPlugin` and `InputFocus` in bevy_ui (Volume 1, Chapter 21), egui's own
-focus in egui. Rebuilding them with actions duplicates what the widgets already do.
+`TabNavigationPlugin` and `InputFocus` from `bevy_input_focus` for bevy_ui (Volume 1,
+Chapter 21), egui's own focus in egui. Rebuilding them with actions duplicates what the
+widgets already do.
 
 **Text.** Text fields take their keys from the UI library, with the logical keys, the
 layout and the input method. An input crate sees physical keys and nothing else.

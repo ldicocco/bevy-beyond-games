@@ -208,7 +208,7 @@ Several decisions are worth spelling out:
 
 - **The file is opened in `build`.** A misspelled output directory should fail the program immediately, not after an hour of simulation, so the plugin panics with a clear message while the app is being assembled.
 - **Rows are streamed, not written at the end.** `write_new_rows` remembers how many rows it has written and appends the rest. A long simulation keeps writing as it goes, and a crash leaves a partial but valid file behind. The `csv` writer buffers internally, so this does not mean one system call per day.
-- **The systems return `Result`.** Writing can fail (a full disk, a revoked permission). Returning `Result` and using `?` hands the error to Bevy's error handler instead of panicking in the middle of a frame; Chapter 14 covers error handling in depth.
+- **The systems return `Result`.** Writing can fail (a full disk, a revoked permission). Returning `Result` and using `?` hands the error to Bevy's error handler instead of unwrapping it in place. The default handler still panics, but the policy now lives in one place, and a long-running service can install one that logs and continues; Chapter 14 covers error handling in depth.
 - **The summary is printed from a system in `Last`.** `finish_on_exit` reads `MessageReader<AppExit>`: if any system requested an exit during this update, it flushes the file and prints the summary. It has to happen *inside* the app, because of how `App::run` works.
 
 That last point surprises many people. `App::run` takes `&mut self`, but it moves the whole app into the runner and leaves an empty `App` behind. With `ScheduleRunnerPlugin` (part of `MinimalPlugins`), the runner loops until an `AppExit` arrives, returns the exit code, and drops the app, World and all. After `run()` returns, there is nothing left to query. Results must therefore leave the app *while it is running*: through files, standard output, channels (Chapter 13) or the network (Chapter 17). If you want to inspect the World after the last update, do not call `run()`; drive the app yourself, as the parameter sweep below does.
@@ -260,7 +260,7 @@ Infected agents over time:
   day 357     1 
 ```
 
-The CSV path is printed because it differs between machines: `std::env::temp_dir()` is `/tmp` on Linux and a per-user directory under `/var/folders` on macOS. Run the program twice and you get exactly the same numbers, even though three of the five daily systems run in parallel on several threads. That is the per-agent streams at work.
+The CSV path is printed because it differs between machines: `std::env::temp_dir()` is `/tmp` on Linux and a per-user directory under `/var/folders` on macOS. Run the program twice and you get exactly the same numbers, even though three of the five daily systems spread their loops over several threads with `par_iter_mut`. That is the per-agent streams at work.
 
 The curve has the typical shape of an epidemic in a population with local contacts: a slow start while the first infection clusters grow, a broad peak, and a long tail as the last pockets of susceptible agents are reached. Compare it with the well-mixed version, where every agent jumps to a random cell every day:
 

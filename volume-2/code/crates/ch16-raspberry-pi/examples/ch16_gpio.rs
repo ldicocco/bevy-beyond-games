@@ -212,7 +212,12 @@ mod pi {
         let result: Result<()> = loop {
             tokio::select! {
                 event = barrier.read_edge_event() => {
-                    let event = event?;
+                    // `break`, not `?`: an error must not skip the cleanup
+                    // after the loop.
+                    let event = match event {
+                        Ok(event) => event,
+                        Err(error) => break Err(error.into()),
+                    };
                     // The kernel stamps a debounced edge when the level has
                     // held for the debounce period: date it back to when the
                     // level began, as Chapter 14's node does.
@@ -228,7 +233,9 @@ mod pi {
                             println!("{t:7.3}  part {parts}: beam broken (read {read_ms:.1} ms later)");
                             starved.as_mut().reset(Instant::now() + STARVED_AFTER);
                             if !lamp_on {
-                                show(&mut lamp, true)?;
+                                if let Err(error) = show(&mut lamp, true) {
+                                    break Err(error);
+                                }
                                 lamp_on = true;
                                 println!("{t:7.3}  lamp on: parts arrive");
                             }
@@ -240,7 +247,9 @@ mod pi {
                     }
                 }
                 _ = &mut starved, if lamp_on => {
-                    show(&mut lamp, false)?;
+                    if let Err(error) = show(&mut lamp, false) {
+                        break Err(error);
+                    }
                     lamp_on = false;
                     let t = unix_s(SystemTime::now()) - started;
                     println!("{t:7.3}  lamp off: no part for {} s", STARVED_AFTER.as_secs());

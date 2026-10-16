@@ -223,8 +223,8 @@ color is written to an sRGB texture):
 One detail of `sample_table`: it copies the table into a function-local
 variable (`var stops = table;`) before indexing it with a run-time index.
 Indexing a variable dynamically is always allowed in WGSL, while dynamic
-indexing of array *values* was restricted in earlier versions of the
-specification, so the copy is the portable way. (`srgb_to_linear`, defined in
+indexing of array *values* was rejected by older versions of naga, the shader
+translator behind wgpu, so the copy is the portable way. (`srgb_to_linear`, defined in
 the same file, applies the standard sRGB transfer curve.) The material imports
 `colormap` with `import super::colormaps::colormap;`, and so does the compute
 shader later in this chapter.
@@ -418,8 +418,8 @@ Reading it from top to bottom:
   one at each contour value; `fract(level + 0.5) - 0.5` is the signed distance to
   the nearest integer level, in units of levels. `fwidth(level)` is how much
   `level` changes from one pixel to the next, so dividing by it converts the
-  distance into *pixels*. The result is a line about one pixel wide everywhere,
-  thin where the field is steep and thin where it is flat, which no texture-based
+  distance into *pixels*. The result is a line about one pixel wide everywhere, as
+  thin where the field is steep as where it is flat, which no texture-based
   approach gives you. Derivatives such as `fwidth` are computed by neighboring
   fragments together, so they must be evaluated in uniform control flow, which is
   why the code computes the line unconditionally and selects with `select`.

@@ -1,9 +1,10 @@
 // harness: window frame=150
 //! Chapter 1 - the same rooms, now with a window.
 //!
-//! The simulation systems are unchanged from `ch01_hello_headless`; we only add
-//! `DefaultPlugins` (window, renderer, text, input...) and a few *more* systems
-//! that turn the simulation data into colored rectangles and labels.
+//! The simulation logic is the same as in `ch01_hello_headless` (its systems now
+//! read `Time`); we add `DefaultPlugins` (window, renderer, text, input...) and a
+//! few *more* systems that turn the simulation data into colored rectangles and
+//! labels.
 //!
 //! Run with: `cargo run --example ch01_hello_window`
 
@@ -51,7 +52,7 @@ struct UiFont(Handle<Font>);
 // ANCHOR: main
 fn main() {
     App::new()
-        // DefaultPlugins = MinimalPlugins + window, input, renderer, text, UI, ...
+        // DefaultPlugins = MinimalPlugins minus the runner + window, renderer, UI, ...
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "Chapter 1 - Rooms and thermostats".into(),

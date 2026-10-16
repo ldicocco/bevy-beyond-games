@@ -17,7 +17,8 @@ use crate::shortcuts::Context;
 pub struct KeyFocus {
     /// The workbench tab the user last clicked into.
     pub tab: Option<View>,
-    /// egui takes every key: a text field has the focus, or a menu is open.
+    /// egui wants the keyboard: a widget has its keyboard focus (a text field,
+    /// or a button reached with Tab), or a menu is open.
     pub typing: bool,
     /// A modal dialog is open.
     pub modal: bool,

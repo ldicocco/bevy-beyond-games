@@ -76,9 +76,9 @@ business.
 
 Two serde attributes do real work. `#[serde(default)]` makes `scrap_rate` optional: a
 station that scraps nothing need not say so. And `#[serde(deny_unknown_fields)]` turns
-an unknown key into an error. Without it, serde ignores keys it does not know, and the
-two attributes together would hide a typo perfectly: write `scarp_rate = 0.01`, and
-the station silently gets the default, 0. For a configuration edited by people, an
+an unknown key into an error. Without it, serde ignores keys it does not know, and
+together with `default` that would hide a typo perfectly: write `scarp_rate = 0.01`,
+and the station silently gets the default, 0. For a configuration edited by people, an
 unknown key is almost always a mistake, so every type in this chapter denies them.
 
 `Asset` and `Reflect` are derived as in Volume 1, Chapter 16, with `#[reflect(Asset)]`.
@@ -183,14 +183,15 @@ other formats differ only in the parser they call and in their error enum
 (`YamlAssetError`, `RonAssetError`, `JsonAssetError`, ...). One detail hides in
 `build`: `init_asset` is not idempotent, so registering one type for four formats
 creates its `Assets<LineFile>` four times, keeps the last, and adds its bookkeeping
-systems four times. That costs a little at startup, and nothing worse.
+systems four times. That costs a little on every frame, and nothing worse.
 
 What a generic loader gives up follows from its signature:
 
 - **No settings.** `Settings` is `()`: nothing to configure in a `.meta` file or with
   `load_builder().with_settings(..)`. The few options are per plugin: the RON plugin
-  enables RON's `IMPLICIT_SOME` extension (an `Option` field without `Some(...)`) and
-  takes others with `with_options`; the CSV plugin takes a delimiter.
+  enables RON's `IMPLICIT_SOME` extension (an `Option` field without `Some(...)`), and
+  `with_options` replaces that with options of your own; the CSV plugin takes a
+  delimiter.
 - **No sub-assets.** The loader never touches its `LoadContext`, so a file is one
   asset. Per-station series, as in Volume 1's CSV loader, need a loader of your own.
 - **No errors or checks of your own.** A failure is the parser's message inside the
@@ -219,10 +220,11 @@ of the same name, `kind` to an enum through its lowercase variant names:
 The bound on the row type is a quirk of the crate: `CsvAssetPlugin<A>` requires
 `A: Asset`, although only `LoadedCsv<TagRow>` is ever stored, so `TagRow` derives
 `Asset` too. `with_delimiter(b';')` reads the semicolon-separated files that
-spreadsheets write where the comma is the decimal separator. A misspelled kind fails
-the whole file, with the row and line in the message of the `csv` crate (this one comes
-from the chapter's tests, which parse the files with the same `toml` and `csv` crates
-that the loaders use):
+spreadsheets write where the comma is the decimal separator, although a number written
+with a decimal comma, such as `0,5`, still does not parse as a float. A misspelled kind
+fails the whole file, with the row and line in the message of the `csv` crate (this is
+the message that the chapter's tests expect; they parse the files with the same `toml`
+and `csv` crates that the loaders use):
 
 ```text
 CSV deserialize error: record 1 (line: 2, byte: 30): unknown variant `sensr`, expected `sensor` or `actuator`
@@ -333,7 +335,7 @@ YAML is the configuration format of many teams, so it deserves a straight answer
 > `unsafe-libyaml`, a machine translation of the C library libyaml into unsafe Rust,
 > which RustSec flagged as unmaintained on 12 October 2026 (advisory
 > RUSTSEC-2024-0449). Tools that check dependencies against the RustSec database, such
-> as `cargo audit`, now warn about every build with the `yaml` feature.
+> as `cargo audit`, now warn about every project whose `Cargo.lock` includes it.
 
 The crate still works, as the program above shows, and crates.io counted about 96
 million downloads of `serde_yaml` in the 90 days before this edition. But its bugs will
@@ -346,7 +348,7 @@ which released version 2.0 on 13 October 2026. Exercise 2 builds a YAML loader o
 the section "Inside a generic loader" shows how little code that takes.
 
 YAML's format problems are older than its Rust crates. Its structure is in the
-indentation, so a line indented one space too few silently moves a key to another
+indentation, so a line indented one level too few silently moves a key to another
 object. And an unquoted value gets its type from how it looks. Typed deserialization
 protects you from most of that: with `serde_yaml` 0.9, a `String` field receives
 `Off`, `40001` and `1.10` as written. But two tools can read one file differently.
@@ -390,7 +392,7 @@ checks that every tag belongs to a station and that no two tags share an address
 
 ## Parsed is not valid
 
-Serde checks shape, not meaning. The third file the first program loads,
+Serde checks shape, not meaning. The last file the first program loads,
 `broken/dangling.line.toml`, parses without complaint, and describes a line that
 cannot exist: its third conveyor runs from Drill to a station called Wash2, and its
 drill takes minus five minutes to repair.
@@ -416,8 +418,8 @@ in process order, found by following the conveyors from the one station that has
 incoming conveyor, whatever the order in the file. Its consumers never have to search
 for a station by name or wonder whether a conveyor leads anywhere. The function that
 finds that order (`process_order` in `src/plant.rs`) also reports a station with two
-outgoing conveyors, a line without a start, and stations that the conveyors do not
-reach.
+outgoing or two incoming conveyors, a line with no start or several, and stations that
+the conveyors do not reach.
 
 Two rules shape the code. First, **report every problem, not only the first**: the
 person reading the message fixes the file, and a list of five problems costs one round
@@ -454,11 +456,12 @@ files:
 ```
 
 `check_tags` counts lines as a spreadsheet user sees them, the header as line 1. The
-tests in `tests/plant.rs` exercise each check on modified copies of the plant's files.
+tests in `tests/plant.rs` exercise the main checks on modified copies of the plant's
+files.
 
 ## Loading flows
 
-Volume 1 waited for assets with a run condition that polled
+Volume 1 suggested waiting for assets with a run condition that polls
 `is_loaded_with_dependencies` (Volume 1, Chapter 16), and modeled an application's
 modes with states (Volume 1, Chapter 10). Together they make the loading flow that
 every tool needs: a state in which nothing runs yet, handles to wait for, a transition
@@ -514,7 +517,7 @@ configured with a builder:
   missing or broken file leaves the application in `Loading` forever, silently.
 - `continue_to_state(AppState::Ready)` would be the success path. This program leaves
   it out on purpose, because loading is not finished when the files have arrived; the
-  section after next explains.
+  next section explains.
 - `with_dynamic_assets_file::<StandardDynamicAssetCollection>(path)` names the file
   that resolves the keys (crate feature `standard_dynamic_assets`).
 
@@ -626,8 +629,10 @@ app.configure_loading_state(
 
 The plugin that calls it must come after the one that calls `add_loading_state`, or
 it panics with a message that says so. For tests and small tools,
-`app.init_collection::<PlantFiles>()` starts the loads and inserts the collection at
-once, without a loading state and without waiting.
+`app.init_collection::<C>()` starts the loads and inserts the collection at once,
+without a loading state and without waiting. That suits a collection of paths: one with
+keys, such as `PlantFiles`, panics, because no `.assets.ron` file has registered them
+(register them first with `DynamicAssets::register_asset`).
 
 > [!NOTE]
 > **Changed in `bevy_asset_loader` 0.28:** the system set `LoadingStateSet` is now
@@ -680,7 +685,8 @@ unknown field `conveyors`, expected `station_size_m` or `stations`
 ```
 
 The line file was parsed as a layout. Without `deny_unknown_fields`, a file whose
-fields happened to fit would even have loaded as the wrong type. Distinct double
+fields happened to fit would even have loaded as the wrong type, and building the
+collection would then panic on its typed handle. Distinct double
 extensions make the choice unambiguous for typed and untyped loads alike.
 
 Two more properties follow. The collection holds strong handles, so its assets stay
@@ -770,7 +776,8 @@ Its plugins live in three modules next to it: `loading.rs`
 files into a temporary folder and points `AssetPlugin::file_path` at it (an absolute
 path replaces the default `assets` folder), canonicalized because file watchers report
 canonical paths (Volume 1, Chapter 16). The script waits until each edit was handled,
-and half a second more, because the watcher bundles events that come close together:
+and at least half a second after making it, because the watcher bundles events that
+come close together:
 
 ```rust
 {{#include ../../code/crates/ch01-data-formats/examples/ch01_loading_flow/operator.rs:script}}
@@ -845,9 +852,9 @@ while it runs. The work is split between a new crate and the core:
 
 - `twin2-scenarios` turns files into configuration. Its `config` module holds the file
   types of `ch01-data-formats`, the checks, the loading state and the system that
-  follows the files. Later chapters add optional keys to the line file (its step
-  `step_s`, 0.5 s by default; rules in Chapter 4; a signal program in Chapter 6) and
-  columns to the tag map (Chapter 6). The plugin is
+  follows the files, and gives the line file one optional key, its step `step_s`
+  (0.5 s by default). Later chapters add more keys (rules in Chapter 4, a signal
+  program in Chapter 6) and columns to the tag map (Chapter 6). The plugin is
   `TwinScenariosPlugin { plant, seed }`; Chapter 3 adds saved scenarios beside it.
 - `twin2-core` turns configuration into a line. It knows nothing about files: whoever
   writes its `LineConfig` resource, the core builds, patches or rebuilds the line.
@@ -862,9 +869,10 @@ with two mills; later chapters add more.
 ### The same line, from files
 
 The checks end where the core begins: `check_plant` (in
-`crates/twin2-scenarios/src/config/check.rs`) puts the stations in process order,
+`code/crates/twin2-scenarios/src/config/check.rs`) puts the stations in process order,
 converts hours and minutes into seconds with Volume 1's `StationConfig::new`, places
-each station where the layout says, and returns a `LineConfig`. A test pins down what
+each station where the layout says, and returns a `Plant`: the core's `LineConfig`,
+with the checked tag map. A test pins down what
 that means for the book's plant:
 
 ```rust
@@ -875,9 +883,9 @@ that means for the book's plant:
 positions and per-conveyor capacities and transit times (the layout of refactoring 3,
 and two fields that Volume 1 kept line-wide), plus what later chapters add, each with a
 default that keeps Volume 1's behavior. The files reproduce it field by field, so the
-twin runs exactly Volume 1's line. The headless twin first loads the plant, then runs
-as in Volume 1, Chapter 27 (`--report` prints the plain report; in a terminal, the twin
-otherwise shows the dashboard of Chapter 15):
+twin runs Volume 1's line, with exactly its parameters. The headless twin first loads
+the plant, then runs as in Volume 1, Chapter 27 (`--report` prints the plain report;
+in a terminal, the twin otherwise shows the dashboard of Chapter 15):
 
 ```sh
 cargo run -p twin2-app --bin twin2-headless -- --hours 8 --seed 42 --report
@@ -928,7 +936,7 @@ Line KPIs after 8.0 h
 
 ### Loading is a state; running is data
 
-The core's run control (`crates/twin2-core/src/control.rs`) now has two parts. The
+The core's run control (`code/crates/twin2-core/src/control.rs`) now has two parts. The
 application state handles loading, and Volume 1's `SimState` becomes its sub-state:
 
 ```rust
@@ -946,13 +954,12 @@ of Volume 1 works unchanged:
 The pause button, the Space key and remote clients write `RunState`; nothing writes
 `NextState<SimState>` any more. A BRP client finds the line entity with `world.query`
 and pauses the twin with `world.mutate_components` on its `twin::RunState` (an empty
-path and the value `"Paused"`), which this chapter tested against `twin2-headless
---serve`. (The short type path `twin::` is Chapter 3's: saved types keep stable names
-that do not depend on the module they live in.) A run
-state saved with a scenario (Chapter 3), or replicated to another process (Volume 3),
-is now just a component like the others. `LineRun` numbers the runs of the process and
-records when the current one started, so that a rebuilt line measures its KPIs from
-zero.
+path and the value `"Paused"`), as you can try against `twin2-headless --serve`. (The
+short type path `twin::` is Chapter 3's: saved types keep stable names that do not
+depend on the module they live in.) A run state saved with a scenario (Chapter 3), or
+replicated to another process (Volume 3), is now just a component like the others.
+`LineRun` numbers the runs of the process and records when the current one started, so
+that a rebuilt line measures its KPIs from zero.
 
 `TwinCorePlugin` starts in one of two ways. `TwinCorePlugin::default()` starts in
 `AppState::Loading` and leaves the line to `TwinScenariosPlugin`; the clock stands still
@@ -1060,8 +1067,9 @@ Volume 1, Chapter 16.
   the application in its loading state forever.
 - **A missing `.assets.ron` file.** With required keys, it panics instead of failing.
   Mark the keys `optional` and check them.
-- **A progress task that reports late.** An empty or incomplete tracker counts as done.
-  Let tracked tasks report "not done" from the first frame.
+- **A progress task that reports late.** An empty tracker, or one that does not know
+  every task yet, counts as done. Let tracked tasks report "not done" from the first
+  frame.
 - **Accepting an edit half made.** A structural change spread over two files is
   invalid in between. Keep the last valid configuration until the files agree again.
 - **Matching elements by `Entity`.** After a rebuild, every entity is new. Match

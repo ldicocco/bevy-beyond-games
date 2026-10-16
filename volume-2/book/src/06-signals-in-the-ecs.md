@@ -16,13 +16,14 @@ both, so that the rest of the application cannot tell where a value came from. T
 single decision is what later lets one twin run against the real plant, against itself,
 or against yesterday's recording (Chapters 17 and 19).
 
-The chapter needs no new ecosystem crate. It uses what Volume 1 taught: components and
-relationships to describe the signals, messages and observers for their events, the
-fixed timestep for their clock, channels to bring values in from other threads, and
-egui for a panel. What is new is the discipline: timestamps that belong to the device,
-values that can be *bad*, commands that are not done until the device says so. The
-result is a crate, `twin2-signals`, that the rest of the volume builds on, from the
-simulated sensors of Part II to the protocols, boards and recordings of Part III.
+The chapter needs only one new ecosystem crate, `uom`, and only to try it and decide
+against it. It uses what Volume 1 taught: components and relationships to describe the
+signals, messages and observers for their events, the fixed timestep for their clock,
+channels to bring values in from other threads, and egui for a panel. What is new is the
+discipline: timestamps that belong to the device, values that can be *bad*, commands
+that are not done until the device says so. The result is a crate, `twin2-signals`, that
+the rest of the volume builds on, from the simulated sensors of Part II to the
+protocols, boards and recordings of Part III.
 
 **In this chapter you will learn:**
 
@@ -71,7 +72,8 @@ recorder that logs them, a server that publishes them (Chapter 13). Each of thos
 need a query per value type, and the tag map, a file, could not decide at run time
 which type a signal has. Industrial protocols made the same choice long ago: an OPC UA
 value is a variant, a Modbus register is a number whose meaning the configuration
-supplies. So the layer uses one enum:
+supplies. So the layer uses one enum, the first of the model's types in
+`code/crates/twin2-signals/src/model.rs`:
 
 ```rust
 {{#include ../../code/crates/twin2-signals/src/model.rs:value}}
@@ -97,10 +99,10 @@ check, `timeout_s` commands, `deadband`, `low` and `high` the limits. A signal w
 period reports only when it changes, as a light barrier on a fieldbus usually does.
 
 `Signal` is *immutable*. Sources need to find the entity behind a recorded tag or a
-device address, so the layer keeps an index, and Volume 1, Chapter 7 showed the one way
-an index keyed by component values never drifts: make the component immutable, so that
-every change is a new insert, and maintain the index from its `on_insert` and
-`on_discard` hooks:
+device address, so the layer keeps an index, and Volume 1, Chapters 7 and 8 showed the
+one way an index keyed by component values never drifts: make the component
+immutable, so that every change is a new insert, and maintain the index from its
+`on_insert` and `on_discard` hooks:
 
 ```rust
 {{#include ../../code/crates/twin2-signals/src/model.rs:index}}
@@ -169,7 +171,8 @@ finds its signals through `Feeds`.
 
 ### Events
 
-What happens to signals is announced as entity events (Volume 1, Chapter 7):
+What happens to signals is announced as entity events (Volume 1, Chapter 7), defined
+in `twin2-signals/src/layer.rs` with the systems that trigger them:
 
 ```rust
 {{#include ../../code/crates/twin2-signals/src/layer.rs:events}}
@@ -186,7 +189,7 @@ with change detection.
 
 Chapter 1 loaded the twin's tag map as a CSV asset, with five columns: `tag`,
 `station`, `kind`, `unit` and `address`. The signal layer needs more about each signal,
-and adds seven optional columns:
+and adds seven optional columns (`twin2-signals/src/tags.rs`):
 
 ```rust
 {{#include ../../code/crates/twin2-signals/src/tags.rs:tag_row}}
@@ -194,7 +197,8 @@ and adds seven optional columns:
 
 Every new column is an `Option`, so an empty cell means "not set", and a file with
 only Chapter 1's five columns still parses: serde treats a missing column like an
-empty one, which a test in `src/tags.rs` checks. The chapter's cell has six signals:
+empty one, which a test in `src/tags.rs` checks. The chapter's cell has six signals,
+in `assets/cell.tags.csv` of the chapter's crate:
 
 ```text
 {{#include ../../code/crates/ch06-signals/assets/cell.tags.csv}}
@@ -284,7 +288,7 @@ every name (`oven_c`, `belt_speed`), the convention of Chapter 1's files.
 
 Devices are slow, blocking or asynchronous, simulations step, recordings play back.
 Somewhere all of them must meet the entities above, in a fixed order, once per step.
-That place is five system sets:
+That place is five system sets, defined with the plugin in `twin2-signals/src/lib.rs`:
 
 ```rust
 {{#include ../../code/crates/twin2-signals/src/lib.rs:signal_systems}}
@@ -363,23 +367,26 @@ start in a monitoring tool. The layer reads that timeline from one resource,
 application clears its `follow_time` flag and writes `now_s` itself, as a model that
 keeps a clock of its own must (Chapter 3 gave the twin's line such a clock, so that a
 loaded scenario resumes at its saved time). A simulated sensor stamps its samples with
-that time. A device has a clock of its own, and the device source maps it:
+that time. A device has a clock of its own, and the device source
+(`twin2-signals/src/device.rs`) maps it:
 
 ```rust
 {{#include ../../code/crates/twin2-signals/src/device.rs:clock}}
 ```
 
-The offset between the two clocks is learned from the samples. Each sample says
-"device time $d$ arrived at application time $a$", so the offset is at most $a - d$,
-and the fastest delivery bounds it best: the minimum over all samples. No mapped
-reading can then claim to come from the future. The same mechanism works for an ESP32
-that counts microseconds since boot (Chapter 14) and for an OPC UA server that stamps
-values in UTC (Chapter 13); when a device restarts, its clock jumps back, the offset is
-forgotten, and learning starts again. A device without a clock, such as most Modbus
+The offset between the two clocks is learned from the samples. Each sample says "device
+time $d$ arrived at application time $a$", so the offset is at most $a - d$, and the
+fastest delivery bounds it best: the minimum over all samples. No mapped reading can
+then claim to come from the future. The same mechanism works for an ESP32 that counts
+microseconds since boot (Chapter 14) and for an OPC UA server that stamps values in UTC
+(Chapter 13). When a device restarts, its clock starts again: the driver reports the
+restart (`DeviceUpdate::Restarted`), or the connection drops, and either resets the
+clock, so learning starts again. A device time earlier than the last one proves nothing
+by itself: samples overtake each other on the network, and the points of one device
+carry their own measurement times. A device without a clock, such as most Modbus
 devices, gets its values stamped on arrival (`device_time_s: None`). The mapping keeps
 the smallest delivery delay it has seen, a few milliseconds on a local network, and a
-device clock that drifts against the host's slowly defeats a plain minimum (Exercise
-2).
+device clock that drifts slowly against the host's defeats a plain minimum (Exercise 2).
 
 ## Quality, staleness and lost links
 
@@ -405,8 +412,9 @@ before it applies link states so that the newest fact about a link wins; an obse
 that marked readings bad the moment the link dropped could be followed, in the same
 step, by a sample from just before the drop, which would make the reading good again.
 Judging after applying keeps that order, and the quality, once lowered, stays lowered
-until a new sample arrives. When both apply, the link's cause is reported: a lost link
-explains a silent signal.
+until a new sample arrives. When both apply in the same step, the link's cause is
+reported, since a lost link explains a silent signal; once a reading is bad, its first
+cause stays.
 
 Notice what neither check can catch: a *stuck* sensor. It keeps reporting, on time,
 with good quality, a value that no longer changes. Quality describes the delivery, not
@@ -419,8 +427,9 @@ A command goes through the states of `CommandState`:
 
 ![A command is set by the application, sent by its source, perhaps acknowledged by the device, and confirmed when the feedback shows the commanded value. It fails if it cannot be sent or the device refuses it, and times out if the feedback does not confirm it in time. A new value, or a resend, starts again at Pending.](../images/ch06-command-states.svg)
 
-The application only ever calls `set`. The source moves the command to `Sent` (or
-`Failed`) in `Dispatch`, a device may acknowledge it, and the layer decides the rest:
+The application only ever calls `set`, or `resend` to retry (below). The source moves
+the command to `Sent` (or `Failed`) in `Dispatch`, a device may acknowledge it, and the
+layer decides the rest:
 
 ```rust
 {{#include ../../code/crates/twin2-signals/src/layer.rs:check_commands}}
@@ -431,6 +440,9 @@ received the command; the feedback says the actuator did it. A drive acknowledge
 speed setpoint at once and reaches it seconds later, and a heater whose contactor has
 welded shut acknowledges "off" and stays on. Numbers are confirmed within the deadband,
 so a drive whose speed ripples by a millimeter per second still confirms its setpoint.
+Only feedback measured after the command went out counts: a reading from before it
+cannot show the command's effect, and a heater switched on, off and on again would
+otherwise be confirmed "on" by a reading taken before it ever went off.
 
 `set` does nothing when the value is already commanded, whatever became of it. A
 controller can therefore express its intent every step ("the heater should be off")
@@ -445,7 +457,7 @@ example did with its setpoint.
 ### The simulation
 
 A simulated signal has two sides. The model owns the truth, the source turns it into
-readings:
+readings (`twin2-signals/src/sim.rs`):
 
 ```rust
 {{#include ../../code/crates/twin2-signals/src/sim.rs:model_side}}
@@ -491,14 +503,14 @@ cannot depend on the chapter's crate or on the twin's core.) One measurement:
 {{#include ../../code/crates/twin2-signals/src/sim.rs:measure}}
 ```
 
-The first four lines are the important ones: every measurement draws the same random
-numbers in the same order, whether the sensor is noisy or not, lost or not, stuck or
-not. The decisions compare uniform draws with probabilities rather than calling
+The first four lines of the body are the important ones: every measurement draws the
+same random numbers in the same order, whether the sensor is noisy or not, lost or not,
+stuck or not. The decisions compare uniform draws with probabilities rather than calling
 `random_bool`, which skips its draw when the probability is exactly 1 and would shift
 every number after it when a test cuts a transmitter's cable. Chapter 2 showed what a
 shared or shifting stream does to an experiment; the test
-`simulated_noise_depends_on_the_tag_and_nothing_else` checks that adding a sensor to
-the cell leaves the others' noise unchanged.
+`simulated_noise_depends_on_the_tag_and_nothing_else` checks, in a small test app, that
+adding a sensor leaves another sensor's noise unchanged.
 
 The source system, `sample_simulated` in `src/sim.rs`, runs in `Acquire` and visits
 the signals in the simulation source's `Feeds`. For each, it first delivers the samples
@@ -522,8 +534,8 @@ command is confirmed.
 
 ### Replay
 
-A recording is a list of samples, with the tag in place of the entity (entities do not
-survive a run) and both times:
+A recording (`twin2-signals/src/replay.rs`) is a list of samples, with the tag in place
+of the entity (entities do not survive a run) and both times:
 
 ```rust
 {{#include ../../code/crates/twin2-signals/src/replay.rs:recording}}
@@ -614,7 +626,7 @@ the classic uses of a digital twin are combinations of them:
 | Hardware in the loop | the simulation, except one device | that device, and the simulation | whether that device and its firmware are right |
 | Regression test, demonstration | a recording | a log | that a change did not change the result |
 
-Shadow mode returns in Chapters 14 and 17, virtual commissioning and hardware in the
+Shadow mode returns in Chapters 14, 16 and 17, virtual commissioning and hardware in the
 loop in Chapter 19, where a PLC writes the twin's actuator commands through a protocol
 server (Chapter 13).
 
@@ -628,10 +640,9 @@ microcontroller. A Bevy application reads, displays, simulates, records, and sen
 setpoints. The cell's thermostat is fine as a simulation; on a real oven, it belongs in
 the temperature controller, and the application would send its setpoint.
 
-> [!WARNING]
-> Safety functions never depend on the application. Emergency stops, interlocks and
-> guards stay in hardware and in the controller, and every command from the
-> application passes through the controller's own checks.
+**Safety functions never depend on the application.** Emergency stops, interlocks and
+guards stay in hardware and in the controller, and every command from the application
+passes through the controller's own checks.
 
 > [!CAUTION]
 > **Writing to real actuators.** Every chapter of this volume that writes to a device
@@ -690,7 +701,7 @@ cargo run -p ch06-signals --example ch06_signals
   0.05  cell: 6 signals from cell.tags.csv, fed by the simulation
   0.05  cell.belt_drive := 0.5: pending -> sent
   0.05  cell.heater := false: pending -> sent
-  0.10  cell.heater := false: sent -> confirmed
+  0.50  cell.heater := false: sent -> confirmed
   0.55  cell.heater := true: pending -> sent
   1.00  cell.heater := true: sent -> confirmed
   1.30  cell.belt_drive := 0.5: sent -> confirmed
@@ -703,7 +714,7 @@ cargo run -p ch06-signals --example ch06_signals
  30.00  recorder: 741 samples kept
  40.00  fault: the heater's contactor welds shut
  40.50  cell.heater := true: pending -> sent
- 40.55  cell.heater := true: sent -> confirmed
+ 41.00  cell.heater := true: sent -> confirmed
  43.50  cell.heater := false: pending -> sent
  45.55  cell.heater := false: sent -> timed out
  47.50  cell.oven_temp: above its high limit (200.1 at 47.00 s)
@@ -717,29 +728,33 @@ cargo run -p ch06-signals --example ch06_signals
  60.55  cell.oven_temp: bad (stale) -> good
  72.50  cell.oven_temp      143.20 degC at  72.00 s, arrived  72.50 s, good
  72.50  cell.belt_drive        0.50 m/s at  72.50 s, arrived  72.50 s, good
- 90.00  replay finished: true, 741 samples delivered, 6 commands logged:
+ 90.00  replay finished: true, 741 samples delivered, 6 commands logged, the first 3:
            60.55  cell.belt_drive = 0.5
            60.55  cell.heater = true
            79.50  cell.heater = false
 ```
 
 The first column is application time, and the run tells the chapter's story in order.
+It prints the commands of the first two seconds and of the faults; the thermostat's
+routine cycles in between are left out.
 
 **The start.** In the first step the controller has no temperature yet (the
 transmitter's first sample is half a second away), so it commands the heater off, and
-the feedback confirms at once. The first temperature arrives at 0.55 s; the heater goes
-on, confirmed at the next feedback sample. The drive's command waits until the belt has
-ramped up to within the deadband. The first part covers the entry barrier for half a
-second, and reaches the exit barrier 5.2 s later: 2.6 m of belt at 0.5 m/s.
+the next feedback sample, at 0.5 s, confirms it: the heater was off already, but only a
+reading taken after the command can say that the command holds. The first temperature
+arrives at 0.55 s; the heater goes on, confirmed at the next feedback sample. The
+drive's command waits until the belt has ramped up to within the deadband. The first
+part covers the entry barrier for half a second, and reaches the exit barrier 5.2 s
+later: 2.6 m of belt at 0.5 m/s.
 
 **Two clocks.** At 12.5 s the oven reads 143.2 °C, measured at 12.0 s, half a second
 older than the drive's reading of the same step.
 
 **A command that does not take effect.** The contactor welds at 40 s. The thermostat
-switches the heater on at 40.5 s, which is confirmed (it is on), and off at 43.5 s,
-which is acknowledged by nobody and confirmed by no feedback: two seconds later it
-times out. The temperature climbs, and the measurement taken at 47.0 s crosses the
-limit; the controller learns it half a second later, at 47.5 s, and stops the belt,
+switches the heater on at 40.5 s, which the next feedback confirms (it is on), and off
+at 43.5 s, which is acknowledged by nobody and confirmed by no feedback: two seconds
+later it times out. The temperature climbs, and the measurement taken at 47.0 s crosses
+the limit; the controller learns it half a second later, at 47.5 s, and stops the belt,
 whose command is confirmed when the drive has come to rest.
 
 **Silence.** At 50 s the transmitter goes silent. Its readings turn uncertain at 50.55
@@ -814,23 +829,25 @@ device: the application disconnected during boot 2
 
 This time the command goes through every state, acknowledged before confirmed. The
 outage lowers both readings to uncertain, then to bad, and when the device is back the
-heater command goes out again (command 2), because the device restarted with its
-heater off. Its clock restarted at zero too, and the second-to-last line checks that the
-mapping followed: with the first boot's offset, the second boot's readings would have
-been dated more than two seconds too early (the first boot's uptime plus the outage),
-and the layer would have dropped them as late. Then the heartbeats pause, and the
-device does what a device should: it switches the heater off by itself. The feedback
-now contradicts a command confirmed long ago; what the application should do about that
-is Exercise 1.
+heater command goes out again (command 2), as after every reconnect; here it matters,
+because the device restarted with its heater off. Its clock restarted at zero too, and
+the second-to-last line checks that the mapping followed: with the first boot's
+offset, the second boot's readings would have been dated more than two seconds too
+early (the first boot's uptime plus the outage), and the layer would have dropped them
+as late. Then the heartbeats pause, and the device does what a device should: it
+switches the heater off by itself. The feedback now contradicts a command confirmed
+long ago; what the application should do about that is Exercise 1.
 
 The run takes about six seconds and prints the same every time. `tests/device.rs` in
-`twin2-signals` checks the same behaviors with a scripted device, without a network.
+`twin2-signals` checks the same behaviors with a scripted device, without a network,
+except the clock across a restart, which only this example checks.
 
 ### The signal panel
 
 `examples/ch06_signal_panel.rs` puts the cell on screen with `bevy_egui` and
 `egui_plot` (Volume 1, Chapter 23), four times faster than real time and with the same
-faults at the same moments. The top bar switches the source and toggles the faults:
+faults at the same moments. The top bar switches the source and toggles the faults;
+switching the source is one insert of `FedBy` per signal:
 
 ```rust
 {{#include ../../code/crates/ch06-signals/examples/ch06_signal_panel.rs:switch_source}}
@@ -847,7 +864,8 @@ current:
 
 The plots draw each signal's `History` against device time. Points are grouped into
 runs of equal quality level: good runs are solid lines, uncertain runs dashed, and bad
-runs are shaded spans with no line at all, since there is no value to draw.
+runs are shaded spans with no line at all, since a bad value, even where there is one,
+must not look like a measurement.
 
 ```rust
 {{#include ../../code/crates/ch06-signals/examples/ch06_signal_panel.rs:plot}}
@@ -877,13 +895,13 @@ station has three more, named after that station:
 
 The Mill's are `mill.busy`, `mill.load`, `mill.infeed_arrived` and so on. Each has a
 Modbus-style default address, in a block per station: discrete inputs from `di:8i`,
-coils `coil:2i` and `coil:2i+1`, a 32-bit counter at `ir:4i` and the belt's count at
-`ir:4i+2`, for the station at position `i`. A Modbus server or a PLC (Chapters 13 and
-19) therefore finds every signal of any line without a word in the plant's files. The
-files only add what the model cannot know. The twin's tag map, which replaced Chapter
-1's five-column file, now holds three process values that small models compute from a
-station's state (a spindle that warms while it works, a bath that cools while its
-station is down):
+coils `coil:2i` and `coil:2i+1`, a 32-bit counter at `ir:4i:u32` and the belt's count
+at `ir:4i+2`, for the station at position `i`. A Modbus server or a PLC (Chapters 13
+and 19) therefore finds every signal of any line without a word in the plant's files.
+The files only add what the model cannot know. The twin's tag map
+(`twin2-app/assets/plant/line1.tags.csv`), which replaced Chapter 1's five-column
+file, now holds three process values that small models compute from a station's state
+(a spindle that warms while it works, a bath that cools while its station is down):
 
 ```text
 {{#include ../../code/crates/twin2-app/assets/plant/line1.tags.csv}}
@@ -921,9 +939,10 @@ plain system over the model:
 Sensor noise has a stream per tag, keyed on the line's seed with the purpose `noise`, as
 Chapter 2 prescribed, and the plant never reads a signal unless a station is controlled
 over them. The test `more_sensors_and_more_noise_change_nothing_in_the_plant` in
-`twin2-core/tests/signals.rs` adds three noisy process values and compares an eight-hour
-run bit for bit, and the headless reports of all five plants of Chapters 1 to 4 are
-byte-identical to what they were before this chapter, apart from their timing lines.
+`twin2-core/tests/signals.rs` adds three noisy process values and compares the line's
+KPIs after an eight-hour run bit for bit. And the headless reports of all five plants
+of Chapters 1 to 4, with their hourly CSVs, are byte-identical to those of the same
+twin without its signal layer, apart from their timing lines.
 
 ### Stations controlled over signals
 
@@ -952,7 +971,7 @@ The `load` command is a *permissive*, not an order: it says that the station may
 and the plant's own interlocks (a part has arrived, the station is free) decide the
 moment, as they would in a machine. With Volume 1's rules, the program permits every
 load and no service, so the twin over its signals must do exactly what it does without
-them:
+them, as a test in `twin2-app/tests/signals.rs` checks:
 
 ```rust
 {{#include ../../code/crates/twin2-app/tests/signals.rs:same_kpis_test}}
@@ -1015,15 +1034,15 @@ Signals replayed from line1.csv: 97745 samples to 45 sensors, 10 skipped
 The replay feeds every sensor in the recording from it and leaves the actuators to the
 simulation, so that commands still reach the plant; the ten skipped samples are the
 actuators' feedback. The file's extension chooses the format
-(`twin2-app/src/signal_files.rs`), and Chapter 17 adds `.mcap`. Finally, the window shows the selected station's signals in
-an egui panel at the top right (`G` hides it), a plugin of its own,
-`TwinSignalPanelPlugin`, so that applications using `TwinVizPlugin` without signals on
-screen do not get it:
+(`twin2-app/src/signal_files.rs`), and Chapter 17 adds `.mcap`. Finally, the window
+shows the selected station's signals in an egui panel at the top right (`G` hides it),
+a plugin of its own, `TwinSignalPanelPlugin`, so that applications using
+`TwinVizPlugin` without signals on screen do not get it:
 
 ![The twin with the Mill selected: its thirteen signals with value, device time, quality, source and command (the program's load and service commands confirmed), and fifteen minutes of history, in which the Mill, the bottleneck, has been busy throughout.](../images/screens/ch06_twin_signals.png)
 
 The layer has a price. When it was added, it made an eight-hour batch run of line 1
-about a fifth slower on the author's machine (0.9 s instead of 0.8 s), for 55 signals
+about an eighth slower on the author's machine (0.9 s instead of 0.8 s), for 55 signals
 measured every half-second step; wall times vary with the machine and its load, and the
 chapters after this one add more to the twin.
 

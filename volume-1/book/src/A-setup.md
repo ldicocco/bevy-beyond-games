@@ -6,8 +6,9 @@ often stop a first Bevy build.
 
 ## Rust
 
-Bevy 0.20 requires **Rust 1.97.1 or newer** and the 2024 edition. Install Rust with
-`rustup` from <https://rustup.rs>. If you already have it, update:
+Bevy 0.20 requires **Rust 1.97.1 or newer** (Bevy itself uses the 2024 edition; your
+own crates do not have to). Install Rust with `rustup` from <https://rustup.rs>. If
+you already have it, update:
 
 ```sh
 rustup update stable
@@ -129,9 +130,11 @@ A few more techniques, from most to least useful:
   `cargo run --example ch19_oscilloscope --features bevy/dynamic_linking`.
   Never ship a binary built this way. Note that toggling the feature recompiles Bevy
   once.
-- **A faster linker.** On Linux, `mold` or `lld` link Bevy programs several times
-  faster than the default `ld`. Configure it in `.cargo/config.toml` for your
-  target. On macOS the default linker is already fast.
+- **A faster linker.** On x86_64 Linux, recent toolchains already link with LLD;
+  `mold` can be faster still, and on other Linux targets `mold` or `lld` link Bevy
+  programs several times faster than the default `ld`. Configure it in
+  `.cargo/config.toml` for your target. On macOS the default linker is already
+  fast.
 - **Fewer features.** Every Bevy feature you do not use is code you do not compile.
   See Chapter 28 and Appendix D.
 - **Check instead of build.** `cargo check` type-checks without generating code. It

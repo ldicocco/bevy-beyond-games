@@ -248,6 +248,35 @@ fn a_command_is_confirmed_by_its_feedback_or_times_out() {
 }
 
 #[test]
+fn feedback_from_before_a_command_does_not_confirm_it() {
+    let mut app = app();
+    // A source that dispatches nothing: the test sends the command itself.
+    let source = app.world_mut().spawn_empty().id();
+    let valve = spawn(
+        &mut app,
+        signal("valve", "bool", SignalKind::Actuator),
+        source,
+    );
+    let t = now(&app);
+    deliver(&mut app, [sample(valve, Value::Bool(true), t)]);
+
+    // The valve already reads open, but that reading is older than the command.
+    let sent_s = now(&app);
+    let mut command = app.world_mut().get_mut::<ActuatorCommand>(valve).unwrap();
+    command.set(Value::Bool(true));
+    command.state = CommandState::Sent;
+    command.sent_s = sent_s;
+    run_until(&mut app, sent_s + 0.3);
+    let state = |app: &App| app.world().get::<ActuatorCommand>(valve).unwrap().state;
+    assert_eq!(state(&app), CommandState::Sent);
+
+    // A reading measured after the command confirms it.
+    let t = now(&app);
+    deliver(&mut app, [sample(valve, Value::Bool(true), t)]);
+    assert_eq!(state(&app), CommandState::Confirmed);
+}
+
+#[test]
 fn a_replay_feeds_back_what_was_recorded() {
     let mut app = app();
     let simulation = app.world_mut().spawn(SimulationSource).id();

@@ -26,12 +26,13 @@ Popular crates usually catch up within days to a few weeks of a Bevy release; ma
 publish release candidates during Bevy's own release-candidate phase.
 
 The table below is a snapshot taken on **15 October 2026, one week after Bevy 0.20 was
-released**. By then, 11 of its 23 entries had a release for Bevy 0.20, and `egui_plot`
-works with the egui version that `bevy_egui` 0.43 uses. `big_space` had only a release
-candidate, built against Bevy's own release candidate, and Avian's maintainer had
-promised a 0.20 release for 17–18 October. Of the 10 entries still on 0.19 or older, 7
-had a port under way in a pull request or on their main branch. Expect several of
-them to have moved on by the time you read this.
+released**, with the releases of `leafwing-input-manager` 0.22.0 and `bevy_replicon`
+0.45.2 added a day later. By then, 12 of its 23 entries had a release for Bevy 0.20,
+and `egui_plot` works with the egui version that `bevy_egui` 0.43 uses. `big_space`
+had only a release candidate, built against Bevy's own release candidate, and Avian's
+maintainer had promised a 0.20 release for 17–18 October. Of the 9 entries still on
+0.19 or older, 6 had a port under way in a pull request or on their main branch.
+Expect several of them to have moved on by the time you read this.
 
 | Crate | Purpose | Latest release | Targets Bevy |
 |---|---|---|---|
@@ -42,7 +43,7 @@ them to have moved on by the time you read this.
 | `bevy_rapier3d` | Rapier physics integration | 0.37.0 | 0.20 |
 | `big_space` | floating origin for huge worlds | 0.14.0-rc.0 | 0.20.0-rc.2 |
 | `bevy_rand` | ECS-friendly random number generators | 0.16.0 | 0.20 |
-| `leafwing-input-manager` | action-based input mapping | 0.21.0 | 0.19 |
+| `leafwing-input-manager` | action-based input mapping | 0.22.0 | 0.20 |
 | `bevy_enhanced_input` | input actions in switchable contexts | 0.27.0 | 0.20 |
 | `bevy_prototype_lyon` | 2D vector shapes and paths | 0.17.0 | 0.19 |
 | `bevy_vector_shapes` | immediate-mode vector shapes | 0.14.0 | 0.20 |
@@ -50,8 +51,8 @@ them to have moved on by the time you read this.
 | `bevy_obj` / `bevy_stl` | OBJ / STL mesh loaders | 0.19.0 / 0.18.0 | 0.19 / 0.18 |
 | `bevy_common_assets` / `bevy_asset_loader` | data files as assets / loading states | 0.18.0 / 0.28.1 | 0.20 |
 | `moonshine-save` | save and load selected entities | 0.8.0 | 0.20 |
-| `bevy_tokio_tasks` | run a Tokio runtime alongside Bevy | 0.20.0 | 0.20 |
-| `bevy_replicon` | server-authoritative replication | 0.45.1 | 0.20 |
+| `bevy-tokio-tasks` | run a Tokio runtime alongside Bevy | 0.20.0 | 0.20 |
+| `bevy_replicon` | server-authoritative replication | 0.45.2 | 0.20 |
 | `lightyear` | client/server networking | 0.30.1 | 0.19 |
 | `bevy_ratatui` | terminal user interfaces | 0.13.0 | 0.20 |
 | `bevy_mod_scripting` | Lua/Rhai scripting | 0.23.0 | 0.20 |
@@ -79,7 +80,7 @@ material, you may be told to add crates that are now unnecessary:
 - **Embedding assets in the binary**: Bevy's `embedded_asset!` macro (Chapter 16)
   covers most needs; `bevy_embedded_assets` embeds a whole directory.
 - **Text input widgets**: `bevy_ui_widgets` provides `TextInput` and friends since
-  0.19 (Chapter 21).
+  0.20 (Chapter 21).
 - **Persisted settings**: `bevy_settings` since 0.19 (Chapter 26).
 - **A transform gizmo for moving objects**: `TransformGizmoPlugin` in
   `bevy_gizmos` since 0.19.
@@ -177,7 +178,7 @@ wait for and the state it enters when they have arrived (Volume 2, Chapter 1).
 
 Bevy's task pools (Chapter 13) run futures, but they are not a Tokio runtime. If you
 depend on libraries that require Tokio (many HTTP, database and MQTT clients do),
-**`bevy_tokio_tasks`** runs a Tokio runtime next to the Bevy app and lets tasks queue
+**`bevy-tokio-tasks`** runs a Tokio runtime next to the Bevy app and lets tasks queue
 work back into the World. The alternative, shown in Chapter 13, is a dedicated thread
 with its own runtime and a channel. Volume 2, Chapter 5 compares the two, together with
 `bevy_defer` and `bevy_http_client`.

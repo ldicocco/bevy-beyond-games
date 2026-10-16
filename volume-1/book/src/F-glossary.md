@@ -151,7 +151,8 @@ windowed apps, the schedule runner for headless ones, or your own. (Ch. 4)
 runs them. `Startup`, `Update`, `FixedUpdate` and `PostUpdate` are schedules. (Ch. 4, 6)
 
 **SceneComponent.** A component whose type is associated with a BSN scene, so that
-spawning it spawns its whole scene. (Ch. 15)
+including it in a scene with `@` spawns its whole scene (a plain `spawn` of the
+component logs an error). (Ch. 15)
 
 **Single.** A system parameter, `Single<D, F>`, for queries that must match exactly
 one entity. If they do not, the system is skipped. (Ch. 3)

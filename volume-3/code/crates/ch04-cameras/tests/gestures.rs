@@ -1,9 +1,12 @@
 //! The gesture recognizer on plain lists of contacts, and scripted touches
 //! through the input plugin and the controller.
 
-use bevy::math::Vec2;
+use bevy::camera::Viewport;
+use bevy::prelude::*;
 use ch04_cameras::gesture::{Contact, GestureEvent, GestureKind, GestureRecognizer};
-use ch04_cameras::trace::{Outcome, run, scenarios};
+use ch04_cameras::scene::{BenchCamera, PIVOT, Part, Selected};
+use ch04_cameras::script::TouchScript;
+use ch04_cameras::trace::{Outcome, run, scenarios, trace_app};
 
 fn at(id: u64, x: f32, y: f32) -> Contact {
     Contact {
@@ -221,4 +224,38 @@ fn a_tap_selects_and_the_ui_keeps_its_gestures() {
     let outcome = outcome("1 finger, UI has it");
     assert!(outcome.gestures.is_empty());
     assert_eq!(outcome.before, outcome.after);
+}
+
+#[test]
+fn a_tap_finds_the_part_under_it_in_a_viewport_off_the_corner() {
+    // The 3D view of a workbench starts where the panels end, not at the
+    // window's corner. Touch positions and `world_to_viewport` are both in
+    // window coordinates.
+    let mut app = trace_app(true);
+    let mut cameras = app
+        .world_mut()
+        .query_filtered::<&mut Camera, With<BenchCamera>>();
+    cameras.single_mut(app.world_mut()).unwrap().viewport = Some(Viewport {
+        physical_position: UVec2::new(480, 200),
+        physical_size: UVec2::new(800, 600),
+        ..default()
+    });
+    app.update();
+
+    let mut cameras = app
+        .world_mut()
+        .query_filtered::<(&Camera, &GlobalTransform), With<BenchCamera>>();
+    let (camera, transform) = cameras.single(app.world()).unwrap();
+    let housing = camera.world_to_viewport(transform, PIVOT).unwrap();
+    assert!((housing - Vec2::new(880.0, 500.0)).length() < 1.0);
+
+    let script = TouchScript::default().down(0, 1, housing).up(6, 1);
+    let frames = script.len() + 3;
+    app.insert_resource(script);
+    for _ in 0..frames {
+        app.update();
+    }
+    let selected = app.world().resource::<Selected>().0;
+    let part = selected.map(|e| app.world().get::<Part>(e).unwrap().0);
+    assert_eq!(part, Some("Housing"));
 }

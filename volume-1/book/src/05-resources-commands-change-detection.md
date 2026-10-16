@@ -617,7 +617,7 @@ moving parts:
   resources; and the three panels count refreshes.
 - **Deliveries** arrive as `ReceiveDelivery` commands, applied in `PreUpdate`
   of the hour they are due, which add stock and mark the order `Delivered`.
-- **End of shift** (`PostUpdate`, every 24 hours): the exclusive system
+- **End of shift** (`PostUpdate`, every 16 hours): the exclusive system
   `close_shift` prints a summary and despawns the delivered orders;
   `log_archived_orders` in `Last` sees the removals.
 
@@ -760,7 +760,7 @@ Read the output with the mechanisms of this chapter in mind:
    *Hint:* store a list of presses (or a total consumption rate) in
    `PlantConfig`, and compute consumption per hour rather than per batch.
 
-2. **Cancelled orders.** At hour 30, a supplier cancels its open order: despawn
+2. **Canceled orders.** At hour 30, a supplier cancels its open order: despawn
    the `PurchaseOrder` entity. Make sure the pending `ReceiveDelivery` does
    not crash the program, and log a warning instead.
    *Hint:* `ReceiveDelivery` already returns an error when the order is gone;

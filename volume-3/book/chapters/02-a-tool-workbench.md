@@ -259,7 +259,7 @@ The optional methods are where the scene differs, as the next section explains: 
 background (`clear_background`), no margin (`tab_style_override`), no floating
 (`allowed_in_windows`). `scroll_bars` turns off the scroll area that `egui_dock` wraps
 around every tab body, since every view here scrolls itself or not at all. The viewer
-is built for each egui pass from the views' data, as Chapter 3's `SignalViewer` was,
+is built for each egui pass from the views' data, as Chapter 3's `SignalViewer` will be,
 and the dock fills what the menu and status bars leave of the root `Ui`:
 
 ```rust
@@ -345,8 +345,8 @@ fn set_shares(tree: &mut Tree<View>, container: TileId, shares: [f32; 2]) {
 ```
 
 The model is flatter than a binary tree (a row of four views is one container, where
-`egui_dock` nests three splits), and its adapter, `Behavior`, has the same two
-required parts as a `TabViewer`:
+`egui_dock` nests three splits), and its adapter, `Behavior`, requires two methods,
+the counterparts of a `TabViewer`'s `title` and `ui`:
 
 ```rust
 pub struct TileViews<'a, 'w, 's> {
@@ -504,15 +504,25 @@ listen over one tab only. egui knows exactly when the pointer drags or scrolls o
 that tab, so the view records it, and the camera reads it from the resource.
 
 The global checks would get it wrong. egui counts the pointer as "over egui" only
-above areas that float over the background (windows, popups, menus), and a dock drawn
-in a background `Ui` is none of them. A probe written for this chapter moved the
+above its *areas*, the layers it places itself (windows, popups, menus). A `Ui` that
+the application creates with `Ui::new`, as the workbench does for its root, registers
+no area, so nothing drawn in it counts: not the dock, and not the panels of Volume 1,
+Chapter 23, which were built the same way. A probe written for this chapter moved the
 pointer over a docked table and a docked scene: `EguiWantsInput` reported `false` for
 both, and `true` once an egui window was under the pointer. A camera gated by Volume
 1's run conditions would therefore zoom while the user scrolls the station table. The
-tab's response avoids that by construction, and leaves Bevy's picking working in the
-scene tab, since bevy_egui blocks picking only where egui wants the pointer. When
-Chapter 4 brings the built-in `PanOrbitCamera`, which has no input mapping of its own,
-the same response decides when the camera may listen.
+tab's response avoids that by construction.
+
+The tab's widget costs part of Bevy's picking, though. Hovering still reaches 3D
+entities, but a press on the tab is a press on an egui widget: egui uses the pointer
+until the release, and for that long bevy_egui's picking backend reports egui on top.
+A second probe pressed on a mesh under a widget like the tab's. The mesh got
+`PointerPress` and every drag event, but lost the hover two frames later, and a click
+held for more than one frame never brought it a `PointerRelease` or a `PointerClick`.
+Selecting a part by clicking therefore needs a ray cast of its own, as Chapter 4 does,
+or `EguiContextSettings::capture_pointer_input` set to `false`, which also lets clicks
+through egui's windows. When Chapter 4 brings the built-in `PanOrbitCamera`, which has
+no input mapping of its own, the same response decides when the camera may listen.
 
 ### Fitting the camera
 
@@ -984,7 +994,7 @@ pixel column and keeps the lowest and the highest sample of each:
 /// The samples between `t0` and `t1`, reduced to at most two per column
 /// when there are more than that: the lowest and the highest value of
 /// each of `columns` equal slices of time, in the order they occurred.
-/// A line through them covers exactly the pixels the full line would.
+/// A line through them covers nearly the same pixels as the full line.
 pub fn envelope(&self, t0: f64, t1: f64, columns: usize) -> Vec<[f64; 2]> {
     // One sample beyond each end, so the line reaches the plot's edges.
     let start = self
@@ -1035,9 +1045,10 @@ pub fn envelope(&self, t0: f64, t1: f64, columns: usize) -> Vec<[f64; 2]> {
 
 Two binary searches find the visible range, plus one sample beyond each end so that
 the line reaches the edges. One pass then collects each column's minimum and maximum,
-in the order they occurred. A line through them covers exactly the pixels the full
-line would, with at most two points per column, and every spike survives as the
-maximum of its column. The crate's test
+in the order they occurred. A line through them covers nearly the same pixels as the
+full line, with at most two points per column, and every spike survives as the
+maximum of its column. (Exactly the same pixels would take each column's first and
+last samples too, four points per column.) The crate's test
 `the_envelope_keeps_a_short_spike_that_striding_loses` checks it against keeping every
 108th sample, which gives as many points and loses the spike.
 
@@ -1206,7 +1217,7 @@ to run the system on the main thread. There it builds the dialog, and `pick_file
 `save_file` shows it (on macOS, as a sheet attached to the window). The future, which
 only waits for the user, goes to the `IoTaskPool`. `finish_dialogs` polls the task
 once per frame with `check_ready`, and when the user has chosen, it sends a
-`FileChosen` message; `None` means the user cancelled.
+`FileChosen` message; `None` means the user canceled.
 
 `set_parent` attaches the dialog to the window: on Windows it makes the dialog modal,
 and on macOS `rfd` would otherwise fall back to the application's main window. The
@@ -1677,12 +1688,12 @@ impl AssetLoader for FtlLoader {
 }
 ```
 
-A `FluentResource` keeps its source text with the syntax tree that points into it, in
-an `Arc` because one bundle per language shares it. The loader is lenient on purpose:
-Fluent's parser turns a broken message into "junk" and keeps the rest, so a
-translator's typo costs one message, not the language. Translations are assets, so
-with the `dev` feature's file watcher (Volume 1, Chapter 16) a translator can edit
-`assets/i18n/de/workbench.ftl` while the tool runs. English is compiled in:
+A `FluentResource` keeps its source text with the syntax tree that points into it. It is
+in an `Arc` so that the asset and the bundles built from it share one parsed copy. The
+loader is lenient on purpose: Fluent's parser turns a broken message into "junk" and
+keeps the rest, so a translator's typo costs one message, not the language. Translations
+are assets, so with the `dev` feature's file watcher (Volume 1, Chapter 16) a translator
+can edit `assets/i18n/de/workbench.ftl` while the tool runs. English is compiled in:
 
 ```rust
 /// English is compiled in. The tool has text from its first frame on, and a
@@ -1992,7 +2003,7 @@ The fix is to pin `egui_extras` to 0.36.2, the last release on egui 0.36, as the
 workspace does. When `bevy_egui` moves to a new egui, every crate of the family needs
 a release for it before the workbench can follow, and the slowest decides. Chapter 1's
 inspector is the extreme case: with no release of `bevy-inspector-egui` for Bevy 0.20,
-the workbench uses Volume 1's hand-built inspector.
+`twin2-workbench` will use Volume 1's hand-built inspector.
 
 ## Putting it together: the workbench
 
@@ -2148,12 +2159,13 @@ file, not a rewrite.
 - **Two eguis.** A new release of one egui crate pulls in a new egui. Pin the family
   in the workspace, and check with `cargo tree --duplicates` when the compiler says a
   `Ui` is not a `Ui`.
-- **A scene tab that stays black or grey.** The dock painted the tab's background over
+- **A scene tab that stays black or gray.** The dock painted the tab's background over
   the 3D image. Return `false` from `clear_background` for the scene, and remember that
   the egui camera must not clear either.
 - **The camera moves when the user scrolls a table.** It reads the mouse directly.
   Take the scene's input from the scene tab's `Response`, not from global input or
-  `EguiWantsInput`, which does not count a docked view as egui.
+  `EguiWantsInput`, which does not count what is drawn in an application's own `Ui`,
+  docked views and panels alike, as egui.
 - **A scene in a floating window.** It is covered by the dock below the window. Keep it
   out with `allowed_in_windows`, or render to a texture.
 - **A frozen frame loop while a dialog is open.** That is `rfd::FileDialog`. Use
@@ -2212,9 +2224,9 @@ file, not a rewrite.
    *Hint:* the filter is part of the order: keep the filter text in `Order`, mark the
    order stale when it changes, and let `sort_rows` skip rows that do not match.
 
-4. **Migrate instead of dropping.** Version 1's `Oee` view had a successor in version
-   2, a KPI panel. Make restoring map `Oee` to it instead of dropping it, and report
-   the migration in the log.
+4. **Migrate instead of dropping.** Give version 1's `Oee` view a successor, a KPI
+   panel. Make restoring map `Oee` to it instead of dropping it, and report the
+   migration in the log.
    *Hint:* add the view, then match on `SavedView::Unknown(name)` in `from_ron`'s
    closure before dropping; keep the mapping in one table so that the next rename is
    one line.
@@ -2222,6 +2234,7 @@ file, not a rewrite.
 5. **A third language.** Add French, including its plural rules and its number format
    (a decimal comma, and a narrow space before units), and use pseudo-localization to
    check that nothing is clipped.
-   *Hint:* a new `assets/i18n/fr/workbench.ftl` and one line in `LANGUAGES` are
-   enough for the texts. `uses_decimal_comma` already lists French; the unit spacing
-   is a message (`alarm-high`), not code.
+   *Hint:* a new `assets/i18n/fr/workbench.ftl` and a fourth entry in `LANGUAGES`, a
+   fixed-size array, are enough for the texts. `uses_decimal_comma` already lists
+   French; the unit spacing is in a message (`alarm-high`) and in the `format!` calls
+   of `src/views.rs` that put a unit after a number.

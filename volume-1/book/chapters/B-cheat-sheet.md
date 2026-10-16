@@ -24,7 +24,7 @@ sheet that need their own `use`:
 | headless widgets (`Button`, `Activate`, `Slider`, ...) | `bevy::ui_widgets` |
 | `PanOrbitCamera`, `DefaultPanOrbitCameraPlugins` | `bevy::camera_controller::pan_orbit_camera::prelude` |
 | `RemotePlugin`, `RemoteHttpPlugin` | `bevy::remote`, `bevy::remote::http` |
-| task helpers (`check_ready`, `block_on`) | `bevy::tasks` |
+| task helpers (`check_ready`, `block_on`) | `bevy::tasks::futures`, `bevy::tasks` |
 | `Ready` (BSN), `ScenePlugin` | `bevy::scene` |
 
 ## App and plugins (Chapter 4)

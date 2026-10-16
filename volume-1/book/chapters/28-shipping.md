@@ -339,8 +339,9 @@ linker = "rust-lld.exe"
 ```
 
 The same template documents nightly-only options (`-Zshare-generics`,
-`-Zthreads=0`) and the stable `debug = 1` dev setting, which reduces debug
-information to line tables and can speed up builds noticeably on macOS.
+`-Zthreads=0`) and the stable `debug = 1` dev setting, which limits debug
+information (no type or variable information) and can speed up builds noticeably on
+macOS.
 
 ## Release profiles
 
@@ -570,8 +571,9 @@ another host application, a server that already has its own event loop, a
 library that models something as entities and systems. `bevy_ecs` is an ordinary
 crate and works without `App`, plugins or schedules you did not create yourself.
 
-The `ecs-standalone` crate is such a tool. It reads a shift log of shop-floor
-events and keeps machines and work orders in a `World`:
+The `ecs-standalone` crate (`code/crates/ecs-standalone/src/main.rs`) is such a tool.
+It reads a shift log of shop-floor events and keeps machines and work orders in a
+`World`:
 
 ```toml
 [dependencies]
@@ -923,7 +925,9 @@ once.
 1. **A slim twin server.** Create a variant of `twin-headless` that depends on a
    trimmed Bevy instead of the workspace dependency and still offers `--serve`.
    *Hint:* `twin-core` would need its own trimmed Bevy dependency too; start from
-   `default_app` and add `bevy_remote` and `serialize`.
+   `default_app` and add `bevy_remote` and `serialize`. Then compare the crate count
+   and the Linux libraries with `slim-headless`'s: `bevy_remote` depends on
+   `bevy_dev_tools`, which pulls in audio (ALSA), UI, picking and the renderer.
 2. **Profile shoot-out.** Measure `slim-headless` with `opt-level = "s"` and
    `"z"`, with and without `panic = "abort"`, and compare both size and wall time
    of a longer run.
@@ -938,8 +942,9 @@ once.
    `wasm_js` feature, and check `wasm-bindgen --version` against `Cargo.lock`.
 4. **ECS over stdin.** Change `ecs-standalone` to read the log from standard input
    and print a summary when the input ends.
-   *Hint:* `std::io::stdin().lines()` instead of `SHIFT_LOG.lines()`; the loop body
-   does not change.
+   *Hint:* `std::io::stdin().lines()` instead of `SHIFT_LOG.lines()`; it yields
+   `io::Result<String>`, so unwrap each line (or stop at the first error), and the
+   rest of the loop body does not change.
 5. **Feature audit.** Use `cargo tree -p twin-app -e features -i bevy` to find out
    which crate enables which Bevy feature in the course workspace.
    *Hint:* `-i` inverts the tree, so you see who pulls a crate in and with which

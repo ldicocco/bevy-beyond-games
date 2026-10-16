@@ -246,7 +246,7 @@ fn setup_scene(
         ));
     }
 
-    // Parts travelling along the conveyor.
+    // Parts traveling along the conveyor.
     let part_mesh = meshes.add(Cuboid::new(0.4, 0.3, 0.4));
     let part_material = materials.add(Color::srgb(0.55, 0.75, 0.95));
     for i in 0..8 {

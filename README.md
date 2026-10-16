@@ -108,7 +108,6 @@ so the text always shows the code that actually runs. Every tool takes
 ```sh
 python3 tools/build_book.py check              # validate includes, anchors and image links
 python3 tools/build_book.py all --volume 1     # diagrams + chapters/*.md + READMEs + PDF
-python3 tools/build_sketches.py --volume 3     # the chapter sketches of Volume 3
 ```
 
 Requirements: Python 3.11+, [pandoc](https://pandoc.org) 3.x,
@@ -123,18 +122,17 @@ check its layout while writing or to send it to a reviewer, build it on demand:
 python3 tools/build_book.py pdf --volume 1 --only 05     # Volume 1, Chapter 5
 python3 tools/build_book.py pdf --volume 1 --only 00     # Volume 1, the preface
 python3 tools/build_book.py pdf --volume 1 --only E-     # Volume 1, Appendix E
-python3 tools/build_sketches.py --volume 3 --only 6      # the sketch of Volume 3, Chapter 6
+python3 tools/build_book.py pdf --volume 3 --only 06     # Volume 3, Chapter 6 (sketch)
 ```
 
-For the books, `--only` matches the beginning of the chapter's file name in
-`book/src/`, so use two digits for a chapter (`05` for
-`05-resources-commands-change-detection.md`) and a letter with a hyphen for an
-appendix; a prefix that matches several chapters builds each of them. For the
-sketches, it takes the chapter number. The PDF goes to the volume's build folder,
-`volume-N/book/.build/` (or `volume-N/sketches/.build/`), under the chapter's file
-name, typeset like the volume: same title in the running header, same chapter
-number. Git ignores that folder, so these PDFs are never committed, and the next
-build overwrites them.
+For the books, `--only` matches the beginning of the chapter's file name in `book/src/`,
+so use two digits for a chapter (`05` for `05-resources-commands-change-detection.md`)
+and a letter with a hyphen for an appendix; a prefix that matches several chapters
+builds each of them. A chapter that is still a sketch builds the same way. The PDF goes
+to the volume's build folder, `volume-N/book/.build/`, under the chapter's file name,
+typeset like the volume: same title in the running header, same chapter number. Git
+ignores that folder, so these PDFs are never committed, and the next build overwrites
+them.
 
 To verify every program (this opens windows briefly for the windowed examples):
 

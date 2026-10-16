@@ -254,8 +254,8 @@ pub(crate) fn judge_quality(
         if !reading.has_value() {
             continue;
         }
-        // The most a reading can be trusted now. When both apply, the link's
-        // cause wins: a lost link explains a silent signal.
+        // The most a reading can be trusted now. When both apply in the same
+        // step, the link's cause wins: a lost link explains a silent signal.
         let mut cap = Quality::Good;
         if let Some(link) = fed_by.and_then(|source| links.get(source.0).ok()) {
             cap = match link.state {
@@ -296,9 +296,9 @@ pub(crate) fn judge_quality(
 // ANCHOR_END: judge_quality
 
 // ANCHOR: check_commands
-/// Follows sent commands to their feedback: confirmed when a good reading
-/// shows the commanded value (within the deadband), timed out when none
-/// does within the signal's timeout.
+/// Follows sent commands to their feedback: confirmed when a good reading,
+/// measured after the command was sent, shows the commanded value (within
+/// the deadband), timed out when none does within the signal's timeout.
 pub(crate) fn check_commands(
     clock: Res<SignalClock>,
     mut actuators: Query<(Entity, &Signal, &Reading, &mut ActuatorCommand)>,
@@ -315,7 +315,10 @@ pub(crate) fn check_commands(
         let Some(wanted) = command.value else {
             continue;
         };
+        // Feedback measured before the command went out cannot show its
+        // effect: on, off and on again would be confirmed by the first "on".
         let confirmed = reading.quality.is_good()
+            && reading.at_s > command.sent_s
             && match (wanted, reading.value) {
                 (Value::Bool(a), Value::Bool(b)) => a == b,
                 (Value::Number(a), Value::Number(b)) => {

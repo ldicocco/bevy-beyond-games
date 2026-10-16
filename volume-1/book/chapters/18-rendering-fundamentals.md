@@ -224,11 +224,11 @@ main world, where you describe the scene.
 
 Bevy uses a **right-handed, Y-up** coordinate system:
 
-- +X points right, +Y points up, +Z points *towards the viewer*;
+- +X points right, +Y points up, +Z points *toward the viewer*;
 - a camera, like every entity, "looks" along its local **-Z** axis (its
   `forward()` direction), with local +Y as its up direction;
 - angles are in radians, and positive rotations are counterclockwise when you
-  look down the rotation axis towards the origin (the right-hand rule).
+  look down the rotation axis toward the origin (the right-hand rule).
 
 This is the same convention as OpenGL, glTF and most physics texts that use "y
 up". If your data comes from a z-up world (CAD, robotics, geographic data, the
@@ -480,7 +480,12 @@ fn fit_inset_viewport(
         ..default()
     };
     // Only write when something changed, so change detection stays meaningful.
-    if inset.viewport.as_ref().map(|v| v.physical_size) != Some(inset_size) {
+    if inset
+        .viewport
+        .as_ref()
+        .map(|v| (v.physical_position, v.physical_size))
+        != Some((viewport.physical_position, viewport.physical_size))
+    {
         inset.viewport = Some(viewport);
     }
 }
@@ -1250,7 +1255,7 @@ labels behave the other way.
 1. **Sorted bars.** Add a key that reorders the production lines by total yearly
    output (largest at the front). Animate the reordering by moving the parent
    entities' `Transform` over half a second.
-   *Hint:* store a target Z per line and move `translation.z` towards it a
+   *Hint:* store a target Z per line and move `translation.z` toward it a
    fraction every frame; the bars and labels follow automatically.
 2. **Highlight on hover.** In the bar chart, brighten the bar under the cursor
    and show its value.

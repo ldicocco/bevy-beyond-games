@@ -89,10 +89,11 @@ fn main() {
                     }),
                     ..default()
                 })
-                // Wireframes need a GPU feature that must be requested up front.
+                // Wireframes need two GPU features that must be requested up front.
                 .set(RenderPlugin {
                     render_creation: WgpuSettings {
-                        features: WgpuFeatures::POLYGON_MODE_LINE,
+                        features: WgpuFeatures::POLYGON_MODE_LINE
+                            | WgpuFeatures::IMMEDIATES,
                         ..default()
                     }
                     .into(),

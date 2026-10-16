@@ -52,7 +52,7 @@ The twin must:
 
 Here is the end result, two simulated hours into a run (seed 3, with Mill
 selected). The top bar shows the KPIs and the run controls. Mill, the slowest
-station, has just broken down: it is red, the Saw upstream of it is blocked
+station, broke down twelve minutes earlier: it is red, the Saw upstream of it is blocked
 because the conveyor between them is full, and every station downstream has run
 out of work. The bottom-left panel lists the most recent breakdowns, and the
 inspector on the right shows Mill's statistics.
@@ -68,6 +68,14 @@ The code lives in three crates under `code/crates/`:
 | `twin-core` | library | `TwinCorePlugin`: model, simulation, events, KPIs, run control, tests |
 | `twin-viz` | library | `TwinVizPlugin`: 3D scene, camera, picking, dashboard |
 | `twin-app` | binaries | `twin-app` (window) and `twin-headless` (batch / BRP) |
+
+The snippets in this chapter come from these files. In `twin-core/src/`: `lib.rs`
+(the plugin and its system sets), `model.rs` (components and relationships),
+`config.rs` (the demo line), `sim.rs` (the simulation systems), `events.rs`,
+`control.rs` (run control) and `kpi.rs`; the tests are in `twin-core/tests/line.rs`.
+In `twin-viz/src/`: `lib.rs`, `scene3d.rs`, `camera.rs`, `inspector.rs` and
+`dashboard.rs`. The binaries are `twin-app/src/main.rs` and
+`twin-app/src/bin/twin-headless.rs`.
 
 The dependency arrows only point one way: the viz crate knows the core's
 components, the binaries know both, and the core knows nobody. The two binaries
@@ -549,7 +557,7 @@ Two lines in the plugin deserve a comment. `init_state` and the `OnEnter`
 systems are the run control, discussed below. And `edit_schedule` replaces the
 executor of `FixedUpdate`. By default Bevy runs a schedule with the
 multithreaded executor (Chapter 6), which analyzes which systems can run in
-parallel and dispatches them to the task pool. A simulation tick here is five
+parallel and dispatches them to the task pool. A simulation tick here is six
 small systems over ten entities, chained one after the other: there is nothing to
 parallelize, but the coordination is paid on every one of the hundreds of
 thousands of ticks of a batch run. With `SingleThreadedExecutor` the eight-hour
@@ -800,9 +808,9 @@ Walk through it once:
   a part off the Mill-to-Drill conveyor, the slot it frees is available to Mill in
   the same tick. Iterating upstream first would add an artificial one-tick delay
   at every handoff.
-- The system returns `Result`, so a missing entity becomes an error reported by
-  Bevy's error handler instead of a panic (Chapter 14), and the `?` operator keeps
-  the happy path readable.
+- The system returns `Result`, so a missing entity becomes an error handed to
+  Bevy's error handler (Chapter 14), which panics by default but can be replaced,
+  and the `?` operator keeps the happy path readable.
 - A station without `Outfeed` completes parts: it writes a `PartCompleted` message
   with the part's lead time and despawns it.
 - A station without `Infeed` never starves: it spawns a new part through
@@ -1572,7 +1580,8 @@ impl Plugin for TwinVizPlugin {
                 ),
             );
 
-        // Dashboard: each system runs only when its data changed.
+        // Dashboard. The KPI cards and the alarm list are updated only when their
+        // data changed; the other systems run every frame.
         app.add_systems(
             Update,
             (

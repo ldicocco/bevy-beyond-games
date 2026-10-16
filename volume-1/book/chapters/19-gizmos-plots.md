@@ -226,8 +226,8 @@ How lines look is not specified per call but per **config group**, through a
 | `line.perspective` | in 3D, scale the width with distance (width is then at the near plane) |
 | `line.style` | `Solid`, `Dotted`, or `Dashed { gap_scale, line_scale }` |
 | `line.joints` | how strip segments meet: `None`, `Miter`, `Bevel`, `Round(n)` |
-| `depth_bias` | from -1 to 1: shift lines towards (negative) or away from the camera |
-| `render_layers` | which cameras draw the group (Chapter 18) |
+| `depth_bias` | from -1 to 1: shift lines toward (negative) or away from the camera |
+| `render_layers` | which cameras draw the group (render layers, Chapter 24) |
 
 Thick polylines need joints; without them, each segment is a separate
 rectangle and you see notches at every corner. `GizmoLineJoint::Round(4)` is a
@@ -524,8 +524,12 @@ fn sensor_value(index: usize, t: f64, rng: &mut ChaCha8Rng) -> f32 {
             let envelope = 1.0 + 0.6 * (TAU * 0.12 * t).sin();
             1.5 * envelope * (TAU * 2.3 * t).sin() + 0.25 * noise
         }
-        // Bearing temperature: a slow drift; tiny compared to its offset.
-        _ => 61.0 + 0.8 * (TAU * 0.05 * t).sin() + 0.05 * t + 0.08 * noise,
+        // Bearing temperature: slow drifts (periods 20 s and 2 min) of a degree or
+        // two; tiny compared to its offset.
+        _ => {
+            let drift = 0.8 * (TAU * 0.05 * t).sin() + (TAU * t / 120.0).sin();
+            61.0 + drift + 0.08 * noise
+        }
     };
     value as f32
 }
@@ -589,7 +593,7 @@ buffers.
 Auto-scaling has two parts. First, the *target* range of a channel is the data
 range of its buffer plus a 10% margin. Jumping to it every frame would make the
 axes twitch whenever a new extreme arrives, so `autoscale` moves the displayed
-range towards the target with exponential smoothing: each frame it covers a
+range toward the target with exponential smoothing: each frame it covers a
 fraction `1 - exp(-3 dt)` of the remaining distance, which is frame-rate
 independent.
 
@@ -608,7 +612,7 @@ fn target_range(buffer: &RingBuffer) -> (f32, f32) {
     (lo - margin, hi + margin)
 }
 
-/// Eases each channel's view range towards its data range, so the axes glide
+/// Eases each channel's view range toward its data range, so the axes glide
 /// instead of jumping every time a new extreme value arrives.
 fn autoscale(time: Res<Time>, mut scope: ResMut<Scope>) {
     let blend = 1.0 - (-3.0 * time.delta_secs()).exp();
@@ -749,10 +753,11 @@ instrument scales with the window.
 
 ## Putting it together: a 3D vector field
 
-The second example visualizes the magnetic field of a dipole, a bar magnet at
-the origin with its north pole up, the way a physics textbook would: a lattice of
-arrows colored by field strength, a few field lines, and a probe that travels
-through the field showing the local field vector. Run it with:
+The second example, `code/examples/examples/ch19_vector_field.rs`, visualizes the
+magnetic field of a dipole, a bar magnet at the origin with its north pole up, the
+way a physics textbook would: a lattice of arrows colored by field strength, a few
+field lines, and a probe that travels through the field showing the local field
+vector. Run it with:
 
 ```sh
 cargo run --example ch19_vector_field
@@ -1075,7 +1080,7 @@ let radius = (normal.length() / std::f32::consts::PI).sqrt();
 draw_oriented_plane(&mut gizmos, origin, normal, radius, color);
 ```
 
-The orientation arc then turns from $\mathbf{a}$ towards $\mathbf{b}$. Together
+The orientation arc then turns from $\mathbf{a}$ toward $\mathbf{b}$. Together
 with `arrow` for vectors, that covers the grade-1 and grade-2 parts of a
 multivector in 3D.
 
@@ -1130,7 +1135,8 @@ overlay system so both use the same frame's rotation.
 - **Forgetting to register a group.** Using `Gizmos<MyGroup>` without
   `init_gizmo_group` or `insert_gizmo_config` makes the system fail parameter
   validation with an error that asks "Did you forget to add it using
-  `app.init_gizmo_group<T>()`?"; the system does not run.
+  `app.init_gizmo_group<T>()`?". With the default error handler, the app panics
+  (Chapter 14).
 - **Hiding retained gizmos with `Visibility`.** It has no effect; use render
   layers or remove the component.
 - **Enormous immediate geometry.** A million segments every frame will dominate
@@ -1168,9 +1174,11 @@ overlay system so both use the same frame's rotation.
    *Hint:* `Camera::viewport_to_world_2d` (Chapter 18) gives the world x; convert
    it to a sample index with the same `dx` used for drawing.
 3. **Field strength as length.** Add a key that switches the vector field's
-   arrows between fixed length and a length proportional to $\log|\mathbf{B}|$.
-   *Hint:* rebuild the `GizmoAsset` and replace the handle in the `Gizmo`
-   component; time how long the rebuild takes.
+   arrows between fixed length and a length that grows with $\log|\mathbf{B}|$.
+   *Hint:* $\log|\mathbf{B}|$ is negative everywhere in the scene, so use an
+   affine function of it, as the probe's arrow does; rebuild the `GizmoAsset` and
+   replace the handle in the `Gizmo` component, and time how long the rebuild
+   takes.
 4. **A bivector inspector.** Spawn two draggable-by-keyboard vectors
    $\mathbf{a}$ and $\mathbf{b}$ from the origin and draw $\mathbf{a}$,
    $\mathbf{b}$, their bivector $\mathbf{a}\wedge\mathbf{b}$ with

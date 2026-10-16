@@ -424,8 +424,9 @@ The controls panel shows the widgets. The buttons are `Button` entities with an
 
 The panel also contains the small hint box near the bottom left corner of the window:
 declared here, next to the controls it explains, but placed against the window (38
-pixels from its left and bottom edges) thanks to `FixedNode`. It is the last child of
-the panel, so `GlobalZIndex(10)` makes sure it is drawn above everything else.
+pixels from its left and bottom edges) thanks to `FixedNode`. As a child of the panel,
+it would be drawn under the panels declared after this one; `GlobalZIndex(10)` makes
+sure it is drawn above everything else.
 
 The slider is a good example of a headless widget wearing custom clothes. `Slider`
 handles dragging, clicking on the track and arrow keys; it finds the thumb by its

@@ -326,10 +326,9 @@ fn anchor_at(
 }
 
 /// The ray through a point of the window, for a camera that may render into
-/// part of it.
+/// part of it: `viewport_to_world` subtracts the viewport's corner itself.
 fn ray_under(at: Vec2, camera: &Camera, transform: &GlobalTransform) -> Option<Ray3d> {
-    let corner = camera.logical_viewport_rect()?.min;
-    camera.viewport_to_world(transform, at - corner).ok()
+    camera.viewport_to_world(transform, at).ok()
 }
 
 fn first_hit(ray: Ray3d, ray_cast: &mut MeshRayCast) -> Option<(Entity, Vec3)> {

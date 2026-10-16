@@ -48,13 +48,12 @@ fn direct(
     if *frame == START
         && let Some(rect) = view.rect
     {
-        let corner = Vec2::new(rect.min.x, rect.min.y);
         let center = Vec2::new(rect.center().x, rect.center().y);
-        // Where the right end of the shaft is on the screen.
+        // Where the right end of the shaft is on the screen. Like touches,
+        // `world_to_viewport` is in window coordinates.
         let (camera, transform, ..) = &*camera;
         let shaft_end = Vec3::new(0.17, 0.09, 0.0);
-        let on_screen =
-            |point| corner + camera.world_to_viewport(transform, point).unwrap();
+        let on_screen = |point| camera.world_to_viewport(transform, point).unwrap();
         let shaft = on_screen(shaft_end);
         let bearing = on_screen(PIVOT);
         let script = TouchScript::default()

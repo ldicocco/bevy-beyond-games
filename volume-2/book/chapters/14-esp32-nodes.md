@@ -54,9 +54,9 @@ which says why the node holds the relay off, if it does.
 
 The examples use an **ESP32-C6**, on Espressif's ESP32-C6-DevKitC-1 board. The firmware
 builds for the C3 as well, but the C6 is the better reference. Its RISC-V core has the
-atomic instructions (the target is `riscv32imac`; the C3's is `riscv32imc`), so
-lock-free code such as Embassy's channels needs no emulation. It has more RAM (512 KB
-against 400 KB), which matters once the radios allocate their buffers. And the
+atomic instructions (the target is `riscv32imac`; the C3's is `riscv32imc`), so the
+atomic operations that `esp-hal` and `esp-rtos` use need no emulation. It has more RAM
+(512 KB against 400 KB), which matters once the radios allocate their buffers. And the
 DevKitC-1 has two USB ports, one wired to the chip's own USB serial and JTAG controller
 and one to a USB-to-UART bridge, so the node's messages and its log can travel on
 separate cables. Both chips build with upstream stable Rust; the Xtensa members of the
@@ -73,6 +73,17 @@ UART0 pin.
 Between power-up and the moment the firmware configures GPIO10, the pin floats, and a
 relay module whose input floats may switch on: the defined state starts in the wiring,
 with the pull-down, before the firmware runs.
+
+> [!WARNING]
+> The ESP32's pins are 3.3 V and not 5 V tolerant. A plant's 24 V sensors, many with
+> PNP outputs that switch to the supply instead of to ground, reach them only through
+> isolated input modules; the same holds for the twin's station node later in this
+> chapter, whose "cycle running" input on GPIO10 takes a dry contact to ground, never a
+> 24 V signal. The firmware switches the relay on with a high level, so the pull-down
+> holds it off only on a module whose input is active high and works at 3.3 V; many
+> modules are active low, and on those the pull-down switches the relay on. The I²C
+> lines rely on the SHT40 breakout's pull-up resistors; a bare sensor needs its own, to
+> 3.3 V.
 
 ## Two workspaces, three shared pieces
 
@@ -625,12 +636,13 @@ that protects the relay's contacts.
 
 A light barrier's output chatters for a few milliseconds when a part's ragged edge
 crosses the beam, as a mechanical switch bounces. The node accepts a new level only
-once it has held for 10 ms, and dates the change to when that level began, which is
-when the value became true:
+once it has held for 10 ms, and dates the change to when that level began: when the
+chatter stopped, at most a few milliseconds after the beam was broken:
 
 ```rust
 /// Accepts a new level of a bouncing input only once it has held for a
-/// while, and remembers when it started: that is when the value was true.
+/// while, and remembers when it started: when the bouncing stopped, a few
+/// milliseconds after the input really changed.
 #[derive(Clone, Copy, Debug)]
 pub struct Debouncer {
     stable: bool,
@@ -690,8 +702,9 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; ...
 
 ## One message crate
 
-The message types live in `twin2-messages`. The firmware has no allocator, so names
-and lists are `heapless` strings and vectors with a capacity fixed in their type:
+The message types live in `twin2-messages`. The serial build has no allocator, and the
+radio builds have one only for their drivers, so names and lists are `heapless`
+strings and vectors with a capacity fixed in their type:
 
 ```rust
 /// A node's name, such as `bench-1`: up to 16 bytes, stored inline.
@@ -966,7 +979,7 @@ cargo run -p ch14-esp32 --example ch14_node_sim
   1.500  app:   write 1: relay := Bool(true)
   1.500  node:  relay on at 22.0 degC
   1.500  node:  ack 1: done
-  2.568  node:  part 1, the beam broken at 2.558 s
+  2.568  node:  part 1, the barrier settled at 2.558 s
   5.752  node:  interlock: no heartbeat
   5.752  node:  relay off at 31.9 degC
   7.000  node:  interlock: none
@@ -974,9 +987,9 @@ cargo run -p ch14-esp32 --example ch14_node_sim
   7.500  node:  relay on at 31.9 degC
   7.500  node:  ack 2: done
   8.000  bench: the heater's thermostat fails
-  8.410  node:  part 2, the beam broken at 8.400 s
- 11.710  node:  part 3, the beam broken at 11.700 s
- 12.816  node:  part 4, the beam broken at 12.806 s
+  8.410  node:  part 2, the barrier settled at 8.400 s
+ 11.710  node:  part 3, the barrier settled at 11.700 s
+ 12.816  node:  part 4, the barrier settled at 12.806 s
  14.000  node:  interlock: over temperature
  14.000  node:  relay off at 62.8 degC
  14.500  app:   write 3: relay := Bool(true)
@@ -988,12 +1001,13 @@ cargo run -p ch14-esp32 --example ch14_node_sim
 The node starts with the relay held off: it has no measurement yet. The first arrives
 at 1 s, in a twelve-byte frame: a COBS code, the variant `Reading`, point 2, `Int`,
 22000 and 1 000 000 as varints, another COBS code where the quality's zero was, and the
-closing zero. Each part is reported 10 ms after the beam was broken, the debounce
-time, but dated to the moment it was. The last heartbeat before the gap arrives at
-4.75 s, and one second later the relay drops; when the heartbeats return, the
-interlock clears, but the relay stays off until the application writes again. After
-the thermostat fails, the measurement at 14 s finds 62.8 °C: the relay drops, and the
-node refuses to switch it on until the plate is below 55 °C.
+closing zero. Each part is reported 10 ms after the barrier's level settled, the
+debounce time, but dated to the moment it settled, a few milliseconds after the beam
+was broken. The last heartbeat before the gap arrives at 4.75 s, and one second later
+the relay drops; when the heartbeats return, the interlock clears, but the relay stays
+off until the application writes again. After the thermostat fails, the measurement at
+14 s finds 62.8 °C: the relay drops, and the node refuses to switch it on until the
+plate is below 55 °C.
 
 ## One driver, two boards
 
@@ -1790,7 +1804,7 @@ and the machine's "cycle running" contact, a relay contact that most machine
 controllers can spare, says when it works. Both are debounced and dated as on the bench
 node, and a part is counted when it breaks the beam. The firmware, `twin2-node`, gives
 the logic two pins (GPIO3 and GPIO10, switching to ground) and the serial or MQTT link
-of Chapter 14's node:
+of the bench node:
 
 ```rust
 /// Two inputs, both switching to ground with the internal pull-up: the exit

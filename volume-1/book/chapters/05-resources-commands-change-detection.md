@@ -266,13 +266,13 @@ consequences you can use and a few you must know about:
 
   ```rust
   // Resources are entities since Bevy 0.19, so their lifecycle can be
-// observed like any component's (observers: Chapter 7).
-.add_observer(|_: On<Add<Maintenance>>, time: Res<Time>| {
-    println!("[h{:02}] maintenance starts, press locked", hour_of(&time));
-})
-.add_observer(|_: On<Remove<Maintenance>>, time: Res<Time>| {
-    println!("[h{:02}] maintenance done, press released", hour_of(&time));
-})
+  // observed like any component's (observers: Chapter 7).
+  .add_observer(|_: On<Add<Maintenance>>, time: Res<Time>| {
+      println!("[h{:02}] maintenance starts, press locked", hour_of(&time));
+  })
+  .add_observer(|_: On<Remove<Maintenance>>, time: Res<Time>| {
+      println!("[h{:02}] maintenance done, press released", hour_of(&time));
+  })
   ```
 
   Likewise, `#[derive(Resource)]` accepts the `#[component(...)]` attributes
@@ -948,7 +948,7 @@ moving parts:
   resources; and the three panels count refreshes.
 - **Deliveries** arrive as `ReceiveDelivery` commands, applied in `PreUpdate`
   of the hour they are due, which add stock and mark the order `Delivered`.
-- **End of shift** (`PostUpdate`, every 24 hours): the exclusive system
+- **End of shift** (`PostUpdate`, every 16 hours): the exclusive system
   `close_shift` prints a summary and despawns the delivered orders;
   `log_archived_orders` in `Last` sees the removals.
 
@@ -1091,7 +1091,7 @@ Read the output with the mechanisms of this chapter in mind:
    *Hint:* store a list of presses (or a total consumption rate) in
    `PlantConfig`, and compute consumption per hour rather than per batch.
 
-2. **Cancelled orders.** At hour 30, a supplier cancels its open order: despawn
+2. **Canceled orders.** At hour 30, a supplier cancels its open order: despawn
    the `PurchaseOrder` entity. Make sure the pending `ReceiveDelivery` does
    not crash the program, and log a warning instead.
    *Hint:* `ReceiveDelivery` already returns an error when the order is gone;

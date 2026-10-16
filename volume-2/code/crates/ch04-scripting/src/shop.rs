@@ -30,7 +30,7 @@ pub const KINDS: [(&str, f64); 2] = [("cover", 180.0), ("housing", 600.0)];
 const MILL_CYCLE_S: (f64, f64) = (1230.0, 0.6);
 /// Actual measuring times scatter around the plan.
 const MEASURE_CV: f64 = 0.1;
-/// Due dates: between half an hour and three hours after milling.
+/// Due dates: between 20 minutes and two hours after milling.
 const DUE_AFTER_MIN: (f64, f64) = (20.0, 120.0);
 // ANCHOR_END: params
 

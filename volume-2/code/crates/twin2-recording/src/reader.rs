@@ -429,6 +429,7 @@ impl McapRecording {
             cursor: Some(cursor),
             next: None,
             read: 0,
+            failure: None,
         })
     }
     // ANCHOR_END: reader
@@ -508,6 +509,8 @@ pub struct McapReader {
     /// The next sample, read ahead to compare its arrival with `until_s`.
     next: Option<RecordedSample>,
     read: u64,
+    /// The read error that ended the replay early, if one did.
+    failure: Option<String>,
 }
 
 impl ReplayReader for McapReader {
@@ -530,6 +533,10 @@ impl ReplayReader for McapReader {
     fn is_finished(&self) -> bool {
         self.state.is_empty() && self.next.is_none() && self.cursor.is_none()
     }
+
+    fn failure(&self) -> Option<&str> {
+        self.failure.as_deref()
+    }
 }
 // ANCHOR_END: mcap_reader
 
@@ -544,6 +551,7 @@ impl McapReader {
             }
             Err(error) => {
                 warn!("replay stopped: {error}");
+                self.failure = Some(error.to_string());
                 self.cursor = None;
                 None
             }

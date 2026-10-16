@@ -83,8 +83,10 @@ impl Driver for ProbeDriver {
                     let Some(line) = line? else {
                         return Err("end of stream".into());
                     };
-                    deadline = Instant::now() + self.silence;
+                    // The send can wait while the app falls behind: start
+                    // the silence after it, or the wait would count as silence.
                     session.send(serde_json::from_str(&line)?).await?;
+                    deadline = Instant::now() + self.silence;
                 }
                 Some(command) = session.next_command() => {
                     let mut text = serde_json::to_string(&command)?;

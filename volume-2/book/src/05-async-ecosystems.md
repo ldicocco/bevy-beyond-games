@@ -63,10 +63,11 @@ program uses. The chapter's crate depends on:
 {{#include ../../code/crates/ch05-async/Cargo.toml:crates}}
 ```
 
-Mind the first line. The crate is published as `bevy-tokio-tasks`, with hyphens, and
-Cargo looks a dependency up by its exact published name: `bevy_tokio_tasks = "0.20"`
-fails with "no matching package named `bevy_tokio_tasks` found". The `package` key
-names the published crate, and your code still writes `bevy_tokio_tasks`.
+Mind the first dependency. The crate is published as `bevy-tokio-tasks`, with hyphens,
+and Cargo looks a dependency up by its exact published name:
+`bevy_tokio_tasks = "0.20"` fails with "no matching package named `bevy_tokio_tasks`
+found". The `package` key names the published crate, and your code still writes
+`bevy_tokio_tasks`.
 
 ## A tokio runtime as a resource
 
@@ -92,8 +93,8 @@ returns tokio's `JoinHandle`. The `TaskContext` is the task's way back into the 
   `tokio::time::sleep` is there for the wall clock.
 
 The first program, `ch05_tokio_bridge`
-(`code/crates/ch05-async/examples/ch05_tokio_bridge.rs`), uses both halves for a job
-that happens once.
+(`code/crates/ch05-async/examples/ch05_tokio_bridge.rs`), uses `spawn_background_task`
+and `run_on_main_thread` for a job that happens once.
 Before it opens a long-lived link to a device, it asks the device who it is: model,
 serial number, and how often it samples. The answer decides how the link is
 configured, so the task ends by spawning the link entity from the main thread:
@@ -172,10 +173,10 @@ Failed to sent output from operation run on main thread back to waiting task
 ```
 
 A driver must be stoppable at any moment, so it cannot keep such a call pending.
-Volume 1's bounded channel avoids all four problems: a drain system in a named set, a
-capacity, a policy for a full channel (wait, drop the newest, or wait with a deadline,
-as in Volume 1, Chapter 13), and a `send` that can be abandoned half way without
-breaking anything.
+Volume 1's bounded channel avoids all four problems: a drain system placed where you
+choose, a capacity, a policy for a full channel (wait, drop the newest, or wait with a
+deadline, as in Volume 1, Chapter 13), and a `send` that can be abandoned halfway
+without breaking anything.
 The rule this book follows: **use the crate for the runtime and for rare events**, such
 as a connection coming up or a one-off query finishing, and never race those calls
 against cancellation; **use channels for data**.
@@ -232,9 +233,9 @@ progress gets `shutdown_grace`, 250 ms by default, to notice the token itself
 through `Session::stopping` and return; a driver that ignores it is dropped when the
 grace period ends, which closes its connection. Either way, when `stop_drivers`
 returns, no driver task is left running, unless one overran the deadline (stuck in a
-blocking call), which its `LinkStatus::running` then shows. The same token is cancelled when a link
-entity is despawned: `DriverTask`, the component that holds it, cancels it in its
-`Drop`.
+blocking call), which its `LinkStatus::running` then shows. The same token is
+canceled when a link entity is despawned: `DriverTask`, the component that holds it,
+cancels it in its `Drop`.
 
 ## Procedures that span frames
 
@@ -248,10 +249,10 @@ reads from top to bottom, with an `await` wherever the procedure waits for the w
 
 `ch05_homing_sequence` (`examples/ch05_homing_sequence.rs` in the chapter's crate)
 writes it both ways and runs them side by side. The plant is
-four simulated axes: a carriage whose true position only the simulation knows, a
-drive, an incremental encoder that counts steps but knows no absolute position, and
-an end switch that closes when the carriage reaches it. Just past the switch is a
-mechanical hard stop.
+four simulated axes, each with a carriage whose true position only the simulation
+knows, a drive, an incremental encoder that counts steps but knows no absolute
+position, and an end switch that closes when the carriage reaches it. Just past the
+switch is a mechanical hard stop.
 
 ```rust
 {{#include ../../code/crates/ch05-async/examples/ch05_homing_sequence.rs:plant}}
@@ -279,7 +280,7 @@ virtual time has passed. `future::or`, from `futures_lite` (which Bevy re-export
 future is dropped, and a dropped `watch` is taken off the queue at its next turn.
 
 `defer!` runs its block when the future ends: normally, through an early `?`, or by
-being dropped while the executor runs. A run in which the procedure failed half way
+being dropped while the executor runs. A run in which the procedure failed halfway
 (a component missing after the drive had started) confirmed that the block ran and
 stopped the motor. Every way out of the procedure stops the drive, the way a `Drop`
 implementation would, but with access to the world.
@@ -344,8 +345,8 @@ variants, and the local variables that lived across them (`started`, `switch_at`
 became their fields. The system runs after `AsyncSet`, sees the same switch states in
 the same frames, and so produces the same numbers. Time is simulated:
 `TimeUpdateStrategy::ManualDuration` (Volume 1, Chapter 9) advances the clock by
-exactly 50 ms per update, so ten seconds of procedure take about 50 ms of real time,
-and every run prints the same:
+exactly 50 ms per update, so ten seconds of procedure take a few tens of milliseconds
+of real time, and every run prints the same:
 
 ```text
 X1  async          switch after  6.20 s, edge after  6.80 s, zero 0.03 mm off
@@ -364,13 +365,13 @@ timeout stopped the motor, which is why every procedure that moves hardware need
 one.
 
 Which version is better depends on who else needs the procedure's state. The async
-function reads like the procedure's specification and keeps its bookkeeping local.
-The state machine is longer, but its state is data: a query answers "which axes are
-homing?", an inspector shows the step, BRP can read it, a saved scenario (Chapter 3)
-contains it. A suspended future is opaque to all of these. Use the async version for
-short procedures whose progress nobody needs to see or save, and the state machine
-otherwise; a middle way is a step component for the outside world that an async
-procedure updates as it goes.
+function reads like the procedure's specification and keeps its bookkeeping local. The
+state machine is longer, but its state is data: a query answers "which axes are
+homing?", and once `HomingStep` derives `Reflect`, an inspector shows the step, BRP can
+read it, a saved scenario (Chapter 3) contains it. A suspended future is opaque to all
+of these. Use the async version for short procedures whose progress nobody needs to see
+or save, and the state machine otherwise; a middle way is a step component for the
+outside world that an async procedure updates as it goes.
 
 ### bevy_defer and tokio
 
@@ -419,7 +420,7 @@ A request is built with `HttpClient` and written as a message:
 `HttpClient` has `get`, `post`, `put`, `patch`, `delete` and `head`, `headers`, and
 body helpers. `headers` replaces the default header list (which holds only
 `Accept: */*`), so set every header you need in one call. `try_with_type::<T>()`
-returns a `TypedRequest<T>`, or a `HttpClientBuilderError` when the method or URL is
+returns a `TypedRequest<T>`, or an `HttpClientBuilderError` when the method or URL is
 missing. The system runs on a timer (`on_timer`, 300 ms), and the `in_flight` flag
 keeps it from sending a poll while the previous one is unanswered: a slow server must
 not collect a pile of identical requests.
@@ -462,7 +463,7 @@ fails, it logs an error and sends `{}`; `json_safe` returns the error instead).
 `form_encoded` and `request` (a whole `ehttp::Request`) are the other ways to set a
 body. `try_build` returns an untyped `HttpRequest`. Its answer comes back twice: as an
 `HttpResponse` message for any reader, and as an `HttpObserved<HttpResponse>` entity
-event on the order's entity, which the observer attached in the same command picks up.
+event on the order's entity, which the observer attached by the same system picks up.
 
 ### Running it
 
@@ -496,15 +497,15 @@ added a rework order.
 ### Under the hood
 
 For each request message, the crate's system first checks `HttpClientSetting`: the
-number of requests in flight must be below `client_limits`, 5 by default. It then
-spawns a task on Bevy's `IoTaskPool`, which calls `ehttp::fetch_async`. Natively,
-`ehttp` (version 0.5) starts a new operating-system thread named `ehttp` for every
-request and runs a blocking `ureq` request on it: the same approach as Volume 1,
-Chapter 17's client, with an older major version of `ureq` (2, where Volume 1 used
-3). The result comes back to the pool task through a channel, the task wraps it in a
-`CommandQueue`, and an `Update` system appends that queue to its commands, at most one
-per request entity per frame. On the web, `ehttp` uses the browser's `fetch` instead,
-so the same code runs in both places. tokio is nowhere in this path.
+number of requests in flight must be below `client_limits`, 5 by default. It then spawns
+a task on Bevy's `IoTaskPool`, which calls `ehttp::fetch_async`. Natively, `ehttp`
+(version 0.5) starts a new operating-system thread named `ehttp` for every request and
+runs a blocking `ureq` request on it. Volume 1, Chapter 17's client also made blocking
+`ureq` calls, from its own main thread and with a newer major version (3, where `ehttp`
+uses 2). The result comes back to the pool task through a channel, the task wraps it in
+a `CommandQueue`, and an `Update` system appends that queue to its commands, at most one
+per request entity per frame. On the web, `ehttp` uses the browser's `fetch` instead, so
+the same code runs in both places. tokio is nowhere in this path.
 
 Two consequences are worth knowing. A request over `client_limits` is dropped
 without a trace: it is read from the message queue and never sent, with no error. In
@@ -515,9 +516,9 @@ the plugin. And `ureq`'s default agent has a 30 s connect timeout and no read
 timeout, while the crate offers no timeout setting: a server that accepts a
 connection and never answers holds a thread and a client slot for good.
 
-Streaming responses, websockets, long polls and authentication flows with token
-refresh are beyond this crate. For those, `reqwest` on the tokio runtime, as a driver
-in the shape of the next section, is the tool.
+Streaming responses, websockets, long polls and authentication flows more involved
+than the token refresh of Exercise 5 are beyond this crate. For those, `reqwest` on
+the tokio runtime, as a driver in the shape of the next section, is the tool.
 
 ## The shape of a driver
 
@@ -531,8 +532,8 @@ shape:
   (Chapter 6), drained by one system in the set before the simulation tick;
 - an **outbound channel**, bounded, carries commands, sent by one system after the
   tick;
-- a **link state** (connected, reconnecting, lost) reaches the world as a rare event,
-  so that a lost link can mark its readings bad.
+- a **link state** (connecting, connected, reconnecting, lost) reaches the world as a
+  rare event, so that a lost link can mark its readings bad.
 
 ![The driver shape: a driver task on tokio owns the device connection; readings travel through a bounded inbound channel to a drain system in PreUpdate, link events through their own channel to the link state system, and commands from a system in PostUpdate through a bounded outbound channel back to the driver.](../images/ch05-driver-shape.svg)
 
@@ -565,11 +566,21 @@ as an enum:
 ```
 
 On the ECS side, `spawn_link` creates a link entity with a `Name`, a `LinkStatus`, an
-`Inbox<In>` and an `Outbox<Out>`, and starts the driver. A system in
-`IoSystems::Receive` takes values with `inbox.drain(max)`, never more than its budget
-per frame; a system in `IoSystems::Send` hands commands over with
+`Inbox<In>` and an `Outbox<Out>`, and starts the driver:
+
+```rust
+{{#include ../../code/crates/twin2-io/src/link.rs:link_components}}
+```
+
+A system in `IoSystems::Receive` takes values with `inbox.drain(max)`, never more than
+its budget per frame; a system in `IoSystems::Send` hands commands over with
 `outbox.try_send(command)`, which never waits. The plugin keeps `LinkStatus` up to
-date and triggers `LinkStateChanged` on the link entity:
+date and triggers `LinkStateChanged` on the link entity whenever its `LinkState`
+changes:
+
+```rust
+{{#include ../../code/crates/twin2-io/src/link.rs:link_state_changed}}
+```
 
 ```rust
 {{#include ../../code/crates/twin2-io/src/link.rs:link_state}}
@@ -615,7 +626,7 @@ neighbor, is not. Every error ends the session with `?`, and the supervisor take
 over.
 
 The link uses a short backoff and a short `lost_after`, so that the example shows
-every state within a second:
+every state within a second and a half:
 
 ```rust
 {{#include ../../code/crates/ch05-async/examples/ch05_tokio_bridge.rs:link_config}}
@@ -689,16 +700,18 @@ device lost power, and the link became `Reconnecting`. The backoff waited 100, 2
 400 ms before attempts 2, 3 and 4, all refused. Half a second after the drop, during
 the wait after attempt 3, the link counted as `Lost`, and the last value went from
 uncertain to bad. The device was back after one second, and attempt 5, 800 ms after
-attempt 4, connected. Except for the update number of the `identify` line, every run
-prints the same.
+attempt 4, connected. Except for the update number of the `identify` line, a run
+usually prints the same; lines that arrive within a frame of each other depend on
+thread timing, and can swap on a busy machine.
 
 The readings carry the device's clock (`uptime`), which restarted with the device, so
 the second session repeats the first one's uptimes and temperatures; Chapter 6 maps
 device clocks to application time. The setpoint went out once per session and was
 confirmed by the first reading after it. In the second session, `device restarted`
 comes before `Connected`, although the driver reported the connection first: both
-arrived in the same frame, and values are handled before link states, for a reason
-the twin section explains. The 52 values are two hellos and fifty readings.
+arrived in the same frame, as they usually do, and values are handled before link
+states, for a reason the twin section explains. The 52 values are two hellos and fifty
+readings.
 
 > [!WARNING]
 > The setpoint here goes to a simulated oven. Writing to real actuators takes more
@@ -836,9 +849,9 @@ wins:
   one runtime, and when tasks need to reach the world now and then.
 - **A procedure whose progress must be saved, inspected or replicated.** A suspended
   future cannot be serialized; keep that state in components (Chapter 3).
-- **HTTP with timeouts, many concurrent requests or streaming.** `bevy_http_client`
-  has none of these; use `ureq` on a thread with its timeouts set (Volume 1,
-  Chapter 17), or `reqwest` on the tokio runtime.
+- **HTTP with timeouts or streaming.** `bevy_http_client` has neither; use `ureq` on a
+  thread with its timeouts set (Volume 1, Chapter 17), or `reqwest` on the tokio
+  runtime.
 
 Appendix E of Volume 1 suggested looking at a crate's release history before
 depending on it. All three crates have followed every Bevy release of 2026 within
@@ -853,7 +866,7 @@ about two weeks, and each has a single maintainer:
 The figures are from crates.io on 15 October 2026. Two observations temper the table.
 `bevy_tokio_tasks` is a single file of about 250 lines, small enough to vendor
 (Appendix E's advice for small crates) if it ever falls behind. And
-`bevy_http_client` pins `ehttp` 0.5, two minor versions behind `ehttp`'s current
+`bevy_http_client` requires `ehttp` 0.5, two minor versions behind `ehttp`'s current
 release, which keeps it on `ureq` 2: a crate that lags its own dependencies is worth
 watching.
 
@@ -916,8 +929,10 @@ watching.
    stops sending after ten readings without closing the connection. What does the
    output show, and after how long?
    *Hint:* skip the `send` in `serve` once `oven.seq` reaches the limit; expect the
-   reason "device silent" three sampling periods after the last reading.
-3. **Lossy telemetry.** Make the app slow (a system that sleeps 30 ms per frame), set
+   reason "device silent" three sampling periods after the last reading. The app then
+   never gets its twenty readings, and the device stops when the link drops, so let
+   `exit_when_done` also end the run once the link is `Lost` after the restart.
+3. **Lossy telemetry.** Make the app slow (a system that sleeps 300 ms per frame), set
    `WhenFull::DropNewest` and an `inbound_capacity` of 4, and compare `received` and
    `dropped` in the final report with the `Wait` policy. Which messages should never
    go through a lossy link?

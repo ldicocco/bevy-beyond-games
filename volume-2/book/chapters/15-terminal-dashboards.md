@@ -1834,7 +1834,7 @@ for the same seed.
 Started with `--serve`, the binary shows the dashboard for the live twin as well; its
 clock runs by itself there, so the plugin does not pace it and the step key does
 nothing. Over SSH, start long runs inside `tmux`: a simulated year (`--hours 8760`)
-takes about forty minutes at the speed in the header. As a service, the binary
+takes about 34 minutes at the speed in the header. As a service, the binary
 has no terminal and writes its report to the journal. Chapter 16 builds it for the
 Raspberry Pi and runs it there.
 

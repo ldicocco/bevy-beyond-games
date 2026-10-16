@@ -58,7 +58,7 @@ and actuator commands, so that in Chapter 19 a PLC or an ESP32 can be the contro
 
 The code of this chapter is in the crate `code/crates/ch04-scripting`: a library in
 `src/` with the interface (`control.rs`), the rule host (`host.rs`), two small plants
-(`shop.rs` and `fleet.rs`) and helpers for batch runs (`batch.rs`); four programs in
+(`shop.rs` and `fleet.rs`) and helpers for batch runs (`batch.rs`); five programs in
 `examples/`; the rule files in `assets/rules/`; and tests in `tests/`. The interface
 comes first, and it does not mention scripts at all:
 
@@ -276,7 +276,7 @@ pub const KINDS: [(&str, f64); 2] = [("cover", 180.0), ("housing", 600.0)];
 const MILL_CYCLE_S: (f64, f64) = (1230.0, 0.6);
 /// Actual measuring times scatter around the plan.
 const MEASURE_CV: f64 = 0.1;
-/// Due dates: between half an hour and three hours after milling.
+/// Due dates: between 20 minutes and two hours after milling.
 const DUE_AFTER_MIN: (f64, f64) = (20.0, 120.0);
 ```
 
@@ -319,9 +319,10 @@ script lifecycle and the calling machinery, a bindings crate that turns reflecte
 values into script values, one crate per language family (`bevy_mod_scripting_lua`
 on top of `mlua`, `bevy_mod_scripting_rhai` on top of `rhai`), and generated bindings
 for many of Bevy's own types. Each language is a cargo feature: `lua51` to `lua54`,
-`luajit`, `luajit52`, `luau`, and `rhai`. The default features are the generated
-bindings (vectors, transforms, colors, time, input and more), which tool scripts use
-and rules do not, so the chapter's crate turns them off:
+`luajit`, `luajit52`, `luau`, and `rhai`. The default features are `core_functions`
+and the generated bindings (vectors, transforms, colors, time, input and more), which
+tool scripts use and rules do not, so the chapter's crate turns them off and enables
+`core_functions` alone again:
 
 ```toml
 # Without the default features: they add generated bindings for many Bevy
@@ -858,7 +859,7 @@ under its short name, the crate's functions (`run_script_callback`, `system_buil
 the `log_*` family and more) and Lua's standard library. `world.get_type_by_name`
 returns a type registration, `world.query():component(T):build()` runs a dynamic
 query, and assigning to `params.mean_cycle_s` writes through a reflected reference,
-like the `set_field` function of Volume 1. As a rule,
+like the `set_field` function of Volume 1, Chapter 15. As a rule,
 the same file sees 29 names, and the first line that touches the world fails.
 
 ### The narrowest door
@@ -998,7 +999,7 @@ Tool scripts, such as a scripted experiment or a test that drives the twin, may 
 the whole world, through `BMSPlugin`, in an app of their own; never let a rule file
 be loaded into it.
 
-## Determinism and cost
+## Determinism
 
 A twin's what-if runs are only worth something if they can be repeated (Chapter 2).
 Scripts add three ways to lose that:
@@ -1019,11 +1020,13 @@ Scripts add three ways to lose that:
   this chapter are functions of their facts; a rule that needs a memory gets it as a
   fact, such as the operating hours since the last service.
 
-With those three closed, a rule in a script is as deterministic as one in Rust. The
-first program shows it in the strongest form: the built-in first-in-first-out rule and
+With those three closed, a rule in a script is as deterministic as one in Rust, as
+long as it computes only from the values of its facts: `pairs` over a part's map, or
+`tostring` of a table, which prints an address, would bring chance back in. The next
+program shows it in the strongest form: the built-in first-in-first-out rule and
 `fifo.lua` produce the same forty shifts to the last floating-point digit.
 
-### Putting it together: four dispatching rules
+## Putting it together: four dispatching rules
 
 `ch04_dispatch_rules` runs the shop for forty eight-hour shifts after a one-hour
 warm-up, on seeds 1 to 40, once per rule:
@@ -1139,8 +1142,8 @@ mdd.lua             -0.1 (-0.5, +0.3)    -1.3 (-1.9, -0.6)
 The whole program takes a few seconds. Read it as a planner would. Measuring the
 short programs first (SPT) cuts the mean lead time by 4.4 minutes, about 18 %, the
 classic result for this rule; but its 95th percentile rises from 65.7 to 70.1
-minutes, because housings wait behind every cover that arrives, and it does nothing
-for lateness. Earliest due date cuts the mean lateness from 1.6 to 0.5 minutes
+minutes, because housings wait behind every cover that arrives, and it barely changes
+lateness. Earliest due date cuts the mean lateness from 1.6 to 0.5 minutes
 per part and the late parts from 10 % to 3 %, without changing the mean lead time,
 and pays with the longest tail: parts due late can wait a long time. The planner's own
 rule, modified due date, does about as well as EDD on lateness here (1.3 against 1.1
@@ -1155,7 +1158,7 @@ more short parts by then; in work content, all four rules did the same. And the
 paired intervals are narrow, because rules compared on the same seed differ far less
 than the shifts themselves.
 
-### What a call costs
+## What a call costs
 
 `ch04_rule_cost` measures one decision at a time, the same rule built in, in Lua and in
 Rhai, and then a year-long batch run:
@@ -1203,7 +1206,7 @@ microsecond.
 
 The year-long fleet above pays more, 23 % for Lua, because its model does almost
 nothing besides asking. A model whose every step is a decision should keep its facts
-small (Exercise 2 measures how much that saves). The twin decides a few times per
+small (Exercise 2 measures how much that saves). The twin decides about once per
 simulated minute and station, and the section "The twin, version 2" measures what
 scripts cost it: next to nothing.
 
@@ -1445,8 +1448,8 @@ That message has been tidied up by the host's `short_message`. In 0.23, the Lua 
 loads every script under a chunk name that is the Rust source location of its own
 loader, so Lua's raw message reads
 `...bevy_mod_scripting_lua-0.23.0/src/lib.rs:278:3: ...`: the `278` is a line of
-Rust, and only the number after it, `3`, is the line in your script. The script's path
-is in the error's `script` field, not in Lua's text.
+Rust, and only the number after it, `3`, is the line in your script. Neither Lua's text
+nor the load error names the script; only the `ProcessInterrupted` event does.
 
 ## Lua or Rhai
 
@@ -1456,7 +1459,7 @@ is in the error's `script` field, not in Lua's text.
 | Feels familiar to | users of the many tools that embed Lua | Rust programmers |
 | Cost of a small rule | about the same (measured above) | about the same |
 | Building | needs a C compiler, also when cross-compiling | plain `cargo build` |
-| Out of the box | files, processes and the clock: remove them | no files or processes; remove the clock |
+| Out of the box | files, processes and the clock: remove them | `import` from files and the clock: remove them |
 | Typos | `nil`, an error in most uses | `()` and `false`, unless made strict |
 | Reloads | old functions survive | functions replaced |
 | Error positions | after a Rust location (0.23) | line and position |
@@ -1603,7 +1606,7 @@ constant rate. `StationParams` has a new `wear_shape`:
 ```rust
 /// The operating time until a station's next failure. With a wear shape of
 /// 1, Volume 1's exponential failures, drawn exactly as before. Above 1, a
-/// Weibull life with the same mean: failures crowd towards an age, so an old
+/// Weibull life with the same mean: failures crowd toward an age, so an old
 /// station is likelier to fail than a new one (Volume 2, Chapter 4).
 pub fn sample_life(rng: &mut impl Rng, params: &StationParams) -> f32 {
     if params.wear_shape == 1.0 {
@@ -1844,10 +1847,13 @@ Rules
 ```
 
 The plant `line1-wear` is the same line without the mill's service rule. In its
-shift the mill broke down four times, was available 92.8 % of the time and worked
-89.5 % of it; with six four-minute services, it broke down once and worked 95.1 % of
-the time. One shift is an anecdote, not a result: Chapter 2's method, replications
-with common random numbers, turns it into one.
+shift the mill broke down four times, was available 92.8 % of its planned time and
+worked 89.5 % of it; with six four-minute services, it broke down once and worked
+95.1 % of its planned time. In the twin, planned stops are not planned production
+time, so services do not count against availability; the fleet of `ch04_maintenance`
+counts them, dividing each machine's running time by the whole year. One shift is an
+anecdote, not a result: Chapter 2's method, replications with common random numbers,
+turns it into one.
 
 ### What scripts cost the twin
 
@@ -1970,7 +1976,7 @@ cargo run -p ch04-scripting --example ch04_live_rules
   configuration (`dispatch = "edd"`) is simpler, faster, and easier to test. Scripting
   pays when users invent rules you did not anticipate, like the modified due date rule
   above.
-- **Rules only, never tools.** The rule host uses almost nothing of
+- **Scripts that are only ever rules.** The rule host uses almost nothing of
   `bevy_mod_scripting`: no bindings, no world, no callbacks of its own. A plain
   `rhai::Engine` behind the same `Question` trait, with an asset loader of Volume 1,
   Chapter 16 for the files, does the same job in about a hundred lines and without a
@@ -1988,8 +1994,10 @@ Volume 1's Appendix E advises looking at a crate's release history. For
 `bevy_mod_scripting` it shows speed and churn: Bevy 0.18 (13 January 2026) was
 followed by 0.19.0 two weeks later, Bevy 0.19 (19 June) by 0.21.0 six weeks later,
 Bevy 0.20 (8 October) by 0.22.0 three days later and 0.23.0, breaking again, three
-days after that: six breaking releases in 2026. Pin the exact version, and keep the
-scripts behind an interface of your own, as the `Question` trait does here. 0.23 also
+days after that: six breaking releases in 2026. Pin the version (for a 0.x crate, the
+requirement `0.23.0` admits only 0.23 patch releases, and `Cargo.lock` fixes the exact
+one), and keep the scripts behind an interface of your own, as the `Question` trait
+does here. 0.23 also
 pins Rhai to exactly 1.24.0 and uses `mlua` 0.11, while newer versions of both exist.
 
 ## Common pitfalls
@@ -2005,6 +2013,9 @@ pins Rhai to exactly 1.24.0 and uses `mlua` 0.11, while newer versions of both e
   Draw random numbers in the plant, from named streams, and pass them as facts.
 - **Deciding before the rules are loaded.** A run that starts while a script is still
   `Loading` takes its first decisions with the fallback. Wait for the rules.
+- **A rule file that fails its first load.** Its context stays `Loading`, and saving a
+  corrected file does not retry it: the pipeline reloads only a loaded context. The
+  fallback answers until the program starts again.
 - **Expecting a Lua reload to remove functions.** It runs the new file in the old state.
 - **A shared context for rule files.** They overwrite each other's functions.
 - **Short type names in tool scripts.** `world.get_type_by_name` returns nothing when
@@ -2066,5 +2077,6 @@ pins Rhai to exactly 1.24.0 and uses `mlua` 0.11, while newer versions of both e
    part, it asks whether to start, given the number of parts in the buffer. Compare a
    cap on work in progress with unlimited release.
    *Hint:* a new `Question` type with an answer `Start` or `Wait`, an `impl
-   ScriptQuestion`, and a decision point in `make_parts`; a mill that waits must ask
-   again at the next step.
+   ScriptQuestion`, and a decision point in `make_parts`, which must become an
+   exclusive system, as `dispatch` is, to call `ask`; a mill that waits must ask again
+   at the next step.

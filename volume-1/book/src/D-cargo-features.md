@@ -28,7 +28,7 @@ renderer.
 |---|---|
 | `default_app` | the core pieces most apps need: async executor, assets, logging, states, automatic reflection registration. The baseline for headless tools and servers. |
 | `default_platform` | OS integration: `std`, windowing (`bevy_winit`), gamepads, clipboard, default font, multithreading, X11/Wayland, WebGL2, custom cursors, system information |
-| `common_api` | scene-definition types without a renderer: cameras, colors, curves, gizmos, images, meshes, shaders, materials, text, windows |
+| `common_api` | scene-definition types without a renderer: animation, cameras, colors, curves, gizmos, images, meshes, shaders, materials, text, windows |
 | `2d_api`, `3d_api`, `ui_api` | the 2D, 3D and UI types, still without a renderer |
 | `2d_bevy_render`, `3d_bevy_render`, `ui_bevy_render` | the corresponding parts of Bevy's built-in renderer |
 | `scene` | `bevy_world_serialization` and `bevy_scene` (BSN) |
@@ -98,10 +98,11 @@ bevy = { version = "0.20.0", default-features = false, features = [
 
 In Chapter 28 the same server program built with these features produced a 5.4 MB
 release binary from 109 crates, against 77 MB and 418 crates with the course's full
-feature set. Add `bevy_remote` for remote control, `bevy_asset` for data files and
-`serialize` for snapshots as needed. Note that `default_app` (the collection) also
-pulls in the asset system and automatic reflection registration, which a pure
-simulation server may not need.
+feature set. Add `bevy_asset` for data files and `serialize` for snapshots as needed.
+`bevy_remote` is not a cheap addition: in 0.20 it depends on `bevy_dev_tools`, which
+pulls in `bevy_audio` (with ALSA on Linux), `bevy_ui`, `bevy_picking` and the
+renderer. Note that `default_app` (the collection) also pulls in the asset system and
+automatic reflection registration, which a pure simulation server may not need.
 
 **2D visualization or tool** (charts, schematics, node editors):
 

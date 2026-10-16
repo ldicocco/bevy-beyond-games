@@ -3,7 +3,7 @@
 This appendix collects the references that are most useful after (or alongside)
 this volume, grouped by topic. The direct continuation is the rest of the course:
 Volume 2, *Simulation, Physics and Devices*, and Volume 3, *Engineering Tools and
-Visualization*, which have reading lists of their own. Web resources change. For
+Visualization*. Web resources change. For
 anything version-specific, the official Bevy documentation for the version you use
 is the authority.
 

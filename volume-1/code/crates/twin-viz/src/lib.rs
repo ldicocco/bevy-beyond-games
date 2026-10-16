@@ -56,7 +56,8 @@ impl Plugin for TwinVizPlugin {
                 ),
             );
 
-        // Dashboard: each system runs only when its data changed.
+        // Dashboard. The KPI cards and the alarm list are updated only when their
+        // data changed; the other systems run every frame.
         app.add_systems(
             Update,
             (

@@ -402,7 +402,7 @@ which gives it a tag, a unit and a scale: the node's 21500 becomes 21.5 °C on
 `plant/bench/temp`. The time is the interesting part. The node knows only microseconds
 since its boot; the gateway maps them onto its own wall clock with Chapter 6's rule
 (`src/clock.rs`): the smallest difference between arrival and device time is the
-offset, because it belongs to the reading that travelled fastest. This is why the
+offset, because it belongs to the reading that traveled fastest. This is why the
 translation belongs next to the nodes. The gateway sees a reading within milliseconds
 of its sending, so its estimate is good; on the far side of a queued uplink, arrival
 times say nothing at all. A node's `Hello` with an uptime shorter than the time it has
@@ -580,11 +580,11 @@ bevy = { workspace = true, default-features = false }
 ```
 
 is still far from slim. With Cargo 1.99 and this workspace's edition, 2024, the key
-does turn Bevy's `default` feature off; with edition 2021, Cargo silently ignores it.
-But the features the workspace lists are inherited either way, and `dev` alone brings
-`bevy_dev_tools`, which depends on Bevy's audio and rendering crates: for the Pi's
-target such a crate's tree still holds 64 `bevy` crates, `wgpu` and `alsa-sys`. A slim
-crate therefore declares Bevy itself, as this chapter's does:
+does turn Bevy's `default` feature off; with edition 2021, Cargo ignores it, with a
+warning. But the features the workspace lists are inherited either way, and `dev`
+alone brings `bevy_dev_tools`, which depends on Bevy's audio and rendering crates: for
+the Pi's target such a crate's tree still holds 64 `bevy` crates, `wgpu` and
+`alsa-sys`. A slim crate therefore declares Bevy itself, as this chapter's does:
 
 ```toml
 {{#include ../../code/crates/ch16-raspberry-pi/Cargo.toml:slim_bevy}}
@@ -1157,10 +1157,12 @@ Shadow mode: working time per good part, measured by the plant and predicted by 
   Mill         11   67.01 s   55.56 s   +11.45 ± 4.02 s
 ```
 
-The simulated Mill is slower than the model by about eleven seconds per part, as in
-Chapter 14's demonstration at sixty times real speed from the same seed (+11.55 ±
-3.99 s there): the comparison does not care whether the node lives in the twin's
-process or behind a broker on another computer. The plant's side saw the cut, and what
+Chapter 14's demonstration, run for the same quarter of an hour from the same seed at
+sixty times real speed, gives +11.45 ± 4.01 s: the comparison does not care whether the
+node lives in the twin's process or behind a broker on another computer. Eleven parts
+are a small sample, though. Over Chapter 14's half hour the residual settles at
++5.45 s, close to the five seconds by which the simulated station is built to be slower
+than the model. The plant's side saw the cut, and what
 the bridge kept (times in UTC; the Mill's `busy` signal, the residual and the
 statuses):
 

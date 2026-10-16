@@ -56,11 +56,11 @@ everywhere.
 
 The crate depends on egui alone, not on Bevy. It works in any egui host, and in a Bevy
 application it runs wherever `bevy_egui` gives you a `Ui`, the same as the panels of
-Volume 1, Chapter 23. That has a cost you met in Volume 2 for `egui_plot`: the crate
-must use the same egui version as `bevy_egui`, or the build contains two copies of
-egui whose types do not mix. Version 0.12 uses egui 0.36, like `bevy_egui` 0.43. The
-chapter's crate, `code/crates/ch03-node-graphs/`, adds it with the one feature this
-chapter needs:
+Volume 1, Chapter 23. That has a cost you met there for `egui_plot`, and in Chapter 2
+for the docking and table crates: the crate must use the same egui version as
+`bevy_egui`, or the build contains two copies of egui whose types do not mix.
+Version 0.12 uses egui 0.36, like `bevy_egui` 0.43. The chapter's crate,
+`code/crates/ch03-node-graphs/`, adds it with the one feature this chapter needs:
 
 ```toml
 {{#include ../../code/crates/ch03-node-graphs/Cargo.toml:crates}}
@@ -119,11 +119,12 @@ from the editor.
 ### Ids, wires and the API
 
 The nodes live in a slab, a vector with a free list. `insert_node(pos, value)` puts a
-node into the first free slot and returns its `NodeId`; `remove_node(id)` frees the
-slot and drops every wire that touches the node, so no wire dangles from a removed node,
-the guarantee Volume 1 got from `linked_spawn`. The next node inserted takes the freed
-slot and its id. Ids are therefore stable while a node exists, and reused after it is
-gone; keep that in mind whenever you key data by `NodeId` outside the snarl.
+node into the most recently freed slot, or at the end if none is free, and returns its
+`NodeId`; `remove_node(id)` frees the slot and drops every wire that touches the node,
+so no wire dangles from a removed node, the guarantee Volume 1 got from
+`linked_spawn`. The next node inserted takes the freed slot and its id. Ids are
+therefore stable while a node exists, and reused after it is gone; keep that in mind
+whenever you key data by `NodeId` outside the snarl.
 
 `connect(from, to)` adds a wire and `disconnect(from, to)` removes one. Both assert that
 the nodes exist and panic otherwise, and neither consults any rules: `connect` will
@@ -337,16 +338,21 @@ returns either a program or every problem it found:
 ```
 
 It starts by sorting the wires, for the reason given earlier: without it, the order of
-error messages and of evaluation would change from one run to the next. Then come three
+error messages and of evaluation would change from one run to the next. Then come four
 checks.
 
-The first walks the wires. Each must join an output and an input of the same type, and
-each input may have one wire. The editor's `connect` already enforces both, so why check
-again? Because the editor is not the only way into a snarl. A file can be edited by
-hand, written by another program or saved by an older version with other rules, and
-`Snarl::connect` itself enforces nothing. The second check makes sure that every input
-has a wire. The third looks for an order in which to evaluate the nodes, and finds the
-cycles if there is none.
+The first two walk the wires. Each must join two nodes that exist, an output and an
+input of the same type, and each input may have one wire. The editor already enforces
+all three, so why check again? Because the editor is not the only way into a snarl. A
+file can be edited by hand, written by another program or saved by an older version
+with other rules. `Snarl::connect` itself enforces nothing, and `Snarl`'s deserializer
+does not even check that a wire's nodes exist. Indexing the snarl with a missing node
+panics, so the first check reports such a wire and drops it before anything looks its
+nodes up. The third check makes sure that every input has a wire, and that every moving
+average has at least one sample to average: the editor's drag value goes down to zero,
+and the mean of no samples is 0/0, a NaN that every node downstream would inherit. The
+fourth looks for an order in which to evaluate the nodes, and finds the cycles if there
+is none.
 
 Errors are collected, not returned at the first one. A user who fixes one problem and
 applies, only to be told about the next one, will not enjoy the tool. Each error names
@@ -666,12 +672,14 @@ Then it runs the laboratory graph for a thousand fixed steps:
 `TimeUpdateStrategy::FixedTimesteps(1)` makes each `update` advance time by exactly one
 fixed step, so `FixedUpdate` runs once per update, independent of how fast the machine
 is. The first update is an exception: it only records the clock's first instant, and
-advances nothing. A thousand steps therefore take a thousand and one updates. The run
-prints:
+advances nothing. A thousand steps therefore take a thousand and one updates. Run it
+with:
 
 ```sh
 cargo run -p ch03-node-graphs --example ch03_graph_compile
 ```
+
+It prints:
 
 ```text
 feedback.ron: 2 problems
@@ -818,15 +826,18 @@ Chapter 4 is for.
 
 2. **Two probes.** Add a `Difference` node with two scalar inputs and one scalar output,
    and use it to raise an alarm when two redundant probes disagree by more than 0.5 °C.
-   *Hint:* only `inputs()`, the viewer's body and the evaluation need a new arm; the
-   compiler already handles any number of inputs per node.
+   *Hint:* every `match` on the kind needs a new arm (`inputs()`, `outputs()`,
+   `kind_name()`, the viewer's body, `NodeState::new` and the evaluation), and
+   `palette()` an entry for the graph menu; the compiler already handles any number of
+   inputs per node.
 
 3. **Stable files.** Make `save` write the wires sorted, so that saving an unchanged
-   graph twice gives identical files.
-   *Hint:* `Snarl`'s own serialization writes the hash set's order. Save your own
-   struct instead (the nodes with their ids, positions and values, and a sorted
-   `Vec` of wires) and rebuild the snarl on loading with `insert_node` and `connect`;
-   check that ids survive, including gaps.
+   graph twice gives identical files. *Hint:* `Snarl`'s own serialization writes the
+   hash set's order. Save your own struct instead (the nodes with their ids, positions
+   and values, and a sorted `Vec` of wires) and rebuild the snarl on loading with
+   `insert_node` and `connect`. `insert_node` cannot choose an id, and a new snarl hands
+   out 0, 1, 2 and so on: insert the nodes in id order, fill each gap with a placeholder
+   node, and remove the placeholders at the end; then check that ids survive.
 
 4. **A stateful node.** Add a `Rate` node that outputs the change of its input per
    second, and decide what its state is and when it survives an apply.

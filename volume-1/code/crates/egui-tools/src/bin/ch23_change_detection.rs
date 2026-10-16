@@ -1,7 +1,7 @@
 // harness: window frame=120
 //! The change-detection pitfall of egui systems, and how to fix it.
 //!
-//! Four sliders edit four resources. An `Update` system counts, frame by frame,
+//! Three sliders edit three resources. An `Update` system counts, frame by frame,
 //! how often each resource looks "changed". The naive slider marks its resource
 //! changed every frame, even when nobody touches it; the fixed variants only
 //! report real edits. After 120 frames the counts are printed.

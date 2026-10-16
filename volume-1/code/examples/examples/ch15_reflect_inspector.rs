@@ -275,8 +275,9 @@ fn ron_round_trip(world: &mut World, press: Entity, registry: &TypeRegistry) {
         copy.cycle_time_s
     );
 
-    // A partial document cannot become a Calibration (no `offset`, no Default),
-    // so it stays a dynamic value that merely *represents* a Calibration...
+    // A partial document cannot become a Calibration (no `offset`, and no
+    // `#[reflect(Default)]` to fill it in), so it stays a dynamic value that
+    // merely *represents* a Calibration...
     let mut ron = ron::Deserializer::from_str("(gain: 0.98)").unwrap();
     let patch = TypedReflectDeserializer::of::<Calibration>(registry)
         .deserialize(&mut ron)

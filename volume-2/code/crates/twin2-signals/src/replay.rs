@@ -39,6 +39,11 @@ pub trait ReplayReader: Send + Sync + 'static {
     fn next_until(&mut self, until_s: f64) -> Option<RecordedSample>;
     /// Whether every sample has been read.
     fn is_finished(&self) -> bool;
+    /// Why the reader stopped before the end of the recording, if it did:
+    /// a file can be damaged halfway.
+    fn failure(&self) -> Option<&str> {
+        None
+    }
 }
 // ANCHOR_END: recording
 
@@ -178,6 +183,10 @@ impl ReplaySource {
 
     pub fn is_finished(&self) -> bool {
         self.reader.is_finished()
+    }
+
+    pub fn failure(&self) -> Option<&str> {
+        self.reader.failure()
     }
 }
 // ANCHOR_END: replay_source

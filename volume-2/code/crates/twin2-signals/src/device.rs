@@ -59,19 +59,17 @@ pub enum DeviceCommand {
 /// Maps a device's clock to the application's timeline. The offset is
 /// learned from the samples themselves: arrival time minus device time,
 /// minimized over all samples, since the fastest delivery has the least
-/// delay. A clock that goes backwards means the device restarted.
+/// delay. A device time earlier than the last one is not a restart: samples
+/// arrive out of order, and points of one device carry their own times. A
+/// restart is reported (`DeviceUpdate::Restarted`) or ends the connection,
+/// and both reset the clock.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Reflect)]
 pub struct DeviceClock {
     offset_s: Option<f64>,
-    last_device_s: f64,
 }
 
 impl DeviceClock {
     pub fn map(&mut self, device_s: f64, arrived_s: f64) -> f64 {
-        if device_s < self.last_device_s {
-            self.offset_s = None;
-        }
-        self.last_device_s = device_s;
         let candidate = arrived_s - device_s;
         let offset = self.offset_s.map_or(candidate, |o| o.min(candidate));
         self.offset_s = Some(offset);
@@ -392,14 +390,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_clock_learns_the_fastest_delivery_and_notices_a_restart() {
+    fn the_clock_learns_the_fastest_delivery_and_starts_again_after_a_reset() {
         let mut clock = DeviceClock::default();
         // Device time 10 s arrives at 100.3 s, then 11 s at 101.1 s.
         assert_eq!(clock.map(10.0, 100.3), 100.3);
         assert!((clock.map(11.0, 101.1) - 101.1).abs() < 1e-9);
         // A slow delivery does not move the offset.
         assert!((clock.map(12.0, 102.6) - 102.1).abs() < 1e-9);
-        // The device restarts: its clock starts again from 0.
+        // The device restarts and the source resets the clock: its time
+        // starts again from 0.
+        clock.reset();
         assert_eq!(clock.map(0.5, 110.0), 110.0);
+    }
+
+    #[test]
+    fn an_earlier_device_time_keeps_the_offset() {
+        let mut clock = DeviceClock::default();
+        assert_eq!(clock.map(10.0, 100.1), 100.1);
+        // A point measured half a second before the last one, arriving now,
+        // or a sample overtaken on the network: dated by the same offset.
+        assert!((clock.map(9.5, 100.2) - 99.6).abs() < 1e-9);
+        assert!((clock.map(10.1, 100.2) - 100.2).abs() < 1e-9);
     }
 }

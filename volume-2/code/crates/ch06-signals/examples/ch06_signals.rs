@@ -124,7 +124,7 @@ fn script(
     if reached(&time, END_S) {
         let replay = replays.single()?;
         println!(
-            "{now:6.2}  replay finished: {}, {} samples delivered, {} commands logged:",
+            "{now:6.2}  replay finished: {}, {} samples delivered, {} commands logged, the first 3:",
             replay.is_finished(),
             replay.delivered,
             replay.command_log.len()

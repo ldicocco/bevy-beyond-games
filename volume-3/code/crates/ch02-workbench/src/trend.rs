@@ -56,7 +56,7 @@ impl Trend {
     /// The samples between `t0` and `t1`, reduced to at most two per column
     /// when there are more than that: the lowest and the highest value of
     /// each of `columns` equal slices of time, in the order they occurred.
-    /// A line through them covers exactly the pixels the full line would.
+    /// A line through them covers nearly the same pixels as the full line.
     pub fn envelope(&self, t0: f64, t1: f64, columns: usize) -> Vec<[f64; 2]> {
         // One sample beyond each end, so the line reaches the plot's edges.
         let start = self

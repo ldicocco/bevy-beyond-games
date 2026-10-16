@@ -156,8 +156,8 @@ fn controls(
     mut speed: ResMut<SpinSpeed>,
     cubes: Query<&Transform, With<Spinner>>,
 ) -> Result {
-    // `ctx_mut` fails if there is no primary context (e.g. no camera yet);
-    // returning the error skips this frame's UI instead of panicking.
+    // `ctx_mut` fails if there is no primary context (e.g. no camera). With `?`
+    // the error goes to Bevy's error handler, which panics by default.
     let ctx = contexts.ctx_mut()?;
     egui::Window::new("Spinner").show(ctx, |ui| {
         ui.add(egui::Slider::new(&mut speed.0, -5.0..=5.0).text("rad/s"));
@@ -182,9 +182,12 @@ stores one in an `EguiContext` component on a camera entity: by default, the fir
 camera you spawn gets a `PrimaryEguiContext` (controlled by
 `EguiGlobalSettings::auto_create_primary_context`). The context renders on top of what
 that camera renders, in that camera's viewport. `EguiContexts` is a system parameter
-that finds the primary context; `ctx_mut()` returns a `Result`, because in the first
-frames, or in an app without a camera, there may be none. Returning `Result` from the
-system (Chapter 14) turns that case into a skipped frame instead of a panic.
+that finds the primary context; `ctx_mut()` returns a `Result`, because there may be
+none (in an app without a camera, for example) or more than one. Inside
+`EguiPrimaryContextPass` there is always one, since bevy_egui runs that schedule only
+for the primary context. Returning `Result` from the system (Chapter 14) lets you
+write `?`, but that does not make a failure harmless: the error goes to the fallback
+error handler, which panics by default.
 
 **A schedule for UI code.** Your UI systems go into `EguiPrimaryContextPass`, a
 schedule that bevy_egui runs once per frame *inside* its own system in `PostUpdate`:
@@ -276,7 +279,7 @@ exactly the code that contains the trap.
 
 ## The change-detection pitfall
 
-Here is the situation the reader of this book met in a real tool. A geometric-algebra
+Here is a situation from a real tool. A geometric-algebra
 visualizer has an egui panel with drag values for the components of a multivector,
 stored in a `ResMut`. A system in `Update` rebuilds a mesh whenever those components
 change:
@@ -434,7 +437,7 @@ fn count_changes(
 ```
 
 In this program, the `naive_compared` counter does that for `NaiveGain`, and it stays at
-1. This is the fix the reader of this book used, and it works. It has two drawbacks
+1. This is the fix the original tool used, and it works. It has two drawbacks
 compared with fixing the writer: every consumer has to repeat it, and the resource still
 *looks* changed to everything else in the app. That includes `Changed<T>` filters you
 add later, `resource_changed::<T>` run conditions (Chapter 6), and the settings plugin
@@ -563,11 +566,13 @@ fn setup(
     ));
 ```
 
-The UI camera renders after the 3D camera (`order: 1`), sees no world entities
-(`RenderLayers::none()`), does not clear what the 3D camera drew
-(`ClearColorConfig::None`) and blends its output on top. The `PrimaryEguiContext`
-marker makes it the home of the primary context; it brings the other components it
-needs through required components (Chapter 2).
+The UI camera renders after the 3D camera (`order: 1`) and sees no world entities
+(`RenderLayers::none()`). Its two clear-color settings work at two levels: it clears
+the intermediate texture it draws into to transparent (`clear_color`), and when it
+writes that texture to the window it does not clear what the 3D camera drew (the
+`ClearColorConfig::None` in `output_mode`) but blends egui on top. The
+`PrimaryEguiContext` marker makes it the home of the primary context; it brings the
+other components it needs through required components (Chapter 2).
 
 ### Editing components and resources
 
@@ -808,6 +813,15 @@ The resource is written in `PostUpdate`, so systems in the next frame's `Update`
 the state of the previous frame. That one-frame delay is invisible in practice. A drag
 that started *outside* egui is not interrupted when the pointer moves over a panel
 (`wants_pointer_input` stays false), which is what users expect.
+
+There is a gap, though, and the inspector shows it. egui counts the pointer as being
+over egui above its own areas (the "Derived quantities" window, menus, popups) and
+above panels placed in the root `Ui` that egui's `Context::run_ui` provides. bevy_egui
+does not hand that root `Ui` to your systems, so the inspector's panels live in a
+background `Ui` of its own, and above them `EguiWantsInput` reports only what egui is
+actively using. Dragging a slider is caught, but scrolling over a panel still zooms
+the scene. If that matters, also check that the cursor is inside the 3D viewport
+before you zoom.
 
 **Picking cooperation.** With the default `picking` feature, bevy_egui is also a
 picking backend: while egui wants the pointer, it reports a hit on the egui camera's

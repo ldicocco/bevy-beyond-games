@@ -1,5 +1,5 @@
 // harness: headless
-//! A small electrical distribution grid modelled with relationships.
+//! A small electrical distribution grid modeled with relationships.
 //!
 //! Demonstrates: `ChildOf`/`Children`, `children!`/`related!`, related spawners,
 //! a custom one-to-many relationship (`PoweredBy`/`Powers`), traversal helpers on

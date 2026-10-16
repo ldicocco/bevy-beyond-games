@@ -6,7 +6,8 @@ seed and its own index as the stream number, so the numbers an agent drew depend
 nothing but the seed, its index and its own history. In Volume 1, Chapter 27, the twin
 did the same for its stations with a different derivation: each station's seed is the
 master seed mixed with the station's index (`station_seed`), kept in a `StationRng`
-component. Both work, and both have tests that prove it.
+component. Both work, and both are checked: the epidemic's parameter sweep runs every
+experiment twice and compares, and the twin has a test.
 
 What they do not do is take part in the rest of the application. `StationRng` does not
 derive `Reflect`, so an inspector cannot show it and a saved scenario cannot contain it.
@@ -52,7 +53,7 @@ despawns.
 None of this changes in this volume. `bevy_rand` does not make randomness reproducible
 by itself, and a careless program is as irreproducible with it as without it. What it
 does is make the reproducible design convenient, visible and saveable. The code of this
-chapter lives in `code/crates/ch02-randomness`: four programs in `examples/`, a small
+chapter lives in `code/crates/ch02-randomness`: five programs in `examples/`, a small
 library in `src/` that they share (seeds, a three-station line, statistics) and tests
 in `tests/`.
 
@@ -151,7 +152,7 @@ Drill  seed 8c5b68adab83e0c3...  ChaCha8Rng(ChaCha8Rng { ... })
 
 Note the asymmetry. The seed is ordinary data: `Debug`, reflection and the inspector
 show it, and a log line can record it. The generator's `Debug` output hides its state,
-by a deliberate decision of the `rand` ecosystem. For a simulation that is the useful
+by a deliberate decision of the `chacha20` crate. For a simulation that is the useful
 split: you rarely need the internal state of a stream, but you often need to know where
 it started.
 
@@ -179,7 +180,8 @@ compare the line with and without the new station.
 
 To try both schemes, the chapter's library contains a small production line in
 `src/line.rs`, a reduced version of Volume 1's twin: three stations in series, Saw,
-Mill and Drill, with log-normal cycle times, breakdowns, repairs and a quality check.
+Mill and Drill, with parameters of their own, log-normal cycle times, breakdowns,
+repairs and a quality check.
 The first station always has raw material and paces the line; the buffers between
 stations have no capacity limit. Each station holds four generators, one for each
 source of randomness (the section "A stream per source of randomness" below explains
@@ -202,7 +204,9 @@ release, and a seed derivation that changes with the compiler is not reproducibl
 hash does not need to be strong: two different names only have to give two different
 `u64` values, because `seed_from_u64` expands the value into a full 32-byte key, and
 ChaCha turns any two different keys into unrelated streams. Names must be unique,
-which a line configuration has to guarantee anyway.
+which a line configuration has to guarantee anyway, and an owner's name must not
+contain the separator `/`: otherwise `("Mill/a", "b")` and `("Mill", "a/b")` would hash
+the same bytes. The function checks that in debug builds.
 
 Both schemes are spawned by the same startup system, in line order:
 
@@ -240,7 +244,10 @@ With keys, only the new station has a new stream.
 Forking still has its place: entities that appear during a run and have no stable name,
 a vehicle job or a batch of parts, can fork from the global generator or from the
 entity that creates them. The order in which a deterministic simulation creates them is
-itself deterministic, so their streams are too.
+itself deterministic, so their streams are too, provided that the forks from one parent
+happen in a fixed order: in one system, or in a chain of ordered systems. Two unordered
+systems that fork from the global generator take its draws in whatever order the
+scheduler runs them, as a test in the section "The same run under any schedule" shows.
 
 What about Volume 1's other derivation, one key and a stream number per agent? The
 `bevy_prng` newtype does not expose `set_stream`, but it wraps the same
@@ -298,6 +305,8 @@ Mill   seed 7194e4daa05976fb...  ChaCha8Rng(ChaCha8Rng { ... })
 Drill  seed 9d6661d8398f89e7...  ChaCha8Rng(ChaCha8Rng { ... })
 ```
 
+`GlobalRngEntity` is a system parameter for the global generator's entity and seed,
+and its `rng_commands()` returns the same commands as `commands.rng(entity)`.
 `link_target_rngs` adds the relationship, and `reseed_linked` triggers an event that
 forks one seed per link. The second step does not mention the stations at all.
 Reseeding the global generator inserts a new `RngSeed` on it, whose hook inserts a new
@@ -308,7 +317,8 @@ the entity has links, it reseeds all of them.
 
 Two details are easy to miss. The seeds are forked in the order of the links, so
 linked generators are forked generators, with the order dependence of the previous
-section; links suit interchangeable entities, keys suit named ones. And links between
+section (the tour links the stations in query order, which is fine for a tour and no
+more); links suit interchangeable entities, keys suit named ones. And links between
 two different algorithms need `EntropyRelationsPlugin::<Source, Target>`, because
 `EntropyPlugin` only adds the observers for its own algorithm. When you mix algorithms,
 seed the weaker generators from the stronger, never the reverse: `rand_core`'s own
@@ -322,7 +332,8 @@ hours of simulated time (Chapter 3) must continue exactly as the original run wo
 have, so it has to contain each generator's state. `bevy_prng`'s generators implement
 `Serialize` and `Deserialize`, and register them as reflection type data, so Bevy's
 world serialization writes them like any other component. ChaCha8's state takes 49
-bytes: the 32-byte key, the 64-bit stream number and the position in the stream.
+bytes: the 32-byte key, the 64-bit stream number and the position in the stream. It is
+written as one byte string, which `postcard` precedes with a byte for its length.
 
 The test `tests/saving.rs` writes an entity to Bevy's RON world format, the format
 `moonshine-save` uses, loads it into a fresh app and compares:
@@ -432,16 +443,17 @@ draws for cycle times and for failures now come in a different interleaving: a n
 that was a cycle time becomes a time to failure, and every draw after it shifts. From
 then on, every cycle time, failure and repair at the Mill is different, and so is
 everything downstream. The comparison between the two scrap rates is now polluted by
-noise that has nothing to do with scrap. The samplers make it worse: `rand_distr`'s
-normal and exponential samplers use the ziggurat method, which occasionally rejects a
+noise that has nothing to do with scrap. The samplers that replace Volume 1's in this
+chapter make it worse: `rand_distr`'s normal and exponential samplers use the ziggurat
+method, which occasionally rejects a
 candidate and draws again, so even the number of draws per sample is not fixed.
 
 Simulation practice calls the remedy **common random numbers**. Give each source of
 randomness its own stream (cycle times, failures, repairs, quality checks, each
 sensor's noise), so that two configurations see the same random inputs wherever they
 do not differ. Differences in the results then come from the change, and fewer
-replications are needed to see them. The last program of the chapter measures how many
-fewer.
+replications are needed to see them. Later in the chapter, `ch02_replications`
+measures how many fewer.
 
 ### In ECS terms
 
@@ -521,9 +533,10 @@ more systems to the same set that both draw from the global generator; under six
 shuffle seeds they produce more than one outcome. With one generator per purpose, the
 line does not care.
 
-The library's `build_app` sets up each run with the clock of Volume 1's batch runner,
-`TimeUpdateStrategy::FixedTimesteps(3600)`, so one `update` simulates an hour of
-one-second steps. One detail of that clock is worth knowing before you count hours:
+The library's `build_app` sets up each run with the kind of clock Volume 1's batch
+runner uses, `TimeUpdateStrategy::FixedTimesteps`: with 3,600 one-second steps per
+update (the batch runner takes 7,200 half-second ones), one `update` simulates an
+hour. One detail of that clock is worth knowing before you count hours:
 
 ```rust
 {{#include ../../code/crates/ch02-randomness/src/line.rs:run_until}}
@@ -557,11 +570,11 @@ sampling system can take its numbers from the plant's stream instead:
 {{#include ../../code/crates/ch02-randomness/examples/ch02_sensor_noise.rs:sample_sensor}}
 ```
 
-The program runs eight hours with three sensors: an ideal one, a typical one, and a
-cheap transmitter that reports every five seconds. The middle columns describe the
-plant (parts washed, mean and minimum temperature in °C), the last ones the sensor
-(samples, samples lost, and the largest difference between a reading and the true
-temperature, in kelvin):
+The program runs the bath for eight hours once per sensor, with three sensors: an
+ideal one, a typical one, and a cheap transmitter that reports every five seconds. The
+middle columns describe the plant (parts washed, mean and minimum temperature in °C),
+the last ones the sensor (samples, samples lost, and the largest difference between a
+reading and the true temperature, in kelvin):
 
 ```text
 Wash bath, 8 h, run seed 7, temperature sensor TT-201
@@ -600,8 +613,8 @@ Volume 1's twin has a test that runs the same seed twice and expects identical r
 Version 2 keeps that test for itself. Between the two versions no such test can exist:
 different seed derivations and separate streams per purpose mean that seed 42 names a
 different run in each. The question becomes whether the two models describe the same
-line, that is, whether their throughput, lead times and work in progress come from the
-same distributions. (Volume 1's line OEE is throughput times a constant, the
+line, that is, whether the means of their throughput, lead times and work in progress
+agree within a margin. (Volume 1's line OEE is throughput times a constant, the
 bottleneck's ideal cycle time, so it needs no test of its own.)
 
 Within one version, the exact tests stay: same seed, same result, also under a
@@ -620,7 +633,8 @@ The method is the standard one for stochastic simulations, and it has five steps
    seed, a warm-up that is discarded (the line starts empty, or with the twin's
    initial parts, which is not its usual state), and a measured period, here an
    eight-hour shift. One replication yields one value per key figure; replications
-   are independent because their seeds are.
+   are independent because their seeds differ, and ChaCha turns different seeds into
+   unrelated streams.
 3. **Size the experiment from a pilot.** A few replications estimate the spread of each
    key figure, and the spread decides how many replications the margin needs.
 4. **Estimate each model's mean with a confidence interval**, and the difference of the
@@ -739,10 +753,11 @@ same seeds         +2.48 +/- 0.21   0.106
 independent seeds  +3.00 +/- 0.58   0.296
 ```
 
-Read it from the top. An eight-hour shift is a noisy measurement: the standard
-deviation of throughput between shifts is about 4.5 parts per hour, 7 % of the mean,
-largely because of the Saw's breakdowns, which come in a handful per shift and last ten
-minutes on average. A margin of 2 % therefore needs 257 shifts per version. Thirty
+Read it from the top. An eight-hour shift is a noisy measurement: in the pilot, the
+standard deviation of throughput between shifts is 4.4 to 4.8 parts per hour, 7 to 8 %
+of the mean, largely because of the Saw's breakdowns, which come in a handful per shift
+and last ten minutes on average. A margin of 2 % therefore needs 257 shifts per
+version, sized from the larger of the two. Thirty
 shifts, a number that sounds generous, would only support a margin of about 6 %.
 
 The two versions differ by 0.22 parts per hour, and the 90 % interval of the difference
@@ -754,29 +769,32 @@ outside the margin.
 The last block measures common random numbers. The question is what faster repairs at
 the Saw would gain. With the same seeds, the n-th cycle time, the n-th quality check and
 the n-th failure decision of every station are the same in both configurations, and each
-repair is 0.6 times as long, since the exponential sampler scales one draw by the mean.
-Each pair of runs differs only by the change, so the differences vary little, and the
-gain is known to within 0.21 parts per hour. With independent seeds the same number of
-runs gives an interval almost three times as wide; matching the paired precision would
-take about eight times as many runs. This is the payoff of common random numbers, and
-one stream per purpose is what guarantees them. A single stream per station happens to
-survive this particular change, because shorter repairs do not change how many numbers
-the Saw draws per cycle. A change in how often the Saw fails does: every failure adds a
-repair to draw, and every number after it moves to another purpose. Exercise 1 measures
-what that costs.
+of the Saw's repairs is 0.6 times as long, since the exponential sampler scales one
+draw by the mean. Each pair of runs differs only by the change, so the differences
+vary little, and the gain is known to within 0.21 parts per hour. With independent
+seeds the same number of runs gives an interval almost three times as wide; matching
+the paired precision would take about eight times as many runs. This is the payoff of
+common random numbers, and one stream per purpose is what guarantees them. A single
+stream per station happens to survive this particular change at the Saw, because
+shorter repairs do not change how many numbers the Saw draws per cycle. Downstream it
+does not quite: parts arrive at other times, and a station that waits for its next
+part draws that part's cycle time after the quality check instead of before it. A
+change in how often the Saw fails breaks the Saw's own stream too: every failure adds
+a repair to draw, and every number after it moves to another purpose. Exercise 1
+measures what that costs.
 
 ## The twin, version 2
 
 In this chapter's piece of the twin, `bevy_rand` replaces Volume 1's `StationRng`, and
 the line gets one stream per source of randomness. The new code is in
-`crates/twin2-core/src/random.rs`; `config.rs`, `sim.rs` and `lib.rs` of the same crate
-change to use it. The seed function is the one of this chapter's library, `stream_seed`,
-and a test pins the same value in both crates, so a seed computed in one is the seed
-computed in the other. Each station gets the four purpose components of the chapter's
-line, collected in a bundle; the first station also gets a fifth stream, `OrdersRng`,
-for the due dates that Chapter 4 gives the parts it releases. The `type_path` attribute
-is Chapter 3's: it gives every saved type a short name that does not change when the
-code moves, `twin::CycleTimeRng` in a scenario file.
+`code/crates/twin2-core/src/random.rs`; `config.rs`, `sim.rs` and `lib.rs` of the same
+crate change to use it. The seed function is the one of this chapter's library,
+`stream_seed`, and a test pins the same value in both crates, so a seed computed in
+one is the seed computed in the other. Each station gets the four purpose components
+of the chapter's line, collected in a bundle; the first station also gets a fifth
+stream, `OrdersRng`, for the due dates that Chapter 4 gives the parts it releases. The
+`type_path` attribute is Chapter 3's: it gives every saved type a short name that does
+not change when the code moves, `twin::CycleTimeRng` in a scenario file.
 
 ```rust
 {{#include ../../code/crates/twin2-core/src/random.rs:station_streams}}
@@ -791,14 +809,15 @@ the line configuration and the station's name:
 ```
 
 The first time to failure comes from the failure stream, like every later one.
-`sample_life` is Chapter 4's: for a station without wear, it draws Volume 1's
-exponential life, exactly as before; a station that wears gets a Weibull life with the
-same mean. The rule of Chapter 1 for configuration changes decides the rest. A new cycle
-time or MTBF is patched into the running line, and the streams go on. A new seed, or a
-station added or removed, is a structural change: the line is rebuilt as a new run, and
-every station's streams start again from their seeds, so a rebuilt line with an extra
-station sees the same random inputs at every station it had before. The plant file's
-`seed` is the run seed; `twin2-headless --seed` replaces it.
+`sample_life` is Chapter 4's: for a station without wear, it draws the exponential
+life of Volume 1's model, with this chapter's `sample_exponential`; a station that
+wears gets a Weibull life with the same mean. The rule of Chapter 1 for configuration
+changes decides the rest. A new cycle time or MTBF is patched into the running line,
+and the streams go on. A new seed, or a station added or removed, is a structural
+change: the line is rebuilt as a new run, and every station's streams start again from
+their seeds, so a rebuilt line with an extra station sees the same random inputs at
+every station it had before. The plant file's `seed` is the run seed;
+`twin2-headless --seed` replaces it.
 
 The model's plugin (`TwinModelPlugin`, which `TwinCorePlugin` includes since Chapter 3)
 also adds `EntropyPlugin::<ChaCha8Rng>`, unless the application added it already. The
@@ -811,7 +830,8 @@ generator is reseeded from the run seed whenever `spawn_line` builds a line:
 
 Nothing in the twin forks from the global generator yet. It is there for the entities
 that later chapters create during a run without a name of their own, so that their
-streams, too, depend only on the run seed and the order of events.
+streams, too, depend only on the run seed and the order of events, as long as the
+systems that fork from it are ordered with each other.
 
 In `sim.rs`, each system takes the streams it uses: `fail_and_repair` a `FailureRng` and
 a `RepairRng`, `advance_work` a `QualityRng`, and the transfer step a `CycleTimeRng`
@@ -827,16 +847,16 @@ Refactoring 11 asks for random state that a saved scenario restores. The stream
 components derive `Reflect` and carry no `RngSeed`, so they are written and read like
 any other component, and Chapter 3's list of saved components names them; the test
 `streams_continue_after_a_round_trip_through_a_saved_world` in
-`crates/twin2-core/tests/streams.rs` writes every station's streams to RON in the middle
-of a run and checks that they come back equal. The global generator's entity does carry
-an `RngSeed`; a scenario leaves it out. Chapter 3's branches of a saved scenario use the
-naming scheme once more: a branch replaces every station's streams with
-`StationStreams::new(branch_seed, name)`, so each branch draws new random inputs from
-the saved state, and two branches with the same seed draw the same ones. The same file
-tests that the streams are keyed on names (inserting a station keeps the others'
-streams), that every run reseeds the global generator, and that shuffled schedules give
-identical results. The test that matters most for experiments checks common random
-numbers in the twin itself:
+`code/crates/twin2-core/tests/streams.rs` writes every station's streams to RON in the
+middle of a run and checks that they come back equal. The global generator's entity
+does carry an `RngSeed`; a scenario leaves it out. Chapter 3's branches of a saved
+scenario use the naming scheme once more: a branch replaces every station's streams
+with `StationStreams::new(branch_seed, name)`, so each branch draws new random inputs
+from the saved state, and two branches with the same seed draw the same ones. The same
+file tests that the streams are keyed on names (inserting a station keeps the others'
+streams), that every run reseeds the global generator, and that shuffled schedules
+give identical results. The test that matters most for experiments checks common
+random numbers in the twin itself:
 
 ```rust
 {{#include ../../code/crates/twin2-core/tests/streams.rs:crn_test}}
@@ -945,8 +965,8 @@ interval of the difference lies inside the margin fixed before the first run, so
 intersection-union principle the joint claim holds at the 5 % level. Throughput decides
 the size of the experiment, as it did for the chapter's line. A typical shift delivers
 about 55 parts per hour in both versions, well below the 59.8 of Volume 1's seed 42:
-that number, too, was a good shift rather than a typical one. The version 2 of this
-comparison is the final `twin2-core` of this volume: `TwinCorePlugin` now also runs the
+that number, too, was a good shift rather than a typical one. Version 2 in this
+comparison is the `twin2-core` of Part I: `TwinCorePlugin` now also runs the
 signal layer of Chapter 6, and the plant asks the controllers of Chapter 4 at its
 decision points. With no controller installed, the plant keeps Volume 1's behavior, and
 the result has not changed since this chapter's piece of the twin. The program takes
@@ -963,7 +983,7 @@ run on worker threads. Chapter 20 repeats the comparison for the complete twin.
   randomness, a hash of seed, entity index, step and purpose (the tip in Volume 1,
   Chapter 11), keeps no state at all, and any draw can be recomputed without replaying
   the ones before it. It is also the usual way to get random numbers in a compute
-  shader (Volume 1, Chapter 25).
+  shader, such as those of Volume 1, Chapter 25.
 - **Randomness that does not affect results.** The jitter of a particle effect or the
   color of a debug marker can use `rand::rng()`. Keep it out of anything you measure,
   so that it cannot shift a stream.

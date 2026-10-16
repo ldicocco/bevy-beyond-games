@@ -150,7 +150,8 @@ impl Interlock {
 
 // ANCHOR: debouncer
 /// Accepts a new level of a bouncing input only once it has held for a
-/// while, and remembers when it started: that is when the value was true.
+/// while, and remembers when it started: when the bouncing stopped, a few
+/// milliseconds after the input really changed.
 #[derive(Clone, Copy, Debug)]
 pub struct Debouncer {
     stable: bool,

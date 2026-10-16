@@ -309,7 +309,7 @@ Micro-optimizations multiply your speed by small factors. The biggest wins in si
 {{#include ../../code/examples/examples/ch12_spatial_hash.rs:all_pairs}}
 ```
 
-The grid "everybody writes first": a `HashMap` from cell coordinates to the entities in the cell, followed by `Query::get` to fetch each candidate's position:
+The grid that everybody writes first: a `HashMap` from cell coordinates to the entities in the cell, followed by `Query::get` to fetch each candidate's position:
 
 ```rust
 {{#include ../../code/examples/examples/ch12_spatial_hash.rs:hash_grid}}
@@ -380,7 +380,7 @@ Use the dev profile for the edit-compile-run loop and the release profile for ev
 - **Fat components.** A component that bundles hot and cold data drags the cold data through the cache in every system that touches the hot part. Split by access pattern.
 - **Random access in hot loops.** `query.get(entity)` per neighbor, per frame, per entity adds up. Copy what the loop needs into a contiguous buffer first.
 - **Parallelizing tiny loops.** Spawning tasks costs microseconds. A `par_iter_mut` over a few hundred cheap items is slower than the serial loop; measure before you parallelize.
-- **Expecting `contiguous_iter` to work everywhere.** It returns an error for queries with sparse-set components or with `Changed`/`Added` filters.
+- **Expecting `contiguous_iter` to work everywhere.** It returns an error for queries with sparse-set components, and a query with a `Changed`/`Added` filter does not compile.
 - **Reusing one `Schedule` for several Worlds.** A schedule initializes its systems for the World it first runs on; running it on another World panics with "Encountered a mismatched World". Benchmarks that compare worlds need one schedule per world, which is why `ch12_spatial_hash` stores schedule *constructors*.
 - **Assuming the compute pool has all your cores.** By default it gets what the I/O and async pools leave. Configure `TaskPoolPlugin` if your application is compute-bound.
 

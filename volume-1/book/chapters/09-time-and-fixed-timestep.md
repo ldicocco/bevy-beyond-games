@@ -66,7 +66,7 @@ A few details of the API are worth knowing before you use it:
 
 - `delta()`/`elapsed()` return `Duration`. The `_secs()` variants return `f32`, the
   `_secs_f64()` variants `f64`. For simulation state, prefer `f64`: an `f32` elapsed
-  time loses millisecond precision after about a day.
+  time loses millisecond precision after about four and a half hours.
 - `elapsed_secs_wrapped()` returns elapsed time modulo a wrap period (one hour by
   default, see `set_wrap_period`). It is meant for shaders and periodic animations, not
   for models.
@@ -394,7 +394,7 @@ $\dot{x} = f(x, u, t)$, where $u$ are the inputs. The simplest numerical method,
 $$x_{k+1} = x_k + h \, f(x_k, u_k, t_k).$$
 
 It is first-order accurate: halving $h$ roughly halves the global error. For a linear
-first-order system with time constant $\tau$ (such as a body cooling towards ambient
+first-order system with time constant $\tau$ (such as a body cooling toward ambient
 temperature), it is stable only if $h < 2\tau$, and it is non-oscillating if
 $h < \tau$. In practice you choose $h$ well below the fastest time constant of the
 model and check that halving it does not change the answers that matter. If your model
@@ -765,8 +765,8 @@ fn hourly_report(
 }
 ```
 
-The day ends after 86,400 s. With 7 s frames, the last frame would run a few fixed
-steps past midnight, so a run condition on the whole model set stops the model at
+The day ends after 86,400 s. With 7 s frames, the last frame would run one fixed
+step past midnight, so a run condition on the whole model set stops the model at
 exactly 24 hours, and a per-frame system in `Update` prints the summary and exits:
 
 ```rust

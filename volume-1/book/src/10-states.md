@@ -30,7 +30,8 @@ certain parent states, and a *computed state* is derived automatically from othe
 
 A state is a type that implements `States`. You almost always derive it on a fieldless
 enum, together with the traits the state machinery needs to clone, compare, hash and
-print values:
+print values (the snippets of this chapter come from
+`code/examples/examples/ch10_instrument_modes.rs`):
 
 ```rust
 {{#include ../../code/examples/examples/ch10_instrument_modes.rs:states}}
@@ -177,7 +178,7 @@ calibration's scoped entities are despawned and can be spawned fresh.
 ## Sub-states: modes inside modes
 
 The acquisition mode (coarse survey scans or fine, high-resolution scans) only makes
-sense while a measurement run is in progress. Modelling it as a separate top-level state
+sense while a measurement run is in progress. Modeling it as a separate top-level state
 would allow nonsense combinations ("Idle and Fine") and leave a stale value from the
 previous run. A **sub-state** exists only while its source state matches a pattern:
 
@@ -427,9 +428,9 @@ app decide which one runs. The door interlock belongs to the computed state:
 
 ### Watching it happen
 
-Two observers of the state machine complete the example. One reads the transition
-messages of the sub-state, the other runs only in frames where the main state changed
-and counts the scoped entities:
+Two systems that watch the state machine complete the example. One reads the
+transition messages of the sub-state, the other runs only in frames where the main
+state changed and counts the scoped entities:
 
 ```rust
 {{#include ../../code/examples/examples/ch10_instrument_modes.rs:observability}}

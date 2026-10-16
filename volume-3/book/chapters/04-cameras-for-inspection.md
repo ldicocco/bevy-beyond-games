@@ -608,7 +608,8 @@ state.gestures.update(&contacts, pan, accept, &mut events);
 log.write_batch(events.iter().copied());
 ```
 
-A gesture belongs to the camera whose viewport contains the point where it begins:
+A gesture belongs to the camera whose viewport contains the point where it begins, the
+position at which the press passed the slop, not the one where it went down:
 `logical_viewport_rect` is the viewport in the window's logical pixels, the unit of
 touch and cursor positions. With several cameras, the one drawn last wins. The events
 are also written as messages, which the example's gesture log reads. The third step
@@ -672,7 +673,7 @@ for event in events {
 ```
 
 Movement is only collected here and fed in step five. A tap casts a ray and reports what
-it hit as a `CameraTap` message. Picking would offer `Pointer<Click>` instead, but
+it hit as a `CameraTap` message. Picking would offer `PointerClick` instead, but
 picking clicks whenever press and release land on the same entity, after a drag too
 (Volume 1, Chapter 22), so an orbit that ends on a part would select it. A tap is, by
 construction, a press that never became a gesture.
@@ -711,10 +712,9 @@ fn anchor_at(
 }
 
 /// The ray through a point of the window, for a camera that may render into
-/// part of it.
+/// part of it: `viewport_to_world` subtracts the viewport's corner itself.
 fn ray_under(at: Vec2, camera: &Camera, transform: &GlobalTransform) -> Option<Ray3d> {
-    let corner = camera.logical_viewport_rect()?.min;
-    camera.viewport_to_world(transform, at - corner).ok()
+    camera.viewport_to_world(transform, at).ok()
 }
 
 fn first_hit(ray: Ray3d, ray_cast: &mut MeshRayCast) -> Option<(Entity, Vec3)> {
@@ -727,8 +727,9 @@ Volume 1's plugin took the anchor from picking: the nearest hit of the pointer t
 pressed. Two fingers have no pointer at their midpoint, so this plugin casts its own ray
 there with `MeshRayCast`, the ray caster behind the mesh picking backend (Volume 1,
 Chapter 22), and does the same for one finger, so that both cases take one path.
-`viewport_to_world` wants a position inside the viewport, hence the subtraction of the
-viewport's corner. Over empty space, the anchor is the point on the ray under the
+`viewport_to_world` takes a position in the window, like touches and the cursor, and
+subtracts the viewport's corner itself (Volume 1, Chapter 23), so the position goes in
+unchanged. Over empty space, the anchor is the point on the ray under the
 fingers at the last anchor's depth, rather than the controller's fallback in the middle
 of the view; Bevy's example input plugin makes the same choice. The pivot case comes up
 in the section on a fixed pivot.

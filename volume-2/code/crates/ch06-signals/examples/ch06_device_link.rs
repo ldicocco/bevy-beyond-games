@@ -68,7 +68,6 @@ impl Driver for OvenDriver {
             tokio::select! {
                 line = lines.next_line() => {
                     let line = line?.ok_or("end of stream")?;
-                    deadline = Instant::now() + silence;
                     let update = match serde_json::from_str(&line)? {
                         FromDevice::Value { address, raw, uptime_ms } => DeviceUpdate::Value {
                             address,
@@ -82,6 +81,8 @@ impl Driver for OvenDriver {
                         FromDevice::Ack { seq, ok } => DeviceUpdate::Ack { seq, ok },
                     };
                     session.send(update).await?;
+                    // After the send, which can wait for the app (Chapter 5).
+                    deadline = Instant::now() + silence;
                 }
                 Some(command) = session.next_command() => {
                     let message = match command {
@@ -126,7 +127,7 @@ fn setup(mut commands: Commands, device: Res<DeviceAddress>) -> Result {
             max: Duration::from_secs(1),
             factor: 2.0,
         },
-        lost_after: Duration::from_millis(400),
+        lost_after: Duration::from_millis(300),
         ..default()
     };
     let driver = OvenDriver { addr: device.0 };
