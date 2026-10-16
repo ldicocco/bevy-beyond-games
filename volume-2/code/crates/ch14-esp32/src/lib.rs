@@ -3,7 +3,9 @@
 //! - [`mapping`]: the node's messages (`twin2-messages`) to the device
 //!   source's (`twin2-signals`), and back, for every link;
 //! - [`serial`]: the serial link, a `twin2-io` driver for COBS frames;
-//! - [`mqtt`]: the MQTT link, a small `twin2-io` driver with `rumqttc`;
+//! - [`mqtt`]: the MQTT link, a small `twin2-io` driver with `rumqttc`
+//!   (these three re-export `twin2_protocols::node`, where they moved in
+//!   the twin's turn of Chapter 14);
 //! - [`sim`]: a simulated node, for readers without a board: the node's own
 //!   logic (`ch14-node-logic`) on a simulated bench, behind a
 //!   pseudo-terminal or an MQTT connection.

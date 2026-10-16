@@ -1,21 +1,21 @@
 # Chapter sketches
 
 While a volume is planned, each of its chapters has a sketch: a short plan of the
-chapter, with draft prose where the content can already be defined. Volumes 2 and 3
-have sketches today (decision 28 of the plan):
-
-- **Volume 2, *Simulation, Physics and Devices***: 20 chapters in four parts, written
-  first.
-- **Volume 3, *Engineering Tools and Visualization***: 15 chapters in three parts,
-  built on Volume 2 and on its twin.
+chapter, with draft prose where the content can already be defined. Volume 3,
+*Engineering Tools and Visualization* (15 chapters in three parts, built on Volume 2
+and on its twin), has sketches today.
 
 They follow the plan in [`../planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md),
-which covers both volumes and holds the decisions, the crate survey and the readiness
-data; when a sketch and the plan disagree, the plan wins. Status: 15 October 2026.
+which covers Volumes 2 and 3 and holds the decisions, the crate survey and the readiness
+data; when a sketch and the plan disagree, the plan wins.
 
 When a chapter is written, its source goes to the volume's `book/src/` under the same
-file name, and its sketch stays as the record of what was planned until the volume is
-finished.
+file name. Once a volume's first edition is being produced, the sketches of the
+chapters not yet written move to `book/src/` too, as placeholder chapters, so the
+volume's PDF has every chapter; each says on its first lines that it is a sketch. The
+volume's `sketches/` folder is then removed. Volume 2 went this way on 16 October 2026:
+Chapters 1–6 and 13–17 were written, and Part II, Chapters 18–20 kept their sketches
+in `volume-2/book/src/`.
 
 ## Layout
 
@@ -36,8 +36,8 @@ book's template (title page, running header).
 
 ```sh
 python3 tools/build_sketches.py                          # every volume with sketches
-python3 tools/build_sketches.py --volume 2               # one volume
-python3 tools/build_sketches.py --volume 2 --only 6      # preview one chapter (not kept)
+python3 tools/build_sketches.py --volume 3               # one volume
+python3 tools/build_sketches.py --volume 3 --only 6      # preview one chapter (not kept)
 ```
 
 The build needs `pandoc` and `typst`, and uses the book's template

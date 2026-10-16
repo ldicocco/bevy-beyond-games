@@ -6,6 +6,7 @@ mod common;
 use std::collections::HashMap;
 use std::time::Duration;
 
+use bevy::prelude::*;
 use common::*;
 use rumqttd::{Broker, Config, ConnectionSettings, RouterConfig, ServerSettings};
 use twin2_io::prelude::*;
@@ -85,4 +86,84 @@ fn mqtt_carries_values_commands_and_the_publishers_death() {
             && reading(c, "cell.temp").quality == Quality::Bad(Cause::LinkLost)
     });
     assert!(lost, "{:?}", reading(&client, "cell.temp"));
+}
+
+#[test]
+fn a_new_signal_is_published_on_the_same_connection() {
+    use rumqttc::v5::mqttbytes::QoS;
+    use rumqttc::v5::mqttbytes::v5::Packet;
+    use rumqttc::v5::{AsyncClient, Event};
+    use twin2_signals::tags::parse_tag_rows;
+
+    let port = start_broker();
+    let mut server = server_app();
+    let publisher = spawn_server(&mut server, |image| {
+        let options = MqttOptions::new("cell", "127.0.0.1", port);
+        MqttPublisher::new(options, Topics::default(), image)
+    });
+    // A plain subscriber to the topic of a signal that does not exist yet.
+    let (sender, seen) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        runtime.block_on(async move {
+            let options = MqttOptions::new("probe", "127.0.0.1", port);
+            let (client, mut events) = AsyncClient::new(options, 16);
+            client
+                .subscribe("plant/cell/extra", QoS::AtLeastOnce)
+                .await
+                .unwrap();
+            while let Ok(event) = events.poll().await {
+                if let Event::Incoming(Packet::Publish(publish)) = event {
+                    let _ = sender.send(publish.payload.to_vec());
+                }
+            }
+        });
+    });
+    let connected = |server: &App| {
+        server.world().get::<LinkStatus>(publisher).unwrap().state
+            == LinkState::Connected
+    };
+    let start = std::time::Instant::now();
+    while !connected(&server) && start.elapsed() < Duration::from_secs(5) {
+        server.update();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(connected(&server));
+
+    // A signal appears, as a shadow comparison's residual does in the twin.
+    let header = "tag,station,kind,unit,address,scale,offset,period_s,timeout_s,deadband,low,high\n";
+    let rows = parse_tag_rows(&format!(
+        "{header}cell.extra,Cell,sensor,degC,ir:10,,,,,,,\n"
+    ));
+    let extra = TagMap::new(&rows.unwrap()).unwrap().signals[0].clone();
+    let mut names = server.world_mut().query::<(Entity, &Name)>();
+    let mut find = |world: &World, name: &str| {
+        names
+            .iter(world)
+            .find(|(_, n)| n.as_str() == name)
+            .unwrap()
+            .0
+    };
+    let cell = find(server.world(), "Cell");
+    let simulation = find(server.world(), "simulation");
+    let world = server.world_mut();
+    let mut commands = world.commands();
+    let entity = spawn_signal(&mut commands, &extra, cell, simulation);
+    let sim = simulated(1, "cell.extra", Value::Number(42.0), Imperfections::IDEAL);
+    commands.entity(entity).insert(sim);
+    world.flush();
+
+    let start = std::time::Instant::now();
+    let payload = loop {
+        server.update();
+        if let Ok(payload) = seen.try_recv() {
+            break payload;
+        }
+        assert!(start.elapsed() < Duration::from_secs(5), "never published");
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    assert!(String::from_utf8_lossy(&payload).contains("\"value\":42.0"));
+    // One session: the publisher stayed online.
+    let status = server.world().get::<LinkStatus>(publisher).unwrap();
+    assert_eq!((status.state, status.sessions), (LinkState::Connected, 1));
 }

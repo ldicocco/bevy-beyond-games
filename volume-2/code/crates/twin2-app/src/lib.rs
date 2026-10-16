@@ -1,6 +1,10 @@
 //! Shared code of the `twin2-app` and `twin2-headless` binaries: command-line
-//! options, loading the plant, the plain-text / CSV reports, and the terminal
-//! dashboard of the headless binary (`dashboard`, Volume 2, Chapter 15).
+//! options, loading the plant, the plain-text / CSV reports, the terminal
+//! dashboard of the headless binary (`dashboard`, Volume 2, Chapter 15), its
+//! protocol servers (`protocols`, Volume 2, Chapter 13), recording and
+//! replaying the twin's signals (`signal_files`, Chapters 6 and 17), shadow
+//! mode (`shadow`, Chapter 17) and the ESP32 nodes that feed it (`nodes`,
+//! Chapter 14).
 //!
 //! The plants live in this crate's `assets` folder: `plants/<plant>.assets.ron`
 //! names the line, layout and tag map files in `plant/` (Volume 2, Chapter 1).
@@ -15,7 +19,13 @@ use twin2_core::prelude::*;
 use twin2_scenarios::prelude::*;
 
 pub mod dashboard;
+pub mod nodes;
+pub mod protocols;
+pub mod shadow;
 pub mod signal_files;
+
+use nodes::NodeOption;
+use protocols::ProtocolOptions;
 
 /// Command-line options (`--name value` pairs; no external parser needed).
 #[derive(Debug, Clone)]
@@ -51,10 +61,22 @@ pub struct Args {
     /// from the scenario, with branch seeds 1 to N, and summarize them.
     pub branches: u64,
     /// Record every sample of the twin's signals into this file (Volume 2,
-    /// Chapter 6); the extension chooses the format.
+    /// Chapter 6); the extension chooses the format (`.csv`, or `.mcap`,
+    /// Chapter 17).
     pub record_signals: Option<PathBuf>,
     /// Feed the twin's sensors that this recording contains from it.
     pub replay_signals: Option<PathBuf>,
+    /// Shadow mode: compare the cycle times of the stations whose counters
+    /// the plant feeds (a replay, a device) with the model's (Chapter 17).
+    pub shadow: bool,
+    /// Headless, with `--serve`: serve the twin's signals over OPC UA,
+    /// Modbus and MQTT (Volume 2, Chapter 13).
+    pub protocols: ProtocolOptions,
+    /// Headless: print the plant's Modbus register map and exit.
+    pub print_register_map: bool,
+    /// Headless, with `--serve`: ESP32 nodes that feed the twin's sensors
+    /// whose addresses are theirs (`--node NAME@LINK`, Volume 2, Chapter 14).
+    pub nodes: Vec<NodeOption>,
 }
 
 impl Args {
@@ -76,6 +98,10 @@ impl Args {
             branches: 0,
             record_signals: None,
             replay_signals: None,
+            shadow: false,
+            protocols: ProtocolOptions::default(),
+            print_register_map: false,
+            nodes: Vec::new(),
         };
         let mut it = std::env::args().skip(1);
         while let Some(flag) = it.next() {
@@ -87,6 +113,14 @@ impl Args {
                 }
                 "--report" => {
                     args.report = true;
+                    continue;
+                }
+                "--print-register-map" => {
+                    args.print_register_map = true;
+                    continue;
+                }
+                "--shadow" => {
+                    args.shadow = true;
                     continue;
                 }
                 _ => {}
@@ -105,6 +139,20 @@ impl Args {
                 "--record-signals" => args.record_signals = Some(PathBuf::from(&value)),
                 "--replay-signals" => args.replay_signals = Some(PathBuf::from(&value)),
                 "--inspect" => args.inspect = Some(value),
+                "--opcua" => args.protocols.opcua = Some(parse(&flag, &value)),
+                "--modbus" => args.protocols.modbus = Some(parse(&flag, &value)),
+                "--modbus-watchdog" => {
+                    args.protocols.modbus_watchdog_s = Some(parse(&flag, &value));
+                }
+                "--mqtt" => args.protocols.mqtt = Some(value),
+                "--mqtt-root" => args.protocols.mqtt_root = value,
+                "--mqtt-qos" => {
+                    args.protocols.mqtt_qos = parse(&flag, &value);
+                    assert!(args.protocols.mqtt_qos <= 2, "--mqtt-qos: 0, 1 or 2");
+                }
+                "--node" => args
+                    .nodes
+                    .push(value.parse().unwrap_or_else(|e: String| panic!("{e}"))),
                 "--frames" => {
                     args.frames =
                         value.split(',').map(|h| parse(&flag, h.trim())).collect();

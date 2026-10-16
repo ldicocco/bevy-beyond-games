@@ -83,6 +83,10 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   vector graphics (lyon, Vello), the inspector (whose 0.20 PR has had no maintainer
   review), outlines, particles, splats and `bevy_panorbit_camera`. Each waiting
   chapter has a fallback (Section 10).
+- **Volume 2's preliminary edition (16 October):** Chapters 1–6 and 13–17 are written,
+  with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
+  the `twin2-*` crates. Part II, Chapters 18–20 print as their sketches until their
+  crates are released (Appendix C).
 - **The pan-orbit camera:** Bevy 0.20's built-in `PanOrbitCamera` is an upstreamed
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
@@ -312,8 +316,9 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   Volume 2 adds its own (Section 4).
 - **Numbering.** Chapter numbers are per volume. The earlier entries of Appendix C use
   the single-volume numbers; its last entry maps them.
-- **Sketches.** `volume-2/sketches/` and `volume-3/sketches/`, built by
-  `tools/build_sketches.py`.
+- **Sketches.** `volume-3/sketches/`, built by `tools/build_sketches.py`. Volume 2's
+  sketches moved into its book on 16 October: the written chapters replaced theirs, and
+  the others are placeholder chapters in `volume-2/book/src/` (Appendix C).
 
 **Decisions 29 and 30 (Volume 3's version and code):**
 
@@ -1125,6 +1130,7 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   release; `twin2-core` can start at once. In Volume 3, Chapter 2 (except its
   localization section) and Chapter 3 are ready, and Chapter 5 if decision 5 picks
   `bevy_enhanced_input`.
+  **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written (Appendix C).
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
   crates are still missing take their fallback or move to the next edition. Volume
   3's crates have until spring 2027 (decision 29).
@@ -1287,8 +1293,9 @@ Still open:
   17–18 October), and at Volume 2's cutoff.
 - **Chapter 20:** the input plugin is mouse-only; touch is mentioned in a sentence,
   which now points to Volume 3. No change needed.
-- **The twin's code (Chapter 27)** stays unchanged (decision 7). Tag the version that
-  Volume 2's twin starts from, so Volume 2 can cite it.
+- **The twin's code (Chapter 27)** stays unchanged (decision 7). The version Volume 2's
+  twin starts from is tagged `volume-1-twin` (16 October; a local tag until the
+  repository is pushed).
 
 ## 13. Open decisions
 
@@ -1521,6 +1528,40 @@ crates without a Bevy dependency.
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 16 October 2026: Volume 2's preliminary edition
+
+Chapters 1–6 and 13–17 of Volume 2 were written on 15 and 16 October, each with a
+crate of its own (`volume-2/code/crates/chNN-*`) and a piece of the twin's version 2.
+The other chapters (Part II, 18–20) moved into `volume-2/book/src/` as sketch
+chapters, so the volume prints all 20; `volume-2/sketches/` was removed. Decisions and
+findings of the writing, beyond the plan:
+
+- **Crates.** Besides Section 9.6's crates: `twin2-protocols` (MQTT, OPC UA, Modbus,
+  the ESP32 node driver; it needs both `twin2-io` and `twin2-signals`), `twin2-recording`
+  (MCAP), `twin2-edge` (the slim headless twin for the Raspberry Pi) and a firmware
+  workspace (`code/firmware/`: `ch14-node`, `twin2-node` and their `no_std` logic
+  crates). The twin crates declare a slim Bevy of their own; `twin2-app` has the
+  features `window` and `brp`.
+- **Choices left to the chapters:** `ChaCha8Rng` with streams keyed on name and purpose
+  (decision 25); the tag map in CSV with optional columns for scaling, periods, limits
+  and timeouts; Rhai recommended for the twin's rules; egui with `egui_plot` for signal
+  panels; `uom` not used in the signal layer; ESP32-C6-DevKitC-1 as the reference board,
+  `minimq` as the firmware's MQTT client, `postcard` with COBS; the SHT40 (`sht4x`) as the
+  shared temperature sensor; MCAP with JSON messages and one channel per signal.
+- **Findings:** `serde_yaml` (used by `bevy_common_assets`) is deprecated; the
+  `moonshine-save` README's entity-mapping recipe maps nothing without `#[entities]`;
+  `bevy_rand`'s global generator is an entity and a saved `RngSeed` restarts its stream;
+  `bevy_remote` always pulls in rendering and audio, so BRP cannot be slim; under edition
+  2024, `default-features = false` next to `workspace = true` does turn Bevy's defaults
+  off; Raspberry Pi kernels keep GPIO outputs at their last value after release; a
+  Mosquitto bridge does not queue QoS 0.
+- **Not yet verified on hardware** (marked **Draft:** in the chapters): the ESP32 links
+  (flash log, serial, MQTT, Bluetooth; Chapter 14), Modbus RTU on RS-485 (Chapter 13),
+  the dashboard, GPIO, I²C, CAN, the panel benchmark and the edge twin on a Pi 4 and a
+  Pi 5 (Chapters 15 and 16).
+- **Volume 1:** the twin's code was tagged `volume-1-twin` (local tag), as Section 12
+  asks; Appendix E's version table was refreshed (entry below).
 
 ### 15 October 2026: Volume 1's Appendix E
 

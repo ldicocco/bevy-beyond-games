@@ -8,7 +8,16 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-bevy = { workspace = true }
+# Bevy without rendering: the same features as `twin2-core` (see its
+# manifest), so that a headless build of the twin stays slim (Volume 2,
+# Chapter 16).
+bevy = { version = "0.20.0", default-features = false, features = [
+    "default_app",              # assets, log, states, executor, type registry
+    "std",
+    "multi_threaded",
+    "serialize",                # serde for Bevy's types (saved scenarios)
+    "bevy_world_serialization", # world snapshots (saved scenarios)
+] }
 # Drivers run on the I/O layer of Chapter 5, and feed and serve the signal
 # layer of Chapter 6.
 twin2-io = { path = "../twin2-io" }
@@ -23,12 +32,25 @@ tokio-modbus = { workspace = true, default-features = false, features = ["tcp", 
 serde = { workspace = true }
 serde_json = { workspace = true }
 # Modbus RTU on a serial port, with the feature `rtu` (without udev, as
-# tokio-modbus itself depends on it).
+# tokio-modbus itself depends on it), and ESP32 nodes on a serial port, with
+# the feature `serial`.
 tokio-serial = { version = "5.5.0", default-features = false, optional = true }
+# ESP32 nodes (Volume 2, Chapter 14): their messages, and the logic of the
+# twin's station node, for the simulated node (`node::sim`).
+twin2-messages = { path = "../twin2-messages" }
+twin2-node-logic = { path = "../../firmware/twin2-node-logic" }
+postcard = { workspace = true }
+rand = { workspace = true }
+rand_distr = { workspace = true }
+# The simulated node's pseudo-terminal (feature `serial`, Unix only).
+serialport = { version = "4.10.1", default-features = false, optional = true }
 
 [features]
 # Modbus RTU (serial lines, RS-485) for `ModbusSource`.
 rtu = ["tokio-modbus/rtu", "dep:tokio-serial"]
+# ESP32 nodes on a serial port: `node::SerialNode`, and the simulated node's
+# pseudo-terminal.
+serial = ["dep:tokio-serial", "dep:serialport"]
 
 [dev-dependencies]
 # An MQTT broker in the tests' own process.

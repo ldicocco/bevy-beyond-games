@@ -193,7 +193,7 @@ pub fn print_frames(mut app: App, times: &[f64]) -> AppExit {
                 (world.resource::<Shadow>(), world.resource::<EventLog>());
             let drawn =
                 terminal.draw(|frame| render(frame, shadow, Some(&log.0), now_s));
-            println!("{}", buffer_to_text(&drawn.expect("in memory").buffer));
+            println!("{}", buffer_to_text(drawn.expect("in memory").buffer));
         }
         pending.is_empty()
     });

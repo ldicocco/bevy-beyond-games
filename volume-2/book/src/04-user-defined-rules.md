@@ -847,8 +847,11 @@ have, and prints the alarm:
 Mill: rule rules/broken.rhai failed, fifo used: Property not found: priority (line 3, position 14)
 ```
 
-A station whose rule is `external` is asked through `ExternalControllers`, which
-Chapter 6 fills with a controller over signals; until one answers, the station waits.
+A station whose rule is `external` is asked through `ExternalControllers`. When the
+twin has its signal layer (Chapter 6), the end of `build` fills them with the core's
+`SignalControllers`, which answer from the station's actuators, whoever wrote them:
+with `load` on, the station takes the part that arrived first, otherwise it waits;
+with `service` on, it stops for a service.
 In `finish`, the plugin adds a task to the loading state of Chapter 1, so that
 `Ready` comes only once every rule file is loaded or refused, and no decision of a
 run is taken by a fallback because a file was still on its way from the disk.
@@ -896,8 +899,8 @@ with common random numbers, turns it into one.
 
 The plant `line1-scripted` sends every decision of line 1 to a rule file that does
 what Volume 1's rules do: `rules/fifo.rhai` and `rules/run_to_failure.rhai` at every
-station. Its report is line 1's, byte for byte, with 1,734 calls of the dispatching
-rule in eight hours. Ten days of simulated time, three runs of each plant in turn on
+station. Its KPIs are line 1's, byte for byte, and its section on rules counts 1,734
+calls of the dispatching rule in eight hours. Ten days of simulated time, three runs of each plant in turn on
 the author's machine, gave:
 
 | plant | decisions by rule files | wall time of three runs |

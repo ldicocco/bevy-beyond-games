@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use bevy::app::ScheduleRunnerPlugin;
 use bevy::prelude::*;
-use ch14_esp32::mqtt::MqttNode;
+use ch14_esp32::mqtt::{MqttNode, Topics};
 use ch14_esp32::sim::{SimConfig, SimLink, SimNode};
 use ch14_esp32::{BENCH_TAGS, free_port};
 use rumqttc::v5::MqttOptions;
@@ -76,10 +76,7 @@ struct Bench {
 // ANCHOR: setup
 fn setup(mut commands: Commands, mut bench: ResMut<Bench>) -> Result {
     let options = MqttOptions::new(APP, "127.0.0.1", bench.port);
-    let driver = MqttNode {
-        options,
-        node: "bench-1".into(),
-    };
+    let driver = MqttNode::new(options, Topics::default(), "bench-1");
     let config = LinkConfig {
         backoff: Backoff {
             initial: Duration::from_millis(100),

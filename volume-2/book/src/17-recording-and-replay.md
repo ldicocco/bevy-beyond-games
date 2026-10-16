@@ -585,7 +585,8 @@ in the file either; the replayed temperatures crossed the limit at the moments t
 original ones did. The pace did not matter: replayed at one, ten or about six hundred
 times real time, the layer saw the same samples at the same moments of its timeline,
 because the replay clock is the fixed-step clock, and how fast real time runs only
-changes how many steps a frame contains. (The last speed depends on the machine.)
+changes how many steps a frame contains. (The last speed depends on the machine and on
+what else it is doing: with several builds running, the same replay took 2.1 s.)
 
 ### Starting in the middle
 
@@ -867,7 +868,8 @@ cell.rrd: 14461 samples of 6 signals and 4 events, 419 KiB (cell.mcap: 455 KiB)
 open it in Rerun's viewer: rerun cell.rrd
 ```
 
-Rerun's own command line (`rerun rrd verify`) accepts the file. Does Rerun read MCAP
+The size changes by about a kilobyte from run to run (418 or 419 KiB here): Rerun
+stamps what it stores with ids and times of its own. Rerun's own command line (`rerun rrd verify`) accepts the file. Does Rerun read MCAP
 directly? Yes: its viewer loads `.mcap` files, and the `rerun` binary has a `rerun mcap
 convert` command. What it makes of a file depends on the message encoding. Rerun 0.38's
 importer decodes ROS 2 and protobuf messages into its own types (with special support
@@ -904,14 +906,179 @@ one more sink next to its MCAP recorder, with one system in `Publish`.
 
 ## The twin, version 2
 
-In this chapter's piece of the twin, the twin records and replays its own signals.
-`twin2-app` gains options to record a run into an MCAP file and to replay one in place
-of the simulation, so that the twin's interface and panels show yesterday's run, and
-the headless binary records batch runs as fixtures. Short recordings of the twin's
-own runs become regression tests for `twin2-core`, in the way the cell's fixture
-tested Chapter 6's controller, and a recording of the line's barriers, from devices
-(Chapters 14 and 16) or from the twin itself, drives the twin in shadow mode, with the
-residual of every belt's transit time on its signal panel.
+In this chapter's piece of the twin, the twin records its own runs into MCAP files and
+replays them, its core gets a recording as a regression test, and it runs in shadow
+mode against a recording, with each station's residual as a signal of its own. The code
+is in `twin2-app` (`src/signal_files.rs` and `src/shadow.rs`) and in a test of
+`twin2-core`.
+
+### Recording and replaying the twin
+
+Chapter 6 gave both binaries `--record-signals FILE` and `--replay-signals FILE`, and
+let the file's extension choose the format. MCAP is the second arm, next to CSV:
+
+```rust
+{{#include ../../code/crates/twin2-app/src/signal_files.rs:format}}
+```
+
+```sh
+cargo run -p twin2-app --bin twin2-headless -- --report --record-signals line1.mcap
+cargo run -p twin2-app --bin twin2-headless -- --report --seed 7 \
+    --replay-signals line1.mcap
+```
+
+```text
+Signals recorded to line1.mcap: 97755 samples of 55 signals, 55 events, 3084 KiB
+...
+Signals replayed from line1.mcap: 97745 samples to 45 sensors, 0 skipped
+```
+
+The CSV recorder keeps the whole run in memory and writes it at the end. The MCAP
+recorder writes while the run goes on, from its thread, and it must start once the
+line's signals exist, so that the tag map in the file and its channels describe all of
+them. That is the first fixed step, after `TwinSignalsSync`:
+
+```rust
+{{#include ../../code/crates/twin2-app/src/signal_files.rs:start_mcap}}
+```
+
+The metadata says what the run was: the program, the plant, the line, the seed, and
+whether the sensors were simulated or replayed. The clock is the line's simulated
+clock (Chapter 3's `SimClock`), so eight simulated hours make an eight-hour recording,
+written in about a second of wall time.
+
+The chunk length took a measurement. With the recorder's default of a chunk every ten
+seconds, a batch run, some 30,000 times faster than real time, wrote 2,880 chunks of a
+few dozen messages each, and a file of 4,088 KiB, almost the size of the CSV file's 4.4
+MB. A chunk per simulated minute gives 3,084 KiB, and a crash of a twin running at
+speed 1 loses at most a minute. MCAP's message indexes are more than half of that: the
+same recording without them has 1,364 KiB. The twin keeps them, for tools that seek.
+Recording costs the batch run nothing measurable: eight hours take about a second with
+or without it.
+
+The replay gives each source of the recording a replay source of its own, which reads
+only that source's sensors, through MCAP's topic filter. `McapRecording::sources`, added
+to `twin2-recording` for this, groups the recorded signals by the source that fed them:
+
+```rust
+{{#include ../../code/crates/twin2-app/src/signal_files.rs:mcap_replay}}
+```
+
+A recording of the twin has a single source, the simulation. A recording of a session
+with devices has one per link, and a link whose states were recorded gets its
+`LinkReplay`, so a replayed outage marks the same sensors "link down" and "link lost"
+as it did live. Where Chapter 6's CSV replay skipped the actuators' ten samples, this
+one skips nothing: the selection holds only sensors. A test in
+`twin2-app/tests/recording.rs` records an hour of line 1 with seed 42 and replays it
+into a twin with seed 7: the second twin's own recording holds exactly the first's
+sensor samples, and its actuators are still fed by its own simulation. The served twin
+(`--serve`) records and replays too, so a session with real devices on its links goes
+into a file like a simulated run.
+
+### A recording as the core's regression test
+
+The KPI report of an eight-hour run is the twin's oldest regression test: each chapter
+checks that it has not changed. It says *that* a run changed, not *where*.
+`twin2-core/tests/recorded.rs` keeps a recording of an hour of the default line with
+seed 7, 1,739 messages with two failures among them, as a fixture of 39 KB (no message
+indexes), and checks that the twin still produces it, sample for sample. The new run
+goes into a temporary file named after the test's process (`TempFile`, at the end of
+the file), so that two test runs at the same time never write into the same file:
+
+```rust
+{{#include ../../code/crates/twin2-core/tests/recorded.rs:golden_test}}
+```
+
+With the seed changed from 7 to 8, the test says where the runs part:
+
+```text
+sample 66 of 1687 differs from the golden recording:
+  expected Some(RecordedSample { tag: "wash.good_count", value: Number(1.0), ...
+  got      Some(RecordedSample { tag: "inspect.good_count", value: Number(1.0), ...
+If the change of the twin is intended, record it again:
+  cargo test -p twin2-core --test recorded -- --ignored
+```
+
+A change of the model, of a random stream or of the order in which the signal layer
+handles events shows the same way, at the first signal it affects. When the change is
+intended, the ignored test in the same file records the fixture again, and the new
+fixture is reviewed with the commit that changed the twin, as in the cell's regression
+test above. The fixture was written by another process, so the test also checks that
+a run depends on nothing but its configuration and seed.
+
+### Shadow mode
+
+Shadow mode compares what the twin's model says with what the plant measures. For the
+twin, the quantity to compare is the one the line file states for every station: its
+cycle time. With `--shadow`, every station whose `good_count` comes from the plant
+(from a recording, or a device) instead of the twin's simulation is in shadow. When the
+counter rises, the plant has finished a good part, and the time the station worked on
+it, counted while its `busy` signal was true, is the measurement:
+
+```rust
+{{#include ../../code/crates/twin2-app/src/shadow.rs:measure}}
+```
+
+Failures, services, and the time a station waits for a part or for room downstream,
+are not work, because `busy` is false. Without a measured `busy`, the time from one
+good part to the next counts whole, which measures the cycle only while the station
+never waits. The model's prediction is the line file's mean cycle per good part,
+`mean_cycle_s / (1 - scrap_rate)`: a counter of good parts does not see a scrapped
+part, whose cycle counts toward the next good one.
+
+The plant `line1-slow-mill` is line 1 with a Mill that takes 60 s per part instead of
+the 55 s in the line file. A recording of it stands in for the real line:
+
+```sh
+cargo run -p twin2-app --bin twin2-headless -- --report --plant line1-slow-mill \
+    --record-signals plant.mcap
+cargo run -p twin2-app --bin twin2-headless -- --report --replay-signals plant.mcap \
+    --shadow
+```
+
+```text
+Shadow mode: working time per good part, measured by the plant and predicted by the model
+  station   parts  measured     model   residual (± standard error)
+  Saw         405   40.58 s   40.20 s    +0.38 ± 0.33 s
+  Mill        394   60.66 s   55.56 s    +5.11 ± 0.70 s
+  Drill       395   45.49 s   45.23 s    +0.26 ± 0.46 s
+  Wash        397   35.37 s   35.00 s    +0.37 ± 0.18 s
+  Inspect     386   31.23 s   30.61 s    +0.62 ± 0.45 s
+```
+
+The Mill's residual is the model's error, $(60 - 55) / 0.99 = 5.05$ s, give or take its
+standard error of 0.7 s. The other stations sit a little above zero, and the twin
+replaying its own recording shows why:
+
+```text
+  Saw         439   40.45 s   40.20 s    +0.25 ± 0.31 s
+  Mill        428   55.85 s   55.56 s    +0.29 ± 0.61 s
+  Drill       429   45.36 s   45.23 s    +0.13 ± 0.43 s
+  Wash        431   35.39 s   35.00 s    +0.39 ± 0.17 s
+  Inspect     420   31.03 s   30.61 s    +0.41 ± 0.42 s
+```
+
+The mean of these five is 0.29 s, half of the twin's step of half a second: a station
+finishes a part at the first step after its cycle has passed, a quarter of a second
+late on average, and the twin's sensors see the twin's step. A real plant's sensors
+would not, and a quarter of a second there would be an error of the model. The
+standard errors are the other lesson: the Mill's cycle varies by 20 %, 11 s per part,
+so it takes a shift of 400 parts to measure its mean to within about a second. Shadow
+mode is statistics, and a residual means something only with its standard error.
+
+The residual is a signal, `<station>.cycle_residual`, the mean of the last 20 parts,
+fed by a source named `shadow`. The window's signal panel shows and plots it like any
+other signal, and a run that records records it:
+
+![The twin in shadow mode with the Mill selected: its sensors replayed from the slow mill's recording, its actuators simulated, and mill.cycle_residual at 6.5 s, fed by the shadow, with its plot of the last fifteen minutes at the bottom of the panel.](../images/screens/ch17_twin_shadow.png)
+
+A device on a station works the same way: it feeds the station's `good_count`, and its
+`busy` if it can, and the station is in shadow while the rest of the line stays
+simulated. Chapter 14's station node is such a device, on the Mill of the plant
+`line1-node` (`twin2-headless --serve --plant line1-node --node line1-mill@sim
+--shadow` runs it on a simulated slow mill). A test in `twin2-app/tests/recording.rs` checks this with a recording
+trimmed to the Mill's signals: only the Mill is in shadow, and its residual is the
+slow mill's.
 
 ## When not to record this way
 
@@ -978,6 +1145,10 @@ residual of every belt's transit time on its signal panel.
   predictions with the recorded outputs at device time, at the end of the step.
 - Rerun is the better tool for looking at data; a Bevy application is the tool when
   the data must drive a model or a panel of your own.
+- The twin records and replays its runs in MCAP (`--record-signals FILE.mcap`,
+  `--replay-signals FILE.mcap`), keeps an hour of the default line as its core's
+  regression test, and compares the cycle times a plant measures with its model's in
+  shadow mode (`--shadow`).
 
 ## Exercises
 

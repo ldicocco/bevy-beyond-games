@@ -315,19 +315,21 @@ impl Driver for OpcUaServer {
         session: &mut Session<ClientRequest, ()>,
     ) -> Result<(), DriverError> {
         let mut pushed = vec![None; running.variables.len()];
-        let snapshot = self.image.borrow().clone();
-        push_values(&running, &snapshot, &mut pushed)?;
+        let mut snapshot = self.image.borrow().clone();
         let stopping = session.stopping();
         tokio::pin!(stopping);
         let ended = loop {
+            // The namespace was built from one layout: a snapshot of another
+            // (signals added or removed, perhaps while the server was being
+            // built) needs a new namespace.
+            if snapshot.layout.version != running.layout {
+                break Err("the signals changed: rebuilding the namespace".into());
+            }
+            push_values(&running, &snapshot, &mut pushed)?;
             tokio::select! {
                 changed = self.image.changed() => {
                     changed?;
-                    let snapshot = self.image.borrow().clone();
-                    if snapshot.layout.version != running.layout {
-                        break Err("the signals changed: rebuilding the namespace".into());
-                    }
-                    push_values(&running, &snapshot, &mut pushed)?;
+                    snapshot = self.image.borrow().clone();
                 }
                 Some((tag, written)) = running.written.recv() => {
                     let Some(value) = written.value.as_ref().and_then(value) else {

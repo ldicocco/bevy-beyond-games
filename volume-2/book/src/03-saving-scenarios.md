@@ -723,9 +723,9 @@ saved type has a fixed type path, `twin::Station`, `twin::CycleTimeRng` and so o
 remote clients now use too (they pause the twin by writing `twin::RunState`).
 `WorkSlot::part` and `Conveyor::load`, the twin's plain entity fields, carry
 `#[entities]` (refactoring 5 in the plan of this series). And `TwinCorePlugin` is now
-two plugins (refactoring 1): `TwinModelPlugin` registers the types, resources and
+split into plugins (refactoring 1): `TwinModelPlugin` registers the types, resources and
 messages and runs nothing; `TwinSimPlugin` adds run control, the line's construction
-and the tick.
+and the tick (Chapter 6 adds a third, for the signals).
 
 ### The model's clock
 
@@ -754,9 +754,11 @@ hands to `moonshine-save`:
 {{#include ../../code/crates/twin2-core/src/saved.rs:saved_components}}
 ```
 
-The meshes, transforms and picking observers that `twin2-viz` adds to the same entities
-never reach the file, and neither do `RngSeed`, the global generator, `AppState` or
-`SimSpeed`. `twin2-core` does not even depend on `moonshine-save`: the scenario plugin
+Later chapters extend the lists: Chapter 4 added the rules each station decides by
+(`StationRules`), the versions of the rule files a run used (`RuleVersions`) and the
+stream of due dates (`OrdersRng`). The meshes, transforms and picking observers that
+`twin2-viz` adds to the same entities never reach the file, and neither do `RngSeed`,
+the global generator, `AppState` or `SimSpeed`. `twin2-core` does not even depend on `moonshine-save`: the scenario plugin
 makes `Save` a required component of the model's types with
 `App::register_required_components`:
 
@@ -801,17 +803,20 @@ work with `world.trigger_event` too. Against `twin2-headless --serve`:
 
 ```text
 -> {"jsonrpc":"2.0","id":1,"method":"twin/save","params":{"name":"remote","note":"saved over BRP"}}
-<- {"jsonrpc":"2.0","id":1,"result":{"file":"scenarios/remote.scn.ron","format":1,"run":1,"run_hours":0.57375}}
+<- {"jsonrpc":"2.0","id":1,"result":{"file":"scenarios/remote.scn.ron","format":1,"run":1,"run_hours":0.5955555555555555}}
 -> {"jsonrpc":"2.0","id":2,"method":"twin/load","params":{"name":"remote"}}
-<- {"jsonrpc":"2.0","id":2,"result":{"file":"scenarios/remote.scn.ron","format":1,"name":"remote","run_hours":0.57375}}
+<- {"jsonrpc":"2.0","id":2,"result":{"file":"scenarios/remote.scn.ron","format":1,"name":"remote","run_hours":0.5955555555555555}}
 -> {"jsonrpc":"2.0","id":3,"method":"twin/load","params":{"name":"nothing"}}
 <- {"jsonrpc":"2.0","id":3,"error":{"code":-23501,"message":"cannot read the file: No such file or directory (os error 2)"}}
 ```
 
 The headless binary gets three options: `--save FILE` pauses the line at the end of the
 run and saves it, `--scenario FILE` starts from a saved state and runs `--hours` more,
-and `--branches N`, with `--scenario`, runs N branches with the chapter's `branch` on
-worker threads and summarizes them:
+and `--branches N`, with `--scenario`, runs N branches on worker threads and summarizes
+them. The twin's `branch` is the chapter's, extended for Chapter 4: it also reseeds the
+stream of due dates, and draws a worn station's next failure from the life that remains
+at its age (`sample_remaining_life`), since a Weibull life, unlike an exponential one,
+remembers how long the machine has run:
 
 ```sh
 cargo run -p twin2-app --bin twin2-headless -- --hours 2 --save after-2h.scn.ron --report
@@ -824,9 +829,9 @@ cargo run -p twin2-app --bin twin2-headless -- --scenario after-2h.scn.ron --bra
 Hourly KPIs written to twin2_kpis.csv
 Scenario saved to after-2h.scn.ron: run 1 at 2.0 h, format 1
 
-Plant line1: Line 1 - pump housings, 5 stations, loaded in 0.01 s
+Plant line1: Line 1 - pump housings, 5 stations, loaded in 0.02 s
 Scenario after-2h.scn.ron: "after-2h", run 1 at 2.0 h, format 1
-Simulated 1 h (seed 42) in 0.09 s of wall time: 40635x real time
+Simulated 1 h (seed 42) in 0.40 s of wall time: 8963x real time
 
 Line KPIs after 3.0 h
   output        179 good, 8 scrapped, 5 failures
@@ -834,7 +839,7 @@ Line KPIs after 3.0 h
 
 Plant line1: Line 1 - pump housings, 5 stations
 Scenario after-2h.scn.ron: "after-2h", run 1 at 2.0 h, format 1
-20 branches of 1 h, branch seeds 1 to 20, in 0.6 s of wall time
+20 branches of 1 h, branch seeds 1 to 20, in 1.0 s of wall time
   good parts      mean   56.1, sd  10.9, min   26.0, max   67.0
   failures        mean    1.2, sd   0.8, min    0.0, max    3.0
   lead time, min  mean    9.8, sd   3.4, min    7.9, max   23.7

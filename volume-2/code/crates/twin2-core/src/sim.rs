@@ -81,6 +81,31 @@ pub fn sample_life(rng: &mut impl Rng, params: &StationParams) -> f32 {
 }
 // ANCHOR_END: sample_life
 
+// ANCHOR: sample_remaining_life
+/// The operating time until the next failure of a station that has already
+/// run `age_s` since it was last as good as new: what a branch of a saved
+/// scenario draws again (Volume 2, Chapter 3). With a wear shape of 1, the
+/// exponential life has no memory, and this is `sample_life` exactly. Above
+/// 1, the Weibull life given that it has lasted `age_s`: an old station's
+/// remaining life is shorter than a new one's.
+pub fn sample_remaining_life(
+    rng: &mut impl Rng,
+    params: &StationParams,
+    age_s: f64,
+) -> f32 {
+    if params.wear_shape == 1.0 {
+        return sample_exponential(rng, params.mtbf_s);
+    }
+    let shape = f64::from(params.wear_shape);
+    let scale = f64::from(params.mtbf_s) / gamma(1.0 + 1.0 / shape);
+    // P(T > a + r | T > a) = exp((a / scale)^k - ((a + r) / scale)^k),
+    // inverted with an exponential draw of mean 1.
+    let e = f64::from(sample_exponential(rng, 1.0));
+    let aged = (age_s / scale).powf(shape);
+    (scale * (aged + e).powf(1.0 / shape) - age_s) as f32
+}
+// ANCHOR_END: sample_remaining_life
+
 /// The gamma function, by Lanczos' approximation (g = 7, nine terms), good
 /// to about 15 digits for the arguments used here (1 to 2).
 fn gamma(x: f64) -> f64 {
@@ -520,6 +545,44 @@ mod tests {
         assert!((mean - 40.0).abs() < 0.2, "mean was {mean}");
         assert!((var.sqrt() / mean - 0.25).abs() < 0.01);
         assert!(samples.iter().all(|&x| x > 0.0));
+    }
+
+    #[test]
+    fn remaining_life_is_memoryless_without_wear_and_shorter_with_it() {
+        let mut params = StationParams {
+            mean_cycle_s: 40.0,
+            cycle_cv: 0.2,
+            ideal_cycle_s: 36.0,
+            mtbf_s: 3600.0,
+            mttr_s: 600.0,
+            scrap_rate: 0.0,
+            wear_shape: 1.0,
+            service_s: 1800.0,
+        };
+        // Without wear, the draw is the exponential life, whatever the age.
+        let (mut a, mut b) = (
+            stream_rng(3, "test", "failure"),
+            stream_rng(3, "test", "failure"),
+        );
+        for _ in 0..100 {
+            assert_eq!(
+                sample_remaining_life(&mut a, &params, 5000.0),
+                sample_exponential(&mut b, params.mtbf_s)
+            );
+        }
+        // With wear, a new station's mean life is the MTBF, an old one's less.
+        params.wear_shape = 3.0;
+        let mean = |age_s: f64| {
+            let mut rng = stream_rng(4, "test", "failure");
+            let n = 100_000;
+            (0..n)
+                .map(|_| f64::from(sample_remaining_life(&mut rng, &params, age_s)))
+                .sum::<f64>()
+                / f64::from(n)
+        };
+        let (new, old) = (mean(0.0), mean(3600.0));
+        assert!((new - 3600.0).abs() < 36.0, "new: {new}");
+        assert!(old < 0.5 * new, "old: {old}, new: {new}");
     }
 
     #[test]

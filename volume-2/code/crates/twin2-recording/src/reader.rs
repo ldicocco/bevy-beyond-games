@@ -36,6 +36,17 @@ pub struct RecordedSignal {
     pub samples: u64,
 }
 
+/// A source of the recorded signals: what fed them while they were recorded.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RecordedSource {
+    /// The source entity's name: a device's link, `simulation`, ...
+    pub name: String,
+    /// `simulation`, `device`, `replay` or `other`.
+    pub kind: String,
+    /// The signals it fed, in tag order.
+    pub tags: Vec<String>,
+}
+
 // ANCHOR: selection
 /// Which part of a recording to read: a time range of arrivals (log time),
 /// `[from_s, to_s)`, and optionally only some signals.
@@ -198,6 +209,27 @@ impl McapRecording {
     pub fn signal(&self, tag: &str) -> Option<&RecordedSignal> {
         self.signals.iter().find(|s| s.channel.tag == tag)
     }
+
+    // ANCHOR: sources
+    /// The sources that fed the recorded signals, by name, each with its
+    /// signals: a replay that keeps them apart can give each its own link
+    /// states ([`LinkReplay`](crate::LinkReplay)).
+    pub fn sources(&self) -> Vec<RecordedSource> {
+        let mut sources: Vec<RecordedSource> = Vec::new();
+        for signal in &self.signals {
+            let channel = &signal.channel;
+            match sources.iter_mut().find(|s| s.name == channel.source) {
+                Some(source) => source.tags.push(channel.tag.clone()),
+                None => sources.push(RecordedSource {
+                    name: channel.source.clone(),
+                    kind: channel.source_kind.clone(),
+                    tags: vec![channel.tag.clone()],
+                }),
+            }
+        }
+        sources
+    }
+    // ANCHOR_END: sources
 
     /// Messages in the file, and its first and last log times.
     pub fn message_count(&self) -> u64 {

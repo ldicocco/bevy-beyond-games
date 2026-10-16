@@ -23,9 +23,9 @@ tokio = { workspace = true }
 postcard = { workspace = true }
 serialport = { workspace = true }
 rand = { workspace = true }
-# The serial port as a tokio stream (without libudev on Linux, as in
-# Chapter 13).
-tokio-serial = { version = "5.5.0", default-features = false }
+# The node drivers (serial, MQTT) and the mapping onto the device source,
+# which live with the twin's protocols since its turn of Chapter 14.
+twin2-protocols = { path = "../twin2-protocols", features = ["serial"] }
 # The temperature sensor's driver, blocking flavor: the simulated node reads
 # a simulated sensor through it, as Chapter 16 reads a real one on a Pi.
 sht4x = "0.2.0"

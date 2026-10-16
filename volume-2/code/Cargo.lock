@@ -3974,8 +3974,12 @@ dependencies = [
  "sparkplug-rs",
  "tokio",
  "tokio-modbus",
+ "twin2-app",
+ "twin2-control",
+ "twin2-core",
  "twin2-io",
  "twin2-protocols",
+ "twin2-scenarios",
  "twin2-signals",
 ]
 
@@ -4000,9 +4004,9 @@ dependencies = [
  "serialport",
  "sht4x",
  "tokio",
- "tokio-serial",
  "twin2-io",
  "twin2-messages",
+ "twin2-protocols",
  "twin2-signals",
  "uuid",
 ]
@@ -12665,14 +12669,20 @@ dependencies = [
 name = "twin2-app"
 version = "0.1.0"
 dependencies = [
+ "async-opcua",
  "bevy",
  "bevy_ratatui",
  "crossterm",
  "ctrlc",
  "ratatui",
  "serde_json",
+ "tokio",
+ "tokio-modbus",
  "twin2-control",
  "twin2-core",
+ "twin2-io",
+ "twin2-protocols",
+ "twin2-recording",
  "twin2-scenarios",
  "twin2-signals",
  "twin2-viz",
@@ -12698,7 +12708,24 @@ dependencies = [
  "rand_distr",
  "ron 0.12.2",
  "serde",
+ "twin2-recording",
  "twin2-signals",
+]
+
+[[package]]
+name = "twin2-edge"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "ctrlc",
+ "rumqttc",
+ "rumqttd",
+ "serde_json",
+ "twin2-app",
+ "twin2-control",
+ "twin2-core",
+ "twin2-protocols",
+ "twin2-scenarios",
 ]
 
 [[package]]
@@ -12721,19 +12748,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "twin2-node-logic"
+version = "0.1.0"
+dependencies = [
+ "embassy-futures",
+ "embassy-sync",
+ "minimq",
+ "postcard",
+ "twin2-messages",
+]
+
+[[package]]
 name = "twin2-protocols"
 version = "0.1.0"
 dependencies = [
  "async-opcua",
  "bevy",
+ "postcard",
+ "rand 0.10.3",
+ "rand_distr",
  "rumqttc",
  "rumqttd",
  "serde",
  "serde_json",
+ "serialport",
  "tokio",
  "tokio-modbus",
  "tokio-serial",
  "twin2-io",
+ "twin2-messages",
+ "twin2-node-logic",
  "twin2-signals",
 ]
 

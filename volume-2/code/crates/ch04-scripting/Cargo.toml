@@ -14,7 +14,7 @@ bevy = { workspace = true }
 # types (vectors, transforms, colors, ...), which rules do not need.
 # `lua54` builds Lua 5.4 from its C sources (mlua's `vendored` feature), so no
 # system library is needed; `core_functions` gives scripts the `world` API.
-bevy_mod_scripting = { version = "0.23.0", default-features = false, features = [
+bevy_mod_scripting = { workspace = true, default-features = false, features = [
     "lua54",
     "rhai",
     "core_functions",

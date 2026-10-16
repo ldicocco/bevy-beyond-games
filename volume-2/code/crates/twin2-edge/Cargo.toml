@@ -1,0 +1,52 @@
+[package]
+name = "twin2-edge"
+description = "Production-line digital twin, version 2: the headless twin, built slim for a Raspberry Pi next to the line (Volume 2, Chapter 16)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# ANCHOR: edge_bin
+# The edge binary is `twin2-headless`, from twin2-app's source, built here
+# without the window and without the Remote Protocol. Cargo resolves the
+# features of one build together, and this package asks `twin2-app` for
+# neither, so `cargo build -p twin2-edge` compiles no rendering, no windows
+# and no audio. Its plants are twin2-app's: `assets/` next to the binary.
+[[bin]]
+name = "twin2-edge"
+path = "../twin2-app/src/bin/twin2-headless.rs"
+# ANCHOR_END: edge_bin
+
+[dependencies]
+# ANCHOR: edge_deps
+twin2-app = { path = "../twin2-app", default-features = false }
+# What `twin2-headless.rs` names directly. Bevy with the twin's own
+# features (see twin2-core's manifest).
+bevy = { version = "0.20.0", default-features = false, features = [
+    "default_app",
+    "std",
+    "multi_threaded",
+    "serialize",
+    "bevy_world_serialization",
+] }
+twin2-control = { path = "../twin2-control" }
+twin2-core = { path = "../twin2-core" }
+twin2-scenarios = { path = "../twin2-scenarios" }
+serde_json = { workspace = true, optional = true }
+# ANCHOR_END: edge_deps
+# `twin2-sim-node`: Chapter 14's station node, simulated, over MQTT.
+twin2-protocols = { path = "../twin2-protocols" }
+# Ctrl+C and SIGTERM end the simulated node, as `systemctl stop` would.
+ctrlc = { version = "3.5.2", features = ["termination"] }
+
+[dev-dependencies]
+# The test runs a broker and a subscriber in its own process.
+rumqttd = { workspace = true }
+rumqttc = { workspace = true }
+
+[features]
+# The Remote Protocol, as in twin2-app. Off for the Pi: in Bevy 0.20 it
+# brings the audio and rendering crates along, and the plant's network is
+# no place for it (Volume 1, Chapter 17).
+brp = ["twin2-app/brp", "bevy/bevy_remote", "dep:serde_json"]

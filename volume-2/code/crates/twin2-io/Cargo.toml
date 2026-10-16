@@ -8,10 +8,18 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-bevy = { workspace = true }
+# Bevy without rendering: the same features as `twin2-core` (see its
+# manifest), so that a headless build of the twin stays slim (Volume 2,
+# Chapter 16).
+bevy = { version = "0.20.0", default-features = false, features = [
+    "default_app",              # assets, log, states, executor, type registry
+    "std",
+    "multi_threaded",
+    "serialize",                # serde for Bevy's types (saved scenarios)
+    "bevy_world_serialization", # world snapshots (saved scenarios)
+] }
 # On crates.io the crate is `bevy-tokio-tasks`, with hyphens; its library is
-# `bevy_tokio_tasks`. (The workspace's `bevy_tokio_tasks` entry cannot be
-# resolved under that name.)
+# `bevy_tokio_tasks`. Cargo needs the published name.
 bevy_tokio_tasks = { package = "bevy-tokio-tasks", version = "0.20.0" }
 tokio = { workspace = true }
 # CancellationToken, to stop driver tasks.

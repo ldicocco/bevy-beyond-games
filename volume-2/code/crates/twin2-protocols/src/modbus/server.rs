@@ -108,6 +108,11 @@ impl ModbusService {
     fn answer(&self, request: Request<'static>) -> Result<Response, ExceptionCode> {
         let snapshot = self.image.borrow().clone();
         let map = &self.map;
+        // Signals were added or removed: until the session has built the
+        // new map, an address may name another signal. Ask to come back.
+        if snapshot.layout.version != map.version {
+            return Err(ExceptionCode::ServerDeviceBusy);
+        }
         match request {
             Request::ReadCoils(start, count) => map
                 .read_bits(Table::Coil, start, count, &snapshot)

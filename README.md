@@ -18,7 +18,7 @@ around programs that compile and run. This first edition targets **Bevy 0.20**.
 | Volume | Title | Contents | Read |
 |---|---|---|---|
 | [1](volume-1/README.md) | Foundations | 28 chapters, 7 appendices | [PDF](volume-1/book/Bevy-Beyond-Games-Volume-1.pdf) · [chapters](volume-1/README.md#contents) |
-| [2](volume-2/README.md) | Simulation, Physics and Devices | 20 chapters | [PDF](volume-2/book/Bevy-Beyond-Games-Volume-2.pdf) · [chapters](volume-2/README.md#contents) · [sketches](volume-2/sketches/Volume-2-Sketches.pdf) |
+| [2](volume-2/README.md) | Simulation, Physics and Devices | 20 chapters | [PDF](volume-2/book/Bevy-Beyond-Games-Volume-2.pdf) · [chapters](volume-2/README.md#contents) |
 | [3](volume-3/README.md) | Engineering Tools and Visualization | 15 chapters planned | [sketches](volume-3/sketches/Volume-3-Sketches.pdf) |
 <!-- volumes:end -->
 
@@ -51,6 +51,15 @@ cargo run -p twin-app --bin twin-app         # larger programs live in code/crat
 cargo test -p twin-core
 ```
 
+Volume 2 has no examples package: every chapter has a crate of its own, and the
+twin's version 2 lives in the `twin2-*` crates:
+
+```sh
+cd volume-2/code
+cargo run -p ch02-randomness --example ch02_streams      # chapter crates: crates/chNN-*
+cargo run -p twin2-app --bin twin2-headless -- --hours 8
+```
+
 The first build of a workspace compiles Bevy and takes a few minutes; later builds
 take seconds. Headless examples exit by themselves; windowed examples run until you
 close them.
@@ -69,7 +78,9 @@ volume-N/
     Bevy-Beyond-Games-Volume-N.pdf   generated: the whole volume
   code/           the volume's Cargo workspace (Bevy 0.20 defined once)
     examples/     package with the runnable examples (examples/chNN_*.rs) and assets
-    crates/       multi-crate programs, such as the capstone's
+    crates/       multi-crate programs, such as the capstone's; in Volume 2, also one
+                  crate per chapter (crates/chNN-*/examples/chNN_*.rs)
+    firmware/     Volume 2 only: the ESP32 firmware, a workspace of its own
   sketches/       chapter sketches, while the volume is planned
 tools/
   build_book.py      check / md / diagrams / pdf / readme / all, per volume
@@ -94,7 +105,7 @@ so the text always shows the code that actually runs. Every tool takes
 ```sh
 python3 tools/build_book.py check              # validate includes, anchors and image links
 python3 tools/build_book.py all --volume 1     # diagrams + chapters/*.md + READMEs + PDF
-python3 tools/build_sketches.py --volume 2     # the chapter sketches of Volume 2
+python3 tools/build_sketches.py --volume 3     # the chapter sketches of Volume 3
 ```
 
 Requirements: Python 3.11+, [pandoc](https://pandoc.org) 3.x,
@@ -109,7 +120,7 @@ check its layout while writing or to send it to a reviewer, build it on demand:
 python3 tools/build_book.py pdf --volume 1 --only 05     # Volume 1, Chapter 5
 python3 tools/build_book.py pdf --volume 1 --only 00     # Volume 1, the preface
 python3 tools/build_book.py pdf --volume 1 --only E-     # Volume 1, Appendix E
-python3 tools/build_sketches.py --volume 2 --only 6      # the sketch of Volume 2, Chapter 6
+python3 tools/build_sketches.py --volume 3 --only 6      # the sketch of Volume 3, Chapter 6
 ```
 
 For the books, `--only` matches the beginning of the chapter's file name in

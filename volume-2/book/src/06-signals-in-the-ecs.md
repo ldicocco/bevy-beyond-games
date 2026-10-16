@@ -860,16 +860,172 @@ line, and `link_axis` keeps the three plots on one time axis while you pan and z
 
 ## The twin, version 2
 
-In this chapter's piece of the twin, every station and belt of the line gets its
-sensors and actuators as entities of `twin2-signals`: part present, busy, blocked and
-fault signals on each station, a barrier at the end of each belt, drives and station
-starts as actuators, all named in the twin's tag map. Both of the twin's modes feed them
-through the simulation source, and a recording or a device can take their place, signal
-by signal. The control logic of the line, which Chapter 4 separated from the plant,
-moves down a level: it reads sensors and writes actuator commands instead of reaching
-into the model, so that an external controller can replace it (Chapter 19). And the 3D
-view gets a signal panel next to Volume 1's panels, with each station's signals, their
-device times and qualities, and a short history per signal.
+In this chapter's piece of the twin (refactoring 9 of the plan of this series), every
+station and belt gets its sensors and actuators as entities of `twin2-signals`, fed by
+the twin's simulation, and stations can be controlled over them. The code is in
+`twin2-core/src/signals.rs`, with smaller pieces in `twin2-scenarios` (the tag map),
+`twin2-control` (routing), `twin2-viz` (a panel) and `twin2-app` (two flags).
+
+### Standard signals
+
+Every station has the same eight signals, named after it, and the belt that feeds a
+station has three more, named after that station:
+
+```rust
+{{#include ../../code/crates/twin2-core/src/signals.rs:suffixes}}
+```
+
+The Mill's are `mill.busy`, `mill.load`, `mill.infeed_arrived` and so on. Each has a
+Modbus-style default address, in a block per station: discrete inputs from `di:8i`,
+coils `coil:2i` and `coil:2i+1`, a 32-bit counter at `ir:4i` and the belt's count at
+`ir:4i+2`, for the station at position `i`. A Modbus server or a PLC (Chapters 13 and
+19) therefore finds every signal of any line without a word in the plant's files. The
+files only add what the model cannot know. The twin's tag map, which replaced Chapter
+1's five-column file, now holds three process values that small models compute from a
+station's state (a spindle that warms while it works, a bath that cools while its
+station is down):
+
+```text
+{{#include ../../code/crates/twin2-app/assets/plant/line1.tags.csv}}
+```
+
+`twin_tag_map` merges the two: a file row with a standard tag replaces that signal's
+defaults (an address, a period, a limit), any other row adds a signal, and it reports a
+row that would turn a sensor into an actuator or take another signal's address. For line
+1 that makes 55 signals. `twin2-scenarios` checks the merge with the rest of the plant
+and keeps the result as the `TagMap` resource; a row that the model has no value for
+(a sensor a device will feed, Chapter 14) gets its entity anyway, and stays without a
+value until a source takes it over.
+
+### One step: read, decide, write
+
+```rust
+{{#include ../../code/crates/twin2-core/src/signals.rs:plugin}}
+```
+
+Three details make the layer fit the twin. Signal time is the line's `SimClock`
+(Chapter 3), copied into `SignalClock` before each step, so a loaded scenario's readings
+continue at its saved time. The signals are derived data: `sync_signals` builds them for
+every station that has none, which covers a new line, a rebuilt one and a loaded
+scenario, and rebuilds all of them when the tag map changes. And the signal sets run
+before the tick: the sensors measure the plant as the previous tick left it, the control
+logic decides, and its commands reach the plant in this tick. That is the cell's cycle
+again (plant, inputs, logic, outputs, plant), with the step boundary in another place,
+so that the first commands of a run reach the plant in its first tick. Measuring is a
+plain system over the model:
+
+```rust
+{{#include ../../code/crates/twin2-core/src/signals.rs:measure_plant}}
+```
+
+Sensor noise has a stream per tag, keyed on the line's seed with the purpose `noise`, as
+Chapter 2 prescribed, and the plant never reads a signal unless a station is controlled
+over them. The test `more_sensors_and_more_noise_change_nothing_in_the_plant` in
+`twin2-core/tests/signals.rs` adds three noisy process values and compares an eight-hour
+run bit for bit, and the headless reports of all five plants of Chapters 1 to 4 are
+byte-identical to what they were before this chapter, apart from their timing lines.
+
+### Stations controlled over signals
+
+Chapter 4 gave every station rules, and the rule `external` for a controller outside
+the twin. The twin's own `external` controllers answer from signals:
+
+```rust
+{{#include ../../code/crates/twin2-core/src/signals.rs:controllers}}
+```
+
+`twin2-control` puts these two controllers in its `ExternalControllers`, so every
+station marked `external` in the line file decides from the commands that reached its
+`load` and `service` actuators, whoever wrote them: the twin's own program, a test, or,
+in Chapters 13 and 19, a PLC through a protocol server. The plant `line1-signals` is
+line 1 with every station `external` and the twin's program driving them:
+
+```toml
+{{#include ../../code/crates/twin2-app/assets/plant/line1-signals.line.toml:signal_program}}
+```
+
+```toml
+{{#include ../../code/crates/twin2-app/assets/plant/line1-signals.line.toml:external}}
+```
+
+The `load` command is a *permissive*, not an order: it says that the station may load,
+and the plant's own interlocks (a part has arrived, the station is free) decide the
+moment, as they would in a machine. With Volume 1's rules, the program permits every
+load and no service, so the twin over its signals must do exactly what it does without
+them:
+
+```rust
+{{#include ../../code/crates/twin2-app/tests/signals.rs:same_kpis_test}}
+```
+
+```text
+running 2 tests
+test an_outside_controller_drives_a_station_over_its_signals ... ok
+test the_built_in_rules_over_signals_give_the_same_run ... ok
+```
+
+```sh
+cargo run -p twin2-app --bin twin2-headless -- --plant line1-signals --report
+```
+
+```text
+...
+Line KPIs after 8.0 h
+  output        421 good, 22 scrapped, 14 failures
+  throughput    52.6 parts/h
+...
+Rules
+  Saw      dispatch external, service external: 0 services, 0.0 h
+  Mill     dispatch external, service external: 0 services, 0.0 h
+  Drill    dispatch external, service external: 0 services, 0.0 h
+  Wash     dispatch external, service external: 0 services, 0.0 h
+  Inspect  dispatch external, service external: 0 services, 0.0 h
+```
+
+Every number is line 1's, down to the hourly CSV. The equality is exact because the
+program's commands do not depend on sensors. A program whose permissives do (stop
+loading the Drill while the Wash's infeed is full) sees each step's inputs and acts in
+the same step, so it reacts to a change one step after it happened, exactly as a PLC
+reacts one scan late; such a controller can only be compared statistically, with
+Chapter 2's method. The second test plays such an outside controller: it lets the Drill
+load for one hour of the run and then withdraws the permission, and the Drill stops
+after the part it is holding.
+
+### Scenarios, recordings and the panel
+
+Signals are not saved with a scenario. They are derived from the line and the tag map,
+a loaded line gets fresh ones on its first step (the test in
+`twin2-scenarios/tests/signals.rs` checks it), and their noise streams start again from
+their seeds. What an outside controller had commanded is its own state, and it sends
+its commands again, as after a reconnect. The scenario format is unchanged.
+
+Two options of the headless twin (its batch and served runs) and of the window record
+and replay the twin's signals:
+
+```sh
+cargo run -p twin2-app --bin twin2-headless -- --report --record-signals line1.csv
+cargo run -p twin2-app --bin twin2-headless -- --report --replay-signals line1.csv
+```
+
+```text
+Signals recorded to line1.csv: 97755 samples of 55 signals
+Signals replayed from line1.csv: 97745 samples to 45 sensors, 10 skipped
+```
+
+The replay feeds every sensor in the recording from it and leaves the actuators to the
+simulation, so that commands still reach the plant; the ten skipped samples are the
+actuators' feedback. The file's extension chooses the format
+(`twin2-app/src/signal_files.rs`), and Chapter 17 adds `.mcap`. Finally, the window shows the selected station's signals in
+an egui panel at the top right (`G` hides it), a plugin of its own,
+`TwinSignalPanelPlugin`, so that applications using `TwinVizPlugin` without signals on
+screen do not get it:
+
+![The twin with the Mill selected: its thirteen signals with value, device time, quality, source and command (the program's load and service commands confirmed), and fifteen minutes of history, in which the Mill, the bottleneck, has been busy throughout.](../images/screens/ch06_twin_signals.png)
+
+The layer has a price. When it was added, it made an eight-hour batch run of line 1
+about a fifth slower on the author's machine (0.9 s instead of 0.8 s), for 55 signals
+measured every half-second step; wall times vary with the machine and its load, and the
+chapters after this one add more to the twin.
 
 ## When not to build your own signal layer
 

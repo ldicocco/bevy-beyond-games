@@ -24,6 +24,8 @@ pub use source::MqttSource;
 
 /// Re-exported for the options of [`MqttPublisher`] and [`MqttSource`].
 pub use rumqttc::v5::MqttOptions;
+/// Re-exported for [`MqttPublisher::qos`].
+pub use rumqttc::v5::mqttbytes::QoS;
 
 // ANCHOR: topics
 /// The topic layout of one plant: every topic is derived from a tag or a

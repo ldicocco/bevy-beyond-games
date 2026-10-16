@@ -38,10 +38,13 @@ pub mod tools;
 pub mod writer;
 
 pub use format::{CommandEvent, LinkEvent, QualityEvent, SampleMessage, SignalChannel};
-pub use reader::{McapReader, McapRecording, RecordedSignal, Selection};
+pub use reader::{
+    McapReader, McapRecording, RecordedSignal, RecordedSource, Selection,
+};
 pub use recorder::{
-    Entry, McapRecorder, McapRecorderPlugin, RecorderSettings, RecordingFinished,
-    RecordingStats, StartRecording, StopRecording, start_recording, stop_recording,
+    Entry, FinishOnExit, McapRecorder, McapRecorderPlugin, RecorderSettings,
+    RecordingFinished, RecordingStats, StartRecording, StopRecording, start_recording,
+    stop_recording,
 };
 pub use replay::{LinkReplay, LinkReplayPlugin};
 pub use tools::{Recovered, recover, trim};

@@ -509,12 +509,14 @@ as a cut wire would.
 | Bluetooth LE | `esp-radio`, `trouble-host` | `btleplug` | battery nodes, a laptop nearby | range, 20-byte packets |
 
 Every link ends in a `twin2-io` driver (Chapter 5) whose messages are Chapter 6's
-`DeviceUpdate` and `DeviceCommand`, with one translation for all three, in
-`code/crates/ch14-esp32/src/mapping.rs`. A point's address is the node's name and the
-point's, such as `bench-1/temp`, and the node's `Hello` says which points exist:
+`DeviceUpdate` and `DeviceCommand`, with one translation for all three, `NodeMap`. It
+lives in `twin2-protocols` (`code/crates/twin2-protocols/src/node/`), with the drivers,
+because the twin uses them too (the section "The twin, version 2"). A point's address
+is the node's name and the point's, such as `bench-1/temp`, and the node's `Hello` says
+which points exist:
 
 ```rust
-{{#include ../../code/crates/ch14-esp32/src/mapping.rs:update}}
+{{#include ../../code/crates/twin2-protocols/src/node/mod.rs:update}}
 ```
 
 The tag map, `assets/bench.tags.csv`, gives the readings their scale, period and
@@ -534,7 +536,8 @@ The ESP32-C3, C6 and S3 have a USB serial and JTAG controller of their own, wire
 the DevKitC-1 to its port marked USB: one cable flashes the chip, carries its data, and
 powers it. To the computer it is a serial port (`/dev/cu.usbmodem...` on macOS,
 `/dev/ttyACM0` on Linux, `COM3` on Windows) whose name may change when the cable is
-plugged in again. The driver, `SerialNode` in `src/serial.rs`, therefore finds the port
+plugged in again. The driver, `SerialNode` (in `node/serial.rs`, behind
+`twin2-protocols`' feature `serial`), therefore finds the port
 anew before every connection, by Espressif's USB vendor and product IDs (`0x303a` and
 `0x1001`, the numbers `espflash` looks for), or with a closure that the simulated node
 supplies.
@@ -547,7 +550,7 @@ state, and every link of this volume goes through Chapter 5's supervisor. Connec
 means an answer, not an open port:
 
 ```rust
-{{#include ../../code/crates/ch14-esp32/src/serial.rs:connect}}
+{{#include ../../code/crates/twin2-protocols/src/node/serial.rs:connect}}
 ```
 
 The driver asks the node to describe itself and waits for its `Hello`, whose protocol
@@ -555,7 +558,7 @@ version `NodeMap::from_hello` checks; the readings that arrive with it are kept.
 session then translates in both directions:
 
 ```rust
-{{#include ../../code/crates/ch14-esp32/src/serial.rs:run}}
+{{#include ../../code/crates/twin2-protocols/src/node/serial.rs:run}}
 ```
 
 The node refreshes every point each second, so three seconds of silence end the
@@ -613,8 +616,9 @@ cargo run -p ch14-esp32 --example ch14_serial_node
 parts counted by the node since its reset: 0
 ```
 
-The lines that start with `node:` come from the simulated node and carry its own time,
-a few milliseconds ahead of the application's. The temperature starts as `bad
+The example runs in real time, on threads, so its times and offsets vary by a few
+milliseconds from run to run. The lines that start with `node:` come from the simulated
+node and carry its own time, a few milliseconds ahead of the application's. The temperature starts as `bad
 (device)`: the node reports it bad until its first measurement, and the device source
 passes the node's quality through.
 
@@ -710,13 +714,13 @@ one CA certificate compiled in (its `webpki` verifier needs `std`), and it wants
 16 KB record buffers. The chapter assumes the usual alternative: a separate network
 segment for the nodes and their broker.
 
-The application's side, `src/mqtt.rs` in the chapter's crate, is a small `rumqttc`
-driver (the twin's MQTT client is Chapter 13's): it connects with a last will of its
-own, subscribes to the node's topics, asks the node to describe itself, and ends the
-link when the node's status says `offline`. `examples/ch14_mqtt_node.rs` runs a broker
-in the process (`rumqttd`), the simulated node with the firmware's MQTT session over a
-TCP socket, and the driver behind the device source. At 3 s the node's network cable
-is pulled:
+The application's side, `MqttNode` (in `twin2-protocols`' `node/mqtt.rs`), is a small
+`rumqttc` driver with Chapter 13's `Topics` (root `plant`): it connects with a last
+will of its own, subscribes to the node's topics, asks the node to describe itself,
+and ends the link when the node's status says `offline`. `examples/ch14_mqtt_node.rs`
+runs a broker in the process (`rumqttd`), the simulated node with the firmware's MQTT
+session over a TCP socket, and the driver behind the device source. At 3 s the node's
+network cable is pulled:
 
 ```sh
 cargo run -p ch14-esp32 --example ch14_mqtt_node
@@ -745,7 +749,8 @@ cargo run -p ch14-esp32 --example ch14_mqtt_node
  5.25  bench.relay command 2: acknowledged -> confirmed
 ```
 
-The broker announces the node's last will 20 ms after the cable is pulled, and the
+As before, the times vary by a few milliseconds from run to run. The broker announces
+the node's last will about 20 ms after the cable is pulled, and the
 application lowers the readings at once, although its own connection to the broker is
 fine: a last will tells a subscriber about the publisher behind the broker. (The
 simulation closes the node's socket, so the broker notices at once; a node that loses
@@ -893,13 +898,112 @@ of the radios Wokwi simulates before you rely on it.
 
 ## The twin, version 2
 
-In this chapter's piece of the twin, an ESP32 node measures a real station of the line,
-a light barrier at its exit and a cycle counter, and feeds the twin in shadow mode:
-the twin runs next to the station, takes the node's readings through the same device
-source and serial driver, and compares the measured cycle times with its model's. The
-node's firmware, `twin2-node`, lives in the firmware's workspace and speaks
-`twin2-messages`; its serial driver and its mapping onto MQTT topics join the twin's
-protocols in `twin2-protocols`, next to Chapter 13's clients and servers.
+Chapter 17 gave the twin a shadow mode: a station whose `<station>.good_count` comes
+from the plant instead of the simulation is compared with the model, part by part. A
+recording can play the plant, and so can a device. This chapter's piece of the twin is
+that device: a node on one station of the real line, which counts the good parts the
+station finishes and measures when it works, and a way to connect it.
+
+### The station node
+
+The twin's node is simpler than the bench node. It measures only, so it has no outputs,
+refuses every write, and keeps no safe state; its logic is `twin2-node-logic`, in the
+firmware's workspace, with three points:
+
+```rust
+{{#include ../../code/firmware/twin2-node-logic/src/lib.rs:points}}
+```
+
+```rust
+{{#include ../../code/firmware/twin2-node-logic/src/lib.rs:node_io}}
+```
+
+The light barrier sits on the station's good-part exit (scrap leaves by another chute),
+and the machine's "cycle running" contact, a relay contact that most machine
+controllers can spare, says when it works. Both are debounced and dated as on the bench
+node, and a part is counted when it breaks the beam. The firmware, `twin2-node`, gives
+the logic two pins (GPIO3 and GPIO10, switching to ground) and the serial or MQTT link
+of Chapter 14's node:
+
+```rust
+{{#include ../../code/firmware/twin2-node/src/main.rs:station_io}}
+```
+
+```sh
+cargo build --release -p twin2-node      # in code/firmware/; 119,472 bytes of flash
+```
+
+### Nodes as sources of the twin
+
+The drivers of this chapter, `NodeMap`, `SerialNode` and `MqttNode`, moved into
+`twin2-protocols` (module `node`), beside Chapter 13's clients. A node is a source like
+any other: a `twin2-io` link with a `DeviceSource`, read-only here, since the twin's
+commands belong to its simulation. Which signals it feeds, the tag map says, by address.
+The plant `line1-node` is line 1 with three rows more in its tag map:
+
+```text
+{{#include ../../code/crates/twin2-app/assets/plant/line1-node.tags.csv}}
+```
+
+The Mill's standard `good_count` and `busy` now have the node's addresses, and
+`mill.exit_barrier` is a signal that only the node feeds. Without a node, the
+simulation feeds the first two as before, and `line1-node` runs exactly like `line1`
+(the report of an eight-hour run is the same, line for line, but for the plant's name
+and the wall time). With `twin2-headless --serve --node line1-mill@LINK`, the twin
+connects the node and points every sensor whose address starts with `line1-mill/` at
+the node's link, after the twin's signals are built and before they acquire, as
+Chapter 17's replay does:
+
+```rust
+{{#include ../../code/crates/twin2-app/src/nodes.rs:follow_nodes}}
+```
+
+`LINK` is `serial:PATH`, `usb` (the first ESP32 on USB), `pty:PATH`, `mqtt:HOST:PORT`
+(topics under `plant`), or `sim`. A node runs on the wall clock, so the twin must too:
+with a real node, the twin refuses any `--speed` but 1.
+
+### A shadow run
+
+`sim` is the station node of `twin2_protocols::node::sim`: the firmware's logic on a
+simulated station, behind a pseudo-terminal and the real serial driver. Its station is
+the Mill of Chapter 17's `line1-slow-mill`:
+
+```rust
+{{#include ../../code/crates/twin2-protocols/src/node/sim.rs:sim_station}}
+```
+
+Its clock runs at the twin's speed, so that half an hour of the line takes thirty
+seconds and the two timelines still agree:
+
+```sh
+cargo run -p twin2-app --bin twin2-headless -- --plant line1-node --serve \
+    --speed 60 --hours 0.5 --report --shadow --node line1-mill@sim \
+    --record-signals shadow.mcap
+```
+
+```text
+Node line1-mill: simulated here, on a pseudo-terminal
+Line KPIs after 0.5 h
+  output        31 good, 1 scrapped, 1 failures
+...
+Node line1-mill: Connected, 5167 values, 3 sensors fed, 0 unknown addresses
+Signals recorded to shadow.mcap: 11388 samples of 57 signals, 58 events, 372 KiB
+
+Shadow mode: working time per good part, measured by the plant and predicted by the model
+  station   parts  measured     model   residual (± standard error)
+  Mill         26   61.01 s   55.56 s    +5.45 ± 2.61 s
+```
+
+Only the Mill is in shadow; the rest of the line is the twin's. The node's 26 parts put
+the Mill's cycle 5.4 s above the model's, with a standard error of 2.6 s: half an hour
+shows that the model is off, not by how much (Chapter 17 needed a shift for a second).
+The node's station runs on the wall clock, on a thread of its own, so the number of
+values, the measured time and the residual vary a little from run to run (another run
+gave +5.23 ± 2.57 s). And unlike a twin replaying its own recording, the node's edges
+do not fall on the twin's half-second steps: the node dates them with its own clock. The recording keeps
+the node's samples with their source, `node line1-mill`. With a board, the same run is
+`--node line1-mill@usb --speed 1`; Chapter 16 runs it on a Raspberry Pi next to the
+line, with the node on the Pi's broker (`@mqtt:...`).
 
 ## When not to write firmware
 
@@ -910,8 +1014,6 @@ protocols in `twin2-protocols`, next to Chapter 13's clients and servers.
   a web server, a database: a Raspberry Pi (Chapter 16), or the ESP-IDF route with
   `std` (`esp-idf-svc`), which this book does not take.
 - **Safety functions.** Never on this node, whatever its interlocks do.
-- **A quick look.** To see a sensor's values once, a USB adapter and a script are
-  faster than a protocol, a message crate and three links.
 
 ## Common pitfalls
 
@@ -930,8 +1032,6 @@ protocols in `twin2-protocols`, next to Chapter 13's clients and servers.
   application to ask again.
 - **Assuming a port's name.** USB serial ports come and go and change their names; find
   the node by its vendor and product IDs.
-- **Mixing `trouble-host` and `esp-radio` versions** other than the tested combination:
-  follow `esp-generate` until `esp-radio` 1.0.
 
 ## Summary
 

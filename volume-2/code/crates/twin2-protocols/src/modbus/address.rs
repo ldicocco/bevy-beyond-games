@@ -43,7 +43,8 @@ impl Table {
         matches!(self, Table::Coil | Table::HoldingRegister)
     }
 
-    fn prefix(self) -> &'static str {
+    /// The table's name in the tag map: `coil`, `di`, `ir`, `hr`.
+    pub fn prefix(self) -> &'static str {
         match self {
             Table::Coil => "coil",
             Table::DiscreteInput => "di",
@@ -144,6 +145,13 @@ impl ModbusAddress {
         }
     }
     // ANCHOR_END: encode
+}
+
+/// Whether an address names a Modbus table (`coil:`, `di:`, `ir:`, `hr:`),
+/// rather than a point of another protocol.
+pub fn is_modbus(text: &str) -> bool {
+    matches!(text.split(':').next(), Some("coil" | "di" | "ir" | "hr"))
+        && text.contains(':')
 }
 
 impl FromStr for ModbusAddress {

@@ -4,7 +4,8 @@
 with Rust's Data-Driven Engine*, Volume 1: *Foundations*. The course has three
 volumes; this outline covers the first. Volume 2 (*Simulation, Physics and Devices*)
 and Volume 3 (*Engineering Tools and Visualization*) are planned in
-`planning/volumes-2-3-plan.md` and sketched in `volume-2/sketches/` and
+`planning/volumes-2-3-plan.md`. Volume 2 is being written in `volume-2/book/src/`
+(its unwritten chapters are sketches there); Volume 3 is sketched in
 `volume-3/sketches/`.
 
 **Reader:** an experienced programmer who knows Rust reasonably well but has only a

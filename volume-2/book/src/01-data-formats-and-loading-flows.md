@@ -382,8 +382,9 @@ as the chapter's files do.
 The tag map is not a tree but a table: one row per signal, the same columns in every
 row. Such tables usually live in a spreadsheet kept by a controls engineer, next to the
 PLC program, and CSV is what every spreadsheet writes. The columns are `tag`,
-`station`, `kind`, `unit` and `address`. Chapter 6 builds the signal model on them, and
-Chapter 13 explains the addresses: `di`, `ir`, `coil` and `hr` are Modbus's four data
+`station`, `kind`, `unit` and `address`. Chapter 6 builds the signal model on them and
+adds columns for scaling, timing and limits, and Chapter 13 explains the addresses:
+`di`, `ir`, `coil` and `hr` are Modbus's four data
 tables (discrete inputs, input registers, coils, holding registers). This chapter only
 checks that every tag belongs to a station and that no two tags share an address.
 
@@ -611,10 +612,10 @@ version 2").
 
 ### Plugins that bring their own files
 
-In an application made of plugins, each plugin should bring its own files. In the
-twin, the tag map belongs with the signal layer (Chapter 6), and the core should not
-have to list it. `configure_loading_state` adds collections to a loading state that
-another plugin created:
+In an application made of plugins, each plugin should bring its own files: a signal
+layer, say, should be able to add its tag map without the core listing it.
+`configure_loading_state` adds collections to a loading state that another plugin
+created:
 
 ```rust,ignore
 // In the signal layer's plugin, not in the core:
@@ -751,8 +752,8 @@ One subtlety shows only with several files. A structural edit often spans two of
 them: a new station needs a row in the line and a position in the layout. The files are
 saved one after the other, and in between, the plant is invalid. The check treats that
 like any invalid edit, and keeps the last valid configuration until the second file
-arrives. Loading a saved scenario (Chapter 3) will take the same path: a new
-configuration, patched in or rebuilt.
+arrives. Loading a saved scenario (Chapter 3) is a different matter: it brings a whole
+line, state included, and replaces the running one as a new run.
 
 ## Putting it together: a plant that loads and changes
 
@@ -843,16 +844,20 @@ from the files of this chapter, waits for them in a loading state, and follows t
 while it runs. The work is split between a new crate and the core:
 
 - `twin2-scenarios` turns files into configuration. Its `config` module holds the file
-  types of `ch01-data-formats` (the line may also set its step, `step_s`, 0.5 s by
-  default), the checks, the loading state and the system that follows the files. Its
-  plugin is `TwinScenariosPlugin { plant, seed }`; Chapter 3 adds saved scenarios
-  beside it.
+  types of `ch01-data-formats`, the checks, the loading state and the system that
+  follows the files. Later chapters add optional keys to the line file (its step
+  `step_s`, 0.5 s by default; rules in Chapter 4; a signal program in Chapter 6) and
+  columns to the tag map (Chapter 6). The plugin is
+  `TwinScenariosPlugin { plant, seed }`; Chapter 3 adds saved scenarios beside it.
 - `twin2-core` turns configuration into a line. It knows nothing about files: whoever
   writes its `LineConfig` resource, the core builds, patches or rebuilds the line.
 
-The plants live in `code/crates/twin2-app/assets`, the binaries' asset folder:
-`plants/line1.assets.ron` names the same three files as in this chapter, and
-`plants/line1-mill2.assets.ron` the plant with two mills.
+The plants live in `code/crates/twin2-app/assets`, the binaries' asset folder.
+`plants/line1.assets.ron` names this chapter's line and layout files, unchanged, and a
+tag map that has moved on: since Chapter 6, the twin generates the standard signals of
+every station from the line itself, so its `line1.tags.csv` lists only three process
+values, with Chapter 6's extra columns. `plants/line1-mill2.assets.ron` is the plant
+with two mills; later chapters add more.
 
 ### The same line, from files
 
@@ -868,51 +873,56 @@ that means for the book's plant:
 
 `LineConfig::default()` is still the demo line of Volume 1, now with the stations'
 positions and per-conveyor capacities and transit times (the layout of refactoring 3,
-and two fields that Volume 1 kept line-wide). Because the file reproduces it field by
-field, the twin's results do not change. The headless twin first loads the plant,
-then runs as in Volume 1, Chapter 27:
+and two fields that Volume 1 kept line-wide), plus what later chapters add, each with a
+default that keeps Volume 1's behavior. The files reproduce it field by field, so the
+twin runs exactly Volume 1's line. The headless twin first loads the plant, then runs
+as in Volume 1, Chapter 27 (`--report` prints the plain report; in a terminal, the twin
+otherwise shows the dashboard of Chapter 15):
 
 ```sh
-cargo run -p twin2-app --bin twin2-headless -- --hours 8 --seed 42
+cargo run -p twin2-app --bin twin2-headless -- --hours 8 --seed 42 --report
 ```
 
 ```text
 Plant line1: Line 1 - pump housings, 5 stations, loaded in 0.01 s
-Simulated 8 h (seed 42) in 0.54 s of wall time: 53193x real time
+Simulated 8 h (seed 42) in 1.23 s of wall time: 23492x real time
 
 Line KPIs after 8.0 h
-  output        478 good, 18 scrapped, 15 failures
-  throughput    59.8 parts/h
-  lead time     9.1 min (average)
-  WIP           13 now, 9.57 average
-  line OEE      82.2 %
-  Little's law  L = 9.57, lambda * W = 9.39
+  output        421 good, 22 scrapped, 14 failures
+  throughput    52.6 parts/h
+  lead time     8.7 min (average)
+  WIP           6 now, 8.20 average
+  line OEE      72.4 %
+  Little's law  L = 8.20, lambda * W = 8.02
 
 station   avail   perf   qual    OEE   util starved blocked fails
-Saw       98.8%  63.2%  99.4%  62.1%  70.1%    0.0%   28.7%     5
-Mill      95.2%  89.2%  99.2%  84.2%  93.6%    0.0%    1.6%     2
-Drill     96.2%  71.2%  99.6%  68.2%  77.2%   18.4%    0.6%     5
-Wash      97.9%  54.3% 100.0%  53.2%  59.4%   37.9%    0.6%     2
-Inspect   98.6%  46.3%  98.2%  44.8%  51.1%   47.5%    0.0%     1
+Saw       93.5%  59.0%  99.8%  55.0%  61.8%    0.0%   31.7%     6
+Mill      86.6%  86.5%  98.4%  73.7%  83.3%    3.3%    0.0%     7
+Drill    100.0%  60.6%  99.8%  60.5%  67.7%   32.3%    0.0%     0
+Wash     100.0%  47.2% 100.0%  47.2%  53.1%   46.9%    0.0%     0
+Inspect   99.7%  40.8%  97.0%  39.5%  45.3%   54.4%    0.0%     1
 
 Hourly KPIs written to twin2_kpis.csv
 ```
 
-Every number below the first line is the one Volume 1 printed for the line built in
-code. `--plant line1-mill2` runs the plant with milling split over two stations,
-without a code change. The chapter's example predicted at most 80 parts per hour from
-the cycle times alone; with failures and variable cycle times, the twin delivers 68:
+The numbers differ from those Volume 1 printed for the same line and seed (478 good
+parts, 59.8 per hour), because Chapter 2 replaced the twin's random streams: the same
+seed now draws different cycle times and failures. Chapter 2 shows that the two
+versions agree statistically over many seeds. `--plant line1-mill2` runs the plant
+with milling split over two stations, without a code change. The chapter's example
+predicted at most 80 parts per hour from the cycle times alone; with failures and
+variable cycle times, the twin delivers 68:
 
 ```text
 Plant line1-mill2: Line 1 - pump housings, two mills, 6 stations, loaded in 0.01 s
-Simulated 8 h (seed 42) in 0.55 s of wall time: 52801x real time
+Simulated 8 h (seed 42) in 1.60 s of wall time: 17970x real time
 
 Line KPIs after 8.0 h
-  output        544 good, 27 scrapped, 19 failures
-  throughput    68.0 parts/h
-  lead time     12.8 min (average)
-  WIP           18 now, 15.24 average
-  line OEE      76.5 %
+  output        546 good, 29 scrapped, 17 failures
+  throughput    68.2 parts/h
+  lead time     9.1 min (average)
+  WIP           17 now, 10.96 average
+  line OEE      76.8 %
 ...
 ```
 
@@ -935,9 +945,10 @@ of Volume 1 works unchanged:
 
 The pause button, the Space key and remote clients write `RunState`; nothing writes
 `NextState<SimState>` any more. A BRP client finds the line entity with `world.query`
-and pauses the twin with `world.mutate_components` on its
-`twin2_core::control::RunState` (an empty path and the value `"Paused"`), which this
-chapter tested against `twin2-headless --serve`. A run
+and pauses the twin with `world.mutate_components` on its `twin::RunState` (an empty
+path and the value `"Paused"`), which this chapter tested against `twin2-headless
+--serve`. (The short type path `twin::` is Chapter 3's: saved types keep stable names
+that do not depend on the module they live in.) A run
 state saved with a scenario (Chapter 3), or replicated to another process (Volume 3),
 is now just a component like the others. `LineRun` numbers the runs of the process and
 records when the current one started, so that a rebuilt line measures its KPIs from
@@ -986,18 +997,24 @@ core's resource, and only if it differs:
 ```
 
 The core compares the new `LineConfig` with the one the line was built from, by name,
-and patches or rebuilds (refactoring 6):
+and patches or rebuilds (refactoring 6); since Chapter 4, a patch also carries each
+station's rules:
 
 ```rust
 {{#include ../../code/crates/twin2-core/src/config.rs:follow_config}}
 ```
 
-A rebuild is a command, so that any code can ask for one; a loaded scenario will
-(Chapter 3):
+A rebuild is a command, so that any code can ask for one. A loaded scenario (Chapter
+3) does not need it: it replaces the line with the saved one, as a new run, and records
+the configuration in `BuiltLine` so that no rebuild follows.
 
 ```rust
 {{#include ../../code/crates/twin2-core/src/config.rs:rebuild}}
 ```
+
+The new run starts at the line's current simulated time: `line_clock` reads the
+`SimClock` that Chapter 3 put on the line entity, and the new line's `LineRun` records
+it, so that its KPIs count from zero.
 
 The tests exercise the path end to end. `twin2-scenarios` edits the loaded files in
 memory, which writes the same `AssetEvent::Modified` as a reload from disk, and checks

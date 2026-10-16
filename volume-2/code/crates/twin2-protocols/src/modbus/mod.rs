@@ -32,6 +32,7 @@ pub struct MapPoint {
     pub index: usize,
     pub tag: String,
     pub value: ValueKind,
+    pub unit: String,
     pub scale: f64,
     pub offset: f64,
     pub writable: bool,
@@ -62,14 +63,17 @@ impl MapPoint {
 pub struct RegisterMap {
     pub version: u64,
     pub points: Vec<MapPoint>,
+    /// Signals whose address is another protocol's: not served over Modbus.
+    pub unmapped: Vec<String>,
     /// (table, first register) -> index into `points`.
     starts: BTreeMap<(Table, u16), usize>,
 }
 
 impl RegisterMap {
-    /// Builds the map, or lists every problem: addresses that do not parse,
-    /// points that overlap, numbers in bit tables, actuators in tables a
-    /// client cannot write.
+    /// Builds the map, or lists every problem: Modbus addresses that do not
+    /// parse, points that overlap, numbers in bit tables, actuators in
+    /// tables a client cannot write. A signal whose address names no Modbus
+    /// table belongs to another protocol and is left out.
     pub fn new(layout: &Layout, writes: &Writes) -> Result<RegisterMap, Vec<String>> {
         let mut problems = Vec::new();
         let mut map = RegisterMap {
@@ -77,6 +81,10 @@ impl RegisterMap {
             ..Default::default()
         };
         for (index, signal) in layout.signals.iter().enumerate() {
+            if !address::is_modbus(&signal.address) {
+                map.unmapped.push(signal.tag.clone());
+                continue;
+            }
             let address: ModbusAddress = match signal.address.parse() {
                 Ok(address) => address,
                 Err(problem) => {
@@ -97,6 +105,7 @@ impl RegisterMap {
                 index,
                 tag: signal.tag.clone(),
                 value: signal.value,
+                unit: signal.unit.clone(),
                 scale: signal.scale,
                 offset: signal.offset,
                 writable: writes.allows(&signal.tag, signal.kind),
@@ -122,6 +131,51 @@ impl RegisterMap {
         Ok(map)
     }
     // ANCHOR_END: register_map
+
+    // ANCHOR: describe
+    /// The map as a table for the people who program the clients: one line
+    /// per point, in protocol addresses (counted from 0).
+    pub fn describe(&self) -> String {
+        let mut out = format!(
+            "{:<5} {:<8} {:<8} {:<10} {:<22} {:<6} {}\n",
+            "table", "address", "type", "access", "tag", "unit", "scale"
+        );
+        for point in &self.points {
+            let address = point.address;
+            let numbers = match address.width() {
+                1 => address.number.to_string(),
+                _ => format!("{}-{}", address.number, address.last()),
+            };
+            let (kind, order) = match address.encoding {
+                Encoding::Bit => ("bit", None),
+                Encoding::U16 => ("u16", None),
+                Encoding::I16 => ("i16", None),
+                Encoding::U32(order) => ("u32", Some(order)),
+                Encoding::I32(order) => ("i32", Some(order)),
+                Encoding::F32(order) => ("f32", Some(order)),
+            };
+            let kind = match order {
+                Some(WordOrder::LowFirst) => format!("{kind}:cdab"),
+                _ => kind.to_string(),
+            };
+            let access = if point.writable { "read/write" } else { "read" };
+            let scale = match (point.scale, point.offset) {
+                (1.0, 0.0) => String::new(),
+                (scale, 0.0) => format!("x {scale}"),
+                (scale, offset) => format!("x {scale} + {offset}"),
+            };
+            let line = format!(
+                "{:<5} {numbers:<8} {kind:<8} {access:<10} {:<22} {:<6} {scale}",
+                address.table.prefix(),
+                point.tag,
+                point.unit,
+            );
+            out.push_str(line.trim_end());
+            out.push('\n');
+        }
+        out
+    }
+    // ANCHOR_END: describe
 
     /// The point that covers `register` of `table`.
     pub fn find(&self, table: Table, register: u16) -> Option<&MapPoint> {
@@ -313,5 +367,26 @@ mod tests {
         ]);
         let problems = RegisterMap::new(&bad, &Writes::None).unwrap_err();
         assert_eq!(problems.len(), 2, "{problems:?}");
+    }
+
+    #[test]
+    fn other_protocols_are_left_out_and_the_map_describes_itself() {
+        use SignalKind::*;
+        use ValueKind::*;
+        let mixed = layout(&[
+            ("bench.temp", Sensor, Number, "bench-1/temp", 1.0),
+            ("cell.speed", Actuator, Number, "hr:0", 0.001),
+            ("cell.temp", Sensor, Number, "ir:2:f32:cdab", 1.0),
+        ]);
+        let map = RegisterMap::new(&mixed, &Writes::AllActuators).unwrap();
+        assert_eq!(map.unmapped, vec!["bench.temp".to_string()]);
+        let table = map.describe();
+        let lines: Vec<&str> = table.lines().collect();
+        assert_eq!(lines.len(), 3, "{table}");
+        assert!(
+            lines[1].starts_with("ir    2-3      f32:cdab read "),
+            "{table}"
+        );
+        assert!(lines[2].contains("read/write") && lines[2].ends_with("x 0.001"));
     }
 }

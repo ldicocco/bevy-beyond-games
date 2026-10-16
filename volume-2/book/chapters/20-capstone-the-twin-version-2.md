@@ -203,16 +203,19 @@ Plan (each shown running in the assembled twin, with a pointer to its chapter):
 
 | Crate | Contents | Built in chapters |
 |---|---|---|
-| `twin2-core` | the refactored model, the discrete transport | 2, and this one |
-| `twin2-control` | the built-in controller, the scripting host | 4, 19 |
-| `twin2-scenarios` | TOML configuration assets (decision 26), loading state, saving | 1, 3 |
-| `twin2-signals` | the signal layer, sources, recording | 6, 17 |
-| `twin2-io` | MQTT, OPC UA, Modbus, serial | 5, 13 |
+| `twin2-core` | the refactored model, the discrete transport, the plant's decisions, the twin's signals | 1–4, 6, and this one |
+| `twin2-control` | the built-in rules, the scripting host, routing to external controllers | 4, 19 |
+| `twin2-scenarios` | TOML and CSV configuration assets (decision 26), loading state, saving | 1, 3 |
+| `twin2-signals` | the signal layer: sensors, actuators, quality, tag map, sources | 6 |
+| `twin2-io` | the tokio runtime, the driver shape, link state | 5 |
+| `twin2-protocols` | MQTT, OPC UA and Modbus clients and servers; the ESP32 node driver | 13, 14 |
+| `twin2-recording` | MCAP recording and replay | 17 |
 | `twin2-physics` | Avian transport, sensors, robot cell with packing line, vehicles | 7 to 12 |
 | `twin2-messages` | `no_std` message types shared with the firmware | 14 |
-| `twin2-node` | the ESP32 firmware, in its own workspace | 14, 19 |
+| `twin2-node` | the ESP32 firmware, in its own workspace (`code/firmware/`) | 14, 19 |
 | `twin2-viz` | the 3D scene and panels of Volume 1's twin (Feathers, BSN), plus a signal panel and collider picking | 6, 10 |
-| `twin2-app` | the binaries; a terminal dashboard for headless runs; BRP | 15, and this one |
+| `twin2-app` | the binaries; a terminal dashboard for headless runs; BRP; protocol, node, recording and shadow options | 13–17, and this one |
+| `twin2-edge` | the slim headless twin for a Raspberry Pi | 16 |
 
 Volume 3 adds `twin2-workbench`, `twin2-schematic`, `twin2-net`, `twin2-viz-extras`
 and `twin2-studio` beside them (decision 30); no crate of this volume depends on
@@ -301,8 +304,12 @@ Plan:
   Chapters 11 to 13).
 
 > [!IMPORTANT]
-> **Open questions.** Write this chapter last, after the cutoff (decision 8). Tag
-> Volume 1's twin before `twin2-core` starts. Check the tick at
-> small steps, the executors and the speed cap; choose the statistical method and the
-> "known bounds" between the modes. Risk: this chapter can grow into the volume's
+> **Open questions.** Write this chapter last, after the cutoff (decision 8). Volume
+> 1's twin is tagged `volume-1-twin`. Check the tick at small steps, the executors
+> and the speed cap. Measure the discrete mode's speed on an idle machine and profile
+> it: an eight-hour shift took about 0.8 s when the twin started from Volume 1's code
+> and about 2 s (under load) once the signal layer and decision routing were in;
+> Chapter 2 found single-threaded executors on all five fixed schedules about five
+> times faster. Choose the statistical method and the "known bounds" between the
+> modes. Risk: this chapter can grow into the volume's
 > longest; it must assemble and refer, not teach again.

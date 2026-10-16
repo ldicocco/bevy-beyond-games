@@ -1,27 +1,32 @@
-// harness: window frame=420
+// harness: window frame=600
 //! Frame times of an operator panel, to measure on the board you will
 //! install before you plan around one.
 //!
 //! Two views, one after the other: a 2D panel (the line's five stations as
 //! tiles with their state, a trend of 300 points, text), and a 3D view of
 //! the same stations (lit boxes on a floor, with shadows, and parts moving
-//! between them). Each runs for 300 frames after 30 to warm up, without
-//! vsync, so the numbers say how much time a frame takes, not how often
-//! the display refreshes. Then the program prints both and exits.
+//! between them). Each runs for 300 frames after 120 to warm up (Bevy
+//! compiles its render pipelines in the background during the first ones),
+//! with vsync, as an operator would see it: a panel that keeps up shows a
+//! frame every refresh, and the frames that took longer are the ones that
+//! count. Then the program prints both views' numbers and exits.
 //!
 //! Needs the crate's `panel` feature, which adds rendering to the slim Bevy:
 //! `cargo run -p ch16-raspberry-pi --example ch16_panel_bench --features panel`
 //!
 //! Options: `--size WIDTHxHEIGHT` (physical pixels, default 800x480, the
-//! Raspberry Pi Touch Display's), `--vsync`.
+//! Raspberry Pi Touch Display's), `--no-vsync` (frames as fast as they can
+//! be made, where the window system allows it).
 
 use std::time::Instant;
 
 use bevy::prelude::*;
 use bevy::window::{PresentMode, WindowResolution};
 
-const WARM_UP: u32 = 30;
+const WARM_UP: u32 = 120;
 const MEASURED: u32 = 300;
+/// A frame that took longer than this missed a 60 Hz refresh.
+const LATE_MS: f64 = 25.0;
 const STATIONS: [&str; 5] = ["Saw", "Mill", "Drill", "Wash", "Inspect"];
 
 #[derive(States, Default, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -45,6 +50,7 @@ struct Stats {
     mean_ms: f64,
     p95_ms: f64,
     worst_ms: f64,
+    late: usize,
 }
 
 impl Stats {
@@ -55,6 +61,7 @@ impl Stats {
             mean_ms: samples.iter().sum::<f64>() / n as f64,
             p95_ms: samples[(n * 95 / 100).min(n - 1)],
             worst_ms: samples[n - 1],
+            late: samples.iter().filter(|&&ms| ms > LATE_MS).count(),
         }
     }
 }
@@ -93,12 +100,14 @@ fn measure(
 fn print_results(results: &[(View, Stats)]) {
     for (view, s) in results {
         println!(
-            "{:<8} mean {:6.2} ms ({:5.0} fps), 95 % under {:6.2} ms, worst {:6.2} ms",
-            format!("{view:?}:"),
+            "{:<8} mean {:6.2} ms ({:3.0} fps)  p95 {:6.2} ms  worst {:6.2} ms  late {}/{}",
+            format!("{view:?}"),
             s.mean_ms,
             1000.0 / s.mean_ms,
             s.p95_ms,
-            s.worst_ms
+            s.worst_ms,
+            s.late,
+            MEASURED
         );
     }
 }
@@ -171,7 +180,10 @@ fn update_panel(
     }
     let (w, h) = (window.width(), window.height());
     let points = trend.0.iter().enumerate().map(|(i, v)| {
-        Vec2::new(-w / 2.0 + 10.0 + i as f32 * (w - 20.0) / 300.0, -h / 4.0 + v * h / 6.0)
+        Vec2::new(
+            -w / 2.0 + 10.0 + i as f32 * (w - 20.0) / 300.0,
+            -h / 4.0 + v * h / 6.0,
+        )
     });
     gizmos.linestrip_2d(points, Color::srgb(0.9, 0.8, 0.2));
 }
@@ -190,7 +202,8 @@ fn spawn_scene(
     let scoped = DespawnOnExit(View::Scene3d);
     commands.spawn((
         Camera3d::default(),
-        Transform::from_xyz(0.0, 9.0, 16.0).looking_at(Vec3::ZERO, Vec3::Y),
+        Transform::from_xyz(0.0, 12.0, 25.0)
+            .looking_at(Vec3::new(0.0, 0.0, 1.0), Vec3::Y),
         scoped.clone(),
     ));
     commands.spawn((
@@ -239,11 +252,11 @@ fn move_parts(mut parts: Query<(&mut Part, &mut Transform)>) {
 
 fn main() -> AppExit {
     let mut size = (800, 480);
-    let mut vsync = false;
+    let mut vsync = true;
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
         match flag.as_str() {
-            "--vsync" => vsync = true,
+            "--no-vsync" => vsync = false,
             "--size" => {
                 let value = args.next().expect("--size: WIDTHxHEIGHT");
                 let (w, h) = value.split_once('x').expect("--size: WIDTHxHEIGHT");
@@ -255,9 +268,11 @@ fn main() -> AppExit {
     // ANCHOR: window
     let window = Window {
         title: "ch16_panel_bench".into(),
-        resolution: WindowResolution::new(size.0, size.1).with_scale_factor_override(1.0),
-        // Without vsync a frame starts as soon as the last one is done, so
-        // the frame time is the work, not the display's refresh interval.
+        resolution: WindowResolution::new(size.0, size.1)
+            .with_scale_factor_override(1.0),
+        // With vsync a frame waits for the display's refresh; without it,
+        // a frame starts as soon as the last one is done, if the window
+        // system lets it (some pace frames anyway).
         present_mode: if vsync {
             PresentMode::AutoVsync
         } else {
@@ -281,4 +296,3 @@ fn main() -> AppExit {
         .add_systems(Update, move_parts.run_if(in_state(View::Scene3d)))
         .run()
 }
-

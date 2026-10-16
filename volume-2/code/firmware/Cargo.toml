@@ -5,10 +5,14 @@
 # is used here by path.
 #
 # Build from this directory: `cargo build --release` (ESP32-C6, serial link);
-# `ch14-node/src/main.rs` lists the other links and the ESP32-C3.
+# `ch14-node/src/main.rs` lists the other links and the ESP32-C3. The twin's
+# station node: `cargo build --release -p twin2-node`.
 [workspace]
 resolver = "3"
-members = ["ch14-node", "ch14-node-logic"]
+members = ["ch14-node", "ch14-node-logic", "twin2-node", "twin2-node-logic"]
+# `cargo run` in this directory flashes Chapter 14's node; the twin's node
+# is `cargo run -p twin2-node`.
+default-members = ["ch14-node", "ch14-node-logic"]
 
 [workspace.package]
 version = "0.1.0"

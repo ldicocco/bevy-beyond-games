@@ -408,7 +408,8 @@ fn measure(
 pub struct RunOptions {
     pub warmup_hours: u32,
     pub hours: u32,
-    /// `true`: Bevy's default multithreaded executor; `false`: one thread.
+    /// `true`: Bevy's multithreaded executor for `FixedUpdate`, where the
+    /// line's systems run; `false`: one thread.
     pub multithreaded: bool,
     /// Shuffles the order of systems that are not ordered explicitly.
     pub shuffle_seed: Option<u64>,
@@ -467,21 +468,23 @@ pub fn build_app(setup: LineSetup, options: &RunOptions) -> App {
             ..default()
         });
     });
+    // The five fixed schedules run 3600 times per update, and four of them
+    // are empty. Coordinating threads for so little work costs more than the
+    // work, so they get the single-threaded executor; `FixedUpdate`, where
+    // the line's systems run, too, unless the options ask for threads.
+    let mut single_threaded = vec![
+        FixedFirst.intern(),
+        FixedPreUpdate.intern(),
+        FixedPostUpdate.intern(),
+        FixedLast.intern(),
+    ];
     if !options.multithreaded {
-        // The five fixed schedules run 3600 times per update, and four of
-        // them are empty. Coordinating threads for so little work costs more
-        // than the work, so all five get the single-threaded executor.
-        for label in [
-            FixedFirst.intern(),
-            FixedPreUpdate.intern(),
-            FixedUpdate.intern(),
-            FixedPostUpdate.intern(),
-            FixedLast.intern(),
-        ] {
-            app.edit_schedule(label, |schedule| {
-                schedule.set_executor(SingleThreadedExecutor::new());
-            });
-        }
+        single_threaded.push(FixedUpdate.intern());
+    }
+    for label in single_threaded {
+        app.edit_schedule(label, |schedule| {
+            schedule.set_executor(SingleThreadedExecutor::new());
+        });
     }
     app
 }

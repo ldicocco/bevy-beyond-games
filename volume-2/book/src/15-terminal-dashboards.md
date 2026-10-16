@@ -209,9 +209,9 @@ be caught by anyone; after `kill -9`, type `reset`.
 The simulation and the dashboard want different rhythms. Volume 1's epidemic made one
 `app.update()` one simulated day and ran flat out: 368 days in a tenth of a second.
 Draw after every day and the screen flickers through the epidemic before you can read
-it, while the run gets about a quarter slower (measured at the end of this section).
-What you want is two independent paces: simulated days at a speed you choose, and
-redraws at about ten per second of wall-clock time, whatever the speed.
+it, while the run gets a fifth to a quarter slower (measured at the end of this
+section). What you want is two independent paces: simulated days at a speed you choose,
+and redraws at about ten per second of wall-clock time, whatever the speed.
 
 ### A day is a schedule
 
@@ -327,12 +327,14 @@ Redrawing at a fixed rate costs, per second of wall-clock time:
    60 Hz       4.06 ms            0.41 %     17.1 kB/s
 ```
 
-These numbers come from the course's dev profile on the author's laptop. On a
-wall-clock budget, drawing is cheap: ten frames per second cost under a millisecond per
-second and a few kilobytes per second of output. Tied to the simulation, it is not: at
-0.07 ms per frame against 0.26 ms per simulated day, drawing after every day makes the
-run about a quarter slower and sends almost a megabyte per second to the terminal,
-whose own work of parsing and painting is not even counted here.
+These numbers come from the course's dev profile on the author's laptop. The byte
+counts are the same in every run; the times are not: in repeated runs the simulation
+took between 0.26 and 0.42 ms per day, and a frame 0.07 to 0.08 ms. On a wall-clock
+budget, drawing is cheap: ten frames per second cost under a millisecond per second and
+a few kilobytes per second of output. Tied to the simulation, it is not: drawing after
+every day makes the run a fifth to a quarter slower and sends almost a megabyte per
+second to the terminal, whose own work of parsing and painting is not even counted
+here.
 
 ## Putting it together: the epidemic dashboard
 
@@ -452,12 +454,12 @@ The `LogPlugin` lines are the subject of the next section. The draw system runs 
 `PostUpdate`, after the update's days have been simulated and its log lines collected,
 so each frame shows the state at the end of the update. When the user quits, the
 terminal is already restored and `print_report` writes Volume 1's summary lines to the
-shell:
+shell; the day depends on when you press Q:
 
 ```text
-Finished after 102 days (stopped before the end).
+Finished after 101 days (stopped before the end).
   peak: 457 infected agents (4.6 %) on day 84
-  attack rate: 39.7 % of the population was infected
+  attack rate: 39.3 % of the population was infected
 ```
 
 ## Logs, pipes and scripts
@@ -703,11 +705,11 @@ Well-mixed agents vs. the SIR equations (agents: runs with a major outbreak):
 ```
 
 The numbers are Volume 1's to the last digit; the second table is laid out in 80
-columns so that the dashboard can show the same text. The whole sweep takes a quarter
-of a second on fourteen cores, which leaves nothing to watch. `--scale 4` makes every
-run a model with sixteen times as many agents on a grid four times as wide, at the same
-density, and `--workers 4` gives the sweep the four cores of a Raspberry Pi. Here is the
-monitor after twelve runs, about five seconds into the sweep:
+columns so that the dashboard can show the same text. The whole sweep takes about a
+quarter of a second on fourteen cores, which leaves nothing to watch. `--scale 4` makes
+every run a model with sixteen times as many agents on a grid four times as wide, at
+the same density, and `--workers 4` gives the sweep the four cores of a Raspberry Pi.
+Here is the monitor after twelve runs, about five seconds into the sweep:
 
 ```sh
 cargo run -p ch15-terminal --example ch15_sweep_monitor -- --scale 4 --workers 4
@@ -743,8 +745,9 @@ The bigger grid shows something the default sweep hides. On the grid, an epidemi
 front moving from cell to cell, and a grid four times as wide takes longer to cross:
 runs 10 and 12 ($p = 0.20$) hit the safety limit of 730 days, where Volume 1's grid
 needed a year on average. The well-mixed runs behave as before, with peaks sixteen
-times as high, as the equations predict. The sweep took about 14 seconds on four
-workers and 6.4 on fourteen, with 0.6 GB and 1.1 GB of memory.
+times as high, as the equations predict. In repeated runs on the author's laptop the
+sweep took 14 to 26 seconds on four workers and 6 to 9 on fourteen, with about 0.5 GB
+and 1.1 GB of memory.
 
 ## Over SSH and on a Raspberry Pi
 
@@ -833,22 +836,24 @@ there.
 ### Pacing a clock that is driven by hand
 
 The batch mode updates the app itself with `TimeUpdateStrategy::FixedTimesteps`, an
-hour of fixed steps per update in the plain report. Under the dashboard, an hour per
-update would make keys and redraws wait for up to 70 ms, so the plugin uses chunks of
-five simulated minutes, and it has to treat pauses with care:
+hour of fixed steps per update in the plain report. An hour of today's twin takes about
+a quarter of a second, too long for keys and redraws to wait, so under the dashboard
+the plugin gives every update five simulated minutes:
 
 ```rust
 {{#include ../../code/crates/twin2-app/src/dashboard.rs:pace_clock}}
 ```
 
-The doc comment describes a trap that only a driven clock has. Bevy fixes an update's
-time delta in `First`, and the state machine applies a pause only later in the same
-update, so the first paused update still runs a chunk of fixed steps, with the
-simulation's systems switched off by `in_state(SimState::Running)`. The fixed clock
-moves on, and with it the KPIs' simulated time; the stations' accounting does not. An
-experiment without `pace_clock`, pausing once after an hour for five updates, ended a
-three-hour run with 174 good parts instead of 179. Giving a paused line no steps at all
-removes the problem, and a test pins the result:
+Pausing needs nothing from the pacer, and that is worth a moment, because it was not
+always so. Bevy fixes an update's time delta in `First`; a pause written during the
+previous update reaches `SimState` only in this update's state transition, after the
+delta is fixed, so the first paused update still runs a chunk of fixed steps, with the
+simulation's systems switched off. In the first version of this dashboard, the twin's
+KPIs took their time from Bevy's fixed clock, which moved on during those steps, and
+the dashboard had to give a paused line no steps at all. Since Chapter 3, the twin's
+time is its own `SimClock`, which only ticks that run advance, so such steps change
+nothing. A clock driven by hand makes gaps of this kind visible, and a model that owns
+its time removes them. A test pins the behavior:
 
 ```rust
 {{#include ../../code/crates/twin2-app/tests/dashboard.rs:pause_test}}
@@ -878,9 +883,9 @@ cargo run -p twin2-app --bin twin2-headless -- --hours 8 --frames 6
 ```
 
 ```text
-Plant line1: Line 1 - pump housings, 5 stations, loaded in 0.01 s
+Plant line1: Line 1 - pump housings, 5 stations, loaded in 0.02 s
 After 6 h:
- Line 1 - pump housings · seed 42                              6.0 h · 40642x real time
+ Line 1 - pump housings · seed 42                              6.0 h · 15486x real time
 ███████████████████████████████████████6.0 of 8 h ████████████████
 ┌ Stations ────────────────────────────────────────────────────────────────────────────┐
 │station  avail   perf   qual    OEE   util starved blocked fails status               │
@@ -904,7 +909,7 @@ After 6 h:
 │                                ││██████                                              │
 └────────────────────────────────┘└────────────────────────────────────────────────────┘
  Space pause · N next hour · Tab failures · Q stop and report
-Simulated 8 h (seed 42) in 0.71 s of wall time: 40687x real time
+Simulated 8 h (seed 42) in 1.84 s of wall time: 15647x real time
 ...
 ```
 
@@ -918,7 +923,7 @@ for the same seed.
 Started with `--serve`, the binary shows the dashboard for the live twin as well; its
 clock runs by itself there, so the plugin does not pace it and the step key does
 nothing. Over SSH, start long runs inside `tmux`: a simulated year (`--hours 8760`)
-takes about a quarter of an hour at the speed in the header. As a service, the binary
+takes about forty minutes at the speed in the header. As a service, the binary
 has no terminal and writes its report to the journal. Chapter 16 builds it for the
 Raspberry Pi and runs it there.
 
@@ -965,8 +970,9 @@ described, a few dozen lines, and the rest of this chapter stays as it is.
 - **Log lines on the dashboard.** Route `LogPlugin`'s formatter to a file or a pane.
 - **Redrawing per simulation step.** Redraw on wall-clock time, measured with
   `Instant`, not on updates and not on `Time<Real>` under a manual clock.
-- **Pausing a driven clock through the run state alone.** Give a paused line no fixed
-  steps, or the first paused update still advances the clock.
+- **A model that takes its time from Bevy's clock.** Under a clock driven by hand, an
+  update can run fixed steps while the model is paused; keep the model's time in its
+  own data, as the twin's `SimClock` does (Chapter 3).
 
 ## Summary
 

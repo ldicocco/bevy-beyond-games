@@ -1,0 +1,26 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_thread {
+    label="link thread (tokio)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    mqtt  [label="rumqttc\nfollows bench-1"];
+    clock [label="DeviceClock\nnode time -> app time"];
+  }
+  events [label="LinkEvent\nchannel", fillcolor="#fee2e2", color="#b91c1c"];
+  out    [label="publish\nchannel", fillcolor="#fee2e2", color="#b91c1c"];
+  subgraph cluster_app {
+    label="slim Bevy app"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    receive [label="receive\n(PreUpdate)", fillcolor="#ffedd5", color="#c2410c"];
+    shadow  [label="Shadow\nPlateModel, Drift", fillcolor="#f3e8ff", color="#7e22ce"];
+    view    [label="report, or\ndashboard / frames", fillcolor="#ffedd5", color="#c2410c"];
+  }
+
+  mqtt -> clock -> events -> receive;
+  receive -> shadow [label=" relay: input\n temp: compared"];
+  shadow -> view;
+  receive -> out [label=" model, residual,\n drift (JSON)"];
+  out -> mqtt;
+}

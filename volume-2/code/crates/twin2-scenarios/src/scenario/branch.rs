@@ -2,16 +2,18 @@
 
 use bevy::prelude::*;
 use twin2_core::prelude::*;
-use twin2_core::sim::sample_exponential;
+use twin2_core::random::purpose;
+use twin2_core::sim::{sample_exponential, sample_remaining_life};
 
 // ANCHOR: branch
-/// Turns a loaded state into the start of a new branch. Every station gets
-/// new streams, keyed on the branch seed and its name (Chapter 2), and draws
-/// again the futures that the saved run had already drawn: the operating
-/// time to its next failure and, if it is down, the rest of its repair.
-/// Both are exponential, so a fresh draw of the time left is exactly as
-/// likely as the old one; the rest of a cycle in progress is not memoryless,
-/// and stays.
+/// Turns a loaded state into the start of a new branch. Every stream gets a
+/// new seed, keyed on the branch seed and its owner's name (Chapter 2), and
+/// each station draws again the futures that the saved run had already
+/// drawn: the operating time to its next failure, given how long it has run
+/// since it was last as good as new (without wear, a fresh exponential draw
+/// is exactly as likely as the old one; with Chapter 4's wear, an old
+/// station's remaining life is shorter), and, if it is down, the rest of
+/// its repair. The rest of a cycle in progress, and of a service, stay.
 pub fn branch(world: &mut World, branch_seed: u64) {
     let mut stations = world.query::<(
         &Name,
@@ -33,10 +35,16 @@ pub fn branch(world: &mut World, branch_seed: u64) {
             streams.failure,
             streams.repair,
         );
-        reliability.until_failure_s = sample_exponential(&mut f.0, params.mtbf_s);
+        let age_s = reliability.operating_s;
+        reliability.until_failure_s = sample_remaining_life(&mut f.0, params, age_s);
         if *status == StationStatus::Down {
             reliability.repair_left_s = sample_exponential(&mut r.0, params.mttr_s);
         }
+    }
+    // The due dates of new parts (Chapter 4) are a source of their own.
+    let mut orders = world.query::<(&Name, &mut OrdersRng)>();
+    for (name, mut rng) in orders.iter_mut(world) {
+        rng.0 = stream_rng(branch_seed, name, purpose::ORDERS);
     }
 }
 // ANCHOR_END: branch

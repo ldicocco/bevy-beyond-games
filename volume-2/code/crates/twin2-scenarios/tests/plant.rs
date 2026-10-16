@@ -37,7 +37,7 @@ fn the_plant_files_describe_volume_1s_demo_line() {
     let layout: LayoutFile = toml::from_str(&read("plant/line1.layout.toml")).unwrap();
     let plant = check_plant(&line, &layout, &tags("plant/line1.tags.csv")).unwrap();
     // Field by field, floats included: the files reproduce the line that
-    // Volume 1 built in code, so the twin's results stay the same.
+    // Volume 1 built in code.
     assert_eq!(plant.line, LineConfig::default());
     // Eleven standard signals per station and its infeed, less the first
     // station's infeed, and the file's three process values (Chapter 6).

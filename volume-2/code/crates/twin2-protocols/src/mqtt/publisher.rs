@@ -14,7 +14,7 @@ use twin2_signals::prelude::*;
 
 use super::{CommandMessage, Json, Topics, ValueMessage};
 use crate::ProtocolServer;
-use crate::image::{ClientRequest, Snapshot, Writes};
+use crate::image::{ClientRequest, Layout, Snapshot, Writes};
 
 // ANCHOR: publisher
 /// Publishes every signal of the process image on its topic, retained, as
@@ -30,6 +30,7 @@ pub struct MqttPublisher {
     published: Vec<Option<(Value, f64, Quality)>>,
     commands: HashMap<String, String>,
     layout: u64,
+    qos: QoS,
 }
 
 impl MqttPublisher {
@@ -49,6 +50,7 @@ impl MqttPublisher {
             published: Vec::new(),
             commands: HashMap::new(),
             layout: 0,
+            qos: QoS::AtMostOnce,
         }
     }
 
@@ -56,6 +58,17 @@ impl MqttPublisher {
         self.writes = writes;
         self
     }
+
+    // ANCHOR: publisher_qos
+    /// The quality of service of the published values: QoS 0 by default,
+    /// since the next value replaces a lost one. A broker's bridge queues
+    /// only QoS 1 and 2 while its uplink is down, so a twin whose values
+    /// must survive an outage publishes with QoS 1 (Volume 2, Chapter 16).
+    pub fn qos(mut self, qos: QoS) -> Self {
+        self.qos = qos;
+        self
+    }
+    // ANCHOR_END: publisher_qos
 }
 // ANCHOR_END: publisher
 
@@ -69,6 +82,39 @@ impl MqttPublisher {
     fn status_topic(&self) -> String {
         self.topics.status(&self.options.client_id())
     }
+
+    // ANCHOR: follow_layout
+    /// Takes a new layout on the same connection: subscribes to the
+    /// commands of the actuators it may write now, and publishes every
+    /// signal again. Signals were added or removed (a shadow comparison's
+    /// residual, a rebuilt line); the participant did not go away, so its
+    /// status stays `online`.
+    fn follow_layout(
+        &mut self,
+        client: &AsyncClient,
+        layout: &Layout,
+    ) -> Result<(), DriverError> {
+        let mut commands = HashMap::new();
+        for signal in &layout.signals {
+            if self.writes.allows(&signal.tag, signal.kind) {
+                let topic = self.topics.command(&signal.tag);
+                if !self.commands.contains_key(&topic) {
+                    client.try_subscribe(topic.clone(), QoS::AtLeastOnce)?;
+                }
+                commands.insert(topic, signal.tag.clone());
+            }
+        }
+        for topic in self.commands.keys() {
+            if !commands.contains_key(topic) {
+                client.try_unsubscribe(topic.clone())?;
+            }
+        }
+        self.commands = commands;
+        self.published = vec![None; layout.signals.len()];
+        self.layout = layout.version;
+        Ok(())
+    }
+    // ANCHOR_END: follow_layout
 
     // ANCHOR: publish_changes
     /// Publishes the points whose value, time or quality changed since they
@@ -94,10 +140,7 @@ impl MqttPublisher {
             let topic = self.topics.value(&signal.tag);
             // Never wait here: this task also polls the event loop that
             // empties the client's queue.
-            if client
-                .try_publish(topic, QoS::AtMostOnce, true, payload)
-                .is_ok()
-            {
+            if client.try_publish(topic, self.qos, true, payload).is_ok() {
                 self.published[i] = Some(state);
             }
         }
@@ -136,7 +179,8 @@ impl Driver for MqttPublisher {
 
     /// Waits for the first snapshot, connects with a last will of
     /// `offline` on the status topic, subscribes to the commands it
-    /// accepts, and announces `online`.
+    /// accepts, and announces `online`. A new layout later is followed on
+    /// the same connection.
     async fn connect(&mut self) -> Result<Self::Connection, DriverError> {
         let snapshot = self.image.wait_for(|s| s.step > 0).await?.clone();
         let mut options = self.options.clone();
@@ -150,16 +194,8 @@ impl Driver for MqttPublisher {
             }
         }
         self.commands.clear();
-        for signal in &snapshot.layout.signals {
-            if self.writes.allows(&signal.tag, signal.kind) {
-                let topic = self.topics.command(&signal.tag);
-                client.try_subscribe(topic.clone(), QoS::AtLeastOnce)?;
-                self.commands.insert(topic, signal.tag.clone());
-            }
-        }
+        self.follow_layout(&client, &snapshot.layout)?;
         client.try_publish(self.status_topic(), QoS::AtLeastOnce, true, "online")?;
-        self.published = vec![None; snapshot.layout.signals.len()];
-        self.layout = snapshot.layout.version;
         Ok((client, events))
     }
 
@@ -168,7 +204,11 @@ impl Driver for MqttPublisher {
         (client, mut events): Self::Connection,
         session: &mut Session<ClientRequest, ()>,
     ) -> Result<(), DriverError> {
+        // The signals may have changed since `connect`.
         let snapshot = self.image.borrow().clone();
+        if snapshot.layout.version != self.layout {
+            self.follow_layout(&client, &snapshot.layout)?;
+        }
         self.publish_changes(&client, &snapshot);
         let stopping = session.stopping();
         tokio::pin!(stopping);
@@ -183,7 +223,7 @@ impl Driver for MqttPublisher {
                     changed?;
                     let snapshot = self.image.borrow().clone();
                     if snapshot.layout.version != self.layout {
-                        return Err("the signals changed: publishing them again".into());
+                        self.follow_layout(&client, &snapshot.layout)?;
                     }
                     self.publish_changes(&client, &snapshot);
                 }

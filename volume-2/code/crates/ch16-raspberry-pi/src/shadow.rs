@@ -131,12 +131,13 @@ mod tests {
             }
             bench.runaway = runaway_at_s.is_some_and(|at| t >= at);
             bench.step(t, dt);
-            if step % 500 == 0 {
-                if let Some(r) = model.measured(bench.plate_c, t) {
-                    largest = largest.max(r.abs());
-                    if drift.update(r) == Some(true) {
-                        raised_at.get_or_insert(t);
-                    }
+            // The node measures once a second.
+            if step % 500 == 0
+                && let Some(r) = model.measured(bench.plate_c, t)
+            {
+                largest = largest.max(r.abs());
+                if drift.update(r) == Some(true) {
+                    raised_at.get_or_insert(t);
                 }
             }
         }

@@ -2,14 +2,14 @@
 //! recorder and replay, in simulated time.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use twin2_io::{LinkState, LinkStateChanged, LinkStatus};
 use twin2_recording::prelude::*;
-use twin2_recording::{QualityEvent, RecordingWriter, recover};
+use twin2_recording::{QualityEvent, RecordedSource, RecordingWriter, recover};
 use twin2_signals::prelude::*;
 use twin2_signals::tags::parse_tag_rows;
 
@@ -22,13 +22,40 @@ oven.door,Oven,sensor,bool,di:0,,,,,,,
 oven.heater,Oven,actuator,bool,coil:0,,,0.5,2,,,
 ";
 
-/// A file in the system's temporary directory, unique per test.
-fn temp_file(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join("twin2-recording-tests");
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join(name);
-    let _ = std::fs::remove_file(&path);
-    path
+const PREFIX: &str = "twin2-recording-tests";
+
+/// A file in the system's temporary folder, named after this process so
+/// that concurrent test runs never share one, and removed when the test
+/// ends, whether it passes or fails.
+struct TempFile(PathBuf);
+
+impl TempFile {
+    fn new(name: &str) -> Self {
+        let file = format!("{PREFIX}-{}-{name}", std::process::id());
+        let path = std::env::temp_dir().join(file);
+        let _ = std::fs::remove_file(&path);
+        Self(path)
+    }
+}
+
+impl std::ops::Deref for TempFile {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl AsRef<Path> for TempFile {
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 fn app() -> App {
@@ -141,7 +168,7 @@ fn info() -> BTreeMap<String, String> {
 
 /// Records 30 s of the oven into `path`; returns the in-memory recording
 /// of the same run and the quality changes the app saw.
-fn record(path: &PathBuf) -> (Recording, Vec<QualityEvent>) {
+fn record(path: &Path) -> (Recording, Vec<QualityEvent>) {
     let mut app = app();
     simulated_oven(&mut app);
     app.world_mut().resource_mut::<Recorder>().active = true;
@@ -159,7 +186,7 @@ fn record(path: &PathBuf) -> (Recording, Vec<QualityEvent>) {
 
 #[test]
 fn the_file_holds_what_the_in_memory_recorder_holds() {
-    let path = temp_file("same.mcap");
+    let path = TempFile::new("same.mcap");
     let (memory, qualities) = record(&path);
 
     let recording = McapRecording::open(&path).unwrap();
@@ -185,7 +212,7 @@ fn the_file_holds_what_the_in_memory_recorder_holds() {
 
 #[test]
 fn a_replay_of_the_file_repeats_the_run() {
-    let path = temp_file("replay.mcap");
+    let path = TempFile::new("replay.mcap");
     let (memory, qualities) = record(&path);
     let recording = McapRecording::open(&path).unwrap();
 
@@ -208,7 +235,7 @@ fn a_replay_of_the_file_repeats_the_run() {
 
 #[test]
 fn a_replay_from_the_middle_starts_with_the_state_at_that_moment() {
-    let path = temp_file("seek.mcap");
+    let path = TempFile::new("seek.mcap");
     let (memory, _) = record(&path);
     let recording = McapRecording::open(&path).unwrap();
 
@@ -237,15 +264,16 @@ fn a_replay_from_the_middle_starts_with_the_state_at_that_moment() {
 
 #[test]
 fn a_crashed_recording_is_recovered_up_to_its_last_closed_chunk() {
-    let path = temp_file("crashed.mcap");
-    let (memory, _) = record(&temp_file("crash-source.mcap"));
+    let path = TempFile::new("crashed.mcap");
+    let source_path = TempFile::new("crash-source.mcap");
+    let (memory, _) = record(&source_path);
     let header = twin2_recording::RecordingHeader {
         info: info(),
         tag_rows: parse_tag_rows(TAGS).unwrap(),
     };
     let mut writer =
         RecordingWriter::create(&path, &header, mcap::WriteOptions::new()).unwrap();
-    let source = McapRecording::open(temp_file_path("crash-source.mcap")).unwrap();
+    let source = McapRecording::open(&source_path).unwrap();
     for signal in source.signals() {
         writer.add_signal(&signal.channel).unwrap();
     }
@@ -264,19 +292,13 @@ fn a_crashed_recording_is_recovered_up_to_its_last_closed_chunk() {
         McapRecording::open(&path),
         Err(RecordingError::NoSummary)
     ));
-    let recovered_path = temp_file("recovered.mcap");
+    let recovered_path = TempFile::new("recovered.mcap");
     let found = recover(&path, &recovered_path).unwrap();
     assert_eq!(found.attachments, 1);
     let recovered = McapRecording::open(&recovered_path).unwrap();
     assert!(!recovered.is_complete());
     assert_eq!(recovered.tag_rows().len(), 3);
     assert_eq!(recovered.samples(&Selection::all()).unwrap(), before);
-}
-
-fn temp_file_path(name: &str) -> PathBuf {
-    std::env::temp_dir()
-        .join("twin2-recording-tests")
-        .join(name)
 }
 
 /// Delivers a value for each signal of the link every step while it is up.
@@ -308,7 +330,7 @@ fn link_values(
 
 #[test]
 fn link_states_are_recorded_and_replayed() {
-    let path = temp_file("link.mcap");
+    let path = TempFile::new("link.mcap");
     let rows = parse_tag_rows(TAGS).unwrap();
     let mut live = app();
     live.add_systems(FixedUpdate, link_values.in_set(SignalSystems::Acquire));
@@ -323,8 +345,13 @@ fn link_states_are_recorded_and_replayed() {
         ))
         .id();
     spawn_oven(&mut live, &rows[..1], link);
-    start_recording(live.world_mut(), &path, info(), RecorderSettings::default())
-        .unwrap();
+    start_recording(
+        live.world_mut(),
+        &*path,
+        info(),
+        RecorderSettings::default(),
+    )
+    .unwrap();
     // The link drops at 2 s, is lost at 4 s, and is back at 6 s, as
     // Chapter 5's plugin would report it, between steps.
     for (t, to) in [
@@ -357,6 +384,12 @@ fn link_states_are_recorded_and_replayed() {
     // The replay source carries the link's recorded states.
     let recording = McapRecording::open(&path).unwrap();
     assert_eq!(recording.signals()[0].channel.source_kind, "device");
+    let source = RecordedSource {
+        name: "oven-io".to_string(),
+        kind: "device".to_string(),
+        tags: vec!["oven.temp".to_string()],
+    };
+    assert_eq!(recording.sources(), [source]);
     let mut app = app();
     let selection = Selection::all();
     let reader = recording.reader(&selection).unwrap();

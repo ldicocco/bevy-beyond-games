@@ -392,8 +392,8 @@ call before wrapping it. The choice for this volume's simulations, and for the t
   each and a few dozen simulated sensors hold fewer than a hundred generators, a few
   tens of kilobytes. The stations draw about a thousand numbers per simulated hour, the
   sensors a few hundred thousand if each samples once a second: at 2 ns per number,
-  under a millisecond per simulated hour, while simulating that hour takes the twin
-  tens of milliseconds.
+  under a millisecond per simulated hour, a small fraction of what simulating that hour
+  costs the twin.
 - **Any two keys give unrelated streams.** ChaCha is a cipher: its output for one key
   says nothing about its output for another. Seeds derived by hashing names are
   therefore safe without further thought. With an 8-byte generator such as WyRand,
@@ -773,7 +773,10 @@ the line gets one stream per source of randomness. The new code is in
 change to use it. The seed function is the one of this chapter's library, `stream_seed`,
 and a test pins the same value in both crates, so a seed computed in one is the seed
 computed in the other. Each station gets the four purpose components of the chapter's
-line, collected in a bundle:
+line, collected in a bundle; the first station also gets a fifth stream, `OrdersRng`,
+for the due dates that Chapter 4 gives the parts it releases. The `type_path` attribute
+is Chapter 3's: it gives every saved type a short name that does not change when the
+code moves, `twin::CycleTimeRng` in a scenario file.
 
 ```rust
 {{#include ../../code/crates/twin2-core/src/random.rs:station_streams}}
@@ -787,17 +790,20 @@ the line configuration and the station's name:
 {{#include ../../code/crates/twin2-core/src/config.rs:spawn_streams}}
 ```
 
-The first time to failure comes from the failure stream, like every later one. The rule
-of Chapter 1 for configuration changes decides the rest. A new cycle time or MTBF is
-patched into the running line, and the streams go on. A new seed, or a station added or
-removed, is a structural change: the line is rebuilt as a new run, and every station's
-streams start again from their seeds, so a rebuilt line with an extra station sees the
-same random inputs at every station it had before. The plant file's `seed` is the run
-seed; `twin2-headless --seed` replaces it.
+The first time to failure comes from the failure stream, like every later one.
+`sample_life` is Chapter 4's: for a station without wear, it draws Volume 1's
+exponential life, exactly as before; a station that wears gets a Weibull life with the
+same mean. The rule of Chapter 1 for configuration changes decides the rest. A new cycle
+time or MTBF is patched into the running line, and the streams go on. A new seed, or a
+station added or removed, is a structural change: the line is rebuilt as a new run, and
+every station's streams start again from their seeds, so a rebuilt line with an extra
+station sees the same random inputs at every station it had before. The plant file's
+`seed` is the run seed; `twin2-headless --seed` replaces it.
 
-The core also adds `EntropyPlugin::<ChaCha8Rng>` (unless the application added it
-already). The plugin registers the generator for reflection and serialization, and its
-global generator is reseeded from the run seed at the start of every run:
+The model's plugin (`TwinModelPlugin`, which `TwinCorePlugin` includes since Chapter 3)
+also adds `EntropyPlugin::<ChaCha8Rng>`, unless the application added it already. The
+plugin registers the generator for reflection and serialization, and its global
+generator is reseeded from the run seed whenever `spawn_line` builds a line:
 
 ```rust
 {{#include ../../code/crates/twin2-core/src/config.rs:reseed_global}}
@@ -808,21 +814,26 @@ that later chapters create during a run without a name of their own, so that the
 streams, too, depend only on the run seed and the order of events.
 
 In `sim.rs`, each system takes the streams it uses: `fail_and_repair` a `FailureRng` and
-a `RepairRng`, `advance_work` a `QualityRng`, `transfer_parts` a `CycleTimeRng`. The
-samplers keep Volume 1's names and signatures, and `rand_distr` now does the work:
+a `RepairRng`, `advance_work` a `QualityRng`, and the transfer step a `CycleTimeRng`
+when a station picks up its next part (and the first station's `OrdersRng` when the line
+gives its parts due dates). The samplers keep Volume 1's names and signatures, and
+`rand_distr` now does the work:
 
 ```rust
 {{#include ../../code/crates/twin2-core/src/sim.rs:sampling}}
 ```
 
-Refactoring 11 asks for random state that a saved scenario restores. The four stream
+Refactoring 11 asks for random state that a saved scenario restores. The stream
 components derive `Reflect` and carry no `RngSeed`, so they are written and read like
-any other component; the test
+any other component, and Chapter 3's list of saved components names them; the test
 `streams_continue_after_a_round_trip_through_a_saved_world` in
 `crates/twin2-core/tests/streams.rs` writes every station's streams to RON in the middle
 of a run and checks that they come back equal. The global generator's entity does carry
-an `RngSeed`; a scenario leaves it out, and the next run reseeds it anyway. The same
-file tests that the streams are keyed on names (inserting a station keeps the others'
+an `RngSeed`; a scenario leaves it out. Chapter 3's branches of a saved scenario use the
+naming scheme once more: a branch replaces every station's streams with
+`StationStreams::new(branch_seed, name)`, so each branch draws new random inputs from
+the saved state, and two branches with the same seed draw the same ones. The same file
+tests that the streams are keyed on names (inserting a station keeps the others'
 streams), that every run reseeds the global generator, and that shuffled schedules give
 identical results. The test that matters most for experiments checks common random
 numbers in the twin itself:
@@ -840,15 +851,16 @@ and the new streams gave 48.6 parts per hour, just under the bound of 49.1. Volu
 own twin ranged from 46.5 to 58.8 over 24 seeds, so the bound had held by luck; the test
 now measures 72 hours.
 
-The headless twin runs as before, with different numbers:
+The headless twin runs as before, with different numbers (`--report` prints the plain
+report; in a terminal, the binary otherwise shows Chapter 15's dashboard):
 
 ```sh
-cargo run -p twin2-app --bin twin2-headless -- --hours 8 --seed 42
+cargo run -p twin2-app --bin twin2-headless -- --hours 8 --seed 42 --report
 ```
 
 ```text
 Plant line1: Line 1 - pump housings, 5 stations, loaded in 0.01 s
-Simulated 8 h (seed 42) in 0.56 s of wall time: 51392x real time
+Simulated 8 h (seed 42) in 2.20 s of wall time: 13067x real time
 
 Line KPIs after 8.0 h
   output        421 good, 22 scrapped, 14 failures
@@ -933,10 +945,13 @@ interval of the difference lies inside the margin fixed before the first run, so
 intersection-union principle the joint claim holds at the 5 % level. Throughput decides
 the size of the experiment, as it did for the chapter's line. A typical shift delivers
 about 55 parts per hour in both versions, well below the 59.8 of Volume 1's seed 42:
-that number, too, was a good shift rather than a typical one. The whole
-program runs in about four seconds on the author's machine, because the 269
-replications of version 2 run on worker threads. Chapter 20 repeats the comparison
-for the complete twin, once physics, signals and control have been added.
+that number, too, was a good shift rather than a typical one. The version 2 of this
+comparison is the final `twin2-core` of this volume: `TwinCorePlugin` now also runs the
+signal layer of Chapter 6, and the plant asks the controllers of Chapter 4 at its
+decision points. With no controller installed, the plant keeps Volume 1's behavior, and
+the result has not changed since this chapter's piece of the twin. The program takes
+about fifteen seconds on the author's machine, because the 269 replications of version 2
+run on worker threads. Chapter 20 repeats the comparison for the complete twin.
 
 ## When not to use bevy_rand
 

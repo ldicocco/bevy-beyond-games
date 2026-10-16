@@ -709,8 +709,8 @@ the twin section explains. The 52 values are two hellos and fifty readings.
 
 ## The twin, version 2
 
-`twin2-io` starts in this chapter, as the twin's I/O layer. It holds no protocol yet,
-and it does not depend on `twin2-core`, `twin2-viz` or `twin2-app`: it knows nothing
+`twin2-io` starts in this chapter, as the twin's I/O layer. It holds no protocol
+(those live in a crate of their own from Chapter 13 on), and it does not depend on `twin2-core`, `twin2-viz` or `twin2-app`: it knows nothing
 about stations, signals or tags, only about links. Its files:
 
 - `src/driver.rs`: `Driver`, `Session`, `WhenFull`, `DriverError`, `LinkClosed`, and
@@ -803,19 +803,22 @@ drop policy, the outbound path, stopping by despawn and by `AppExit`, and a pani
 running 7 tests
 test backoff_doubles_up_to_its_maximum ... ok
 test drop_newest_counts_what_did_not_fit ... ok
-test commands_reach_the_driver ... ok
 test a_panicking_driver_marks_its_link_lost ... ok
 test despawning_a_link_stops_its_driver ... ok
+test commands_reach_the_driver ... ok
 test app_exit_stops_every_driver ... ok
 test reconnects_and_reports_every_state ... ok
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 ```
 
-Run them with `cargo test -p twin2-io`. What the crate deliberately leaves out is
+Run them with `cargo test -p twin2-io`. The tests run in parallel, so the order of the
+lines and the time vary from run to run. What the crate deliberately leaves out is
 everything that belongs to the signals: device timestamps, quality, tags and units
-are Chapter 6's, built on `Inbox` and `LinkStateChanged`. The protocols come next:
-Chapter 13 adds drivers for MQTT, OPC UA and Modbus, Chapter 14 a serial driver for
-the ESP32 nodes, and Chapter 16 runs them on a Raspberry Pi.
+are Chapter 6's, whose device source is a `twin2-io` link. The protocols build on it
+too, in a crate of their own (`twin2-protocols`, Chapter 13): MQTT, OPC UA and Modbus
+clients are drivers spawned with `spawn_link`, and the twin's servers run under the
+same supervisor. Chapter 14 adds a serial driver for the ESP32 nodes, and Chapter 16
+builds the headless twin, `twin2-io` included, with a slim Bevy for a Raspberry Pi.
 
 ## When not to use the crates
 

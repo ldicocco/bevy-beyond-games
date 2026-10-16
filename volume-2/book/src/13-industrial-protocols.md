@@ -184,9 +184,12 @@ section "Writing to the plant" returns to.
 
 A client therefore never sees half a step, and a write never changes the model in the
 middle of one. Every server keeps something derived from the layout: the OPC UA
-namespace, the Modbus register map, the MQTT publisher's topics. Each ends its session
-when the layout's version changes; the link reconnects, and the next session builds
-them again. `ProtocolsPlugin` adds the two systems to the signal schedule, after
+namespace, the Modbus register map, the MQTT publisher's topics. When the layout's
+version changes, because signals were added or removed, the OPC UA and Modbus servers
+end their session; the link reconnects, the next session builds them again, and their
+clients reconnect once. The MQTT publisher follows the new layout on the same connection
+instead, because a reconnect would make the broker announce its last will, `offline`, to
+every subscriber. `ProtocolsPlugin` adds the two systems to the signal schedule, after
 `SignalsPlugin` and `TwinIoPlugin`:
 
 ```rust
@@ -299,8 +302,17 @@ uses `try_publish`:
 `publish(...).await` waits until the client's queue has room, and only polling the
 event loop makes room. Awaited inside the task that polls, it can wait forever. A full
 queue simply leaves the point unpublished, and the next change publishes it again.
-Values are published with QoS 0: a value that is lost is replaced by the next one, and
-the retained copy on the broker is always the latest.
+Values are published with QoS 0 by default: a value that is lost is replaced by the
+next one, and the retained copy on the broker is always the latest. `MqttPublisher::qos`
+raises it where losses matter more: a broker that bridges to another one (Chapter 16)
+queues QoS 1 and 2 messages while its uplink is down, but not QoS 0.
+
+When signals are added or removed, the publisher subscribes to the new commands and
+publishes everything again, without leaving:
+
+```rust
+{{#include ../../code/crates/twin2-protocols/src/mqtt/publisher.rs:follow_layout}}
+```
 
 ### Following a node
 
@@ -379,10 +391,10 @@ docker exec mosquitto mosquitto_sub -v -t 'plant/#' -W 1
 ```text
 plant/status/cell offline
 plant/status/monitor offline
-plant/cell/belt_drive {"value":0.501,"time":1792097626950,"quality":"good"}
-plant/cell/belt_encoder {"value":2425.0,"time":1792097626950,"quality":"good"}
+plant/cell/belt_drive {"value":0.501,"time":1792120305385,"quality":"good"}
+plant/cell/belt_encoder {"value":2425.0,"time":1792120305385,"quality":"good"}
 ...
-plant/cell/oven_temp {"value":79.0,"time":1792097626450,"quality":"good"}
+plant/cell/oven_temp {"value":79.0,"time":1792120304885,"quality":"good"}
 Timed out
 ```
 
@@ -420,7 +432,7 @@ broker: rumqttd, MQTT 5, on 127.0.0.1 (OS-assigned port)
 spy: plant/status/cell online
 link mqtt: Connecting -> Connected
   6 signals: bad (no value) -> good
-spy: plant/cell/oven_temp {"value":20.1,"time":1792097072659,"quality":"good"}
+spy: plant/cell/oven_temp {"value":20.1,"time":1792120223808,"quality":"good"}
   1 signal: bad (no value) -> good
 monitor: stack light on
   cell.stack_light command 1: pending -> sent
@@ -430,13 +442,15 @@ cable: cut
 spy: plant/status/cell offline
 link mqtt: Connected -> Reconnecting: `cell` went offline
   7 signals: good -> uncertain (link down)
+  2 signals: uncertain (link down) -> bad (stale)
 link mqtt: Reconnecting -> Lost: `cell` is offline
-  7 signals: uncertain (link down) -> bad (link lost)
+  5 signals: uncertain (link down) -> bad (link lost)
 cable: restored
 spy: plant/status/cell online
 link mqtt: Lost -> Connected
   cell.stack_light command 2: pending -> sent
-  7 signals: bad (link lost) -> good
+  5 signals: bad (link lost) -> good
+  2 signals: bad (stale) -> good
   cell.stack_light command 2: sent -> confirmed
 monitor: cell.oven_temp = 67.1 degC, good
 ```
@@ -818,7 +832,9 @@ in a `u16` rather than a float in two registers.
 ```
 
 The map refuses what a device would never offer: overlapping points, numbers in a bit
-table, actuators in a table a client cannot write. A gap between points reads as 0,
+table, actuators in a table a client cannot write. A signal whose address names no
+Modbus table belongs to another protocol and is left out. A gap between points reads
+as 0,
 and a read past the last register is refused with `IllegalDataAddress`, as a real
 device does. Writes are checked whole: a write must cover a writable point from its
 first register to its last, because half of a 32-bit value merged with the old other
@@ -837,7 +853,9 @@ per connection, that answers each request:
 
 The service never waits. A read is a lookup in the latest snapshot, and a write is
 handed to the world through a channel and acknowledged at once; a full channel answers
-`ServerDeviceBusy`, which tells the client to try again. The write reaches the
+`ServerDeviceBusy`, which tells the client to try again. So does a snapshot whose
+layout is newer than the map: until the session has built a new map, a register
+number might name another signal. The write reaches the
 actuator's command a step later, which is how remote I/O behaves too: the
 acknowledgment says the request was received, the feedback says it happened.
 
@@ -936,10 +954,9 @@ machine: watchdog: no client heard from, 1 actuator(s) to their defined state
 cable: restored
 link modbus: Lost -> Connected
   cell.stack_light command 2: pending -> sent
-  5 signals: bad (link lost) -> good
-  1 signal: bad (stale) -> good
   cell.stack_light command 2: sent -> acknowledged
-  1 signal: bad (stale) -> good
+  5 signals: bad (link lost) -> good
+  2 signals: bad (stale) -> good
   cell.stack_light command 2: acknowledged -> confirmed
 ```
 
@@ -1040,14 +1057,214 @@ as Chapter 6's write rules intend.
 
 ## The twin, version 2
 
-In this chapter's piece of the twin, `twin2-protocols` becomes the twin's protocol
-layer: the headless twin and the 3D app can serve the line's signals over OPC UA, with
-one object per station in the namespace, over Modbus, with a register map generated
-from the twin's tag map and printed for a PLC programmer, and over MQTT, each enabled
-by configuration and read-only unless a controller is named. Chapter 16 hosts the
-broker on a Raspberry Pi next to the line, and Chapter 19 points OpenPLC at the
-Modbus server, so that a real control program drives the simulated line through the
-process image of this chapter.
+Since Chapter 6, every station and belt of the twin has its sensors and actuators as
+signals, named in the twin's tag map, each with a default Modbus address. This
+chapter makes them reachable: `twin2-headless --serve` serves them with the servers of
+`twin2-protocols`, so that a SCADA client, a historian or a PLC reads the simulated
+line as it would read the real one. The code is in `twin2-app/src/protocols.rs`, and
+the options are three, one per protocol:
+
+```sh
+cargo run -p twin2-app --bin twin2-headless -- --plant line1-plc --serve --speed 60 \
+    --hours 0.5 --report --opcua 127.0.0.1:4840 --modbus 127.0.0.1:5020 \
+    --mqtt 127.0.0.1:1883
+```
+
+`--opcua ADDR` and `--modbus ADDR` bind a server, `--modbus-watchdog S` gives the Modbus
+server a watchdog, `--mqtt HOST:PORT` publishes through a broker, `--mqtt-root ROOT`
+changes the first level of the twin's topics, and `--mqtt-qos 1` publishes the values
+with QoS 1, for a broker that bridges them onward (Chapter 16). Serving is the headless
+binary's job: the twin that runs next to a PLC or on the Raspberry Pi of Chapter 16 has
+no window, and a batch run, thousands of times faster than real time, refuses these
+options, because no client could follow it. The binary passes them to one function:
+
+```rust
+{{#include ../../code/crates/twin2-app/src/protocols.rs:add_protocols}}
+```
+
+Without any of these options the function returns at once and adds nothing, not even
+the process image, so every run of the twin that does not serve is the run it was
+before: `twin2-headless --hours 8 --seed 42 --report` prints the same report, byte for
+byte. With them, the servers are bound before anything runs, so that a port already in
+use stops the program with a message instead of a link that retries forever, and they
+are spawned once the plant is loaded, because what their clients may write depends on
+the line file.
+
+### Who may write
+
+A client of the twin is a controller of the line, and the line file already says
+which decisions a controller outside the twin takes. Chapter 6 gave every station a
+`load` and a `service` actuator, and made them decide for a station whose rules are
+`external`. The plant `line1-plc` is line 1 with such a drill:
+
+```toml
+{{#include ../../code/crates/twin2-app/assets/plant/line1-plc.line.toml:external_drill}}
+```
+
+The servers let clients write exactly those actuators:
+
+```rust
+{{#include ../../code/crates/twin2-app/src/protocols.rs:twin_writes}}
+```
+
+On `line1`, whose stations follow their built-in rules, the twin is read-only; on
+`line1-signals`, whose `signal_program` writes the actuators itself, too, because two
+controllers writing one actuator is a fault, not a feature. A write that arrives
+becomes `ActuatorCommand::set` in the `Control` set, where Chapter 6's built-in
+program would have written, and the station's own interlocks still decide the moment:
+`load` permits the drill to take a part, the drill takes it when one has arrived and
+the drill is free. The run above wrote once, over MQTT:
+
+```sh
+docker exec mosquitto mosquitto_pub -t twin/drill/load/set -m '{"value":true}'
+```
+
+```text
+Serving OPC UA at opc.tcp://127.0.0.1:4840/
+Serving Modbus TCP at 127.0.0.1:5020
+Publishing over MQTT through 127.0.0.1:1883, status twin/status/line1-plc
+Line KPIs after 0.5 h
+  output        30 good, 1 scrapped, 1 failures
+...
+Drill    100.0%  65.2% 100.0%  65.2%  75.1%   24.9%    0.0%     0
+...
+Client writes: drill.load 1
+```
+
+Without that write, the drill of `line1-plc` never loads a part, and everything after
+it starves.
+
+### Names, addresses and topics
+
+Each protocol names the twin's signals by the conventions of this chapter:
+
+- **OPC UA**: under `Objects/Twin`, one object per station (`Saw` to `Inspect`) with
+  its station signals, and one per belt (`Conveyor 0 -> 1` and so on, the names of the
+  twin's conveyor entities) with the `infeed_*` signals of the station it feeds. A
+  variable's node id is its tag, `ns=2;s=drill.busy`; `drill.load` is writable on
+  `line1-plc`, `saw.load` answers `BadUserAccessDenied`.
+- **Modbus**: the tag map's addresses, which Chapter 6 laid out in blocks per station:
+  station *i* has discrete inputs `8i` to `8i+6`, coils `2i` (load) and `2i+1`
+  (service), and input registers `4i` and `4i+1` (its good parts, a 32-bit counter)
+  and `4i+2` (parts on its infeed belt). The plant's process values follow at input
+  register 100. A signal whose address belongs to another protocol is left out of the
+  register map.
+- **MQTT**: `twin/<tag>`, `.` as `/`, with the status `twin/status/<plant>`. The twin
+  publishes under a root of its own so that its simulated values are never mistaken
+  for the plant's measurements, which share a broker with them in shadow mode
+  (Chapters 14 and 16); `--mqtt-root plant` makes it stand in for the plant, as in
+  virtual commissioning. Commands arrive on `twin/<tag>/set`.
+
+A PLC programmer needs the register map in writing, and gets it from the twin itself:
+
+```sh
+cargo run -p twin2-app --bin twin2-headless -- --plant line1-plc --print-register-map
+```
+
+```text
+Modbus register map of line1-plc (Line 1 - pump housings): 55 signals, unit 1
+Clients may write: drill.load, drill.service
+
+table address  type     access     tag                    unit   scale
+coil  0        bit      read       saw.load               bool
+...
+coil  4        bit      read/write drill.load             bool
+coil  5        bit      read/write drill.service          bool
+...
+di    16       bit      read       drill.part_present     bool
+di    17       bit      read       drill.busy             bool
+...
+di    22       bit      read       drill.infeed_full      bool
+...
+ir    8-9      u32      read       drill.good_count       count
+ir    10       u16      read       drill.infeed_count     count
+...
+ir    100      u16      read       mill.spindle_temp      degC   x 0.1
+ir    101      u16      read       mill.spindle_speed     rpm
+ir    102      u16      read       wash.tank_temp         degC   x 0.1
+```
+
+The table comes from the same `RegisterMap` the server builds from its first process
+image, through `RegisterMap::describe` in `twin2-protocols`, so the paper and the
+server cannot disagree.
+
+### Timestamps on the twin's clock
+
+The twin's signals live on simulated time: Chapter 6 made the signal clock follow the
+line's `SimClock`, the seconds since the start of the run. OPC UA and MQTT carry
+wall-clock timestamps, so the twin decides once how one maps onto the other:
+
+```rust
+{{#include ../../code/crates/twin2-app/src/protocols.rs:anchor_timestamps}}
+```
+
+The system runs once, before the first fixed step after the plant is ready. From then
+on, a client sees the twin's present as its own present at `--speed 1`, which is the
+speed for a real controller; a scenario loaded later over BRP moves the twin's clock,
+and its timestamps with it. At `--speed 60` the timestamps run ahead of the client's
+clock, one simulated hour per minute: they are honest about the simulation, and a
+client that judges staleness against its own clock must be told. The watchdog of
+`--modbus-watchdog` counts simulated seconds too, and stands still while the line is
+paused.
+
+### A PLC against the twin
+
+`examples/ch13_twin_plc.rs` in this chapter's crate puts the pieces together, as
+Chapter 19 will with a real soft PLC. It runs `line1-plc` on a thread, at 60 times
+real time, with the Modbus server and a watchdog of 30 simulated seconds, through the
+same `add_protocols` as the binary:
+
+```rust
+{{#include ../../code/crates/ch13-protocols/examples/ch13_twin_plc.rs:twin}}
+```
+
+The PLC is a plain `tokio-modbus` client that knows nothing of Bevy, only the register
+map:
+
+```rust
+{{#include ../../code/crates/ch13-protocols/examples/ch13_twin_plc.rs:register_map}}
+```
+
+```rust
+{{#include ../../code/crates/ch13-protocols/examples/ch13_twin_plc.rs:plc}}
+```
+
+It writes the drill's permission on every scan, as a PLC writes its outputs, for six
+seconds, six simulated minutes, and then stops writing, as a PLC in STOP does:
+
+```sh
+cargo run -p ch13-protocols --example ch13_twin_plc
+```
+
+```text
+twin: line1-plc at 60x real time, Modbus TCP on 127.0.0.1 (OS-assigned port), watchdog 30 s
+plc  0.0 s: drill load false  busy false  infeed 2  good 0
+plc  1.5 s: drill load true   busy false  infeed 1  good 2
+plc  3.0 s: drill load true   busy true   infeed 1  good 3
+plc  4.5 s: drill load true   busy true   infeed 1  good 5
+plc: STOP, no more writes
+plc  6.0 s: drill load true   busy true   infeed 0  good 7
+twin: watchdog, 30 s without a client: 1 actuator(s) off
+plc  7.5 s: drill load false  busy false  infeed 1  good 8
+plc  9.0 s: drill load false  busy false  infeed 3  good 8
+twin: after 9.4 simulated min, the drill made 8 good parts
+twin: Client writes: drill.load 60
+twin: Watchdog trips: 1
+```
+
+The first scan reads the drill before its first write has reached the twin. Then the
+drill works as fast as its parts arrive, the infeed belt running nearly empty. Half a
+second after the PLC stops, thirty simulated seconds, the twin's watchdog takes the
+permission back; the drill finishes the part it holds and takes no other, and its belt
+fills. Sixty writes in six seconds are the PLC's sixty scans: `set` ignores a value
+that is already commanded, so they cost the twin nothing, and each one tells the
+watchdog that the controller is alive. The exact numbers change a little from run to
+run, because the PLC samples a twin that runs in real time.
+
+The twin's other tests are in `twin2-app/tests/protocols.rs`: which plants are
+writable, that every plant's tag map is a register map, a Modbus client that drives
+the drill, and an OPC UA client that browses `Objects/Twin`, writes the drill's
+permission and is refused the saw's.
 
 ## When not to use these protocols
 
@@ -1116,6 +1333,9 @@ process image of this chapter.
 - Modbus needs a register map, a word order and a poll loop; values are stamped on
   arrival, and a frozen value looks good unless the device publishes a status.
 - Servers are read-only unless told otherwise, and every write path has a watchdog.
+- The twin serves its signals with `twin2-headless --serve --opcua --modbus --mqtt`;
+  clients may write only the actuators of `external` stations, and the twin prints its
+  register map for the PLC programmer.
 
 ## Exercises
 

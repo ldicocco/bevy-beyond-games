@@ -1,0 +1,32 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_nodes {
+    label="the nodes' network"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    node1 [label="ESP32 node bench-1\n(Chapter 14)"];
+    node2 [label="other nodes"];
+  }
+  subgraph cluster_pi {
+    label="Raspberry Pi in the cabinet"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    broker  [label="Mosquitto\n1883: nodes (ACL)\n1884: loopback", fillcolor="#f3e8ff", color="#7e22ce"];
+    gateway [label="ch16_gateway\npostcard -> JSON,\nnode time -> wall clock", fillcolor="#ffedd5", color="#c2410c"];
+    twin    [label="ch16_edge_twin\nslim Bevy, shadow mode,\nterminal dashboard", fillcolor="#ffedd5", color="#c2410c"];
+  }
+  subgraph cluster_plant {
+    label="the plant's network"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    plant [label="plant broker", fillcolor="#f3e8ff", color="#7e22ce"];
+    users [label="twin, SCADA,\nhistorian"];
+    ssh   [label="an engineer\n(ssh -t)"];
+  }
+
+  node1 -> broker [label=" postcard,\n status, will"];
+  node2 -> broker;
+  broker -> gateway [dir=both];
+  broker -> twin [dir=both];
+  broker -> plant [xlabel="bridge: JSON and statuses out,\nQoS 1, queued while down"];
+  plant -> users;
+  twin -> ssh [style=dashed, dir=back, label=" dashboard"];
+}

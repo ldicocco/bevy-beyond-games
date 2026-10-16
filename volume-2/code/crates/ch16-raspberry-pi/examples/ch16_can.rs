@@ -221,6 +221,7 @@ mod bus {
                 Some(v) if tag.row.unit == "code" => {
                     format!("{:>10}", format!("{:#06x}", v as u32))
                 }
+                Some(v) if tag.row.unit == "bool" => format!("{:>10}", v != 0.0),
                 Some(v) => format!("{v:>10.2}"),
                 None => format!("{:>10}", "-"),
             })

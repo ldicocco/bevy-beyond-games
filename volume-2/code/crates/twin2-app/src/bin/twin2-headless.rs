@@ -6,7 +6,8 @@
 //! - batch (default): simulate `--hours` as fast as possible, print a KPI
 //!   report and write the hourly KPIs to `--csv`;
 //! - `--serve`: run at `--speed` x real time and expose the live twin over
-//!   the Bevy Remote Protocol on http://127.0.0.1:15702 until `--hours`.
+//!   the Bevy Remote Protocol on http://127.0.0.1:15702 until `--hours` (in
+//!   builds with the feature `brp`, the default; not in `twin2-edge`).
 //!
 //! In a terminal, both modes show a live dashboard (Volume 2, Chapter 15)
 //! and print the same report when it closes; with their output in a pipe or
@@ -25,8 +26,24 @@
 //!           `--report`, `--frames HOURS,...` (print the dashboard at those
 //!           simulated hours as text), `--size COLSxROWS` (for `--frames`),
 //!           `--scenario FILE`, `--save FILE`, `--branches N`,
-//!           `--record-signals FILE.csv` (record the twin's signals),
-//!           `--replay-signals FILE.csv` (feed its sensors from a recording)
+//!           `--record-signals FILE.csv|FILE.mcap` (record the twin's
+//!           signals), `--replay-signals FILE.csv|FILE.mcap` (feed its
+//!           sensors from a recording), `--shadow` (compare the cycle times
+//!           the plant measured with the model's; Volume 2, Chapter 17)
+//!
+//! The twin as a machine on the network (Volume 2, Chapter 13), with
+//! `--serve`: `--opcua ADDR` (an OPC UA server), `--modbus ADDR` (Modbus TCP,
+//! `--modbus-watchdog S`), `--mqtt HOST:PORT` (publish through a broker,
+//! `--mqtt-root ROOT`, default `twin`; `--mqtt-qos 1` for values that a
+//! bridge must keep while its uplink is down, Chapter 16);
+//! `--print-register-map` prints the plant's Modbus register map and exits.
+//!
+//! ESP32 nodes on the real line (Volume 2, Chapter 14), with `--serve`:
+//! `--node NAME@LINK` (repeatable; `LINK` is `serial:PATH`, `usb`,
+//! `pty:PATH`, `mqtt:HOST:PORT` or `sim`) feeds the twin's sensors whose
+//! tag map addresses are the node's (`NAME/<point>`); with `--shadow`, the
+//! stations they measure are compared with the model (try `--plant
+//! line1-node --node line1-mill@sim --shadow`).
 
 use std::io::IsTerminal;
 use std::path::Path;
@@ -35,13 +52,20 @@ use std::time::{Duration, Instant};
 
 use bevy::app::TerminalCtrlCHandlerPlugin;
 use bevy::prelude::*;
+#[cfg(feature = "brp")]
 use bevy::remote::{BrpError, BrpResult, RemotePlugin, http::RemoteHttpPlugin};
 use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
+#[cfg(feature = "brp")]
 use serde_json::{Value, json};
 use twin2_app::dashboard::{
     DashboardRun, TwinDashboardPlugin, line_paused, release_terminal, render_frame,
 };
+use twin2_app::nodes::{add_nodes, describe_nodes, nodes_report};
+use twin2_app::protocols::{
+    add_protocols, describe_register_map, protocols_report, serving,
+};
+use twin2_app::shadow::{ShadowPlugin, shadow_report};
 use twin2_app::signal_files::{add_signal_files, finish_signal_files};
 use twin2_app::{
     Args, describe_scenario, history_csv, kpi_report, load_plant, run_until_exit,
@@ -59,7 +83,17 @@ const DASHBOARD_CHUNK_S: f64 = 300.0;
 
 fn main() -> AppExit {
     let args = Args::from_env(60.0);
-    if args.branches > 0 {
+    if args.print_register_map {
+        print_register_map(&args)
+    } else if args.protocols.any() && !args.serve {
+        eprintln!(
+            "--opcua, --modbus and --mqtt need --serve: a batch run is too fast for clients"
+        );
+        AppExit::error()
+    } else if !args.nodes.is_empty() && !args.serve {
+        eprintln!("--node needs --serve: a node runs on the wall clock");
+        AppExit::error()
+    } else if args.branches > 0 {
         branches(&args)
     } else if args.serve {
         serve(&args)
@@ -115,12 +149,16 @@ fn batch(args: &Args) -> AppExit {
     // dashboard replaces this with shorter chunks, and none while paused.
     app.insert_resource(TimeUpdateStrategy::FixedTimesteps(STEPS_PER_UPDATE));
     // ANCHOR: signal_files
-    // `--record-signals`, `--replay-signals` (Volume 2, Chapter 6).
+    // `--record-signals`, `--replay-signals` (Volume 2, Chapters 6 and 17),
+    // and `--shadow` (Chapter 17).
     let record = args.record_signals.as_deref();
     let replay = args.replay_signals.as_deref();
     if let Err(error) = add_signal_files(&mut app, record, replay) {
         eprintln!("{error}");
         return AppExit::error();
+    }
+    if args.shadow {
+        app.add_plugins(ShadowPlugin);
     }
     // ANCHOR_END: signal_files
     if !matches!(output, Output::Report) {
@@ -222,6 +260,12 @@ fn batch(args: &Args) -> AppExit {
             eprintln!("{error}");
             return AppExit::error();
         }
+    }
+    if args.shadow {
+        println!();
+        shadow_report(app.world_mut())
+            .iter()
+            .for_each(|line| println!("{line}"));
     }
     if let Some(path) = &args.save
         && let Err(error) = save_paused(app.world_mut(), path)
@@ -338,11 +382,7 @@ fn serve(args: &Args) -> AppExit {
         TwinCorePlugin::default(),
         args.scenarios(),
         TwinControlPlugin,
-        RemotePlugin::default()
-            .with_method_main("twin/kpis", kpis_method)
-            .with_method_main("twin/save", save_method)
-            .with_method_main("twin/load", load_method),
-        RemoteHttpPlugin::default(),
+        RemoteTwinPlugin,
     ))
     .insert_resource(SimSpeed(args.speed))
     .add_systems(
@@ -359,9 +399,43 @@ fn serve(args: &Args) -> AppExit {
             }
         },
     );
+    // ANCHOR: serve_protocols
+    // `--opcua`, `--modbus`, `--mqtt` (Volume 2, Chapter 13).
+    if let Err(error) = add_protocols(&mut app, &args.protocols, &args.plant) {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
+    // ANCHOR_END: serve_protocols
+    // ANCHOR: serve_nodes
+    // `--node` (Volume 2, Chapter 14): nodes on the real line feed sensors.
+    if let Err(error) = add_nodes(&mut app, &args.nodes, args.speed, &args.plant) {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
+    // ANCHOR_END: serve_nodes
+    // ANCHOR: serve_signal_files
+    // A served twin records and replays like a batch run (Chapter 17): a
+    // session with devices on its links goes into an MCAP file.
+    let record = args.record_signals.as_deref();
+    let replay = args.replay_signals.as_deref();
+    if let Err(error) = add_signal_files(&mut app, record, replay) {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
+    if args.shadow {
+        app.add_plugins(ShadowPlugin);
+    }
+    // ANCHOR_END: serve_signal_files
+    let dashboard = !args.report && std::io::stdout().is_terminal();
+    if !dashboard {
+        serving(app.world())
+            .iter()
+            .chain(&describe_nodes(app.world()))
+            .for_each(|line| println!("{line}"));
+    }
     // In a terminal, the live twin gets the dashboard too. Its clock runs by
     // itself here (scaled real time), so the dashboard does not pace it.
-    if !args.report && std::io::stdout().is_terminal() {
+    if dashboard {
         app.add_plugins(TwinDashboardPlugin {
             target_s: Some(target_s),
             chunk_s: None,
@@ -373,16 +447,95 @@ fn serve(args: &Args) -> AppExit {
     // keeps the World, so the report is printed after the dashboard is gone.
     let exit = run_until_exit(&mut app, Duration::from_secs_f64(1.0 / 60.0));
     release_terminal(app.world_mut());
-    if *app.world().resource::<State<AppState>>().get() == AppState::Failed {
+    let failed = *app.world().resource::<State<AppState>>().get() == AppState::Failed;
+    if failed {
         print_load_errors(&app.world().resource::<LoadErrors>().0);
     } else {
         print!("{}", kpi_report(app.world_mut()));
+        let served = protocols_report(app.world());
+        if !served.is_empty() {
+            println!();
+            served.iter().for_each(|line| println!("{line}"));
+        }
+        let nodes = nodes_report(app.world_mut());
+        if !nodes.is_empty() {
+            println!();
+            nodes.iter().for_each(|line| println!("{line}"));
+        }
+    }
+    match finish_signal_files(app.world_mut()) {
+        Ok(lines) => lines.iter().for_each(|line| println!("{line}")),
+        Err(error) => {
+            eprintln!("{error}");
+            return AppExit::error();
+        }
+    }
+    if args.shadow && !failed {
+        println!();
+        shadow_report(app.world_mut())
+            .iter()
+            .for_each(|line| println!("{line}"));
     }
     exit
 }
 
+// ANCHOR: print_register_map
+/// `--print-register-map`: loads the plant and prints its Modbus register
+/// map, for the people who program a controller against the twin.
+fn print_register_map(args: &Args) -> AppExit {
+    let mut app = App::new();
+    app.add_plugins((
+        MinimalPlugins,
+        AssetPlugin::default(),
+        StatesPlugin,
+        TwinCorePlugin::default(),
+        args.scenarios(),
+    ));
+    app.finish();
+    app.cleanup();
+    if let Err(errors) = load_plant(&mut app) {
+        print_load_errors(&errors);
+        return AppExit::error();
+    }
+    match describe_register_map(app.world(), &args.plant) {
+        Ok(map) => {
+            print!("{map}");
+            AppExit::Success
+        }
+        Err(problems) => {
+            eprintln!("{problems}");
+            AppExit::error()
+        }
+    }
+}
+// ANCHOR_END: print_register_map
+
+// ANCHOR: remote_twin
+/// The Bevy Remote Protocol on 127.0.0.1:15702 with the twin's own methods,
+/// in builds with the feature `brp` (the default). `twin2-edge` leaves it
+/// out: in Bevy 0.20, `bevy_remote` brings the audio and rendering crates
+/// along (Volume 2, Chapter 16).
+struct RemoteTwinPlugin;
+
+impl Plugin for RemoteTwinPlugin {
+    fn build(&self, app: &mut App) {
+        #[cfg(feature = "brp")]
+        app.add_plugins((
+            RemotePlugin::default()
+                .with_method_main("twin/kpis", kpis_method)
+                .with_method_main("twin/save", save_method)
+                .with_method_main("twin/load", load_method),
+            RemoteHttpPlugin::default(),
+        ));
+        #[cfg(not(feature = "brp"))]
+        let _ = app;
+    }
+}
+// ANCHOR_END: remote_twin
+
 /// A custom BRP method: a compact JSON summary for external dashboards.
 /// `SimState` exists only once the plant is loaded.
+#[cfg(feature = "brp")]
 fn kpis_method(
     In(_params): In<Option<Value>>,
     kpis: Res<LineKpis>,
@@ -412,6 +565,7 @@ fn kpis_method(
 /// `twin/save`: saves the live twin, at the end of the current frame, into
 /// the scenario folder. Params (all optional): `{"name": "...", "note":
 /// "..."}`; an empty name is made of the run and its time.
+#[cfg(feature = "brp")]
 fn save_method(In(params): In<Option<Value>>, world: &mut World) -> BrpResult {
     let text = |key: &str| {
         params
@@ -437,6 +591,7 @@ fn save_method(In(params): In<Option<Value>>, world: &mut World) -> BrpResult {
 
 /// `twin/load`: loads a scenario from the scenario folder (`{"name":
 /// "..."}`; without a name, the newest file), or says why it was refused.
+#[cfg(feature = "brp")]
 fn load_method(In(params): In<Option<Value>>, world: &mut World) -> BrpResult {
     let name = params
         .as_ref()

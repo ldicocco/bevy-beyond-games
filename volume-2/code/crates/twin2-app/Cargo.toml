@@ -13,13 +13,25 @@ publish.workspace = true
 [[bin]]
 name = "twin2-app"
 path = "src/main.rs"
+required-features = ["window"]
 
 [[bin]]
 name = "twin2-headless"
 path = "src/bin/twin2-headless.rs"
 
 [dependencies]
-bevy = { workspace = true }
+# ANCHOR: app_bevy
+# Bevy as the headless binary needs it: the twin's crates' features (see
+# twin2-core's manifest). The window's rendering and the Remote Protocol
+# come with the features below.
+bevy = { version = "0.20.0", default-features = false, features = [
+    "default_app",
+    "std",
+    "multi_threaded",
+    "serialize",
+    "bevy_world_serialization",
+] }
+# ANCHOR_END: app_bevy
 serde_json = { workspace = true }
 # The terminal dashboard of the headless binary (Volume 2, Chapter 15).
 bevy_ratatui = { workspace = true }
@@ -33,11 +45,35 @@ ctrlc = { version = "3.5.2", features = ["termination"] }
 twin2-control = { path = "../twin2-control" }
 twin2-core = { path = "../twin2-core" }
 twin2-scenarios = { path = "../twin2-scenarios" }
-# The twin's signals: recording and replaying them (Volume 2, Chapter 6).
+# The twin's signals: recording and replaying them (Volume 2, Chapter 6),
+# in MCAP files too (Chapter 17).
 twin2-signals = { path = "../twin2-signals" }
-twin2-viz = { path = "../twin2-viz" }
+twin2-recording = { path = "../twin2-recording" }
+twin2-viz = { path = "../twin2-viz", optional = true }
+# The twin as a server of its signals: OPC UA, Modbus, MQTT (Volume 2,
+# Chapter 13), on the I/O layer of Chapter 5.
+twin2-io = { path = "../twin2-io" }
+# ESP32 nodes feed its sensors over a serial line or MQTT (Volume 2,
+# Chapter 14).
+twin2-protocols = { path = "../twin2-protocols", features = ["serial"] }
+
+[dev-dependencies]
+# A Modbus client in the tests of the protocols (Volume 2, Chapter 13).
+tokio = { workspace = true }
+tokio-modbus = { workspace = true, default-features = false, features = ["tcp"] }
+async-opcua = { workspace = true, features = ["client"] }
 
 [features]
+# ANCHOR: window_feature
+# The windowed binary `twin2-app`: the 3D view and its panels, with Bevy's
+# rendering; and the Remote Protocol of `twin2-headless --serve`, which in
+# Bevy 0.20 brings Bevy's audio and rendering crates along. Both on by
+# default; a build without them (`twin2-edge`, Volume 2, Chapter 16) is the
+# headless twin alone.
+default = ["window", "brp"]
+window = ["dep:twin2-viz", "bevy/default"]
+brp = ["bevy/bevy_remote"]
+# ANCHOR_END: window_feature
 # Used only by the course tooling (tools/screenshot.py): enables Bevy's
 # CI-testing harness, which takes a screenshot at a given frame and exits.
-screenshots = ["bevy/bevy_ci_testing"]
+screenshots = ["window", "bevy/bevy_ci_testing"]

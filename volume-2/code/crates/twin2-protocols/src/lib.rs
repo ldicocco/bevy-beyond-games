@@ -7,7 +7,8 @@
 //!   driver whose values are `twin2_signals` [`DeviceUpdate`]s and whose
 //!   commands are [`DeviceCommand`]s, so it feeds sensors and actuators
 //!   through Chapter 6's device source: [`MqttSource`], [`OpcUaSource`],
-//!   [`ModbusSource`];
+//!   [`ModbusSource`], and for the book's ESP32 nodes (Chapter 14) the
+//!   drivers of [`node`];
 //! - **as a server** of its own signals: a [`ProcessImage`] is built in
 //!   `SignalSystems::Publish` once per step, the servers answer from the
 //!   latest one, and writes from clients come back as
@@ -36,6 +37,7 @@ use twin2_signals::{SignalSchedule, SignalSystems};
 pub mod image;
 pub mod modbus;
 pub mod mqtt;
+pub mod node;
 pub mod opcua;
 mod time;
 

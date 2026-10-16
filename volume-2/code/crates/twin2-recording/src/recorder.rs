@@ -97,6 +97,8 @@ impl RecorderSettings {
 #[derive(Clone, Debug, PartialEq)]
 pub struct RecordingStats {
     pub path: PathBuf,
+    /// Signals with a channel in the file.
+    pub signals: usize,
     pub samples: u64,
     pub events: u64,
     pub chunks: u32,
@@ -155,6 +157,7 @@ impl McapRecorder {
     fn finish(mut self) -> Result<RecordingStats, RecordingError> {
         let thread = self.thread.take().expect("the thread is joined only once");
         let dropped = self.dropped;
+        let signals = self.declared.len();
         // A blocking send: the thread drains the queue, then finishes.
         let _ = self.sender.send(ToThread::Finish { dropped });
         let counts = thread.join().map_err(|_| {
@@ -163,6 +166,7 @@ impl McapRecorder {
         Ok(RecordingStats {
             bytes: std::fs::metadata(&self.path)?.len(),
             path: self.path.clone(),
+            signals,
             samples: counts.samples,
             events: counts.events,
             chunks: counts.chunks,
@@ -477,6 +481,12 @@ fn record_links(
 }
 // ANCHOR_END: record_events
 
+/// The recorder's system in `Last` that finishes the recording when the app
+/// exits. An application that stops the recording itself at exit, to report
+/// on it, orders its system before this set.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct FinishOnExit;
+
 /// At exit, the file is finished before the process ends (the thread would
 /// otherwise be killed with it).
 fn finish_on_exit(world: &mut World) {
@@ -514,7 +524,12 @@ impl Plugin for McapRecorderPlugin {
             .add_observer(record_quality)
             .add_observer(record_commands)
             .add_observer(record_links)
-            .add_systems(Last, finish_on_exit.run_if(on_message::<AppExit>));
+            .add_systems(
+                Last,
+                finish_on_exit
+                    .run_if(on_message::<AppExit>)
+                    .in_set(FinishOnExit),
+            );
     }
 }
 // ANCHOR_END: plugin

@@ -11,54 +11,61 @@ gateways, recordings and robots. Part IV closes the loop: a real controller driv
 the simulated plant, and the capstone assembles version 2 of Volume 1's
 production-line twin.
 
-**Status:** being written. Until a chapter is written, its sketch in
-[`sketches/`](sketches/) fixes its scope ([all sketches as one PDF](sketches/Volume-2-Sketches.pdf)).
-The plan behind them is [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
-The volume's code will be a Cargo workspace of its own in `code/`.
+**Status:** preliminary edition, being written. Chapters 1–6 and 13–17 are written;
+their crates support Bevy 0.20 or do not depend on Bevy. The other chapters wait for
+crates without a Bevy 0.20 release (Avian for Part II and Chapter 19, a navigation
+crate for Chapter 12, Copper for Chapter 18) or come last (the capstone); until then
+the book prints their **sketches**, which fix their scope. The plan behind the volume is
+[`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
+
+The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter
+(`crates/chNN-*`), the twin's version 2 in the `twin2-*` crates, and the ESP32 firmware
+in a workspace of its own (`code/firmware/`). Run everything from `volume-2/code/`, for
+example `cargo run -p ch02-randomness --example ch02_streams`.
 
 ## Contents
 
 <!-- toc:start -->
-Preface (planned)
+[Preface](book/chapters/00-preface.md)
 
 
 **Part I — Foundations**
 
 | | Chapter |
 |---|---|
-| 1 | Data Formats and Loading Flows (planned) |
-| 2 | Reproducible Randomness (planned) |
-| 3 | Saving Scenarios (planned) |
-| 4 | User-Defined Rules with Scripting (planned) |
-| 5 | Async Ecosystems (planned) |
-| 6 | Signals in the ECS (planned) |
+| 1 | [Data Formats and Loading Flows](book/chapters/01-data-formats-and-loading-flows.md) |
+| 2 | [Reproducible Randomness](book/chapters/02-reproducible-randomness.md) |
+| 3 | [Saving Scenarios](book/chapters/03-saving-scenarios.md) |
+| 4 | [User-Defined Rules with Scripting](book/chapters/04-user-defined-rules.md) |
+| 5 | [Async Ecosystems](book/chapters/05-async-ecosystems.md) |
+| 6 | [Signals in the ECS](book/chapters/06-signals-in-the-ecs.md) |
 
 **Part II — Physics with Avian**
 
 | | Chapter |
 |---|---|
-| 7 | The Physics Step (planned) |
-| 8 | Material Flow: Conveyors, Sensors and Collision Events (planned) |
-| 9 | Mechanisms: Joints, Motors and a Robot Cell (planned) |
-| 10 | Spatial Queries (planned) |
-| 11 | Reproducible Physics (planned) |
-| 12 | Vehicles and Routing (planned) |
+| 7 | [The Physics Step](book/chapters/07-the-physics-step.md) |
+| 8 | [Material Flow: Conveyors, Sensors and Collision Events](book/chapters/08-material-flow.md) |
+| 9 | [Mechanisms: Joints, Motors and a Robot Cell](book/chapters/09-mechanisms.md) |
+| 10 | [Spatial Queries](book/chapters/10-spatial-queries.md) |
+| 11 | [Reproducible Physics](book/chapters/11-reproducible-physics.md) |
+| 12 | [Vehicles and Routing](book/chapters/12-vehicles-and-routing.md) |
 
 **Part III — Sensors and Actuators**
 
 | | Chapter |
 |---|---|
-| 13 | Industrial Protocols: MQTT, OPC UA and Modbus (planned) |
-| 14 | ESP32 Nodes (planned) |
-| 15 | Terminal Dashboards (planned) |
-| 16 | Raspberry Pi at the Edge (planned) |
-| 17 | Recording and Replay (planned) |
-| 18 | Robots: Zenoh, Copper and ROS 2 (planned) |
+| 13 | [Industrial Protocols: MQTT, OPC UA and Modbus](book/chapters/13-industrial-protocols.md) |
+| 14 | [ESP32 Nodes](book/chapters/14-esp32-nodes.md) |
+| 15 | [Terminal Dashboards](book/chapters/15-terminal-dashboards.md) |
+| 16 | [Raspberry Pi at the Edge](book/chapters/16-raspberry-pi-at-the-edge.md) |
+| 17 | [Recording and Replay](book/chapters/17-recording-and-replay.md) |
+| 18 | [Robots: Zenoh, Copper and ROS 2](book/chapters/18-robots.md) |
 
 **Part IV — Closing the Loop**
 
 | | Chapter |
 |---|---|
-| 19 | Virtual Commissioning and Hardware in the Loop (planned) |
-| 20 | Capstone: The Twin, Version 2 (planned) |
+| 19 | [Virtual Commissioning and Hardware in the Loop](book/chapters/19-virtual-commissioning.md) |
+| 20 | [Capstone: The Twin, Version 2](book/chapters/20-capstone-the-twin-version-2.md) |
 <!-- toc:end -->

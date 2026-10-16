@@ -8,7 +8,16 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-bevy = { workspace = true }
+# Bevy without rendering: the same features as `twin2-core` (see its
+# manifest), so that a headless build of the twin stays slim (Volume 2,
+# Chapter 16).
+bevy = { version = "0.20.0", default-features = false, features = [
+    "default_app",              # assets, log, states, executor, type registry
+    "std",
+    "multi_threaded",
+    "serialize",                # serde for Bevy's types (saved scenarios)
+    "bevy_world_serialization", # world snapshots (saved scenarios)
+] }
 serde = { workspace = true }
 twin2-core = { path = "../twin2-core" }
 # The tag map's rows and the checked map are the signal layer's (Chapter 6).

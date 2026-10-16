@@ -188,7 +188,7 @@ Plan:
 
 Plan:
 - Plant and control separated, a controller chosen per station (plan Section 9.3,
-  item 8); the signal layer (item 9) and `twin2-io`'s servers as the twin's I/O;
+  item 8); the signal layer (item 9) and `twin2-protocols`' servers as the twin's I/O;
   OpenPLC or an ESP32 controlling the simulated line (Section 9.5). Chapter 20
   assembles it.
 

@@ -314,13 +314,15 @@ fn report(mut noted: MessageReader<Noted>) {
     }
 }
 
-pub fn print_summary(shadow: &Shadow) {
+fn print_summary(shadow: &Shadow) {
+    let drift = shadow
+        .drift_raised_at_s
+        .map_or("drift never raised".into(), |t| {
+            format!("drift raised at {t:.2} s")
+        });
     println!(
-        "largest residual {:.2} K; drift raised at {}",
-        shadow.largest_residual_k,
-        shadow
-            .drift_raised_at_s
-            .map_or("no time".into(), |t| format!("{t:.2} s"))
+        "largest residual {:.2} K, {drift}",
+        shadow.largest_residual_k
     );
 }
 

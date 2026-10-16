@@ -9,11 +9,16 @@
 //!
 //! Run with: `cargo run -p twin2-app --bin twin2-app`
 //! Options:  `-- --plant line1 --seed 7 --speed 60 --warmup-hours 2 --inspect Mill`
-//!           `--record-signals FILE.csv`, `--replay-signals FILE.csv`
+//!           `--record-signals FILE.csv|FILE.mcap`, `--replay-signals
+//!           FILE.csv|FILE.mcap`, `--shadow` (Volume 2, Chapters 6 and 17)
+//!
+//! Serving the twin's signals over OPC UA, Modbus and MQTT is the headless
+//! binary's job: `twin2-headless --serve --opcua ADDR` (Volume 2, Chapter 13).
 
 use std::time::Duration;
 
 use bevy::prelude::*;
+use twin2_app::shadow::{ShadowPlugin, shadow_report};
 use twin2_app::signal_files::add_signal_files;
 use twin2_app::{Args, exit_on_failure};
 use twin2_control::TwinControlPlugin;
@@ -62,6 +67,24 @@ fn main() -> AppExit {
         add_signal_files(&mut app, record, args.replay_signals.as_deref())
     {
         eprintln!("{error}");
+        return AppExit::error();
+    }
+    // Shadow mode: the residuals are signals of their own, on the panel.
+    if args.shadow {
+        app.add_plugins(ShadowPlugin).add_systems(
+            Last,
+            (|world: &mut World| {
+                shadow_report(world).iter().for_each(|l| println!("{l}"));
+            })
+            .run_if(on_message::<AppExit>),
+        );
+    }
+    if args.protocols.any() {
+        eprintln!("serving the twin's signals: use twin2-headless --serve");
+        return AppExit::error();
+    }
+    if !args.nodes.is_empty() {
+        eprintln!("following ESP32 nodes: use twin2-headless --serve --node ...");
         return AppExit::error();
     }
     app.run()

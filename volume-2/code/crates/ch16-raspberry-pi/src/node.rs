@@ -11,6 +11,7 @@ use twin2_messages::{Hello, NodeMessage, PROTOCOL, Reading};
 // ANCHOR: node_event
 /// One publication of a node, decoded.
 #[derive(Clone, Debug, PartialEq)]
+#[allow(clippy::large_enum_variant)] // short-lived, on the stack
 pub enum NodeEvent {
     /// `online`, or `offline` when the broker published the node's will.
     Status { node: String, online: bool },

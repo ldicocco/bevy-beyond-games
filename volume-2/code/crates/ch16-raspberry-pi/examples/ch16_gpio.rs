@@ -15,7 +15,7 @@
 //! `--barrier NAME`, `--lamp NAME`, `--for SECONDS` (stop by itself).
 //!
 //! On other systems the program only says what it needs. The book runs it
-//! in a Linux VM with simulated GPIO lines (`vm/README.md`).
+//! in a Linux VM with simulated GPIO lines (`vm/gpio-test.sh`).
 
 #[cfg(target_os = "linux")]
 fn main() -> std::process::ExitCode {

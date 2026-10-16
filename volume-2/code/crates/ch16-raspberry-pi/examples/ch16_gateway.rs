@@ -109,18 +109,22 @@ async fn serve(config: Config, stop: impl Future<Output = ()>) -> Result<()> {
 
 /// Ctrl+C, or SIGTERM from `systemctl stop`.
 async fn signalled() {
-    let mut terminate =
-        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-            .expect("SIGTERM handler");
-    tokio::select! {
-        _ = tokio::signal::ctrl_c() => {}
-        _ = terminate.recv() => {}
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        let mut terminate = signal(SignalKind::terminate()).expect("SIGTERM handler");
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {}
+            _ = terminate.recv() => {}
+        }
     }
+    #[cfg(not(unix))]
+    let _ = tokio::signal::ctrl_c().await;
 }
 
 // ANCHOR: spy
-/// What the plant receives: statuses, every value that is not good, and the
-/// temperature once a second (the node sends it twice: when it measures and
+/// What the plant receives, printed after `>`: statuses, every value that is
+/// not good, and the temperature once a second (the node sends it twice: when it measures and
 /// when it refreshes every point).
 async fn spy(broker: String, epoch: Instant) -> Result<()> {
     let (client, mut events) = AsyncClient::new(options("plant-spy", &broker), 64);
@@ -138,7 +142,9 @@ async fn spy(broker: String, epoch: Instant) -> Result<()> {
                 if topic.ends_with("/temp") {
                     temp_shown = Instant::now();
                 }
-                say(epoch, "plant", &format!("{topic} {payload}"));
+                // Topics without the root, to keep the lines short.
+                let topic = topic.trim_start_matches("plant/");
+                println!("{:5.2}  > {topic} {payload}", epoch.elapsed().as_secs_f64());
             }
         }
     }
