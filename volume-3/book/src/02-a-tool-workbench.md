@@ -1,203 +1,992 @@
 # A Tool Workbench
 
-> [!NOTE]
-> **Sketch, 15 October 2026.** Part I, second chapter. Builds on Volume 1, Chapters 23
-> (bevy_egui) and 26 (desktop applications), on Chapter 1, and on Volume 2, Chapters 1
-> and 3 (the configurations and scenarios it opens), 5 (async) and 6 (device time).
-> Crates: `egui_dock` 0.21 or `egui_tiles` 0.17, `egui_table` 0.10, `egui_plot` 0.37,
-> `egui_extras` 0.36, all on egui 0.36 like `bevy_egui` 0.43.1; `rfd` 0.17 (no Bevy
-> dependency); `bevy_fluent` for the localization section. Bevy 0.20 status: the egui
-> crates and `rfd` are ready, so the chapter can be written now; `bevy_fluent` 0.15
-> still targets Bevy 0.19 (PR #61 open). Plan: Sections 5.1, 6.2, 9.2 and 10.
-
 Volume 1, Chapter 23 ended with the window most tools start from: a toolbar, an
 inspector on the left, a plot at the bottom, and a 3D view fitted into whatever space
 the panels left. The code decided that layout. It works until the tool has a second
 user. One wants the plot larger, another wants two plots and no 3D view, a third wants
-the alarm list next to whatever else is open. Engineering software answers
-this with a *workbench*: a set of views (the scene, tables, trends, an inspector, a
-log) that the user arranges into tabs and splits, and that the application remembers
-the next time it starts.
+the alarm list on the right because that is where it was in the last tool they used.
+Engineering software answers this with a *workbench*: a set of views (the scene,
+tables, trends, an alarm list, a log) that users arrange into tabs and splits
+themselves, and that the application remembers the next time it starts.
 
-The egui ecosystem has the parts. Two docking crates, `egui_dock` and `egui_tiles`,
-manage the arrangement; `egui_table` shows large tables; `egui_plot`, which you know
-from Volume 1, draws the trends; `egui_extras` adds smaller helpers. `rfd` provides the
-native file dialogs that Volume 1, Chapter 26 only pointed to. None of these crates
-knows about Bevy; they depend on egui alone. This chapter is about putting them
-together inside a Bevy application: where the layout lives, how a Bevy camera renders
-into a tab, how a table shows ten thousand rows from a query without copying them, and
-how a tool speaks the language of the people who use it.
+The egui ecosystem has the parts: two docking crates, `egui_dock` and `egui_tiles`,
+for the arrangement; `egui_table` and `egui_extras` for tables; `egui_plot`, known
+from Volume 1, for trends. `rfd` provides the native file dialogs that Volume 1,
+Chapter 26 only pointed to, and Project Fluent translates the tool. This chapter puts
+them together inside a Bevy application: where the layout lives, how a Bevy camera
+renders into a tab, how a table shows ten thousand entities and a plot a day of
+samples without touching all of them, and how a tool speaks the language of its users.
 
 One rule runs through the whole chapter. Every egui crate in the build must use the
 same egui version as `bevy_egui`, because two versions of egui are two incompatible
-libraries. Volume 1 met the rule with `egui_plot`; a workbench has five such crates,
-and they move together or not at all.
+libraries. Volume 1 met the rule with `egui_plot`; this workbench has five such
+crates, and the day before this chapter was written, egui moved on without them.
 
 **In this chapter you will learn:**
-- how to think of a workbench as views plus a layout, and why the two are kept apart
-- how `egui_dock` and `egui_tiles` model a layout, and how to choose between them
-- how to render a Bevy camera into a tab, and route input to it
-- how to show large tables from ECS data with `egui_table`
-- how to draw long trends with `egui_plot` without redrawing every sample
-- how to open and save files with native dialogs from `rfd`, without blocking a frame
-- how to save and restore the layout, and localize a tool with Fluent
+
+- why a workbench keeps its views and its layout apart, and how to model both
+- how `egui_dock` and `egui_tiles` represent a layout, and why this book picks
+  `egui_dock`
+- how to render a Bevy camera into a tab and route the pointer to it
+- three ways to show tables, up to ten thousand entities in `egui_table`
+- how to draw a day of samples with a few thousand points, without losing a spike
+- how to open native file dialogs with `rfd` without blocking a frame
+- how to save a layout so that the next version of the tool can still read it
+- how to localize a tool with Fluent, with plurals, decimal commas and
+  pseudo-localization
 - how to keep the egui crates of a workspace on one version
 
 ## Views and layouts
 
-A workbench has two kinds of state that are easy to mix up. A *view* is a function
-that draws one kind of content from the world: the 3D scene, the station table, the
-trend of one signal, the alarm list. A *layout* is the arrangement of views on the
-screen: which views are open, which share a tab group, how wide each split is. Views
-belong to the application and change when its code changes. Layouts belong to the
-user and change when they drag a tab.
+A workbench has two kinds of state that are easy to mix up. A *view* is a kind of
+content: the 3D scene, the station table, the trends, the alarm list. A *layout* is the
+arrangement of views on the screen: which views are open, which share a tab group, how
+wide each split is. Views belong to the application and change when its code changes.
+Layouts belong to the user and change when they drag a tab.
 
-Keep them apart, and the rest follows. The layout becomes plain data over a small enum
-of view identifiers, so it can be saved, reset, or shipped as a default; the views
-become ordinary functions that draw into whatever area they are given. A saved layout
-that names a view the application no longer has is then a small, local problem, not a
-crash.
+Keep the two apart and the rest follows. The layout becomes plain data over a small
+type of view identifiers, so it can be saved, reset or shipped as a default; the views
+become ordinary functions that draw into whatever area they are given. The chapter's
+crate is `code/crates/ch02-workbench/`, and its view identifier is an enum without
+data:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/view.rs:view}}
+```
+
+The enum is what the layout stores and what a layout file contains, and it carries no
+data on purpose. A view takes what it needs, such as the selected station, from the
+application when it draws, so a layout never holds a stale copy and two views never
+disagree about the selection. The serde alias is for older layout files; it comes back
+later in the chapter.
+
+What each view draws is a function of the world. The functions need several queries
+and resources, so the crate bundles them into one system parameter, borrowed for one
+egui pass, and a single function dispatches on the view:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/views.rs:view_data}}
+```
+
+`ViewData` is a `#[derive(SystemParam)]` struct, like the graph parameter of Volume 1,
+Chapter 22: one parameter gives a system all its fields, and the scheduler sees
+everything they access. The view functions know nothing about tabs or docking crates;
+they draw into a `Ui`. That makes the next section's comparison cheap: swapping the
+docking crate replaces an adapter of about forty lines, not the views.
+
+![Views are functions of the world, borrowed through ViewData for one egui pass. The layout is a DockState of view identifiers that the user rearranges and that is saved between runs. An adapter, egui_dock's TabViewer or egui_tiles' Behavior, connects the two.](../images/ch02-views-layout.svg)
 
 ## egui_dock or egui_tiles
 
-| Question | `egui_dock` 0.21 | `egui_tiles` 0.17 |
-|---|---|---|
-| Layout model | a binary tree of splits and tab groups, per surface | a tree of tiles: `Linear`, `Tabs` and `Grid` containers |
-| What you implement | `TabViewer`: the `Tab` type, `title` and `ui` | `Behavior`: `pane_ui` and `tab_title_for_pane` |
-| Floating windows | yes, as extra surfaces (`add_window`) | (check) |
-| Saving | optional `serde` dependency (check the feature) | optional serde for the whole `Tree` |
+Both crates manage a tree of views that the user rearranges by dragging tabs, and
+both are generic over your view type. They differ in how they model the tree, and in
+what they do for you.
 
-Plan:
-- Both are generic over your tab or pane type, which is where the view enum goes.
-- `egui_tiles` divides space by relative shares and can simplify the tree after a
-  drag (`SimplificationOptions`); `egui_dock` has a main surface plus floating ones.
-- The chapter picks one for the example and the twin and shows the other in a section
-  (see the open questions).
+| | `egui_dock` 0.21 | `egui_tiles` 0.17 |
+|---|---|---|
+| Layout model | binary splits and tab groups | `Linear`, `Tabs` and `Grid` containers |
+| You implement | `TabViewer` | `Behavior` |
+| Floating windows | yes, inside the main window | no |
+| Close buttons | on by default | off by default |
+| Own UI texts | `Translations` | none to translate |
+| Saving | `serde` feature, off by default | `serde` feature, on by default |
+| Mapping a layout | `filter_map_tabs`, `retain_tabs` | rebuild the tiles yourself |
+
+The decision for this book was left to a trial: the same five views, the same cell,
+once in each crate. Both programs are in the chapter's crate, `ch02_workbench` with
+`egui_dock` and `ch02_tiles` with `egui_tiles`, and both work.
+
+### The dock as a tree
+
+`egui_dock` stores a layout in a `DockState<Tab>`. A dock state has *surfaces*: the
+main surface fills the area you give it, and every floating window is a surface of its
+own. Each surface is a binary tree. A leaf is a tab group with one active tab, and an
+inner node splits its area between two children, side by side or one above the other,
+with a fraction for the first child. The default layout is built by splitting:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/layout.rs:default_layout}}
+```
+
+`split_right(parent, fraction, tabs)` turns a leaf into a split: the old leaf on the
+left, keeping `fraction` of the width, and a new leaf with `tabs` on the right. The
+tree is stored as an array in heap order (the children of node *i* are at 2*i* + 1 and
+2*i* + 2, with `Empty` nodes in the gaps), which you will see again in the saved file.
+
+### The tab viewer
+
+The dock widget draws the tab bars, the splitters and the drop zones, and calls back
+into a `TabViewer` for everything that depends on what a tab is:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/dock.rs:tab_viewer}}
+```
+
+Three methods are required. `id` must be unique: egui keeps each tab's state (scroll
+positions, column widths) under it, so a tab moved to another group keeps its state.
+Each view appears once, so the view is its own id. `title` and `ui` go to the
+translations and the view functions.
+
+The optional methods are where the scene differs, as the next section explains: no
+background (`clear_background`), no margin (`tab_style_override`), no floating
+(`allowed_in_windows`). `scroll_bars` turns off the scroll area that `egui_dock` wraps
+around every tab body, since every view here scrolls itself or not at all. The viewer
+is built for each egui pass from the views' data, as Chapter 3's `SignalViewer` was,
+and the dock fills what the menu and status bars leave of the root `Ui`:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_workbench/main.rs:workbench}}
+```
+
+`Style::from_egui` takes the dock's colors from egui's visuals, so the dock follows a
+light or dark theme.
+
+### The same views in egui_tiles
+
+`egui_tiles` keeps a `Tree<Pane>`: tiles by `TileId`, each either a pane (one of your
+views) or a container, which is a row or a column, a set of tabs, or a grid that
+arranges its children itself. Space is divided by *shares*: children with shares 1, 2
+and 3 get one, two and three sixths. The same default layout:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/tiles.rs:default_tree}}
+```
+
+The model is flatter than a binary tree (a row of four views is one container, where
+`egui_dock` nests three splits), and its adapter, `Behavior`, has the same two
+required parts as a `TabViewer`:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/tiles.rs:behavior}}
+```
+
+Two details differ. `egui_tiles` paints nothing behind a pane, so the adapter paints
+every background but the scene's. And it simplifies the tree in every frame, by
+default dropping the tab bar of a group with a single pane; `all_panes_must_have_tabs`
+keeps every view draggable by a tab.
+
+### The verdict
+
+The trial chose `egui_dock` for the workbench and for the twin (Chapter 15):
+
+- **Restoring a layout.** `filter_map_tabs` maps a saved layout onto this version's
+  views in one call and repairs the tree around removed ones (the section on
+  remembering the layout). With `egui_tiles` you rebuild the tiles by hand, or drop
+  unknown panes through `Behavior::retain_pane`.
+- **Floating windows.** An operator can pull the alarm list out of the dock and keep
+  it over the scene; `egui_tiles` has no windows.
+- **Closing and reopening views.** Close buttons and a tab menu come built in.
+- **Its own texts.** Its menus and buttons ("Close", "Eject", "Minimize window") can
+  be translated with the rest of the tool, through `Translations`.
+
+`egui_tiles` is the better choice for grids that rearrange themselves and shares
+instead of nested fractions; it comes from the team behind the Rerun viewer, which
+uses it for the same job. Both crates have releases for egui 0.36, and neither had one
+for egui 0.37 when this chapter was written.
 
 ## The 3D view as a tab
 
-Plan:
-- The tab's rectangle becomes the camera's viewport, converted from egui points to
-  physical pixels, exactly as Volume 1, Chapter 23 fitted the view between panels; egui
-  keeps its own UI camera.
-- Input: the scene tab is itself an egui area, so egui "wants" the pointer over it and
-  the run conditions of Volume 1, Chapter 23 would silence the camera. The tab reports
-  that the pointer is over the scene (a resource written by the view; check the
-  cleanest way), and the camera of Chapter 4 listens only then.
-- A hidden tab turns its camera off, so a closed scene costs no GPU time.
-- Several scene views (top, side, perspective) are several cameras, one per tab.
-- The alternative: render to a texture (Volume 1, Chapter 24) and show it as an egui
-  image. Simpler routing, one more copy; when each is the better choice.
+Volume 1, Chapter 23 fitted the 3D view between egui panels: it gave egui a camera of
+its own, rendered after the 3D camera, and turned the rectangle the panels left free
+into the 3D camera's viewport. A tab is just another rectangle, so the same two
+cameras work here:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/scene.rs:cameras}}
+```
+
+The 3D camera starts inactive, until a tab shows the scene. The egui camera renders
+after it, blends egui over the 3D image without clearing it, and draws the whole
+window. Wherever egui paints a background, the 3D image is covered, which is why the
+scene tab must not be cleared: it is a hole in egui through which the 3D camera shows.
+
+### Reporting the tab
+
+The scene view does not touch the camera. It reports what the camera needs:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/scene.rs:scene_tab}}
+```
+
+`allocate_rect` claims the tab's area as one widget that senses clicks and drags, and
+its `Response` answers the routing question of Volume 1, Chapter 23 the other way
+round. There, run conditions on `EguiWantsInput` silenced the camera while egui wanted
+the pointer. In a workbench almost the whole window is egui, and the camera should
+listen over one tab only. egui knows exactly when the pointer drags or scrolls over
+that tab, so the view records it, and the camera reads it from the resource.
+
+The global checks would get it wrong. egui counts the pointer as "over egui" only
+above areas that float over the background (windows, popups, menus), and a dock drawn
+in a background `Ui` is none of them. A probe written for this chapter moved the
+pointer over a docked table and a docked scene: `EguiWantsInput` reported `false` for
+both, and `true` once an egui window was under the pointer. A camera gated by Volume
+1's run conditions would therefore zoom while the user scrolls the station table. The
+tab's response avoids that by construction, and leaves Bevy's picking working in the
+scene tab, since bevy_egui blocks picking only where egui wants the pointer. When
+Chapter 4 brings the built-in `PanOrbitCamera`, which has no input mapping of its own,
+its input comes from the same response.
+
+### Fitting the camera
+
+Three systems run in the egui pass, chained:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_workbench/main.rs:pass}}
+```
+
+`begin_scene_tab` forgets last frame's rectangle, the workbench draws the views, and
+`fit_scene_camera` turns what the scene view reported into the camera's viewport:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/scene.rs:fit_camera}}
+```
+
+The rectangle is in egui points and the viewport in physical pixels, so it is scaled
+by `pixels_per_point`, which includes the window's scale factor and egui's zoom. It is
+clamped to the window, because wgpu rejects a viewport one rounded pixel outside it,
+and an empty one, which a collapsed tab group produces.
+
+![The scene tab in one frame. In the egui pass, the scene view writes its rectangle and the pointer input into SceneTab; fit_scene_camera then sets the 3D camera's viewport and switches it on. When rendering, the 3D camera draws first and the egui camera draws the whole window over it, leaving the scene tab unfilled.](../images/ch02-scene-tab.svg)
+
+If no tab showed the scene, the rectangle stays `None` and the camera is off.
+`egui_dock` calls `ui` only for the active tab of each group, so this covers every way
+of hiding the scene: closing its tab, putting another tab in front, collapsing its
+group. A hidden scene costs no GPU time.
+
+### What a viewport cannot do
+
+The scene cannot float: a floating window is drawn above the dock and the 3D camera
+below all of egui, so the dock's paint under the window would cover it.
+`allowed_in_windows` keeps it in the dock.
+
+When a view must float, overlap others or appear twice, render to a texture instead
+(Volume 1, Chapter 24) and show the image with `ui.image(...)`. It can then go
+anywhere egui draws, for the price of one more texture, a copy per frame, and pointer
+coordinates mapped by hand. Several scene tabs (top, side, perspective) work either
+way, with one camera and one `SceneTab`-like resource each.
 
 ## Tables that scale
 
-Plan:
-- Small tables: `egui::Grid`, as in Volume 1; `egui_extras`'s `TableBuilder` for a
-  fixed header and a scrolling body.
-- `egui_table`: implement `TableDelegate` (`header_cell_ui`, `cell_ui`). Its `prepare`
-  call reports the visible rows and columns before drawing, so the view fetches only
-  those rows from a query. Several header rows (`HeaderRow`) and a fixed left column
-  (`SplitScroll`) suit a station list with grouped measurements.
-- Sorting and filtering are yours: keep a sorted list of entities in a resource and
-  rebuild it when the sort key changes (`Changed<...>`), not every frame.
+Tools are full of tables, and egui offers three levels of them.
+
+`egui::Grid` lays out rows of ordinary widgets, all of them in every frame, with no
+fixed header: fine for a dozen rows, as in Volume 1. `egui_extras::TableBuilder` adds
+a fixed header, resizable columns and a scrolling body that lays out only the visible
+rows. The alarm list is such a table:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/views.rs:alarm_list}}
+```
+
+`rows(height, count, f)` computes the visible rows from the row height and calls `f`
+only for those. The message column is `remainder()` and comes last: in a first version
+it was third, and the state column after it was squeezed to its header's width,
+wrapping "active" onto two lines.
+
+### egui_table
+
+`egui_table` is built for millions of rows and data you do not want to copy. You
+implement a `TableDelegate`, and the table calls it back. The station table has two
+header rows, the upper one grouping each sensor's columns, and a first column that
+stays in place:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/views.rs:table_show}}
+```
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/views.rs:station_table}}
+```
+
+`HeaderRow::groups` lists column ranges that share one header cell. `row_ui` runs for
+each visible row before its cells (twice when sticky columns split it): the place for
+a selection background, and for making the whole row one click target, registered
+before the cells draw their labels, which are not selectable here. A click writes the
+shared `Selected` resource, which the scene draws as an outline and the trends follow:
+selection is application state, and every view reads it. The crate adds no margins,
+row lines or sorting ("batteries not included", says its documentation); cells get a
+small `Frame` for their margin.
+
+### Ten thousand rows
+
+The program `ch02_big_table` spawns ten thousand sensor entities and shows them in one
+table, sorted by any column:
+
+```sh
+cargo run -p ch02-workbench --example ch02_big_table
+```
+
+Two questions decide whether such a table stays fast: what a frame fetches, and when
+the order is recomputed. For the first, the table calls the delegate's `prepare` with
+the rows and columns it is about to draw, and the delegate fetches exactly those:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_big_table.rs:delegate}}
+```
+
+Nothing is copied: `Row` borrows the components from the query for the pass. Whether
+the world has a hundred sensors or a million, a frame touches the forty or so on
+screen.
+
+The order must cover all rows. Sorting ten thousand entities in every frame is
+wasteful, and confusing too: rows would jump under the pointer sixty times a second.
+The order lives in a resource, rebuilt only when it must be:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_big_table.rs:order}}
+```
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_big_table.rs:sort_rows}}
+```
+
+A new sort column, or rows added or removed, re-sort at once. Changed values re-sort
+only if the key depends on them, and at most twice a second; `Changed<Value>` compares
+change ticks (Volume 1, Chapter 5), not values. Ties are broken by tag, so rows with
+equal keys keep their order between sorts.
+
+![Ten thousand sensor entities in egui_table, most recently updated first. The status line reports 38 rows fetched in the last pass, the table drawn in 0.35 ms and the last sort, by update time, in 0.88 ms. The order is up to 0.34 s old: rows updated since show their new values in place without moving.](../images/screens/ch02_big_table.png)
+
+The screenshot shows both at work: the order is a third of a second old, and rows
+updated since show their current values without moving. The table took 0.35 ms to draw
+on the machine used for this chapter, and the sort 0.88 ms in the dev profile. Drawing
+does not grow with the number of rows; sorting does, and at a million rows it would
+take on the order of a hundred milliseconds and belong on a task (Volume 1, Chapter
+13), with the table showing the previous order meanwhile.
+
+> [!NOTE]
+> On its first frame, `egui_table` measures every column in an invisible sizing pass
+> and sizes it to its content, whatever width you passed to `Column::new`. To keep a
+> column wider than its content, give it a `range`, as the example does. Widths the
+> user drags are kept in egui's memory under the table's id.
 
 ## Trends with egui_plot
 
-Plan:
-- A trend is Volume 1, Chapter 23's plot over a long history. A day of one-second
-  samples is 86,400 points for perhaps 800 pixels: hand egui a minimum and a maximum per
-  pixel column instead.
-- Time on the x axis is the device time of Volume 2, Chapter 6, not the frame time.
-- Several trends with one shared time axis (check the linking API in `egui_plot` 0.37).
+A trend is Volume 1, Chapter 23's plot over a long history. Every sensor of the cell
+samples once per second of device time and starts with a day of history: 86,400
+samples for a plot about a thousand pixels wide, or eighty-six segments per pixel
+column for egui to tessellate in every frame. A history is a ring buffer of samples in
+device time:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/trend.rs:trend}}
+```
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/trend.rs:push}}
+```
+
+The samples stay sorted by time, which makes the rest fast; a sample older than the
+newest is a device fault and is dropped. The time is the device's timestamp (Volume 2,
+Chapter 6), never the frame time, which would plot the network's jitter rather than
+the process.
+
+### Two points per pixel column
+
+Keeping every *n*th sample is the obvious reduction, and wrong for engineering data: a
+two-second spike falls between the kept samples, and the plot shows a quiet day. The
+reduction that keeps what matters splits the visible time range into one slice per
+pixel column and keeps the lowest and the highest sample of each:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/trend.rs:envelope}}
+```
+
+Two binary searches find the visible range, plus one sample beyond each end so that
+the line reaches the edges. One pass then collects each column's minimum and maximum,
+in the order they occurred. A line through them covers exactly the pixels the full
+line would, with at most two points per column, and every spike survives as the
+maximum of its column. The crate's test
+`the_envelope_keeps_a_short_spike_that_striding_loses` checks it against keeping every
+108th sample, which gives as many points and loses the spike.
+
+### The plot
+
+The plot asks for the envelope of what it shows:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/views.rs:trend_plot}}
+```
+
+Inside `show`, `plot_bounds()` returns the previous frame's bounds and
+`transform().frame()` the plot's area, so the envelope matches what the user sees. In
+auto-bounds mode, though, the plot fits its bounds to the data it is given, and data
+reduced to last frame's bounds (on the first frame, a small range around the origin)
+could never grow them. So the envelope covers the whole history until the user zooms
+or pans.
+
+The x axis shows times of day, with a grid spacer at whole hours and minutes; egui's
+default spacer uses powers of ten of the axis value, which for seconds puts lines at
+05:33, 08:20 and 11:06. The limit is a horizontal line. And `link_axis` and
+`link_cursor` give a station's two plots one x range and one cursor, so zooming one
+zooms both.
+
+In the workbench's screenshot (in the walkthrough below), the two trends of the
+coating station show 172,810 samples with 3,971 points. At the right edge of the
+vibration trend, a vertical line reaches the limit: the two seconds in which the
+station's bearing failed and the vibration rose above 4.5 mm/s. The envelope kept them.
 
 ## Files with rfd
 
-Plan:
-- Volume 1, Chapter 26 opened files by drag and drop. Users also expect "Open..." and
-  "Save As...": `rfd::FileDialog` with `add_filter`, `pick_file` and `save_file`.
-- `FileDialog` blocks until the user closes it, which freezes the frame loop.
-  `AsyncFileDialog` returns a future; run it as a task and receive the path through a
-  channel (Volume 1, Chapter 13; Volume 2, Chapter 5).
-- Platform rules: dialogs on the main thread (check macOS with Bevy 0.20);
-  `set_parent` attaches the dialog to its window (check the window handle in 0.20).
-- `MessageDialog` for "discard unsaved changes?" (Volume 1, Chapter 26's close
-  confirmation); recent files in `bevy_settings`.
+Volume 1, Chapter 26 opened files by drag and drop and stored the last one in the
+settings. Users also expect "Open..." and "Save As...", and they expect the dialog of
+their operating system, with its favorites, recent folders and network drives. `rfd`
+provides native dialogs on Windows, macOS and Linux (where it uses the XDG desktop
+portal, with `zenity` as a fallback).
+
+`rfd::FileDialog` blocks until the user closes the dialog, and the frame loop with it:
+no rendering, no simulation, no network. `AsyncFileDialog` has the same builder and
+returns a future. Where to call it is the subtle part. In `rfd`'s macOS backend, the
+dialog is created when you *call* `pick_file`, not when the future is polled, and
+AppKit creates windows only on the main thread. Called elsewhere, `rfd` hands the work
+to the main thread's event loop and waits. From a system on a Bevy worker thread, that
+wait cannot end: the main thread returns to the event loop only after the schedule,
+including that very system, has finished. `rfd`'s documentation gives the rule: open
+the dialog on the main thread, and await it elsewhere.
+
+The workbench therefore splits the job in two:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/files.rs:show_dialogs}}
+```
+
+`show_dialogs` takes a `NonSendMarker`, the system parameter that tells the scheduler
+to run the system on the main thread. There it builds the dialog, and `pick_file` or
+`save_file` shows it (on macOS, as a sheet attached to the window). The future, which
+only waits for the user, goes to the `IoTaskPool`. `finish_dialogs` polls the task
+once per frame with `check_ready`, and when the user has chosen, it sends a
+`FileChosen` message; `None` means the user cancelled.
+
+`set_parent` attaches the dialog to the window: on Windows it makes the dialog modal,
+and on macOS `rfd` would otherwise fall back to the application's main window. The
+handle comes from the window's `RawHandleWrapper` component; getting it is `unsafe`,
+because some platforms allow window operations only on the main thread, which is where
+this system runs.
+
+On the Mac this chapter was written on, opening the dialog cost one long frame, about
+a quarter of a second in which AppKit created the panel; every frame after it took its
+usual 16 ms while the dialog stayed open.
+
+![A file dialog without a blocked frame. The menu asks for a dialog; show_dialogs, on the main thread, opens it and hands the waiting to a task; finish_dialogs polls the task every frame and sends FileChosen, the same message that the recent files and scripts send.](../images/ch02-file-dialog.svg)
+
+The message is the seam that keeps the rest simple. What happens to a chosen file does
+not depend on how it was chosen:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_workbench/main.rs:handle_files}}
+```
+
+The recent files, the demo script at 4 seconds and a test all send the same message,
+with no dialog at all. Recordings are small, so they are read synchronously; a large
+file would be read on the `IoTaskPool` and delivered by a message, like the dialog's
+result. The recent files themselves are a user setting, stored with Volume 1, Chapter
+26's `bevy_settings`:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_workbench/main.rs:settings}}
+```
+
+For "Discard unsaved changes?" questions, `rfd::MessageDialog` and
+`AsyncMessageDialog` show native message boxes, with the same main-thread rule.
 
 ## Remembering the layout
 
-Plan:
-- The layout tree, serialized with serde, stored with the user's settings (Volume 1,
-  Chapter 26) or in a file of its own (decide in the example).
-- A version number; unknown views are dropped, new views get a default place; a
-  "reset layout" command (Chapter 5).
+A user who arranged their views expects to find them again tomorrow. Volume 1, Chapter
+26's settings are reflected values written as TOML, and a `DockState` is serde data
+with no `Reflect`; the layout is also large, machine-written, and reset or shared as a
+whole. The workbench keeps it in a file of its own, `layout.ron`, next to
+`settings.toml` in the user's preferences directory:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_workbench/main.rs:layout_resource}}
+```
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_workbench/main.rs:save_layout}}
+```
+
+Saving on change rather than at exit follows Volume 1, Chapter 26: quitting from the
+macOS menu, or a crash, would lose a layout saved at exit. Comparing with the last
+written text is the change detection, since a `DockState` has none of its own.
+
+The file is the dock state as serde writes it: the surfaces, each with its node array
+in heap order, the splits with their fractions, and each leaf with its tabs and the
+rectangles of the last frame, which are recomputed on the next one:
+
+```ron
+(
+    version: 2,
+    dock: (
+        surfaces: [
+            Main((
+                nodes: [
+                    Horizontal((
+                        rect: (min: (x: 0.0, y: 23.0), max: (x: 1600.0, y: 877.0)),
+                        fraction: 0.64,
+                        ...
+                    )),
+                    ...
+                    Leaf((
+                        ...
+                        tabs: [Trends, Log],
+                        active: (0),
+                        ...
+```
+
+### Files from other versions
+
+A layout file outlives the version that wrote it. Three things happen to views over
+time: they are renamed, removed and added. A renamed view is the serde alias you saw on
+`View::Alarms`: version 1 called it `Events`, and the alias reads the old name. A
+removed view is harder, because deserializing a `DockState<View>` fails on the first
+name the enum does not have, and the user loses the whole layout for one retired
+view. The file is therefore read with a more forgiving tab type:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/layout.rs:saved_view}}
+```
+
+`#[serde(untagged)]` makes serde try each variant in turn: a name `View` knows becomes
+`Known`, any other becomes `Unknown`. RON writes a unit variant as its bare name, and
+the untagged enum reads `Oee` as `Unknown("Oee")` as happily as `Scene` as
+`Known(View::Scene)`, so files written with `View` read back unchanged. Restoring maps
+the one onto the other:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/layout.rs:restore}}
+```
+
+`filter_map_tabs` builds a dock state of another tab type, dropping the tabs for which
+the closure returns `None` and repairing the tree around them: an emptied group
+disappears and its sibling takes the space. The closure drops unknown views, and a
+view named twice in a hand-edited file, because tab ids must be unique. One case needs
+a check: `filter_map_tabs` also removes an emptied main surface, so a file with
+nothing usable starts from an empty dock. Views the file did not name are added at
+their usual place, by the same function that reopens a closed view from the View menu:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/layout.rs:add_view}}
+```
+
+Finally, the version number lets the tool refuse a file from a *newer* version, whose
+format it cannot know, instead of misreading it. The headless program
+`ch02_layout_roundtrip` exercises all of it:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_layout_roundtrip.rs:roundtrip}}
+```
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_layout_roundtrip.rs:older}}
+```
+
+```sh
+cargo run -p ch02-workbench --example ch02_layout_roundtrip
+```
+
+```text
+default layout:
+  side by side, 0.64
+    one above the other, 0.62
+      [Scene]
+      [Trends, Log]
+    one above the other, 0.50
+      [Stations]
+      [Alarms]
+saved as 3006 bytes of RON; read back unchanged, 0 dropped, 0 added
+
+layout_v1.ron:
+  side by side, 0.70
+    [Scene, Trends, Log]
+    one above the other, 0.50
+      [Stations]
+      [Alarms]
+  dropped: ["Oee"]
+  added:   [Log]
+
+a version 3 layout is refused: layout version 3 is newer than this tool
+```
+
+The version 1 file in `assets/layouts/` had the scene and the trends in one group, and
+stations with an `Oee` view over `Events`. Restored, `Oee` is gone, `Events` is the
+alarm list, and the log, new in version 2, joined the trends. The workbench writes the
+same report to its log, so a user who misses a view after an update can see why. The
+tests in `tests/layout.rs` add a view named twice, a file of unknown views only, and a
+closed view reopened next to its neighbor.
 
 ## Localizing a tool
 
 Tools in plants and laboratories are used by people who do not all read English, and
-an operator who misreads a label is not a cosmetic problem. Localization is more than
-replacing strings. Messages have variables ("3 stations blocked") and plural rules that
-differ between languages; numbers use a decimal comma in much of Europe; some words
-must not be translated at all, such as signal tags and unit symbols.
+an operator who misreads a label is not a cosmetic problem. Messages have variables
+("3 stations waiting") and plural rules that differ between languages, numbers use a
+decimal comma in much of Europe, and some things must not be translated at all: signal
+tags, station codes, unit symbols.
 
-Plan:
-- Project Fluent's `.ftl` files: one message per id, with variables and plurals.
-- `bevy_fluent`: `FluentPlugin` loads Fluent files as assets; a `Locale` resource and a
-  `Localization` built with `LocalizationBuilder` from `BundleAsset`s; a fallback
-  chain from the requested locale to a default (check the 0.20 version's flow).
-- Views look up message ids instead of literals; switching language at run time.
-- Pseudo-localization (longer, accented strings) to find clipped labels.
+Project Fluent, designed by Mozilla, handles exactly this. A translation file holds
+one message per id, and each language's file decides the grammar of its own messages,
+so plural categories never leak into the code. The workbench's English file has
+entries like these:
+
+```text
+view-trends = Trends
+alarm-high = { $value } { $unit }, above the limit of { $limit } { $unit }
+status-blocked =
+    { $count ->
+        [0] No station waiting
+        [one] One station waiting
+       *[other] { $count } stations waiting
+    }
+```
+
+and the German one the same ids:
+
+```text
+view-trends = Verläufe
+alarm-high = { $value } { $unit }, über der Grenze von { $limit } { $unit }
+status-blocked =
+    { $count ->
+        [0] Keine Station wartet
+        [one] Eine Station wartet
+       *[other] { $count } Stationen warten
+    }
+```
+
+The `->` block selects a variant by the value of `$count`: first by exact match
+(`[0]`), then by the language's plural category, with `*` marking the default. The
+code only asks for `status-blocked` with a count.
+
+### Fluent without bevy_fluent
+
+`bevy_fluent` integrates Fluent with Bevy's assets, but when this chapter was written
+its newest release was for Bevy 0.19, with the port to 0.20 an open pull request.
+Fluent itself does not depend on Bevy: `fluent-bundle` parses `.ftl` files and formats
+messages, and an asset loader of twenty lines connects it to Bevy, the fallback this
+volume's plan named:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/i18n.rs:loader}}
+```
+
+A `FluentResource` keeps its source text with the syntax tree that points into it, in
+an `Arc` because one bundle per language shares it. The loader is lenient on purpose:
+Fluent's parser turns a broken message into "junk" and keeps the rest, so a
+translator's typo costs one message, not the language. Translations are assets, so
+with the `dev` feature's file watcher (Volume 1, Chapter 16) a translator can edit
+`assets/i18n/de/workbench.ftl` while the tool runs. English is compiled in:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/i18n.rs:english}}
+```
+
+That gives the tool text from its first frame, before any asset has loaded, and a
+fallback for every message a translation lacks. `Localization` holds the bundle of the
+language in use with the English one behind it:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/i18n.rs:localization}}
+```
+
+`negotiate_languages`, from `fluent-langneg` (already a dependency of
+`fluent-bundle`), picks the best available language: `de-CH` finds `de`, and `fr` gets
+the default. `format` tries the language, then English, and shows a message missing
+from both as its id in angle brackets, ugly on purpose so that it is easy to spot. A
+system rebuilds the resource when the user picks a language or a translation file
+loads or changes:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/i18n.rs:rebuild}}
+```
+
+The replaced resource is marked changed, and a system in the example sets
+`egui_dock`'s `Translations` from it, so the dock's own menus switch too. The views
+need no notification: they look up their texts in every frame.
+
+### Numbers, facts and invisible characters
+
+Three findings of the workbench's localization are worth knowing before they find you.
+
+**Numbers are yours.** Fluent selects plural forms from numbers, but `fluent-bundle`
+writes numbers with Rust's `f64` formatting in every language, and of its `NUMBER`
+options it applies only a minimum count of fraction digits. German readers would see
+`21.456` where they expect `21,5`. The views format numbers themselves and hand Fluent
+the text:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/i18n.rs:number}}
+```
+
+A real tool would take its formats from a locale library such as ICU4X; the workbench
+needs a decimal separator. Counts stay numbers, so that Fluent can choose "Eine
+Station" or "3 Stationen".
+
+**Store facts, not sentences.** An alarm is shown for hours, perhaps after the user
+switched language; stored as text, the list would mix languages. Alarms and log
+entries keep a message id and their arguments as plain data, and the views build the
+sentence when they draw it:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/files.rs:alarm_message}}
+```
+
+The alarm export writes the message in the language in use, next to the source and the
+time, which are the same in every language.
+
+**Isolation marks.** Fluent wraps every placeable in the Unicode marks U+2068 and
+U+2069, so that a right-to-left name displays correctly inside left-to-right text.
+egui draws nothing for them, but they stay in the strings: an exported CSV cell then
+holds invisible characters, and searching it for "5,7" fails. The workbench shows no
+right-to-left text, so its bundles call `set_use_isolating(false)`; a tool that shows
+Arabic or Hebrew names should keep them and strip them where text leaves the tool.
+
+### Pseudo-localization
+
+Most localization bugs are found weeks after release: a label clipped because German
+is longer, a message that never went through the translation files.
+Pseudo-localization finds them on the developer's machine. Fluent bundles accept a
+transform for every text fragment, and the workbench's pseudo-English swaps letters
+for accented look-alikes and makes every fragment a third longer:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/src/i18n.rs:pseudo}}
+```
+
+With `--lang en-XA`, every text from the translation files looks like "Štátíöñš~~~",
+while tags, station codes and numbers stay plain, as they should. Anything else that
+stays plain came from a literal in the code. The first pseudo-localized run of this
+example found one, the legend entry `"limit"` of the trends; it now comes from the
+translation files, as the German screenshot shows:
+
+![The workbench in German, started with --lang de: menus, view titles, the dock's tabs, the station table's headers and states, the alarm messages and the status line come from the German translation file, with decimal commas; station codes, tags and units are data and stay as they are.](../images/screens/ch02_workbench_de.png)
 
 ## One egui version
 
-Plan:
-- `bevy_egui`, `egui_plot`, the docking crate, `egui_table`, `egui_extras` and
-  `egui-snarl` (Chapter 3) pinned together in the workspace (plan Section 10);
-  `cargo tree --duplicates` shows a second egui.
-- A lagging crate, such as `bevy-inspector-egui` (Chapter 1), holds back the workbench.
+Nothing in Cargo makes egui crates agree on egui: two crates that depend on different
+minor versions simply get two copies. The workspace pins the family in one place, with
+a comment that says why, and the chapter's crate takes them from there:
 
-## The example
+```toml
+{{#include ../../code/Cargo.toml:egui_family}}
+```
 
-Plan:
-- `ch02_workbench` (window): a production cell in a docked workbench with five views:
-  scene, station table, trends, alarm list, log. The layout is saved on exit and
-  restored on start; "Open recording..." loads a CSV of sensor readings (the sample of
-  Volume 1, Chapter 26) through an asynchronous `rfd` dialog; `--lang de` switches to
-  German.
-- `ch02_big_table` (window): ten thousand sensor entities in an `egui_table`, sorted
-  by any column, only the visible rows fetched in `prepare`, frame time on screen.
-- `ch02_layout_roundtrip` (headless): restores a saved layout, and one from an "older
-  version" that names a view the current one lacks; a test, not a demo.
+```toml
+{{#include ../../code/crates/ch02-workbench/Cargo.toml:crates}}
+```
+
+The comment about version numbers is not academic. egui 0.37 and `egui_extras` 0.37
+were released on 15 October 2026, the day before this chapter was written, while
+`bevy_egui` 0.43 is on egui 0.36. In a fresh project, `cargo add egui_extras` picks
+the newest:
+
+```text
+      Adding egui_extras v0.37.0 to dependencies
+```
+
+and `cargo tree --duplicates` shows the result, one line of descent per copy (the
+project is called `two-eguis`):
+
+```text
+accesskit v0.24.1
+└── egui v0.36.2
+    └── two-eguis v0.1.0 (...)
+
+accesskit v0.25.1
+└── egui v0.37.0
+    └── egui_extras v0.37.0
+        └── two-eguis v0.1.0 (...)
+...
+```
+
+The compiler's error, when a view written against `bevy_egui`'s `Ui` hands it to the
+new table builder, looks contradictory until you know the cause:
+
+```text
+error[E0308]: mismatched types
+ --> src/lib.rs:3:36
+  |
+3 |     egui_extras::TableBuilder::new(ui)
+  |     ------------------------------ ^^ expected `egui::ui::Ui`, found `Ui`
+  |
+note: there are multiple different versions of crate `egui` in the dependency graph
+...
+```
+
+The fix is to pin `egui_extras` to 0.36.2, the last release on egui 0.36, as the
+workspace does. When `bevy_egui` moves to a new egui, every crate of the family needs
+a release for it before the workbench can follow, and the slowest decides. Chapter 1's
+inspector is the extreme case: with no release of `bevy-inspector-egui` for Bevy 0.20,
+the workbench uses Volume 1's hand-built inspector.
+
+## Putting it together: the workbench
+
+The full program is `code/crates/ch02-workbench/examples/ch02_workbench/`:
+
+```sh
+cargo run -p ch02-workbench --example ch02_workbench
+cargo run -p ch02-workbench --example ch02_workbench -- --lang de
+```
+
+It is a production cell of four stations in a row (press, weld, coat, pack), each with
+a temperature and a vibration sensor. The model, in `src/cell.rs`, gives every sensor
+a day of history and runs a short script so that every run tells the same story: the
+coating station's vibration rises, crosses its limit of 4.5 mm/s at 2 seconds and
+raises an alarm; at 3 seconds the station is stopped and its neighbors are blocked and
+starved; at 4 seconds a script opens Volume 1, Chapter 26's sample recording through
+`FileChosen`, as a user would.
+
+The menus follow one rule: the UI records what the user chose, and an ordinary system
+carries it out after the egui pass:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_workbench/menu.rs:menu_action}}
+```
+
+Inside the pass, the views borrow much of the world through `ViewData`; changing the
+layout, writing messages, saving settings or exiting from there would mean more
+parameters, more borrow conflicts and side effects in the middle of drawing.
+`apply_menu_actions`, in `menu.rs`, does them in `Update`. At startup the layout is
+restored, with every outcome in the log:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_workbench/main.rs:restore_layout}}
+```
+
+![The workbench five seconds after start: the scene with the stopped coating station outlined, the station table with grouped headers, the alarm list, and the trends of the selected station over the last 24 hours, 172,810 samples drawn with 3,971 points. The vibration trend ends in a spike to 5.7 mm/s, kept by the envelope.](../images/screens/ch02_workbench.png)
+
+The screenshot shows the views working together through shared state. The coating
+station, selected at start, is outlined in the scene and highlighted in the table, and
+its sensors are in the trends. The alarm list has the vibration alarm, cleared because
+the machine stopped, and the active "Station stopped", newest first. The status line
+counts in the user's language, the recording appears as a second source of the trends,
+and the log, behind the trends, lists the layout, the language and the recording.
+
+Drag the Alarms tab onto the scene and it joins the scene's group; drag it to the
+scene's right edge and it becomes a column; pull it out of the dock and it floats.
+Start the program again and the layout is as you left it; View > Reset layout restores
+the default. The third program, `ch02_tiles`, shows the same cell in `egui_tiles`, the
+other half of the trial:
+
+```sh
+cargo run -p ch02-workbench --example ch02_tiles
+```
 
 ## The twin, version 2
 
-Plan:
-- `twin2-workbench` (plan Sections 9.2 and 9.6) replaces the KPI dashboard and alarm
-  list (Feathers and BSN) that Volume 2's twin keeps from Volume 1 with a docked egui
-  workbench: the 3D view, `egui_plot` trends of throughput, work in progress and
-  buffer levels, `egui_table` station and alarm lists, and the inspector tab of
-  Chapter 1 (Volume 1's hand-built inspector until that crate is released).
-  Chapter 15 assembles it with the other tools.
-- Relies on refactoring 7, made in Volume 2 (plan Section 9.3): the 3D scene and the
-  UI as separate plugins.
-- A File menu opens line configurations (Volume 2, Chapter 1) and scenarios (Volume 2,
-  Chapter 3) with `rfd`; English and German texts.
+The workbench is Volume 3's first piece of the twin's new interface, `twin2-workbench`.
+It replaces the KPI dashboard and the alarm list (Feathers and BSN) that Volume 2's
+twin keeps from Volume 1 with a docked workbench: the 3D view in a tab, `egui_plot`
+trends of throughput, work in progress and buffer levels, `egui_table` station and
+alarm lists, and an inspector tab, Volume 1's hand-built one until Chapter 1's crate
+has a release. A File menu opens line configurations (Volume 2, Chapter 1) and
+scenarios (Volume 2, Chapter 3) through the same dialogs and `FileChosen` message, and
+its texts come in English and German.
+
+The crate is built once Volume 2's twin has its tagged release, which Volume 3's crates
+depend on; the capstone (Chapter 15) assembles it with the other tools. What this
+chapter's crate establishes carries over unchanged: a view enum, view functions over a
+`ViewData` of the twin's queries, a versioned layout file, the scene tab, and the
+localization module. It relies on one of the refactorings planned for Volume 2's twin,
+the view split into plugins: today `TwinVizPlugin` adds the 3D scene and the Feathers
+panels together, and the workbench needs to take the scene and leave the panels.
 
 ## When not to build a workbench
 
-Plan:
-- An operator screen with a fixed purpose: a fixed layout in `bevy_ui` and Feathers
-  (Volume 1, Chapter 21) cannot be rearranged until the alarm list is hidden.
-- Touch-first tools: dragging tabs with a finger is awkward; fixed screens work better.
-- One plot and three sliders: Volume 1, Chapter 23's panels are enough.
-- A single-language team: skip Fluent, but still keep texts in one place.
+A workbench is the right shape for a tool that people use for hours, for different
+tasks, on screens of different sizes. It is the wrong one in four situations.
 
-> [!IMPORTANT]
-> **Open questions.** Choose between `egui_dock` and `egui_tiles` with a trial in the
-> example (decision 22): check floating windows in `egui_tiles`, the serde features of
-> both, and which handles a Bevy viewport tab more cleanly. Check how to route pointer
-> input to a scene tab, `rfd`'s main-thread rules on macOS with Bevy 0.20, and how
-> `egui_plot` 0.37 links axes. Risks: the localization section depends on `bevy_fluent`,
-> still on Bevy 0.19 (PR #61), and has until Volume 3's cutoff in spring 2027 (decision
-> 29); the fallback (plan Section 10) is `fluent-bundle` through a small asset loader,
-> or dropping the section. The egui crates must all move to the next egui version
-> together.
+**An operator screen with a fixed purpose.** A line overview at a station, a test
+bench panel, an andon board: these should look the same on every shift, and nobody
+should be able to hide the alarm list by dragging a tab. A fixed layout in `bevy_ui`
+and Feathers (Volume 1, Chapter 21) is the right tool.
+
+**Touch first.** Dragging tabs with a finger is awkward, and the drop zones are small.
+For tablets and touch panels, fixed screens with large controls work better.
+
+**One plot and three sliders.** A small tool with one task needs Volume 1, Chapter
+23's panels, not a docking crate and a layout file.
+
+**A team that reads one language.** Skip Fluent, but still keep the texts in one
+place, with ids rather than literals in the views; adding a language later is then a
+file, not a rewrite.
+
+## Common pitfalls
+
+- **Two eguis.** A new release of one egui crate pulls in a new egui. Pin the family
+  in the workspace, and check with `cargo tree --duplicates` when the compiler says a
+  `Ui` is not a `Ui`.
+- **A scene tab that stays black or grey.** The dock painted the tab's background over
+  the 3D image. Return `false` from `clear_background` for the scene, and remember that
+  the egui camera must not clear either.
+- **The camera moves when the user scrolls a table.** It reads the mouse directly.
+  Take the scene's input from the scene tab's `Response`, not from global input or
+  `EguiWantsInput`, which does not count a docked view as egui.
+- **A scene in a floating window.** It is covered by the dock below the window. Keep it
+  out with `allowed_in_windows`, or render to a texture.
+- **A frozen frame loop while a dialog is open.** That is `rfd::FileDialog`. Use
+  `AsyncFileDialog`, opened on the main thread, and await it on a task.
+- **A layout file that will not load after an update.** A removed view fails the whole
+  file. Read it with an untagged tab type and drop what this version lacks.
+- **Messages in two languages.** Something stored a formatted sentence. Store ids and
+  arguments, and format when drawing.
+- **German that says 21.5.** `fluent-bundle` formats numbers the same in every
+  language; format decimals yourself.
+- **Columns narrower than you asked for.** `egui_table` sizes columns to their content
+  on its first frame; give them a `range`.
+
+## Summary
+
+- A workbench separates views (what the application can show, an enum of identifiers
+  and functions that draw from the world) from the layout (the user's arrangement,
+  plain data over those identifiers, saved between runs).
+- `egui_dock` models a layout as surfaces of binary trees of tab groups, `egui_tiles`
+  as tiles in linear, tab and grid containers. This book uses `egui_dock` for its
+  floating windows, its mapping of saved layouts and its translatable texts.
+- A Bevy camera renders into a tab through a viewport fitted to the tab after each egui
+  pass; the tab must not be painted, the camera is off when no tab shows it, and the
+  tab's `Response` is the camera's input.
+- `egui_extras`' `TableBuilder` suits small tables; `egui_table` fetches only the
+  visible rows in `prepare`, and the sort order belongs in a resource, rebuilt when its
+  key changes.
+- Long trends reduce to a minimum and a maximum per pixel column, which keeps every
+  spike that striding would lose; time axes need grid lines at hours and minutes.
+- `rfd`'s async dialogs keep frames running: open them on the main thread, await them
+  on a task, and deliver the result as a message.
+- Layout files carry a version; renamed views are serde aliases, removed views are read
+  as `Unknown` and dropped, new views are added at their usual place.
+- Fluent localizes messages with plurals; English is compiled in as the fallback,
+  translations are assets, numbers and stored facts are formatted by the code, and
+  pseudo-localization finds what slipped past the translation files.
+- The egui family moves together: pin it in the workspace, and expect the slowest
+  crate to decide when the workbench can follow a new egui.
+
+## Exercises
+
+1. **A second scene.** Add a `View::TopView` that shows the cell from above, next to
+   the perspective scene.
+   *Hint:* each scene view needs its own camera and its own `SceneTab`-like resource;
+   make `SceneTab` a component on the camera, and let the view find its camera by a
+   marker. A view enum with data, such as `Scene(Angle)`, would also work; think about
+   what that means for saved layouts.
+
+2. **Close the scene, save the GPU.** Measure that a hidden scene costs nothing: show
+   the frame time in the status bar, then put the Stations tab in front of the scene.
+   *Hint:* `FrameTimeDiagnosticsPlugin`, as in `ch02_big_table`. On a machine with
+   vsync, measure the render time instead, with Bevy's render diagnostics.
+
+3. **Filter the big table.** Add a text field above `ch02_big_table`'s table that
+   filters rows by tag or area, without filtering in every frame.
+   *Hint:* the filter is part of the order: keep the filter text in `Order`, mark the
+   order stale when it changes, and let `sort_rows` skip rows that do not match.
+
+4. **Migrate instead of dropping.** Version 1's `Oee` view had a successor in version
+   2, a KPI panel. Make restoring map `Oee` to it instead of dropping it, and report
+   the migration in the log.
+   *Hint:* add the view, then match on `SavedView::Unknown(name)` in `from_ron`'s
+   closure before dropping; keep the mapping in one table so that the next rename is
+   one line.
+
+5. **A third language.** Add French, including its plural rules and its number format
+   (a decimal comma, and a narrow space before units), and use pseudo-localization to
+   check that nothing is clipped.
+   *Hint:* a new `assets/i18n/fr/workbench.ftl` and one line in `LANGUAGES` are
+   enough for the texts. `uses_decimal_comma` already lists French; the unit spacing
+   is a message (`alarm-high`), not code.

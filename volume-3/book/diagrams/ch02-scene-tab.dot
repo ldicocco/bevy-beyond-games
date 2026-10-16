@@ -1,0 +1,22 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_pass {
+    label="EguiPrimaryContextPass, chained"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    begin [label="begin_scene_tab\nrect = None", fillcolor="#ffedd5", color="#c2410c"];
+    ui    [label="workbench: DockArea\nscene tab: SceneTab::show\nrect, drag, scroll", fillcolor="#ffedd5", color="#c2410c"];
+    fit   [label="fit_scene_camera\nviewport in pixels, is_active,\norbit from the input", fillcolor="#ffedd5", color="#c2410c"];
+  }
+  tab    [label="SceneTab", fillcolor="#f3e8ff", color="#7e22ce"];
+  cam3d  [label="3D camera (order 0)\ndraws the cell into the viewport", fillcolor="#dbeafe", color="#1d4ed8"];
+  camui  [label="egui camera (order 1)\ndraws the whole window on top;\nthe scene tab is not filled", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  begin -> ui -> fit;
+  ui -> tab [style=dashed, label=" writes"];
+  tab -> fit [style=dashed, label=" reads"];
+  fit -> cam3d [label=" Camera"];
+  cam3d -> camui [label=" render, then"];
+}

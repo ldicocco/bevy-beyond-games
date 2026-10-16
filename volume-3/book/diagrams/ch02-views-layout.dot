@@ -1,0 +1,24 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  world   [label="world\nstations, sensors,\nalarms, log", fillcolor="#dbeafe", color="#1d4ed8"];
+  data    [label="ViewData\n(SystemParam,\none egui pass)", fillcolor="#f3e8ff", color="#7e22ce"];
+  views   [label="views::show(view, ui, data)\none function per View", fillcolor="#ffedd5", color="#c2410c"];
+  dock    [label="DockViews\negui_dock's TabViewer"];
+  tiles   [label="TileViews\negui_tiles' Behavior"];
+  layout  [label="Layout\nDockState<View>", fillcolor="#f3e8ff", color="#7e22ce"];
+  file    [label="layout.ron\n(user's preferences)", shape=note];
+  user    [label="user", shape=plaintext, style=""];
+
+  world -> data [label=" borrowed"];
+  data -> views;
+  dock -> views [label=" ui(tab)"];
+  tiles -> views [label=" pane_ui(pane)", style=dashed];
+  layout -> dock [label=" which views, where"];
+  user -> layout [label=" drags tabs"];
+  layout -> file [dir=both, label=" save / restore"];
+  {rank=same; dock; tiles;}
+}

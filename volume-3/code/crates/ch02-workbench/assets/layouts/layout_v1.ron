@@ -1,0 +1,59 @@
+// A layout saved by version 1 of the workbench. That version called the
+// alarm list `Events`, had an `Oee` view (overall equipment effectiveness)
+// that was later removed, and had no log.
+(
+    version: 1,
+    dock: (
+        surfaces: [
+            Main((
+                nodes: [
+                    Horizontal((
+                        rect: (min: (x: 0.0, y: 23.0), max: (x: 1600.0, y: 877.0)),
+                        fraction: 0.7,
+                        fully_collapsed: false,
+                        collapsed_leaf_count: 0,
+                    )),
+                    Leaf((
+                        rect: (min: (x: 0.0, y: 23.0), max: (x: 1120.0, y: 877.0)),
+                        viewport: (min: (x: 0.0, y: 47.0), max: (x: 1120.0, y: 877.0)),
+                        tabs: [Scene, Trends],
+                        active: (0),
+                        scroll: 0.0,
+                        collapsed: false,
+                        tab_bar_hidden: false,
+                    )),
+                    Vertical((
+                        rect: (min: (x: 1121.0, y: 23.0), max: (x: 1600.0, y: 877.0)),
+                        fraction: 0.5,
+                        fully_collapsed: false,
+                        collapsed_leaf_count: 0,
+                    )),
+                    Empty,
+                    Empty,
+                    Leaf((
+                        rect: (min: (x: 1121.0, y: 23.0), max: (x: 1600.0, y: 450.0)),
+                        viewport: (min: (x: 1121.0, y: 47.0), max: (x: 1600.0, y: 450.0)),
+                        tabs: [Stations, Oee],
+                        active: (0),
+                        scroll: 0.0,
+                        collapsed: false,
+                        tab_bar_hidden: false,
+                    )),
+                    Leaf((
+                        rect: (min: (x: 1121.0, y: 451.0), max: (x: 1600.0, y: 877.0)),
+                        viewport: (min: (x: 1121.0, y: 475.0), max: (x: 1600.0, y: 877.0)),
+                        tabs: [Events],
+                        active: (0),
+                        scroll: 0.0,
+                        collapsed: false,
+                        tab_bar_hidden: false,
+                    )),
+                ],
+                focused_node: None,
+                collapsed: false,
+                collapsed_leaf_count: 0,
+            )),
+        ],
+        focused_surface: None,
+    ),
+)

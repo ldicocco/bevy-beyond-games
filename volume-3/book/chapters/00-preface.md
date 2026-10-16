@@ -87,13 +87,13 @@ whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapter 3 is written. The other chapters appear as
-**sketches**: a short plan of the chapter, with draft prose where the content was
+This is a preliminary edition. Chapters 2 and 3 are written. The other chapters appear
+as **sketches**: a short plan of the chapter, with draft prose where the content was
 already defined, the programs it will build, and the open questions to settle before
 writing. Each sketch says so on its first lines. Several chapters wait for crates that
 had no Bevy 0.20 release when this edition was produced (the inspector, the CAD mesh
-loaders, the vector-graphics crates, outlines, maps, particles, Gaussian splatting and a
-replication transport); each of their sketches names a fallback. The pieces of the twin
+loaders, the vector-graphics crates, outlines, maps, particles, Gaussian splatting, and
+Avian for the chapters that use physics); each of their sketches names a fallback. The pieces of the twin
 are built once Volume 2's twin is released, and the capstone is written last.
 
 ## Conventions

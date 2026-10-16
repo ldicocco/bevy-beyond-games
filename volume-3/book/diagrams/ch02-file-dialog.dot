@@ -1,0 +1,18 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  menu   [label="File menu\n(egui pass)", fillcolor="#ffedd5", color="#c2410c"];
+  open   [label="OpenDialog", fillcolor="#fee2e2", color="#b91c1c"];
+  show   [label="show_dialogs\nmain thread (NonSendMarker):\npick_file() opens the dialog", fillcolor="#ffedd5", color="#c2410c"];
+  task   [label="task on the IoTaskPool\nawaits the user", fillcolor="#f3e8ff", color="#7e22ce"];
+  poll   [label="finish_dialogs\ncheck_ready, every frame", fillcolor="#ffedd5", color="#c2410c"];
+  chosen [label="FileChosen", fillcolor="#fee2e2", color="#b91c1c"];
+  other  [label="Open recent,\nscripts, tests", shape=plaintext, style=""];
+  handle [label="handle_files\nread, write, log", fillcolor="#ffedd5", color="#c2410c"];
+
+  menu -> open -> show -> task -> poll -> chosen -> handle;
+  other -> chosen;
+}

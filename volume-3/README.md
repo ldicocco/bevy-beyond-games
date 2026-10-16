@@ -9,18 +9,20 @@ worlds, GPU particles and reality capture. Part III brings several users into on
 tool, and the capstone assembles the twin as an engineering tool. Where Volume 1
 built an interface by hand, this volume uses the crate that does the job in full.
 
-**Status:** preliminary edition, being written. Chapter 3 is written; its crate,
-`egui-snarl`, depends only on egui and supports Bevy 0.20 through `bevy_egui`. The
-other chapters wait for crates without a Bevy 0.20 release, are written next, or come
-last (the capstone); until then the book prints their **sketches**, which fix their
-scope. The plan behind the volume is
+**Status:** preliminary edition, being written. Chapters 2 and 3 are written. Their
+crates depend only on egui (`egui_dock`, `egui_tiles`, `egui_table`, `egui_extras`,
+`egui-snarl`), or on neither egui nor Bevy (`rfd`, `fluent-bundle`), and work with Bevy
+0.20 through `bevy_egui`. The other chapters wait for crates without a Bevy 0.20
+release, are written next, or come last (the capstone); until then the book prints
+their **sketches**, which fix their scope. The plan behind the volume, with the order
+in which its chapters are written, is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter
 (`crates/chNN-*`). The crates that turn the twin into an engineering tool will join
 them, on a tagged release of Volume 2's `twin2-*` crates. Run everything from
 `volume-3/code/`, for example
-`cargo run -p ch03-node-graphs --example ch03_signal_graph`.
+`cargo run -p ch02-workbench --example ch02_workbench`.
 
 ## Contents
 

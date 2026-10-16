@@ -87,6 +87,9 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
   the `twin2-*` crates. Part II, Chapters 18–20 print as their sketches until their
   crates are released (Appendix C).
+- **Volume 3's preliminary edition (16 October):** Chapters 2 and 3 are written,
+  with their crates in `volume-3/code/`; the order in which the other chapters are
+  written, from a crate survey of the same day, is Section 10.1.
 - **The pan-orbit camera:** Bevy 0.20's built-in `PanOrbitCamera` is an upstreamed
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
@@ -123,7 +126,7 @@ refactorings. The remaining questions are in Section 13. Chapter numbers below a
 | 19 | Raspberry Pi: **`gpiocdev` with `gpiocdev-embedded-hal`** for GPIO, **`linux-embedded-hal`** for I²C and SPI. |
 | 20 | Line-wide state moves **onto the line entity** (refactoring 10); discrete part positions come from conveyor loads, and only the physical mode replicates transforms. |
 | 21 | The robot cell feeds **a short packing line** from the end of the main line. |
-| 22 | `egui_dock` or `egui_tiles` is **decided by a trial** in the workbench chapter's example (Volume 3, Chapter 2). |
+| 22 | `egui_dock` or `egui_tiles` is **decided by a trial** in the workbench chapter's example (Volume 3, Chapter 2). The trial (16 October) chose **`egui_dock`**. |
 | 23 | The twin uses the **built-in camera with touch input** (added in Volume 3, Chapter 4). |
 | 24 | **Volume 2, Chapter 2** presents the comparison with Volume 1's twin as a method, **Chapter 20** the result, from Volume 1's CSV output. |
 | 25 | A **`twin2-control`** crate; saveable random state and a loading state join the refactorings; the generator is chosen in Volume 2, Chapter 2. |
@@ -274,7 +277,9 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
 - **21:** the robot cell moves finished parts from the end of the line onto a short
   packing line in the configuration.
 - **22:** a trial in the workbench chapter's example (Volume 3, Chapter 2) chooses
-  between `egui_dock` and `egui_tiles`.
+  between `egui_dock` and `egui_tiles`. It chose `egui_dock`, for its floating
+  windows, `filter_map_tabs` to restore saved layouts, built-in close buttons and
+  translatable texts; `egui_tiles` stays in the chapter as the comparison (Appendix C).
 - **23:** the twin uses the built-in camera with touch input, added in Volume 3,
   Chapter 4, where `bevy_panorbit_camera` appears as the alternative. Volume 2's twin
   keeps Volume 1's mouse mapping.
@@ -1131,7 +1136,8 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   localization section) and Chapter 3 are ready, and Chapter 5 if decision 5 picks
   `bevy_enhanced_input`.
   **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written (Appendix C).
-  **Done for Volume 3 on 16 October:** Chapter 3 is written (Appendix C).
+  **Done for Volume 3 on 16 October:** Chapters 2 and 3 are written (Appendix C). The
+  order for the other chapters is Section 10.1.
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
   crates are still missing take their fallback or move to the next edition. Volume
   3's crates have until spring 2027 (decision 29).
@@ -1171,15 +1177,74 @@ Other rules:
   last three Bevy releases within a few weeks is likely to follow the next one. The
   survey data in Appendix A shows which ones did so for 0.20 within a week.
 - **Shared egui version.** `bevy_egui`, `egui_plot`, `egui_dock`, `egui_tiles`,
-  `egui_table` and `egui-snarl` must all use the same egui version (0.36 today), or
-  the build contains two incompatible copies of egui. Pin them together in the
-  workspace.
+  `egui_table`, `egui_extras` and `egui-snarl` must all use the same egui version
+  (0.36 today), or the build contains two incompatible copies of egui. They are
+  pinned together in Volume 3's workspace. egui 0.37 and `egui_extras` 0.37 were
+  released on 15 October, so `egui_extras` stays at 0.36.2 until `bevy_egui` moves;
+  none of the other egui crates had work for 0.37 on 16 October.
 - **Bevy release cadence.** Judging by when plugins published their updates, Bevy
   0.18 arrived in mid-January 2026, 0.19 in mid-June 2026 and 0.20 on 8 October 2026.
   0.21 is likely around February or March 2027. The first edition of Volume 2 stays
   on 0.20 even if it ships later than that; the next edition moves Volumes 1 and 2
   together. Volume 3 stays on 0.20 too (decision 29), unless the review at Volume
   2's cutoff changes that.
+
+### 10.1 The order of writing Volume 3
+
+From the survey of 16 October (Appendix C). Chapters 2 and 3 are written; for the
+others, three things decide when they can be written: a crate release, Avian's release
+and Volume 2's physics chapters (Part II), and the tagged release of Volume 2's twin,
+which every piece of the twin in Volume 3 depends on (decision 30).
+
+| Chapter | Crates on 16 October | Also needs | Can start |
+|---|---|---|---|
+| 5 Input actions | both candidates released (`bevy_enhanced_input` 0.27, `leafwing-input-manager` 0.22) | decision 5 | now |
+| 4 Cameras | built-in camera ready; `bevy_panorbit_camera` has no 0.20 work | — | now, without the `bevy_panorbit_camera` section |
+| 6 Developer tooling | BRP extras, MCP and console released; `bevy_mod_debugdump` PR #62 unreviewed | Avian, for its schedule as the example | after Avian |
+| 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders | after Avian |
+| 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking) | after Volume 2, Chapter 10 |
+| 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 0.21 or `bevy_replicon_quinnet` 0.21 | decision 4; Volume 2's Part II | after Volume 2's Part II |
+| 12 Particles | `bevy_hanabi`: 0.20 port merged on main (15 October), not released | — | at its release |
+| 1 Inspectors | `bevy-inspector-egui`: PR #324 ready for review, no review | — | at its release |
+| 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
+| 11 Maps, grids | `big_space` rc on Bevy's rc; tilemap PR #642; slippy tiles: no work | Avian `f64` (to check) | section by section |
+| 13 Reality capture | no work; nightly Rust by default | — | probably the next edition |
+| 15 Capstone | all of the above | the twin's tagged release | last |
+
+Suggested order:
+
+1. **Chapter 5, input actions.** The only chapter with every crate released and no
+   other dependency. Settle decision 5 the way decision 22 was settled, with a trial of
+   both crates in the chapter's example; the workbench of Chapter 2 gives it real
+   actions (reset layout, open recording, switch language).
+2. **Chapter 4, cameras.** Bevy 0.20's camera and Volume 1's input plugin are all it
+   needs; touch input is new code. Chapter 2's scene tab already routes the pointer to
+   a camera through the tab's response, so Chapter 4 feeds the built-in camera from
+   there. Leave the `bevy_panorbit_camera` comparison as a short planned section until
+   the crate has a release, and drop it at the cutoff otherwise (Section 10's table).
+3. **Chapter 6, developer tooling**, once Avian is released (promised for 17–18
+   October): its example graph is Avian's schedule. Use the fallback for schedule
+   graphs (BRP's `schedule.graph` converted to Graphviz) unless `bevy_mod_debugdump`
+   has released by then, rather than writing the chapter in two halves.
+4. **Chapter 7, engineering geometry**, after Avian: write it with the fallback loaders
+   over `tobj` and `stl_io`, which teach the loader and the coordinate conventions
+   better than a plugin would; mention `bevy_obj` and `bevy_stl` as they release.
+5. **Chapter 10, selection**, after Volume 2, Chapter 10, whose collider picking it
+   builds on; with `bevy_mod_outline` if it has released, with the material fallback
+   otherwise.
+6. **Chapter 14, multi-user tools**, after Volume 2's Part II, since physics
+   replication is half of it. Two replicon transports are released, so the
+   example-only backend is no longer the fallback; settle decision 4 first.
+7. **The waiting chapters, as their crates release:** probably Chapter 12 first (its
+   port is merged), then Chapter 1, Chapter 11 section by section, Chapters 8 and 9
+   (reviewed at Volume 2's cutoff in mid-January, decision 29), and Chapter 13 last,
+   most likely in the next edition.
+8. **Chapter 15, the capstone, and the twin pieces of the earlier chapters**, after
+   Volume 2's Chapter 20 and the tagged release of the `twin2-*` crates. Each written
+   chapter describes its piece (`twin2-workbench` in Chapter 2); the pieces are built
+   in one pass on the tagged twin, which also needs Volume 2's refactoring 7: on 16
+   October `twin2-viz`'s `TwinVizPlugin` still adds the 3D scene and the Feathers
+   panels together (Section 9.7).
 
 ## 11. The pan-orbit camera
 
@@ -1303,16 +1368,19 @@ Still open:
 Decisions 1 to 3, 6 to 9 and 11 to 31 are made (Section 2). Still open:
 
 - **4. `bevy_replicon` or `lightyear`** for multi-user tools (Volume 3, Chapter 14),
-  and which transport. `bevy_replicon_renet` is ported on its main branch but waits
+  and which transport. On 16 October `bevy_replicon` 0.45.2 has two released
+  transports for Bevy 0.20, `bevy_replicon_renet2` 0.21 and `bevy_replicon_quinnet`
+  0.21 (both 13 October); `bevy_replicon_renet` is ported on its main branch but waits
   on a `bevy_renet` release; `aeronet_replicon` still requires `bevy_replicon` 0.44;
-  `lightyear`'s 0.20 PR is still a draft. Physics replication now matters for the
-  choice. Not yet surveyed: the transports `bevy_replicon_renet2`,
-  `bevy_replicon_quinnet` and `bevy_replicon_matchbox`, listed in replicon's README.
-  Replicon has no maintained interpolation crate (`bevy_replicon_snap` is marked
-  unmaintained; `bevy_rewind` does rollback).
+  `bevy_replicon_matchbox` is on Bevy 0.16. `lightyear`'s 0.20 PR is a draft with merge
+  conflicts, and its owner waits for Avian, `bevy_enhanced_input`, replicon and egui
+  releases. Physics replication matters for the choice. Replicon has no maintained
+  interpolation crate (`bevy_replicon_snap` is marked unmaintained; `bevy_rewind` does
+  rollback).
 - **5. `leafwing-input-manager` or `bevy_enhanced_input`** for input actions (Volume
-  3, Chapter 5): `bevy_enhanced_input` released 0.20 support (0.27.0) on 14 October;
-  `leafwing-input-manager` has it only on its main branch.
+  3, Chapter 5): both are released for Bevy 0.20, `bevy_enhanced_input` 0.27.0 on 14
+  October and `leafwing-input-manager` 0.22.0 on 15 October. Suggested: decide by a
+  trial in the chapter's example, as decision 22 was (Section 10.1).
 - **10. Further scope** (from decision 6): XR (`bevy_mod_openxr`, PR #212, reported
   working on SteamVR) as a chapter of Volume 3, and agent behaviors with state
   machines or behavior trees (`bevior_tree`, `seldom_state`, `bevy_behave`, all behind
@@ -1529,6 +1597,67 @@ crates without a Bevy dependency.
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 16 October 2026: Volume 3, Chapter 2
+
+Chapter 2 of Volume 3 (the workbench) was written, with its crate
+`volume-3/code/crates/ch02-workbench`: `egui_dock` 0.21.1 (with `serde`), `egui_tiles`
+0.17.1, `egui_table` 0.10.0, `egui_extras` 0.36.2, `egui_plot` 0.37, `rfd` 0.17.2 and
+`fluent-bundle` 0.16 with `fluent-langneg` and `unic-langid`. The egui crates moved into
+the workspace's shared dependencies. Four programs (`ch02_workbench`, `ch02_big_table`,
+`ch02_tiles`, the headless `ch02_layout_roundtrip`) and 16 tests. Decisions and
+findings, beyond the plan:
+
+- **Decision 22:** the trial chose `egui_dock` (Section 2.1). `egui_tiles` has no
+  floating windows and no way to map a tree's pane type; `egui_dock` has
+  `filter_map_tabs`, close buttons, a tab menu and `Translations` for its own texts.
+- **Choices left to the chapter:** views are a data-free enum drawn by functions over a
+  `SystemParam`; the layout is a RON file of its own next to `settings.toml` (a
+  `DockState` is serde, not `Reflect`), saved when it changes; old files are read with
+  an untagged `SavedView` (unknown views dropped, renamed ones by serde alias, new
+  ones added next to a neighbor, newer versions refused); localization uses the plan's
+  fallback (`fluent-bundle` through a small asset loader, since `bevy_fluent` is still
+  on 0.19), with English compiled in; numbers are formatted by the code; alarms and log
+  entries store ids and arguments; recent files and the language are in
+  `bevy_settings`. The twin piece, `twin2-workbench`, is described, not built (it waits
+  for the twin's tagged release).
+- **Findings:** `rfd`'s macOS dialog is created when `pick_file` is *called*, so it is
+  opened from a `NonSendMarker` system and only awaited on the `IoTaskPool`; opening it
+  cost one frame of about 0.25 s on an M4 Pro, later frames were normal. In bevy_egui
+  0.43, a dock drawn in a background `Ui` does not count as egui for `EguiWantsInput`
+  (measured; an egui window does), so the scene tab takes its input from its own
+  `Response`. A scene tab cannot float (`allowed_in_windows`). `filter_map_tabs` also
+  removes an emptied main surface. RON reads bare identifiers into an untagged enum.
+  `fluent-bundle` writes numbers with `f64` formatting in every language; its Unicode
+  isolation marks are invisible in egui but stay in exported text. `egui_table` sizes
+  columns to their content on its first frame (a `range` keeps them wider) and calls
+  `row_ui` before the cells, with no click sense of its own. `egui_plot` in auto-bounds
+  mode must get the whole history, not last frame's range; its default grid puts time
+  axes at powers of ten. `cargo add egui_extras` picks 0.37.0, a second egui.
+- **Process:** with the screenshot tool, a window opened right after another one
+  closed sometimes stayed behind and produced a black screenshot; a pause of a few
+  seconds between runs avoids it.
+
+### 16 October 2026: Volume 3's crates, surveyed again
+
+Every crate of Volume 3 surveyed with Appendix B's method, for the order of writing
+(Section 10.1). Changes since 15 October:
+
+- **Releases:** egui 0.37.0 and `egui_extras` 0.37.0 (15 October; `bevy_egui` has no
+  egui 0.37 work), `leafwing-input-manager` 0.22.0 on Bevy 0.20 (15 October),
+  `bevy_replicon` 0.45.2.
+- **Missed on 15 October:** `bevy_replicon_renet2` 0.21.0 and `bevy_replicon_quinnet`
+  0.21.0, both released on 13 October for Bevy 0.20 and replicon 0.45.
+- **Pull requests:** `bevy_hanabi` #576 merged on 15 October (main on 0.20, not
+  released; two bug reports against main on 16 October); `bevy_ecs_tilemap` #643 closed
+  by its author, #642 is the only port; `bevy-inspector-egui` #324 marked ready for
+  review on 11 October, no review, and no longer depends on a fork of `bevy_egui`
+  (correcting Section 10's table); `bevy_mod_debugdump` #62 approved by a contributor
+  on 13 October, not a maintainer.
+- **No change:** Avian (the promise for 17–18 October stands), `bevy_fluent`,
+  `bevy_panorbit_camera`, lyon, Vello, `bevy_svg`, `bevy_mod_outline`, `bevy_obj`,
+  `bevy_stl`, `big_space`, `bevy_slippy_tiles`, `bevy_gaussian_splatting` (still nightly
+  by default), `lightyear`, `bevy_renet`, `bevy_mod_openxr`.
 
 ### 16 October 2026: Volume 3's preliminary edition
 
