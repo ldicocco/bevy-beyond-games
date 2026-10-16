@@ -1,0 +1,11 @@
+{
+    // rust-analyzer only discovers a Cargo.toml in the workspace root or one
+    // directory below it; this repository keeps each volume's workspace in
+    // `volume-N/code/`, and the ESP32 firmware in a workspace of its own.
+    "rust-analyzer.linkedProjects": [
+        "volume-1/code/Cargo.toml",
+        "volume-2/code/Cargo.toml",
+        "volume-2/code/firmware/Cargo.toml",
+        "volume-3/code/Cargo.toml"
+    ]
+}
