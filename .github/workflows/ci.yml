@@ -1,9 +1,8 @@
 name: CI
 
+# Manual runs only (Actions > CI > Run workflow): runs on push and pull request
+# cost too many billed minutes on this private repository.
 on:
-  push:
-    branches: [master]
-  pull_request:
   workflow_dispatch:
 
 permissions:
