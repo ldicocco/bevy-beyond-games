@@ -22,11 +22,37 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       volumes: ${{ steps.find.outputs.volumes }}
+      test-jobs: ${{ steps.split.outputs.test-jobs }}
     steps:
       - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
       - id: find
         # Every volume-N/code/Cargo.toml, as a JSON list of volume directories.
         run: echo "volumes=$(ls -d volume-*/code/Cargo.toml | cut -d/ -f1 | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+      - id: split
+        # The test jobs, as a matrix: one per volume, or several for a volume with
+        # more than 8 packages. Most packages build Bevy with a feature set of
+        # their own, so a cold build takes 5 to 40 minutes per package; all of
+        # Volume 2's packages in one job ran into the 6-hour job limit. A volume's
+        # packages are split in Cargo's order, which lists a crate's path
+        # dependencies just before it, so neighbours that share a Bevy build stay
+        # in the same job. Each job has a cache of its own, keyed on `key`.
+        run: |
+          for manifest in volume-*/code/Cargo.toml; do
+            cargo metadata --no-deps --format-version 1 --manifest-path "$manifest" |
+              jq -c --arg volume "${manifest%%/*}" --argjson most 8 '
+                [.packages[].name] as $packages
+                | ($packages | length) as $count
+                | (($count + $most - 1) / $most | floor) as $jobs
+                | (($count + $jobs - 1) / $jobs | floor) as $size
+                | range($jobs) as $i
+                | {
+                    volume: $volume,
+                    name: (if $jobs == 1 then $volume else "\($volume), part \($i + 1) of \($jobs)" end),
+                    key: (if $jobs == 1 then $volume else "\($volume)-part-\($i + 1)" end),
+                    packages: ($packages[$i * $size:($i + 1) * $size] | join(" "))
+                  }'
+          done | jq -rs '"test-jobs=\({include: .})"' >> "$GITHUB_OUTPUT"
 
   fmt:
     name: Rustfmt (${{ matrix.volume }})
@@ -58,13 +84,12 @@ jobs:
           git diff --exit-code -- 'volume-*/book/chapters' 'volume-*/README.md' README.md
 
   test:
-    name: Build and test (${{ matrix.volume }})
+    name: Build and test (${{ matrix.name }})
     needs: workspaces
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        volume: ${{ fromJSON(needs.workspaces.outputs.volumes) }}
+      matrix: ${{ fromJSON(needs.workspaces.outputs.test-jobs) }}
     env:
       # Smaller target directory and faster cold builds than the dev profile's
       # defaults; warnings fail the build (the examples are meant to have none).
@@ -74,8 +99,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Free disk space
-        # Bevy builds are large; the runner image ships SDKs this job does not use.
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+        # Bevy builds are large; the runner image ships SDKs and tools this job
+        # does not use.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache /usr/share/swift /usr/local/share/boost \
+            /usr/local/share/powershell /usr/local/share/chromium /opt/microsoft /opt/google
+          df -h .
       - name: Install Bevy's Linux dependencies
         run: |
           sudo apt-get update
@@ -86,16 +116,24 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ${{ matrix.volume }}/code
-          key: ${{ matrix.volume }}
-      - name: Build and test every package
+          key: ${{ matrix.key }}
+      - name: Build and test the packages
         working-directory: ${{ matrix.volume }}/code
         # One package at a time, as the book recommends: `--workspace` would unify
         # Bevy's features across all members, so crates such as slim-headless and
         # ecs-standalone would no longer be built with their own feature sets.
         # `cargo test` also compiles every example.
+        # Every example and test program links all of Bevy, so once a package has
+        # passed its programs are deleted (the libraries stay, for the packages
+        # that come after it); keeping them all filled the runner's disk.
+        env:
+          PACKAGES: ${{ matrix.packages }}
         run: |
-          for package in $(cargo metadata --no-deps --format-version 1 | jq -r '.packages[].name'); do
+          for package in $PACKAGES; do
             echo "::group::$package"
             cargo test --locked -p "$package"
+            rm -rf target/debug/examples
+            find target/debug target/debug/deps -maxdepth 1 -type f -perm -u+x ! -name '*.so' -delete
+            df -h .
             echo "::endgroup::"
           done
