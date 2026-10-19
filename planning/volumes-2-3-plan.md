@@ -85,8 +85,9 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   its fallback loaders over `stl_io` and `tobj` since the CAD-format crates have no
   0.20 work, and Chapter 12, on `bevy_hanabi`'s merged but unreleased port. Still
   without a release: vector graphics (lyon and Vello, with no 0.20 work at all),
-  outlines, `bevy_obj` and `bevy_stl`, `bevy_panorbit_camera` and splats (no work
-  either), particles (ported on main), and the crates of the maps and grids chapter.
+  outlines, `bevy_obj` and `bevy_stl` and splats (no work either),
+  `bevy_panorbit_camera` (a contributor's PR since 19 October), particles (ported on
+  main), and the crates of the maps and grids chapter.
   Each waiting chapter has a fallback (Section 10).
 - **Volume 2's preliminary edition (16 October):** Chapters 1–6 and 13–17 are written,
   with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
@@ -466,7 +467,7 @@ means no 0.20 work was found in the repository.
 | Topic | Crates | Builds on | Bevy 0.20 status |
 |---|---|---|---|
 | Reflection inspector | `bevy-inspector-egui` | Ch. 15, 23 | 0.20 (0.38.0, 17 Oct, on `bevy_egui` 0.43) |
-| Tool layout | `egui_dock` or `egui_tiles`, `egui_table`, `egui_plot`, `egui_extras` | Ch. 23, 26 | all egui 0.36, same as `bevy_egui` 0.43.1 (`egui_extras` 0.37 needs egui 0.37: keep 0.36.2) |
+| Tool layout | `egui_dock` or `egui_tiles`, `egui_table`, `egui_plot`, `egui_extras` | Ch. 23, 26 | all egui 0.36, same as `bevy_egui` 0.43.1 (`egui_extras` 0.37, `egui_plot` 0.38, `egui_tiles` 0.18 and `egui_table` 0.11 need egui 0.37: keep the releases for 0.36) |
 | Node graphs | `egui-snarl` | Ch. 22 | egui 0.36 |
 | Reproducible randomness | `bevy_rand` (with `bevy_prng`) | Ch. 11 | 0.20 |
 | Async ecosystems | `bevy_tokio_tasks`, `bevy_defer`, `bevy_http_client` | Ch. 13 | 0.20 |
@@ -479,7 +480,7 @@ means no 0.20 work was found in the repository.
 | Vector graphics | `bevy_vector_shapes` | Ch. 18, 19 | 0.20 |
 | Paths, diagrams, SVG | `bevy_prototype_lyon` and `bevy_vello` (both, decision 3); `bevy_svg` only as a fallback | Ch. 18, 19, 22 | not yet (all on 0.19) |
 | Selection outlines | `bevy_mod_outline` | Ch. 22 | not yet |
-| Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | not yet (Section 11) |
+| Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | PR #148, from a contributor (Section 11) |
 | Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | main (port merged 18 Oct, #1084); 0.8 not released |
 | Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` waits on `bevy_renet` (PR #206); lightyear draft PR #1779 |
 | Mesh formats | `bevy_obj`, `bevy_stl` | Ch. 16, 20 | not yet (`bevy_stl` still on 0.18) |
@@ -494,10 +495,10 @@ means no 0.20 work was found in the repository.
 | Map tiles | `bevy_slippy_tiles` | 0.19 |
 | Reality capture (scanned plants as Gaussian splats) | `bevy_gaussian_splatting` | 0.19; default features need nightly Rust |
 | Flow visualization with GPU particles | `bevy_hanabi` | 0.19; main on 0.20 (PR #576, merged 15 Oct), not released |
-| Routing for automated vehicles (material flow) | `vleue_navigator`, `bevy_landmass` | 0.19; landmass has a `bevy-0.20` branch |
+| Routing for automated vehicles (material flow) | `vleue_navigator`, `bevy_landmass` | 0.19; landmass has a `bevy-0.20` branch, with draft PR #195 on Bevy's rc |
 | Keyboard shortcuts, action mapping | `leafwing-input-manager`, `bevy_enhanced_input` | both 0.20; `bevy_enhanced_input` chosen (decision 5) |
 | Grid-based visualization (cellular models, floor plans) | `bevy_ecs_tilemap` | 0.19; PR #646 (#642 closed on 18 Oct) |
-| Localization of tools | `bevy_fluent` | 0.19; PR #61 |
+| Localization of tools | `bevy_fluent` | 0.19; PR #61, in review |
 | VR and AR | `bevy_mod_openxr` | PR #212 |
 | Frame pacing | `bevy_framepace` | PR #81 |
 | Sensor and actuator nodes, gateways | ESP32 firmware and Raspberry Pi crates (Section 8.7) | independent of Bevy |
@@ -731,6 +732,16 @@ rebuilds (colliders, joints) is Volume 2, Chapter 11's, written on 19 October.
   runs one more step, as Chapter 7 measured. When 0.8 is out, replace the git
   dependency, rerun Chapters 7 to 11's programs and tests, and compare their measured
   numbers with the text.
+- **Contact clustering.** #1089, merged on 19 October after the pinned commit and in
+  the 0.8 milestone, turns on contact clustering in 3D by default: manifolds with
+  nearly parallel normals are merged, at most four points each, and
+  `ContactPair::manifolds` and `CollisionHooks::modify_contacts` receive the merged
+  ones. Chapter 7's chute measures the deepest point of every manifold
+  (`measure_contacts`), Chapter 8's belts set every manifold's `tangent_velocity`
+  (`twin2-physics`), `ch08_transit_times` reads them too, and Volume 3, Chapter 7
+  drops trimesh colliders, the case clustering is meant for. At 0.8, compare their
+  numbers as well, Volume 3, Chapter 7's included; setting `cluster_contacts` to
+  `false` in `NarrowPhaseConfig` keeps the old manifolds (not tried).
 - **Layers changed on a resting body.** At the pinned commit, a collider whose
   `CollisionLayers` change gets no new contact pairs until it moves: the broad phase
   pairs only proxies in `MovedProxies`, and inserting layers updates the proxy without
@@ -1289,7 +1300,8 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
   Chapters 1, 6, 7 and 12 (Appendix C). **Ready next in Volume 3:** Chapter 14 once
   decision 4 is settled, and Chapter 10 with its fallback; the order is Section 10.1.
-  Checked again on 19 October with the rule below (Appendix C).
+  Checked again on 19 October with the rule below, and once more that evening, with
+  the same result (Appendix C).
 - **A merged port is enough to start a chapter** (19 October). A chapter is ready to
   write when each of its crates has a 0.20 release or a 0.20 port merged on its default
   branch, released or not. An open or draft PR, a branch, or a release candidate built
@@ -1301,8 +1313,8 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   fine while drafting, but not for publishing:
   when 0.8 is released, the workspace moves to it, and every physics chapter is rerun
   against the release (Section 7.3); Chapter 12 moves to Hanabi's release the same way. Avian's main moved past that commit on 19 October
-  (five PRs, Appendix C); new physics chapters stay on `1070759b`, so that they all move
-  to 0.8 together.
+  (six PRs, one of which turns on contact clustering: Section 7.3; Appendix C); new
+  physics chapters stay on `1070759b`, so that they all move to 0.8 together.
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
   crates are still missing take their fallback or move to the next edition. Volume
   3's crates have until spring 2027 (decision 29).
@@ -1311,8 +1323,8 @@ Volume 2's chapters waiting for crates, on 19 October:
 
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
-| 7–11 Physics | Avian | port merged on 18 Oct (#1084), 0.8 not released; Chapters 7–11 written on the merge commit; main five PRs past it on 19 Oct, four items open in the 0.8 milestone | Part II and the physical mode move to the next edition |
-| 12 Vehicles | `vleue_navigator` or `bevy_landmass` | no merged port: landmass has a `bevy-0.20` branch on rc.1 (last commit 20 Sep), no PR; vleue only an open Dependabot bump (#149), main on 0.19.1 | track-guided vehicles following a graph (Volume 1, Chapter 8); only the free-navigation half of the chapter is lost |
+| 7–11 Physics | Avian | port merged on 18 Oct (#1084), 0.8 not released; Chapters 7–11 written on the merge commit; main six PRs past it on 19 Oct, among them contact clustering in 3D (Section 7.3); four items open in the 0.8 milestone | Part II and the physical mode move to the next edition |
+| 12 Vehicles | `vleue_navigator` or `bevy_landmass` | no merged port: landmass has a `bevy-0.20` branch on rc.1 with draft PR #195 (both unchanged since 20 Sep); vleue only an open Dependabot bump (#149), main on 0.19.1 | track-guided vehicles following a graph (Volume 1, Chapter 8); only the free-navigation half of the chapter is lost |
 | 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
@@ -1322,8 +1334,8 @@ table on 17 October, when both were released for 0.20.
 
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
-| 2 Workbench, localization section | `bevy_fluent` | PR #61 open, updated 19 Oct; the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
-| 4 Cameras | `bevy_panorbit_camera` | no 0.20 work (none on 19 October either; the chapter is written without it) | the built-in camera only, with touch input |
+| 2 Workbench, localization section | `bevy_fluent` | PR #61 open, in review by a collaborator (18–19 Oct); the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
+| 4 Cameras | `bevy_panorbit_camera` | first 0.20 work on 19 Oct: PR #148 from a contributor (Bevy 0.20, `bevy_egui` 0.43), open, not reviewed; the chapter is written without it | the built-in camera only, with touch input |
 | 6 Developer tooling | Avian, for its schedule as the example graph | merged, not released; the chapter is written on the commit Volume 2 pins | another schedule as the example: Bevy's `Main`, or the twin's |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, `bevy_stl` on Bevy's git main since January); the chapter is written with its fallback, on Avian's merged port; the two crates are described from their last releases | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written |
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
@@ -1350,8 +1362,12 @@ Other rules:
   pinned together in Volume 3's workspace, with `egui_kittest` 0.36.2, which Volume 3,
   Chapter 1 uses in its tests only. egui 0.37 and `egui_extras` 0.37 were
   released on 15 October, so `egui_extras` stays at 0.36.2 until `bevy_egui` moves;
-  none of the other egui crates had work for 0.37 on 16 October, and on 19 October
-  `bevy_egui` had only a Dependabot PR for it (#508). `bevy-inspector-egui` 0.38 is on
+  none of the other egui crates had work for 0.37 on 16 October. On 19 October
+  `egui_plot` 0.38.0, `egui_tiles` 0.18.0 and `egui_table` 0.11.0 were released for
+  egui 0.37, while `bevy_egui` had only a Dependabot PR for it (#508); the workspace's
+  requirements (`0.37.0`, `0.17.1`, `0.10.0`) exclude them, and they stay excluded until
+  `bevy_egui` moves. A fresh `cargo add` of any of them now brings a second egui, the
+  trap Volume 3, Chapter 2 shows with `egui_extras`. `bevy-inspector-egui` 0.38 is on
   `bevy_egui` 0.43 and egui 0.36, like the rest.
 - **Bevy release cadence.** Judging by when plugins published their updates, Bevy
   0.18 arrived in mid-January 2026, 0.19 in mid-June 2026 and 0.20 on 8 October 2026.
@@ -1371,7 +1387,7 @@ piece of the twin in Volume 3 depends on (decision 30).
 | Chapter | Crates on 19 October | Also needs | Can start |
 |---|---|---|---|
 | 5 Input actions | both candidates released (`bevy_enhanced_input` 0.27, `leafwing-input-manager` 0.22) | decision 5 | written on 16 October; the trial settled decision 5 |
-| 4 Cameras | built-in camera ready; `bevy_panorbit_camera` has no 0.20 work | — | written on 16 October; the `bevy_panorbit_camera` section is planned until the crate has a release |
+| 4 Cameras | built-in camera ready; `bevy_panorbit_camera`: a contributor's PR (#148, 19 October), not merged | — | written on 16 October; the `bevy_panorbit_camera` section is planned until the crate has a release |
 | 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example | written on 19 October, on the commit Volume 2 pins |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (port merged) | written on 19 October, with the fallback loaders, on the commit Volume 2 pins |
@@ -1468,9 +1484,10 @@ The cube simulator (`~/dev_pos/cube-exploration`, crate `cube-sim`, Bevy 0.19.1)
   6 px cancels it so the camera can orbit instead (`input.rs`).
 - `docs/architecture.md` and `docs/roadmap.md` wait for `bevy_panorbit_camera` and
   `bevy_egui` to support 0.20 before upgrading. **`bevy_egui` is now ready (0.43.1),
-  so `bevy_panorbit_camera` is the only remaining blocker.** As of 19 October it still
-  has no 0.20 PR, issue or branch; its last push was on 5 September, and its 0.19
-  update was merged on 23 June.
+  so `bevy_panorbit_camera` is the only remaining blocker.** Its first 0.20 work came
+  on the evening of 19 October: PR #148, from a contributor, moves it to Bevy 0.20 and
+  `bevy_egui` 0.43 and ports its egui example; it has no review yet. The maintainer's
+  last push was on 5 September, and the 0.19 update was merged on 23 June.
 
 ### 11.4 What switching to the built-in camera would take
 
@@ -1543,8 +1560,10 @@ Still open:
   also lists `bevy_enhanced_input`, `bevy_common_assets`, `bevy_asset_loader` and
   `moonshine-save` (Appendix A.2). On 19 October it lags two releases of 17 October,
   `bevy-inspector-egui` 0.38.0 and `bevy_mod_debugdump` 0.17.0 (14 of 23), and its text
-  still cites Avian's promise for 17–18 October. Refresh it at Avian's 0.8 release, and
-  at Volume 2's cutoff.
+  still cites Avian's promise for 17–18 October. Since the evening of 19 October,
+  `egui_plot`'s newest release is 0.38.0, on egui 0.37: the table's row (0.37.0, egui
+  0.36) and the sentence that `egui_plot` works with `bevy_egui` 0.43's egui hold for
+  0.37 only. Refresh it at Avian's 0.8 release, and at Volume 2's cutoff.
 - **Chapter 20:** the input plugin is mouse-only; touch is mentioned in a sentence,
   which now points to Volume 3. No change needed.
 - **Chapter 17, remote protocol** (from Volume 3, Chapter 6, on 19 October): a BRP
@@ -1572,7 +1591,8 @@ Decisions 1 to 3, 5 to 9 and 11 to 31 are made (Section 2). Still open:
   rollback). On 19 October: `bevy_replicon_renet2` reached 1.0.0 (16 October, replicon
   0.45), `bevy_renet` has a port PR (#206), lightyear's draft is unchanged apart from
   Dependabot bumps of its Bevy subcrates, and Avian, which lightyear waits for, is
-  merged but not released.
+  merged but not released. The same evening: three more Dependabot bumps in lightyear
+  (#1797 to #1799), its draft still in conflict; nothing else changed.
 - **10. Further scope** (from decision 6): XR (`bevy_mod_openxr`, PR #212, reported
   working on SteamVR) as a chapter of Volume 3, and agent behaviors with state
   machines or behavior trees (`bevior_tree`, on 0.20 since 15 October; `seldom_state`
@@ -1592,8 +1612,8 @@ counts are from 15 October.
 |---|---|---|---|---|
 | `bevy_egui` | 0.43.1 | 2026-10-10 | Bevy 0.20 | released; a Dependabot PR for egui 0.37 (#508, 2026-10-19) |
 | `bevy-inspector-egui` | 0.38.0 | 2026-10-17 | Bevy 0.20 | released (on `bevy_egui` 0.43, egui 0.36) |
-| `egui_plot` | 0.37.0 | 2026-08-05 | egui 0.36 | matches `bevy_egui` 0.43 |
-| `avian2d` / `avian3d` | 0.7.0 | 2026-06-20 | Bevy 0.19 | port merged on main 2026-10-18 (#1084, commit `1070759b`, `0.8.0-dev`); five more PRs merged on 2026-10-19; 0.8 not released, four items open in its milestone; issue #1082 still open |
+| `egui_plot` | 0.38.0 | 2026-10-19 | egui 0.37 | 0.37.0 (2026-08-05) is the one for egui 0.36, which matches `bevy_egui` 0.43 |
+| `avian2d` / `avian3d` | 0.7.0 | 2026-06-20 | Bevy 0.19 | port merged on main 2026-10-18 (#1084, commit `1070759b`, `0.8.0-dev`); six more PRs merged on 2026-10-19, the last (#1089) turning on contact clustering in 3D; 0.8 not released, four items open in its milestone; issue #1082 still open |
 | `bevy_rapier2d` / `bevy_rapier3d` | 0.37.0 | 2026-10-10 | Bevy 0.20 | released |
 | `big_space` | 0.14.0-rc.0 | 2026-10-08 | Bevy 0.20.0-rc.2 | draft PR #83 and branch `bevy-0.20` |
 | `bevy_rand` | 0.16.0 | 2026-10-09 | Bevy 0.20 | released |
@@ -1605,13 +1625,13 @@ counts are from 15 October.
 | `bevy_stl` | 0.18.0 | 2026-01-16 | Bevy 0.18 | main tracks Bevy's git main from January |
 | `bevy_tokio_tasks` | 0.20.0 | 2026-10-09 | Bevy 0.20 | released |
 | `bevy_replicon` | 0.45.2 | 2026-10-15 | Bevy 0.20 | released (transports in A.2; `bevy_replicon_renet`: main on 0.20, not released) |
-| `lightyear` | 0.30.1 | 2026-09-16 | Bevy 0.19 | draft PR #1779 "Bump Bevy to 0.20.0" (not updated since 2026-10-09); Dependabot PRs for Bevy subcrates |
+| `lightyear` | 0.30.1 | 2026-09-16 | Bevy 0.19 | draft PR #1779 "Bump Bevy to 0.20.0" (not updated since 2026-10-09, merge conflicts); Dependabot PRs for Bevy subcrates (three more on 2026-10-19) |
 | `bevy_ratatui` | 0.13.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_scripting` | 0.23.0 | 2026-10-14 | Bevy 0.20 | released |
 | `bevy_framepace` | 0.22.0 | 2026-07-16 | Bevy 0.19 | PR #81 |
 | `bevy_mod_debugdump` | 0.17.0 | 2026-10-17 | Bevy 0.20 | released |
 | `bevy_mod_openxr` | 0.6.0 | 2026-06-20 | Bevy 0.19 | PR #212 (a user reports it working on SteamVR, 2026-10-14) |
-| `bevy_panorbit_camera` | 0.35.1 | 2026-09-05 | Bevy 0.19 (+ `bevy_egui` 0.40, optional) | none found (no PR, issue or branch; last push 2026-09-05; checked again 2026-10-19) |
+| `bevy_panorbit_camera` | 0.35.1 | 2026-09-05 | Bevy 0.19 (+ `bevy_egui` 0.40, optional) | PR #148 from a contributor (2026-10-19: Bevy 0.20, `bevy_egui` 0.43; open, not reviewed); no other PR, issue or branch; last push 2026-09-05 |
 | `bevy_editor_cam` | 0.10.1 | 2026-10-08 | Bevy 0.19 | upstreamed into Bevy 0.20; 0.9.3, the same day, is for Bevy 0.18 |
 | `bevy_infinite_grid` | 0.18.0 | 2026-01-16 | Bevy 0.18 | upstreamed into `bevy_dev_tools` |
 
@@ -1644,8 +1664,8 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `egui_extras` | 0.37.0 | 2026-10-15 | egui 0.37 (0.36.2, from 2026-09-08, is the one for egui 0.36) |
 | `egui-snarl` | 0.12.0 | 2026-08-26 | egui 0.36 |
 | `egui_dock` | 0.21.1 | 2026-08-06 | egui 0.36 |
-| `egui_table` | 0.10.0 | 2026-08-05 | egui 0.36 |
-| `egui_tiles` | 0.17.1 | 2026-08-18 | egui 0.36 |
+| `egui_table` | 0.11.0 | 2026-10-19 | egui 0.37 (0.10.0, from 2026-08-05, is the one for egui 0.36) |
+| `egui_tiles` | 0.18.0 | 2026-10-19 | egui 0.37 (0.17.1, from 2026-08-18, is the one for egui 0.36) |
 | `transform-gizmo-egui` | 0.11.0 | 2026-08-17 | egui 0.36 |
 | `bevy_ecs_tilemap` | 0.19.0 | 2026-07-04 | Bevy 0.19 |
 | `bevy_embedded_assets` | 0.16.0 | 2026-06-24 | Bevy 0.19 |
@@ -1697,11 +1717,12 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 Unreleased 0.20 work on GitHub for crates in this table, as of 19 October:
 
 - **Open PRs:** `bevy_ecs_tilemap` #646 (#642 was closed on 18 October), `bevy_fluent`
-  #61, `bevy_persistent` #55, `bevy_pkv` #80 and #81, `bevy_renet` #206.
+  #61 (in review by a collaborator), `bevy_persistent` #55, `bevy_pkv` #80 and #81, `bevy_renet` #206.
 - **Merged, not released:** `bevy_hanabi` #576 (15 October, merge commit `77630ff1`;
   two bug reports against main on 16 October, #577 and #578, with fixes open since the
   same day, #579 and #580; Volume 3, Chapter 12 is written on the merge commit).
-- **Branches:** `bevy_landmass` has `bevy-0.20` (on 0.20.0-rc.1, from 20 September);
+- **Branches:** `bevy_landmass` has `bevy-0.20` (on 0.20.0-rc.1, from 20 September),
+  with draft PR #195 from it, opened the same day;
   `bevy_lunex`'s main depends on 0.20; `bevy_replicon_renet`'s main depends on 0.20
   and on `bevy_renet` from a git branch (`bevy_renet` on crates.io is 5.0.0, from June).
 - **Dependabot bumps only, not ports:** `vleue_navigator` #149.
@@ -1801,6 +1822,55 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 19 October 2026: readiness checked in the evening
+
+The crates of the chapters not yet written, and those of the written chapters that wait
+for a release or run on a fallback, were checked again in the evening (about 20:30
+UTC), with Appendix B's method and Section 10's rule, to see whether any chapter had
+become ready since the morning.
+
+- **Result: no change.** No crate a chapter waits for released anything, and no port
+  was merged. Ready to write, as in the morning less the chapters written since: Volume
+  3, Chapter 10 with its material fallback, and Chapter 14 once decision 4 is settled
+  (only replicon is ready). Not ready: Volume 2, Chapters 12 and 18; Volume 3, Chapters
+  8, 9, 11 and 13. The capstones come last. No written chapter can leave its fallback
+  or its pinned commit yet.
+- **Releases:** none for the chapters. On crates.io, Avian (0.7.0), `bevy_hanabi`
+  (0.19.0), `vleue_navigator`, `bevy_landmass`, Copper (`cu29` 1.3.0, `cu-bevymon` on
+  Bevy 0.19), `lightyear`, lyon, Vello, `bevy_svg`, `bevy_mod_outline`, `bevy_obj`,
+  `bevy_stl`, `big_space` (0.14.0-rc.0), `bevy_slippy_tiles`, `bevy_ecs_tilemap`,
+  `bevy_gaussian_splatting`, `bevy_fluent` and `bevy_panorbit_camera` are where
+  Appendix A had them. New the same day, for egui 0.37: `egui_plot` 0.38.0, `egui_tiles`
+  0.18.0 and `egui_table` 0.11.0 (Section 10's egui note).
+- **Avian:** a sixth PR merged after the port, #1089 (contact clustering, 17:41 UTC, in
+  the 0.8 milestone, which still has four open items; issue #1082 is still open). It is
+  on by default in 3D and changes the contacts that Volume 2's Chapters 7 and 8 read
+  and modify (Section 7.3). The chapters stay on `1070759b`.
+- **`bevy_hanabi`:** no commit since `77630ff1`; #579 and #580 still open.
+- **Copper:** master moved (#1524, #1528, #1531; version `1.4.0-dev`) but is still on
+  Bevy 0.19.1 and Avian 0.7, with no 0.20 PR or issue.
+- **New 0.20 work, not merged:** `bevy_panorbit_camera` #148, its first, opened at 20:17
+  UTC by a contributor: Bevy 0.20 and `bevy_egui` 0.43, the versions Volume 3 pins, with
+  the crate's egui example ported; no review yet. `bevy_fluent` #61 is in review by a
+  collaborator (rounds on 18 and 19 October, the last at 17:39 UTC). `lightyear`: three
+  more Dependabot bumps (#1797 to #1799); the draft #1779 is unchanged since 9 October
+  and has merge conflicts.
+- **Unchanged:** `vleue_navigator` (Dependabot #149 only), `big_space` (draft #83),
+  `bevy_ecs_tilemap` (#646), `bevy_renet` (#206), `bevy_replicon_renet` (main on 0.20,
+  `bevy_renet` from a git branch), `aeronet_replicon` (rc, on `bevy_replicon` 0.44),
+  `bevy_mod_openxr` (#212), `bevy_framepace` (#81), `bevy_persistent` (#55),
+  `bevy_pkv` (#80, #81). No work at all on lyon, Vello, `bevy_svg`, `bevy_mod_outline`,
+  `bevy_obj`, `bevy_stl`, `bevy_slippy_tiles` and `bevy_gaussian_splatting`.
+- **Correction:** `bevy_landmass`'s `bevy-0.20` branch has a draft PR, #195, opened on
+  20 September on 0.20.0-rc.1 and not updated since; the morning's entry and Section
+  10's table said "no PR". It does not count under the rule.
+- **Changed in the plan:** Sections 1, 5.1 and 5.2 (`bevy_panorbit_camera`, the egui
+  crates, `bevy_landmass`, `bevy_fluent`), 7.3 (contact clustering, new), 10 (both status
+  tables, Avian's pin, the egui note), 10.1 (the camera row), 11.3, 12 (Appendix E's
+  `egui_plot` row), 13 (decision 4) and Appendix A.
+- **Not checked:** whether contact clustering changes any number the chapters print
+  (the pinned commit predates it), and whether #148 builds or its examples run.
 
 ### 19 October 2026: Volume 3, Chapter 12
 
