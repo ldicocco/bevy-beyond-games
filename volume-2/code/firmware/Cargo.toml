@@ -9,9 +9,17 @@
 # station node: `cargo build --release -p twin2-node`.
 [workspace]
 resolver = "3"
-members = ["ch14-node", "ch14-node-logic", "twin2-node", "twin2-node-logic"]
+members = [
+    "ch14-node",
+    "ch14-node-logic",
+    "twin2-node",
+    "twin2-node-logic",
+    "twin2-cell",
+    "twin2-cell-logic",
+]
 # `cargo run` in this directory flashes Chapter 14's node; the twin's node
-# is `cargo run -p twin2-node`.
+# is `cargo run -p twin2-node`, the robot cell's controller (Chapter 19)
+# `cargo run -p twin2-cell`.
 default-members = ["ch14-node", "ch14-node-logic"]
 
 [workspace.package]

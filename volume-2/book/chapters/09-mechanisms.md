@@ -1751,11 +1751,17 @@ exit belt, a buffer of the control like a conveyor's capacity:
 /// before the next tick's transfers read it.
 fn gate_exit(
     mut stations: Query<(&RobotCell, &mut LineExit)>,
-    cells: Query<&Sequence>,
+    cells: Query<(Option<&Sequence>, Option<&CupGrips>)>,
     barriers: Query<&Barrier>,
 ) {
     for (robot, mut exit) in &mut stations {
-        let picked = cells.get(robot.cell).map_or(0, |s| s.picked);
+        // The twin's sequence counts its picks. A controller outside the
+        // twin tells it nothing, and the cup counts its grips (Chapter 19).
+        let picked = match cells.get(robot.cell) {
+            Ok((Some(sequence), _)) => sequence.picked,
+            Ok((None, Some(grips))) => grips.count,
+            _ => 0,
+        };
         let waiting = robot.finished.saturating_sub(picked);
         let covered = barriers.get(robot.exit_entry).is_ok_and(|b| b.interrupted);
         let blocked = covered || waiting >= EXIT_CAPACITY;

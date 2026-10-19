@@ -43,6 +43,7 @@ use twin2_core::prelude::*;
 pub use avian3d;
 
 pub mod cell;
+pub mod cell_io;
 pub mod flow;
 pub mod mechanisms;
 pub mod robot_cell;

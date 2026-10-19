@@ -1,0 +1,65 @@
+# Line 1 for a smaller housing (line1-fast.line.toml), with its robot cell
+# handed to a controller outside the twin (Volume 2, Chapter 19): a PLC
+# through the twin's Modbus server, or an ESP32 in the loop. The twin
+# simulates the cell, its belts and its sensors; whoever writes the cell's
+# actuators runs its pick-and-place sequence. Run it in the physical mode,
+# at real time.
+name = "Line 1 - small housings, cell under commissioning"
+seed = 42
+# The physical mode's step, 1/64 s, in the discrete mode too. The model ends
+# a cycle at the first tick at or after its time, so Line 1's half-second
+# tick would round every three-second cycle up, and cost this line six
+# percent of its throughput; at the physical step the two modes differ only
+# in how they move parts (Chapter 11).
+step_s = 0.015625
+initial_parts_per_conveyor = 2
+# ANCHOR: cell_control
+# Who runs the robot cell: `twin` (the default) or `external`.
+cell_control = "external"
+# ANCHOR_END: cell_control
+
+conveyors = [
+    { from = "Saw", to = "Mill", capacity = 6, transit_s = 6.0 },
+    { from = "Mill", to = "Drill", capacity = 6, transit_s = 6.0 },
+    { from = "Drill", to = "Wash", capacity = 6, transit_s = 6.0 },
+    { from = "Wash", to = "Inspect", capacity = 6, transit_s = 6.0 },
+]
+
+[[stations]]
+name = "Saw"
+mean_cycle_s = 3.2
+cycle_cv = 0.15
+mtbf_h = 2.0
+mttr_min = 6.0
+scrap_rate = 0.005
+
+[[stations]]
+name = "Mill"
+mean_cycle_s = 3.6
+cycle_cv = 0.20
+mtbf_h = 1.5
+mttr_min = 10.0
+scrap_rate = 0.01
+
+[[stations]]
+name = "Drill"
+mean_cycle_s = 3.4
+cycle_cv = 0.20
+mtbf_h = 3.0
+mttr_min = 5.0
+scrap_rate = 0.005
+
+[[stations]]
+name = "Wash"
+mean_cycle_s = 2.9
+cycle_cv = 0.10
+mtbf_h = 4.0
+mttr_min = 8.0
+
+[[stations]]
+name = "Inspect"
+mean_cycle_s = 2.5
+cycle_cv = 0.25
+mtbf_h = 6.0
+mttr_min = 4.0
+scrap_rate = 0.02

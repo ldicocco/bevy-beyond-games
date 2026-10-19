@@ -39,6 +39,9 @@ tokio-serial = { version = "5.5.0", default-features = false, optional = true }
 # twin's station node, for the simulated node (`node::sim`).
 twin2-messages = { path = "../twin2-messages" }
 twin2-node-logic = { path = "../../firmware/twin2-node-logic" }
+# The robot cell's controller (Volume 2, Chapter 19), for the simulated
+# controller in the loop (`node::sim_cell`).
+twin2-cell-logic = { path = "../../firmware/twin2-cell-logic" }
 postcard = { workspace = true }
 rand = { workspace = true }
 rand_distr = { workspace = true }

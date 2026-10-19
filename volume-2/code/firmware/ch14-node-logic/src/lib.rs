@@ -8,7 +8,8 @@
 //!
 //! - in the firmware, with the board's pins and sensor (`ch14-node`);
 //! - on a computer, against a simulated bench (`ch14-esp32`'s `sim`);
-//! - in hardware-in-the-loop tests, with inputs from the twin (Chapter 19).
+//! - in tests, against a scripted one. (Chapter 19 gives a node built the
+//!   same way inputs from the twin: hardware in the loop.)
 //!
 //! The node keeps itself safe. It drops the relay when the application
 //! stops sending, when the temperature passes a limit compiled into it, and
@@ -52,8 +53,7 @@ pub const POINTS: [(&str, bool); 6] = [
 // ANCHOR: node_io
 /// Everything the node's logic needs from the hardware. The firmware
 /// implements it with the board's pins and sensor, the host simulation
-/// with a simulated bench, and a hardware-in-the-loop test (Chapter 19)
-/// with inputs that come from the twin.
+/// with a simulated bench, the tests with a scripted one.
 pub trait NodeIo {
     /// The node's clock: microseconds since boot.
     fn now_us(&self) -> u64;

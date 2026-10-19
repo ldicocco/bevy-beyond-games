@@ -4238,6 +4238,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "ch19-commissioning"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_egui",
+ "tokio",
+ "tokio-modbus",
+ "twin2-app",
+ "twin2-cell-logic",
+ "twin2-control",
+ "twin2-core",
+ "twin2-io",
+ "twin2-physics",
+ "twin2-protocols",
+ "twin2-scenarios",
+ "twin2-signals",
+ "twin2-viz",
+]
+
+[[package]]
 name = "chacha20"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -13216,6 +13236,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "twin2-cell-logic"
+version = "0.1.0"
+dependencies = [
+ "twin2-messages",
+]
+
+[[package]]
 name = "twin2-control"
 version = "0.1.0"
 dependencies = [
@@ -13312,6 +13339,7 @@ dependencies = [
  "tokio",
  "tokio-modbus",
  "tokio-serial",
+ "twin2-cell-logic",
  "twin2-io",
  "twin2-messages",
  "twin2-node-logic",

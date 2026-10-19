@@ -1,5 +1,6 @@
 //! The process image as a Modbus TCP server.
 
+use std::collections::HashSet;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -22,6 +23,7 @@ pub struct ModbusServer {
     image: watch::Receiver<Arc<Snapshot>>,
     writes: Writes,
     watchdog_s: Option<f64>,
+    holding: HashSet<String>,
     heartbeat: Option<u16>,
 }
 
@@ -40,6 +42,7 @@ impl ModbusServer {
             image,
             writes: Writes::None,
             watchdog_s: None,
+            holding: HashSet::new(),
             heartbeat: None,
         })
     }
@@ -61,6 +64,13 @@ impl ModbusServer {
         self
     }
 
+    /// Actuators that keep their last command when the watchdog trips,
+    /// instead of going off (Chapter 19).
+    pub fn holding_on_watchdog(mut self, tags: HashSet<String>) -> Self {
+        self.holding = tags;
+        self
+    }
+
     /// A holding register that a client writes to show it is alive (any
     /// value), without changing an actuator.
     pub fn heartbeat_register(mut self, register: u16) -> Self {
@@ -77,6 +87,10 @@ impl ProtocolServer for ModbusServer {
 
     fn watchdog_s(&self) -> Option<f64> {
         self.watchdog_s
+    }
+
+    fn watchdog_holds(&self) -> HashSet<String> {
+        self.holding.clone()
     }
 }
 

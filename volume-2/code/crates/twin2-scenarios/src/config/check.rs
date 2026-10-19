@@ -10,8 +10,8 @@ use std::fmt;
 
 use bevy::prelude::*;
 use twin2_core::prelude::{
-    CellConfig, ConveyorConfig, LineConfig, RuleRef, SignalProgram, StationConfig,
-    twin_tag_map,
+    CellConfig, CellControl, ConveyorConfig, LineConfig, RuleRef, SignalProgram,
+    StationConfig, twin_tag_map,
 };
 /// The plant's tag map, as the signal layer checks and uses it: the twin's
 /// standard signals with the plant's rows merged in (Volume 2, Chapter 6).
@@ -73,6 +73,16 @@ pub fn check_plant(
             SignalProgram::None
         }
     };
+    let cell_control = match line.cell_control.as_deref() {
+        None | Some("twin") => CellControl::Twin,
+        Some("external") => CellControl::External,
+        Some(other) => {
+            problems.push(format!(
+                "line: unknown cell_control `{other}`, expected `twin` or `external`"
+            ));
+            CellControl::Twin
+        }
+    };
     let cell = line.cell.map(|cell| CellConfig {
         transit_s: cell.transit_s,
         cycle_s: cell.cycle_s,
@@ -120,6 +130,7 @@ pub fn check_plant(
         due_window_min: line.due_window_min,
         signal_program,
         cell,
+        cell_control,
     };
     // The twin's standard signals, with the plant's rows merged in.
     let tags = twin_tag_map(&line, tags).map_err(|signals| {

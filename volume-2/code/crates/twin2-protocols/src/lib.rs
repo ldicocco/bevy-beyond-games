@@ -30,6 +30,8 @@
 //! [`DeviceUpdate`]: twin2_signals::device::DeviceUpdate
 //! [`DeviceCommand`]: twin2_signals::device::DeviceCommand
 
+use std::collections::HashSet;
+
 use bevy::prelude::*;
 use twin2_io::{Driver, IoRuntime, LinkConfig, SpawnLinkExt};
 use twin2_signals::{SignalSchedule, SignalSystems};
@@ -101,6 +103,10 @@ pub trait ProtocolServer: Driver<In = ClientRequest, Out = ()> {
     fn watchdog_s(&self) -> Option<f64> {
         None
     }
+    /// The actuators that keep their last command when it trips.
+    fn watchdog_holds(&self) -> HashSet<String> {
+        HashSet::new()
+    }
 }
 
 /// Spawns servers from `Commands`.
@@ -122,7 +128,8 @@ impl SpawnServerExt for Commands<'_, '_> {
         server: S,
         config: LinkConfig,
     ) -> EntityCommands<'_> {
-        let writes = ServerWrites::new(server.writes(), server.watchdog_s());
+        let writes = ServerWrites::new(server.writes(), server.watchdog_s())
+            .holding(server.watchdog_holds());
         let mut link = self.spawn_link(name, server, config);
         link.insert(writes);
         link

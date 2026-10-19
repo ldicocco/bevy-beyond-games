@@ -1,0 +1,28 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.5, ranksep=0.45, rankdir=TB, newrank=true, forcelabels=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_plc {
+    label="OpenPLC Runtime 4"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    program [label="program\nscan every 10 ms", fillcolor="#ffedd5", color="#c2410c"];
+    master  [label="Modbus master\nreads, then writes,\nevery 50 ms"];
+  }
+  subgraph cluster_twin {
+    label="the twin, at real time"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    server [label="Modbus server\nanswers from the\nlatest snapshot"];
+    step   [label="fixed step, 1/64 s\nControl, plant, Publish", fillcolor="#ffedd5", color="#c2410c"];
+    plant  [label="the cell\nquill, cup, arm", fillcolor="#dbeafe", color="#1d4ed8"];
+  }
+  { rank=same; master; server; }
+
+  program -> master [label=" output: waits for\n the next write\n (up to 50 ms)"];
+  master -> server [label="write"];
+  server -> step [label=" applied at the\n next step\n (up to 15.6 ms)"];
+  step -> plant [label=" stroke, swing,\n vacuum"];
+  plant -> step [label=" switch", style=dashed];
+  step -> server [label=" snapshot", style=dashed];
+  server -> master [xlabel="read at the\nnext poll\n(up to 50 ms)", style=dashed, tailport=s, headport=s];
+  master -> program [label=" next scan\n (up to 10 ms)", style=dashed];
+}

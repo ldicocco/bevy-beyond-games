@@ -10,6 +10,9 @@
 //!   `spawn_link` and put a `DeviceSource` on the link entity.
 //! - [`sim`] runs a node's logic on the computer, for readers without a
 //!   board and for tests: the twin's station node on a simulated station.
+//! - [`hil`] (feature `serial`) puts a node that controls the robot cell in
+//!   the loop (Volume 2, Chapter 19), and [`sim_cell`] runs that node's
+//!   logic on the computer.
 //!
 //! ```ignore
 //! let driver = MqttNode::new(MqttOptions::new("twin", "127.0.0.1", 1883),
@@ -18,10 +21,14 @@
 //!     .insert(DeviceSource::read_only());
 //! ```
 
+#[cfg(feature = "serial")]
+pub mod hil;
 mod mqtt;
 #[cfg(feature = "serial")]
 mod serial;
 pub mod sim;
+#[cfg(feature = "serial")]
+pub mod sim_cell;
 
 pub use mqtt::MqttNode;
 #[cfg(feature = "serial")]

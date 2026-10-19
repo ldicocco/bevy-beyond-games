@@ -50,6 +50,12 @@
 //! tag map addresses are the node's (`NAME/<point>`); with `--shadow`, the
 //! stations they measure are compared with the model (try `--plant
 //! line1-node --node line1-mill@sim --shadow`).
+//!
+//! Virtual commissioning (Volume 2, Chapter 19), with `--serve --physical`
+//! and a plant whose robot cell is under outside control (`--plant
+//! line1-commissioning`): a PLC runs the cell through `--modbus`, or
+//! `--cell-node LINK` (`serial:PATH`, `usb`, `pty:PATH` or `sim`) puts the
+//! ESP32 that controls the cell in the loop.
 
 use std::io::IsTerminal;
 use std::path::Path;
@@ -67,6 +73,7 @@ use serde_json::{Value, json};
 use twin2_app::dashboard::{
     DashboardRun, TwinDashboardPlugin, line_paused, release_terminal, render_frame,
 };
+use twin2_app::in_the_loop::add_cell_node;
 use twin2_app::nodes::{add_nodes, describe_nodes, nodes_report};
 use twin2_app::protocols::{
     add_protocols, describe_register_map, protocols_report, serving,
@@ -98,6 +105,9 @@ fn main() -> AppExit {
         AppExit::error()
     } else if !args.nodes.is_empty() && !args.serve {
         eprintln!("--node needs --serve: a node runs on the wall clock");
+        AppExit::error()
+    } else if args.cell_node.is_some() && !(args.serve && args.physical) {
+        eprintln!("--cell-node needs --serve and --physical: the cell is a mechanism");
         AppExit::error()
     } else if args.branches > 0 {
         branches(&args)
@@ -442,6 +452,14 @@ fn serve(args: &Args) -> AppExit {
         return AppExit::error();
     }
     // ANCHOR_END: serve_nodes
+    // `--cell-node` (Volume 2, Chapter 19): the cell's controller in the loop.
+    if let Some(link) = &args.cell_node
+        && let Err(error) =
+            add_cell_node(&mut app, link, args.speed, &args.protocols.watchdog_hold)
+    {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
     // ANCHOR: serve_signal_files
     // A served twin records and replays like a batch run (Chapter 17): a
     // session with devices on its links goes into an MCAP file.

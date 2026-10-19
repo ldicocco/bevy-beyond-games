@@ -16,6 +16,7 @@
 //! ([`MechanismSystems::Drive`]), and the joints' positions are read just
 //! after it ([`MechanismSystems::Read`]).
 
+use avian3d::collider_tree::{ColliderTreeProxyKey, MovedProxies};
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
@@ -47,7 +48,7 @@ impl Plugin for MechanismsPlugin {
         .add_systems(
             FixedPostUpdate,
             (
-                (drive_cylinders, drive_scaras, apply_vacuum)
+                (drive_cylinders, drive_scaras, apply_vacuum, pair_relayered)
                     .chain()
                     .in_set(MechanismSystems::Drive),
                 (read_cylinders, read_scaras)
@@ -350,6 +351,22 @@ fn apply_vacuum(
     }
 }
 // ANCHOR_END: apply_vacuum
+
+// ANCHOR: pair_relayered
+/// Makes the broad phase pair the colliders whose layers just changed. In
+/// the commit this volume builds, it looks for new pairs only among
+/// proxies that moved: a part that the cup lets go of where it rests gets
+/// its layers back but no contacts, and a barrier under it never sees it
+/// (Chapter 19).
+fn pair_relayered(
+    changed: Query<&ColliderTreeProxyKey, Changed<CollisionLayers>>,
+    mut moved: ResMut<MovedProxies>,
+) {
+    for key in &changed {
+        moved.insert(*key);
+    }
+}
+// ANCHOR_END: pair_relayered
 
 // ANCHOR: trapezoid
 /// A trapezoidal speed profile over a distance: accelerate at

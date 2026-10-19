@@ -58,6 +58,9 @@ pub struct LineConfig {
     /// The cell after the line, for the discrete mode (Volume 2, Chapter
     /// 11); `None`: finished parts leave the line, as in Volume 1.
     pub cell: Option<CellConfig>,
+    /// Who runs the sequence of the physical mode's robot cell (Volume 2,
+    /// Chapter 19): the twin, or a controller outside it.
+    pub cell_control: CellControl,
 }
 
 /// The program that drives the actuators of `external` stations over their
@@ -71,6 +74,21 @@ pub enum SignalProgram {
     /// loaded as soon as it has arrived, no preventive service.
     Builtin,
 }
+
+// ANCHOR: cell_control
+/// Who runs the robot cell's pick-and-place sequence (Volume 2, Chapters 9
+/// and 19). The line file's `cell_control`.
+#[derive(Reflect, Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum CellControl {
+    /// The twin's own sequence (Chapter 9).
+    #[default]
+    Twin,
+    /// A controller outside the twin, through a protocol server or a node
+    /// in the loop: the twin only simulates the plant, and the cell's
+    /// actuators take the commands their clients write.
+    External,
+}
+// ANCHOR_END: cell_control
 
 #[derive(Reflect, Debug, Clone, PartialEq)]
 pub struct StationConfig {
@@ -176,6 +194,7 @@ impl Default for LineConfig {
             due_window_min: None,
             signal_program: SignalProgram::None,
             cell: None,
+            cell_control: CellControl::Twin,
         }
     }
 }

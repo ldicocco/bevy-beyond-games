@@ -46,8 +46,8 @@ pub mod transport;
 pub mod prelude {
     pub use crate::cell::{CellConfig, CellRng, DiscreteCell};
     pub use crate::config::{
-        BuiltLine, ConveyorConfig, LineChange, LineConfig, LineReconfigured,
-        RebuildLine, SignalProgram, StationConfig, line_clock,
+        BuiltLine, CellControl, ConveyorConfig, LineChange, LineConfig,
+        LineReconfigured, RebuildLine, SignalProgram, StationConfig, line_clock,
     };
     pub use crate::control::{
         AppState, LineRun, LoadScenario, RunState, SaveScenario, ScenarioStatus,

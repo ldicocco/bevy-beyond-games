@@ -22,6 +22,7 @@ use twin2_core::prelude::*;
 use crate::cell::{
     CellFault, CellSpec, PickPlacePlugin, Sequence, cell_arm, spawn_cell,
 };
+use crate::cell_io::{CellIoPlugin, CupGrips};
 use crate::flow::{Barrier, Belt, FlowLayer, barrier};
 use crate::mechanisms::MechanismsPlugin;
 use crate::transport::{Fixture, FixtureKind, Floor, PART_MASS, PART_SIZE};
@@ -58,7 +59,8 @@ pub struct CellParts(Vec<Entity>);
 /// On the last station: its robot cell.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct RobotCell {
-    /// The cell's entity, with `PickPlaceCell` and `Sequence`.
+    /// The cell's entity, with `PickPlaceCell`, and `Sequence` while the
+    /// twin runs it.
     pub cell: Entity,
     pub exit_entry: Entity,
     pub packing_end: Entity,
@@ -78,6 +80,11 @@ pub struct Finished {
 #[derive(Component, Debug)]
 struct WaitingForPacker(f64);
 
+/// The system that builds the robot cell, for systems that need the cell
+/// in the step it appears (Chapter 19).
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct BuildCell;
+
 /// The robot cell. Add it next to `TwinPhysicsPlugin` and
 /// `PhysicalTransportPlugin`.
 pub struct RobotCellPlugin;
@@ -87,12 +94,13 @@ impl Plugin for RobotCellPlugin {
         if !app.is_plugin_added::<MechanismsPlugin>() {
             app.add_plugins(MechanismsPlugin);
         }
-        app.add_plugins(PickPlacePlugin)
+        app.add_plugins((PickPlacePlugin, CellIoPlugin))
             .add_observer(alarm_on_fault)
             .add_observer(finished_part_fell)
             .add_systems(
                 FixedUpdate,
                 build_cell
+                    .in_set(BuildCell)
                     .before(TwinSignalsSync)
                     .run_if(in_state(AppState::Ready)),
             )
@@ -295,11 +303,17 @@ fn build_cell(
 /// before the next tick's transfers read it.
 fn gate_exit(
     mut stations: Query<(&RobotCell, &mut LineExit)>,
-    cells: Query<&Sequence>,
+    cells: Query<(Option<&Sequence>, Option<&CupGrips>)>,
     barriers: Query<&Barrier>,
 ) {
     for (robot, mut exit) in &mut stations {
-        let picked = cells.get(robot.cell).map_or(0, |s| s.picked);
+        // The twin's sequence counts its picks. A controller outside the
+        // twin tells it nothing, and the cup counts its grips (Chapter 19).
+        let picked = match cells.get(robot.cell) {
+            Ok((Some(sequence), _)) => sequence.picked,
+            Ok((None, Some(grips))) => grips.count,
+            _ => 0,
+        };
         let waiting = robot.finished.saturating_sub(picked);
         let covered = barriers.get(robot.exit_entry).is_ok_and(|b| b.interrupted);
         let blocked = covered || waiting >= EXIT_CAPACITY;

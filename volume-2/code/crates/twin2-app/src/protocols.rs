@@ -7,6 +7,10 @@
 //! - `--modbus ADDR` serves Modbus TCP; the tag map's addresses are the
 //!   register map (`--print-register-map` prints it). `--modbus-watchdog S`
 //!   sets the writes of a silent client back after `S` simulated seconds.
+//! - `--hold S` serves every value for at least `S` simulated seconds, for
+//!   clients that poll, and `--watchdog-hold TAG,TAG` names the actuators
+//!   that keep their last command when a watchdog trips (Volume 2, Chapter
+//!   19).
 //! - `--mqtt HOST:PORT` publishes every signal through that broker, under
 //!   `--mqtt-root` (default `twin`), as the participant named after the plant.
 //!
@@ -51,6 +55,13 @@ pub struct ProtocolOptions {
     /// `--mqtt-qos 1`: publish the values with QoS 1, which a broker's
     /// bridge keeps while its uplink is down (Volume 2, Chapter 16).
     pub mqtt_qos: u8,
+    /// `--hold S`: serve every value for at least `S` simulated seconds, so
+    /// that a client polling twice in `S` misses no short state (Volume 2,
+    /// Chapter 19).
+    pub hold_s: Option<f64>,
+    /// `--watchdog-hold TAG,TAG`: actuators that keep their last command
+    /// when a watchdog trips, instead of going off (Volume 2, Chapter 19).
+    pub watchdog_hold: HashSet<String>,
 }
 // ANCHOR_END: options
 
@@ -63,6 +74,8 @@ impl Default for ProtocolOptions {
             mqtt: None,
             mqtt_root: "twin".to_string(),
             mqtt_qos: 0,
+            hold_s: None,
+            watchdog_hold: HashSet::new(),
         }
     }
 }
@@ -118,6 +131,9 @@ pub fn add_protocols(
         app.add_plugins(TwinIoPlugin::default());
     }
     app.add_plugins(ProtocolsPlugin);
+    if let Some(seconds) = options.hold_s {
+        app.world_mut().resource_mut::<ProcessImage>().hold(seconds);
+    }
     let image = app.world().resource::<ProcessImage>();
     let mut endpoints = TwinEndpoints::default();
     let mut pending = PendingServers {
@@ -135,7 +151,9 @@ pub fn add_protocols(
         let mut server = ModbusServer::bind(addr, image.subscribe())
             .map_err(|e| format!("--modbus {addr}: {e}"))?;
         if let Some(seconds) = options.modbus_watchdog_s {
-            server = server.watchdog(seconds);
+            server = server
+                .watchdog(seconds)
+                .holding_on_watchdog(options.watchdog_hold.clone());
         }
         endpoints.modbus = server.local_addr().ok();
         pending.modbus = Some(server);
@@ -176,14 +194,15 @@ pub fn add_protocols(
 
 // ANCHOR: twin_writes
 /// The actuators a client may write: those the line file hands to a
-/// controller outside the twin, and none while the twin runs its own
-/// program over the signals.
+/// controller outside the twin, and none of the stations' while the twin
+/// runs its own program over the signals.
 pub fn twin_writes(config: &LineConfig) -> Writes {
-    if config.signal_program != SignalProgram::None {
-        return Writes::None;
-    }
     let mut tags = HashSet::new();
-    for station in &config.stations {
+    let stations = match config.signal_program {
+        SignalProgram::None => config.stations.as_slice(),
+        SignalProgram::Builtin => &[],
+    };
+    for station in stations {
         let prefix = station_prefix(&station.name);
         if station.rules.dispatch.trim() == "external" {
             tags.insert(format!("{prefix}.load"));
@@ -191,6 +210,10 @@ pub fn twin_writes(config: &LineConfig) -> Writes {
         if station.rules.service.trim() == "external" {
             tags.insert(format!("{prefix}.service"));
         }
+    }
+    // The robot cell of the physical mode, under outside control (Chapter 19).
+    if config.cell_control == CellControl::External {
+        tags.extend(["cell.arm", "cell.quill", "cell.vacuum_valve"].map(String::from));
     }
     if tags.is_empty() {
         Writes::None

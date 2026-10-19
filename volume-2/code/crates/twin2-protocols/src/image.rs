@@ -95,6 +95,10 @@ pub struct ProcessImage {
     sender: watch::Sender<Arc<Snapshot>>,
     epoch: Option<SystemTime>,
     entities: Vec<Entity>,
+    /// Every value is served for at least this long (Chapter 19).
+    hold_s: f64,
+    /// Each point as last served, and since when it has had that value.
+    served: Vec<(Point, f64)>,
 }
 
 impl Default for ProcessImage {
@@ -113,6 +117,8 @@ impl Default for ProcessImage {
             sender: watch::Sender::new(Arc::new(empty)),
             epoch: None,
             entities: Vec::new(),
+            hold_s: 0.0,
+            served: Vec::new(),
         }
     }
 }
@@ -138,6 +144,42 @@ impl ProcessImage {
     }
 }
 // ANCHOR_END: process_image
+
+// ANCHOR: hold
+impl ProcessImage {
+    /// Serves every value for at least `seconds`, as the input hold (or
+    /// pulse stretch) of a remote I/O module does: a value that lasts one
+    /// step still reaches a client that polls twice in `seconds` (Chapter
+    /// 19). A new value is served at once, unless the one before is still
+    /// in its hold: then it waits for the hold's end, and a value that is
+    /// over by then is not served at all. The hold promises that every
+    /// value served lasts, not that every value is served.
+    pub fn hold(&mut self, seconds: f64) {
+        self.hold_s = seconds.max(0.0);
+    }
+
+    /// Replaces the points whose value changed too recently with the value
+    /// served before, until it has been served for the hold time.
+    fn hold_points(&mut self, points: &mut [Point], now_s: f64, new_layout: bool) {
+        if self.hold_s == 0.0 {
+            return;
+        }
+        if new_layout || self.served.len() != points.len() {
+            self.served = points.iter().map(|point| (*point, now_s)).collect();
+            return;
+        }
+        for (point, (served, since_s)) in points.iter_mut().zip(&mut self.served) {
+            if point.value == served.value {
+                *served = *point;
+            } else if now_s - *since_s < self.hold_s {
+                *point = *served;
+            } else {
+                (*served, *since_s) = (*point, now_s);
+            }
+        }
+    }
+}
+// ANCHOR_END: hold
 
 /// What the process image reads of each signal.
 type SignalRow<'a> = (
@@ -193,7 +235,7 @@ pub(crate) fn publish_image(
             signals,
         })
     };
-    let points = rows
+    let mut points: Vec<Point> = rows
         .iter()
         .map(|(_, _, reading, command, _)| Point {
             value: reading.value,
@@ -202,6 +244,8 @@ pub(crate) fn publish_image(
             command: command.and_then(|c| c.value),
         })
         .collect();
+    let new_layout = !Arc::ptr_eq(&layout, &previous.layout);
+    image.hold_points(&mut points, now, new_layout);
     image.sender.send_replace(Arc::new(Snapshot {
         layout,
         points,
@@ -236,7 +280,7 @@ pub enum Writes {
     None,
     /// Only these tags.
     Tags(HashSet<String>),
-    /// Every actuator: the client is the controller (Chapter 19).
+    /// Every actuator: the client controls everything the server serves.
     AllActuators,
 }
 // ANCHOR_END: client_request
@@ -269,6 +313,10 @@ pub struct ServerWrites {
     /// state (off, zero), as a remote I/O module does when its controller
     /// stops talking. `None`: no watchdog.
     pub watchdog_s: Option<f64>,
+    /// The actuators whose defined state is their last command: a valve
+    /// that must keep holding, an axis that must stop where it is
+    /// (Chapter 19).
+    pub holding: HashSet<String>,
     last_alive_s: Option<f64>,
     written: HashSet<Entity>,
     tripped: bool,
@@ -279,10 +327,17 @@ impl ServerWrites {
         Self {
             writes,
             watchdog_s,
+            holding: HashSet::new(),
             last_alive_s: None,
             written: HashSet::new(),
             tripped: false,
         }
+    }
+
+    /// The actuators that keep their last command when the watchdog trips.
+    pub fn holding(mut self, tags: HashSet<String>) -> Self {
+        self.holding = tags;
+        self
     }
 }
 
@@ -352,18 +407,72 @@ pub(crate) fn apply_client_writes(
             && !state.tripped
         {
             state.tripped = true;
-            let written: Vec<Entity> = state.written.iter().copied().collect();
-            for &entity in &written {
-                if let Ok((signal, mut command)) = actuators.get_mut(entity) {
+            let mut set = 0;
+            for &entity in &state.written {
+                if let Ok((signal, mut command)) = actuators.get_mut(entity)
+                    && !state.holding.contains(&signal.tag)
+                {
                     command.set(signal.value.zero());
+                    set += 1;
                 }
             }
             commands.trigger(WatchdogTripped {
                 entity: server,
                 silent_s,
-                actuators: written.len(),
+                actuators: set,
             });
         }
     }
 }
 // ANCHOR_END: apply_client_writes
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn point(on: bool) -> Point {
+        Point {
+            value: Value::Bool(on),
+            at_s: 0.0,
+            quality: Quality::Good,
+            command: None,
+        }
+    }
+
+    /// What the image serves of one signal whose true values are `truth`,
+    /// one per step of 1/64 s, with a hold of 0.1 s.
+    fn served(truth: &[bool]) -> Vec<bool> {
+        let mut image = ProcessImage::default();
+        image.hold(0.1);
+        let step = |(i, on): (usize, &bool)| {
+            let mut points = [point(*on)];
+            image.hold_points(&mut points, i as f64 / 64.0, i == 0);
+            points[0].value == Value::Bool(true)
+        };
+        truth.iter().enumerate().map(step).collect()
+    }
+
+    #[test]
+    fn a_value_of_one_step_is_served_at_once_and_for_the_hold() {
+        // Off for half a second, on for one step, off again.
+        let mut truth = vec![false; 32];
+        truth.push(true);
+        truth.extend([false; 9]);
+        let served = served(&truth);
+        // From step 32, seven steps: 0.094 s, and at 0.109 s it ends.
+        let on: Vec<usize> = (0..served.len()).filter(|&i| served[i]).collect();
+        assert_eq!(on, (32..39).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_value_that_ends_within_the_previous_hold_is_not_served() {
+        // On for one step, off for one, on for one: the off comes while the
+        // first on is held and is over before its end, so it is never
+        // served, and a client sees one pulse where there were two.
+        let mut truth = vec![false; 32];
+        truth.extend([true, false, true]);
+        truth.extend([false; 12]);
+        let pulses = served(&truth).windows(2).filter(|w| !w[0] && w[1]).count();
+        assert_eq!(pulses, 1);
+    }
+}

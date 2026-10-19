@@ -180,8 +180,8 @@ becomes four independent choices made at startup:
 
 Plan:
 - The classic uses as combinations (plan Section 8.5): shadow mode with ESP32 nodes on
-  a real station (Chapter 14); virtual commissioning with OpenPLC against the twin's
-  Modbus and OPC UA servers, and hardware in the loop with an ESP32 running its real
+  a real station (Chapter 14); virtual commissioning with OpenPLC Runtime 4 against the
+  twin's Modbus server, and hardware in the loop with an ESP32 running the robot cell's
   firmware (Chapter 19).
 
 ## New capabilities
@@ -208,11 +208,12 @@ Plan (each shown running in the assembled twin, with a pointer to its chapter):
 | `twin2-scenarios` | TOML and CSV configuration assets (decision 26), loading state, saving | 1, 3 |
 | `twin2-signals` | the signal layer: sensors, actuators, quality, tag map, sources | 6 |
 | `twin2-io` | the tokio runtime, the driver shape, link state | 5 |
-| `twin2-protocols` | MQTT, OPC UA and Modbus clients and servers; the ESP32 node driver | 13, 14 |
+| `twin2-protocols` | MQTT, OPC UA and Modbus clients and servers; the ESP32 node driver; a controller in the loop | 13, 14, 19 |
 | `twin2-recording` | MCAP recording and replay | 17 |
 | `twin2-physics` | Avian transport, sensors, robot cell with packing line, vehicles | 7 to 12 |
 | `twin2-messages` | `no_std` message types shared with the firmware | 14 |
-| `twin2-node` | the ESP32 firmware, in its own workspace (`code/firmware/`) | 14, 19 |
+| `twin2-node` | the station node's ESP32 firmware, in its own workspace (`code/firmware/`) | 14 |
+| `twin2-cell` | the ESP32 firmware that controls the robot cell, with `twin2-cell-logic` (`code/firmware/`) | 19 |
 | `twin2-viz` | the 3D scene and panels of Volume 1's twin (Feathers, BSN), plus a signal panel and collider picking | 6, 10 |
 | `twin2-app` | the binaries; a terminal dashboard for headless runs; BRP; protocol, node, recording and shadow options | 13–17, and this one |
 | `twin2-edge` | the slim headless twin for a Raspberry Pi | 16 |

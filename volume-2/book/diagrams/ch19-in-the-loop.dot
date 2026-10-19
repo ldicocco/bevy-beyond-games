@@ -1,0 +1,29 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_esp32 {
+    label="ESP32: twin2-cell"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    node_ [label="CellNode\nthe sequence, every 2 ms\n(twin2-cell-logic)", fillcolor="#ffedd5", color="#c2410c"];
+    pins  [label="PinIo (feature pins)\nswitches, valves,\nrobot controller"];
+    loop_ [label="TwinIo (feature loop)\ninputs from the twin,\nno pin touched"];
+  }
+  cell [label="the real cell", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  subgraph cluster_twin {
+    label="the twin"; labelloc="b"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    hil   [label="NodeInTheLoop\nchecks the Hello,\nwrites the inputs"];
+    image [label="ProcessImage\nthe cell's switches\nand arm", fillcolor="#f3e8ff", color="#7e22ce"];
+    acts  [label="the cell's actuators\nWrites, watchdog", fillcolor="#dcfce7", color="#15803d"];
+  }
+
+  node_ -> pins [label=" CellIo", style=dashed];
+  node_ -> loop_ [label=" CellIo", style=dashed];
+  pins -> cell [label=" wires"];
+  image -> hil [label=" snapshot"];
+  hil -> loop_ [label=" Write: inputs, arm_at\n (USB serial, COBS)"];
+  node_ -> hil [label=" Reading: arm,\n quill, vacuum"];
+  hil -> acts [label=" ClientRequest::Write"];
+}

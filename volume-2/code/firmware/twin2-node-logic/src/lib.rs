@@ -5,7 +5,8 @@
 //! station finishes, with a light barrier on its good-part exit, and the time
 //! it works, with the machine's "cycle running" contact. Its readings feed
 //! the twin's `<station>.good_count` and `<station>.busy` in shadow mode
-//! (Chapter 17), and in Chapter 19 the same node runs against the twin.
+//! (Chapter 17). Chapter 19's node, which controls the robot cell, is built
+//! the same way and runs against the twin.
 //!
 //! The node only measures: it has no outputs, and refuses every write. Like
 //! Chapter 14's bench node, it sees its hardware through one trait,

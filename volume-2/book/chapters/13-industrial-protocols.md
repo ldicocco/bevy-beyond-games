@@ -142,6 +142,10 @@ pub trait ProtocolServer: Driver<In = ClientRequest, Out = ()> {
     fn watchdog_s(&self) -> Option<f64> {
         None
     }
+    /// The actuators that keep their last command when it trips.
+    fn watchdog_holds(&self) -> HashSet<String> {
+        HashSet::new()
+    }
 }
 
 /// Spawns servers from `Commands`.
@@ -163,7 +167,8 @@ impl SpawnServerExt for Commands<'_, '_> {
         server: S,
         config: LinkConfig,
     ) -> EntityCommands<'_> {
-        let writes = ServerWrites::new(server.writes(), server.watchdog_s());
+        let writes = ServerWrites::new(server.writes(), server.watchdog_s())
+            .holding(server.watchdog_holds());
         let mut link = self.spawn_link(name, server, config);
         link.insert(writes);
         link
@@ -293,7 +298,7 @@ pub(crate) fn publish_image(
             signals,
         })
     };
-    let points = rows
+    let mut points: Vec<Point> = rows
         .iter()
         .map(|(_, _, reading, command, _)| Point {
             value: reading.value,
@@ -302,6 +307,8 @@ pub(crate) fn publish_image(
             command: command.and_then(|c| c.value),
         })
         .collect();
+    let new_layout = !Arc::ptr_eq(&layout, &previous.layout);
+    image.hold_points(&mut points, now, new_layout);
     image.sender.send_replace(Arc::new(Snapshot {
         layout,
         points,
@@ -348,7 +355,7 @@ pub enum Writes {
     None,
     /// Only these tags.
     Tags(HashSet<String>),
-    /// Every actuator: the client is the controller (Chapter 19).
+    /// Every actuator: the client controls everything the server serves.
     AllActuators,
 }
 ```
@@ -403,16 +410,19 @@ pub(crate) fn apply_client_writes(
             && !state.tripped
         {
             state.tripped = true;
-            let written: Vec<Entity> = state.written.iter().copied().collect();
-            for &entity in &written {
-                if let Ok((signal, mut command)) = actuators.get_mut(entity) {
+            let mut set = 0;
+            for &entity in &state.written {
+                if let Ok((signal, mut command)) = actuators.get_mut(entity)
+                    && !state.holding.contains(&signal.tag)
+                {
                     command.set(signal.value.zero());
+                    set += 1;
                 }
             }
             commands.trigger(WatchdogTripped {
                 entity: server,
                 silent_s,
-                actuators: written.len(),
+                actuators: set,
             });
         }
     }
@@ -2512,14 +2522,16 @@ someone else is writing.
 > **Writing to real actuators, as a client and as a server.**
 >
 > - **Read-only by default.** A server's clients may write nothing until `Writes`
->   says otherwise, and then only the tags it lists; `Writes::AllActuators` is for
->   the one client that is the controller (Chapter 19). OPC UA shows the decision in
+>   says otherwise, and then only the tags it lists (Chapter 19's controller writes
+>   the robot cell's three actuators); `Writes::AllActuators` is for a client that
+>   controls everything the server serves. OPC UA shows the decision in
 >   each variable's access level, Modbus answers `IllegalDataAddress`, MQTT simply
 >   does not subscribe.
 > - **A watchdog on every write path.** A server with a watchdog puts the actuators
 >   written through it into their defined state (off, zero) when no writing client
 >   has shown a sign of life for a while, as a remote I/O module does when its
->   controller stops talking. A client that writes sends heartbeats.
+>   controller stops talking. A client that writes sends heartbeats. Off is not
+>   always safe: Chapter 19 lets chosen actuators keep their last command instead.
 > - **The controller keeps the last word.** Write a setpoint to a PLC that checks it,
 >   not an output directly, and never let a protocol bypass an interlock.
 > - **Separate networks.** Anyone who can reach a Modbus server can write its coils,
@@ -2692,6 +2704,9 @@ pub fn add_protocols(
         app.add_plugins(TwinIoPlugin::default());
     }
     app.add_plugins(ProtocolsPlugin);
+    if let Some(seconds) = options.hold_s {
+        app.world_mut().resource_mut::<ProcessImage>().hold(seconds);
+    }
     let image = app.world().resource::<ProcessImage>();
     let mut endpoints = TwinEndpoints::default();
     let mut pending = PendingServers {
@@ -2709,7 +2724,9 @@ pub fn add_protocols(
         let mut server = ModbusServer::bind(addr, image.subscribe())
             .map_err(|e| format!("--modbus {addr}: {e}"))?;
         if let Some(seconds) = options.modbus_watchdog_s {
-            server = server.watchdog(seconds);
+            server = server
+                .watchdog(seconds)
+                .holding_on_watchdog(options.watchdog_hold.clone());
         }
         endpoints.modbus = server.local_addr().ok();
         pending.modbus = Some(server);
@@ -2779,14 +2796,15 @@ The servers let clients write exactly those actuators:
 
 ```rust
 /// The actuators a client may write: those the line file hands to a
-/// controller outside the twin, and none while the twin runs its own
-/// program over the signals.
+/// controller outside the twin, and none of the stations' while the twin
+/// runs its own program over the signals.
 pub fn twin_writes(config: &LineConfig) -> Writes {
-    if config.signal_program != SignalProgram::None {
-        return Writes::None;
-    }
     let mut tags = HashSet::new();
-    for station in &config.stations {
+    let stations = match config.signal_program {
+        SignalProgram::None => config.stations.as_slice(),
+        SignalProgram::Builtin => &[],
+    };
+    for station in stations {
         let prefix = station_prefix(&station.name);
         if station.rules.dispatch.trim() == "external" {
             tags.insert(format!("{prefix}.load"));
@@ -2794,6 +2812,10 @@ pub fn twin_writes(config: &LineConfig) -> Writes {
         if station.rules.service.trim() == "external" {
             tags.insert(format!("{prefix}.service"));
         }
+    }
+    // The robot cell of the physical mode, under outside control (Chapter 19).
+    if config.cell_control == CellControl::External {
+        tags.extend(["cell.arm", "cell.quill", "cell.vacuum_valve"].map(String::from));
     }
     if tags.is_empty() {
         Writes::None

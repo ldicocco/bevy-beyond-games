@@ -1,0 +1,15 @@
+[package]
+name = "twin2-cell-logic"
+description = "Production-line digital twin, version 2: the robot cell's controller, for an ESP32 that runs it against the real cell or the twin (no_std; Chapter 19)"
+# A member of the firmware's workspace and, as a path dependency of
+# `twin2-protocols`, of the application's: everything is spelled out here
+# (Cargo would resolve `workspace = true` against whichever workspace builds
+# it).
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+twin2-messages = { path = "../../crates/twin2-messages" }

@@ -42,6 +42,10 @@ pub struct LineFile {
     /// 11). Optional: finished parts leave the line if absent.
     #[serde(default)]
     pub cell: Option<CellFile>,
+    /// Who runs the physical mode's robot cell: `twin` (the default) or
+    /// `external`, a controller outside the twin (Volume 2, Chapter 19).
+    #[serde(default)]
+    pub cell_control: Option<String>,
 }
 
 fn default_step_s() -> f64 {

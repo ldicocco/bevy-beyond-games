@@ -155,6 +155,21 @@ pub struct Sequence {
 }
 // ANCHOR_END: sequence
 
+impl Default for Sequence {
+    /// A sequence that starts by waiting for a part.
+    fn default() -> Self {
+        Self {
+            step: Step::WaitPart,
+            since_s: 0.0,
+            fault: None,
+            picked: 0,
+            placed: 0,
+            cycle_s: None,
+            last_pick_s: None,
+        }
+    }
+}
+
 /// Triggered on a cell whose step timed out.
 #[derive(EntityEvent, Debug, Clone)]
 pub struct CellFault {

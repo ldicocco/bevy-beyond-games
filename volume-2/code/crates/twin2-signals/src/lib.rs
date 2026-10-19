@@ -61,7 +61,7 @@ pub mod prelude {
     };
     pub use crate::sim::{
         Actuation, Imperfections, NoiseRng, SimulatedSignal, SimulationSource,
-        SimulationSourcePlugin, TrueValue, simulated,
+        SimulationSourcePlugin, StuckAt, TrueValue, simulated,
     };
     pub use crate::tags::{TagMap, TagMapPlugin, TagRow, spawn_signal, spawn_signals};
     pub use crate::{SignalSystems, SignalsPlugin};

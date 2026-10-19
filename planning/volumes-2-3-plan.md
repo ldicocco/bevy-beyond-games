@@ -77,8 +77,8 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   mode; it keeps Volume 1's interface. Volume 3's capstone, "the twin as an
   engineering tool", gives it a workbench, a schematic view and several operators.
 - **Readiness on 19 October:** Avian's port to 0.20 was merged on 18 October, but 0.8
-  is not released, so Volume 2's physics chapters and Volume 3, Chapter 6 build the
-  merge commit, pinned, until it is (Section 7.3). Volume 2 also waits for a navigation
+  is not released, so Volume 2's physics chapters, its Chapter 19 and Volume 3,
+  Chapter 6 build the merge commit, pinned, until it is (Section 7.3). Volume 2 also waits for a navigation
   crate (Chapter 12) and Copper (Chapter 18); its other crates are released or do not depend on Bevy. In
   Volume 3, `bevy-inspector-egui` and `bevy_mod_debugdump` were released on 17
   October, and Chapters 1 and 6 were written on 19 October. Still without a
@@ -91,8 +91,10 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   the `twin2-*` crates. **On 19 October** Chapters 7 to 11 followed, against Avian's
   merged port: the twin got its physical mode (`--physical`), its robot cell, sensors
   from spatial queries with a watch for jams, physics state in its scenarios, and a
-  discrete model of the robot cell calibrated from the physical mode. Chapter 12 and
-  Chapters 18–20 print as their sketches until they are written (Appendix C).
+  discrete model of the robot cell calibrated from the physical mode. Chapter 19
+  followed the same day: OpenPLC Runtime 4 and the ESP32's control logic in the loop
+  run the twin's robot cell, and a suite of faults on purpose checks them. Chapters 12,
+  18 and 20 print as their sketches until they are written (Appendix C).
 - **Volume 3's preliminary edition (16 October):** Chapters 2 to 5 are written,
   with their crates in `volume-3/code/`, and Chapters 1 and 6 followed on 19 October;
   the order in which the other chapters are written, from a crate survey of the same
@@ -720,6 +722,12 @@ rebuilds (colliders, joints) is Volume 2, Chapter 11's, written on 19 October.
   runs one more step, as Chapter 7 measured. When 0.8 is out, replace the git
   dependency, rerun Chapters 7 to 11's programs and tests, and compare their measured
   numbers with the text.
+- **Layers changed on a resting body.** At the pinned commit, a collider whose
+  `CollisionLayers` change gets no new contact pairs until it moves: the broad phase
+  pairs only proxies in `MovedProxies`, and inserting layers updates the proxy without
+  adding it. A part that the vacuum cup lets go of where it rests is invisible to the
+  barrier under it (Volume 2, Chapter 19). `twin2-physics` adds the changed colliders to
+  `MovedProxies` (`pair_relayered`). Check again with 0.8; worth an upstream issue.
 - **Joints in saved worlds.** Avian's joints implement `MapEntities` and register
   `ReflectMapEntities`, but Bevy 0.20's world loading maps a component through the
   `Component` trait's own `map_entities`, which their derive leaves empty: a loaded
@@ -1159,18 +1167,19 @@ Settled by Volume 2, Chapter 11 (19 October; Appendix C):
 
   | Crate | Contents | Built in Volume 2, chapters |
   |---|---|---|
-  | `twin2-core` | the refactored model, the transport seam and the discrete transport, the decisions the plant asks, the twin's signals, the discrete model of the robot cell (`[cell]`) | 1–4, 6, 8, 9, 11, 20 |
-  | `twin2-control` | the built-in rules, the scripting host, routing to external controllers (decision 25) | 4, 19 |
+  | `twin2-core` | the refactored model, the transport seam and the discrete transport, the decisions the plant asks, the twin's signals, the discrete model of the robot cell (`[cell]`), who runs the cell (`cell_control`) | 1–4, 6, 8, 9, 11, 19, 20 |
+  | `twin2-control` | the built-in rules, the scripting host, routing to external controllers (decision 25) | 4 |
   | `twin2-scenarios` | configuration assets (TOML, CSV), the loading state, saving, with the extras other plugins add (`SavedExtras`) | 1, 3, 11 |
-  | `twin2-signals` | the signal layer: sensors, actuators, quality, the tag map, simulation, replay and device sources | 6 |
+  | `twin2-signals` | the signal layer: sensors, actuators, quality, the tag map, simulation, replay and device sources; stuck sensors on purpose (`StuckAt`) | 6, 19 |
   | `twin2-io` | the tokio runtime, the driver shape, link state | 5 |
-  | `twin2-protocols` | MQTT, OPC UA and Modbus clients and servers over the signal layer; the ESP32 node driver | 13, 14 |
+  | `twin2-protocols` | MQTT, OPC UA and Modbus clients and servers over the signal layer; the ESP32 node driver; the process image's hold, watchdogs that hold chosen actuators, a controller in the loop (`node::hil`, `node::sim_cell`) | 13, 14, 19 |
   | `twin2-recording` | MCAP recording and replay of signals | 17 |
-  | `twin2-physics` | the physics step (`TwinPhysicsPlugin`), belts and barriers, the physical transport, mechanisms (cylinders, encoders, a vacuum cup, a SCARA arm), the robot cell and packing line, sensors from spatial queries and the line's watch (stations as bodies, entry lasers, jams), physics state in scenarios; later vehicles | 7 to 12 |
+  | `twin2-physics` | the physics step (`TwinPhysicsPlugin`), belts and barriers, the physical transport, mechanisms (cylinders, encoders, a vacuum cup, a SCARA arm), the robot cell and packing line, sensors from spatial queries and the line's watch (stations as bodies, entry lasers, jams), physics state in scenarios; the cell as remote I/O (`cell_io`); later vehicles | 7 to 12, 19 |
   | `twin2-messages` | `no_std` message types shared with the firmware | 14 |
-  | `twin2-node` | the ESP32 firmware, in its own workspace (`code/firmware/`) | 14, 19 |
+  | `twin2-node` | the station node's ESP32 firmware, in its own workspace (`code/firmware/`) | 14 |
+  | `twin2-cell` | the ESP32 firmware that controls the robot cell, on its pins or in the loop (with `twin2-cell-logic`, in `code/firmware/`) | 19 |
   | `twin2-viz` | the 3D scene and panels of Volume 1's twin, with a signal panel, a view of the physical mode (feature `physics`) and collider picking | 6, 8, 9, 10 |
-  | `twin2-app` | the binaries (`--physical` with the feature `physics`, `--obstacle-at`), a terminal dashboard for headless runs, BRP, `twin2-calibrate` | 1, 3, 4, 8 to 11, 13 to 17, 20 |
+  | `twin2-app` | the binaries (`--physical` with the feature `physics`, `--obstacle-at`, `--cell-node`, `--hold`, `--watchdog-hold`), a terminal dashboard for headless runs, BRP, `twin2-calibrate` | 1, 3, 4, 8 to 11, 13 to 17, 19, 20 |
   | `twin2-edge` | the slim headless twin for the Raspberry Pi: `twin2-app`'s headless binary without rendering, windows, audio or physics, and a simulated station node | 16 |
 
   The table follows the code as written on 19 October. `twin2-signals` depends on
@@ -1251,8 +1260,9 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   to 11) and the physical mode of Chapter 19 follow Avian.
   **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written; **on 19
   October:** Chapters 7 to 11, against Avian's merged but unreleased port (Appendix C).
-  **Ready next in Volume 2:** Chapter 19 (no crate beyond Avian and Chapter 13's);
-  Chapters 12 and 18 wait for their crates (table below), and Chapter 20 comes last.
+  **Also on 19 October:** Chapter 19, on the same commit, with OpenPLC Runtime 4
+  (Appendix C). **Ready next in Volume 2:** none; Chapters 12 and 18 wait for their
+  crates (table below), and Chapter 20 comes last.
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
   Chapters 1 and 6 (Appendix C). **Ready next in Volume 3:** Chapters 7 and 12, Chapter
   14 once decision 4 is settled, and Chapter 10 with its fallback; the order is Section
@@ -1279,7 +1289,7 @@ Volume 2's chapters waiting for crates, on 19 October:
 | 7–11 Physics | Avian | port merged on 18 Oct (#1084), 0.8 not released; Chapters 7–11 written on the merge commit; main five PRs past it on 19 Oct, four items open in the 0.8 milestone | Part II and the physical mode move to the next edition |
 | 12 Vehicles | `vleue_navigator` or `bevy_landmass` | no merged port: landmass has a `bevy-0.20` branch on rc.1 (last commit 20 Sep), no PR; vleue only an open Dependabot bump (#149), main on 0.19.1 | track-guided vehicles following a graph (Volume 1, Chapter 8); only the free-navigation half of the chapter is lost |
 | 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
-| 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | Avian merged, not released, so ready to write; polling documented only for OpenPLC 3 | the discrete mode only; OpenPLC as Modbus server, the twin as client |
+| 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
 Volume 3's chapters waiting for crates, on 19 October. Chapter 1's
 `bevy-inspector-egui` (0.38.0) and Chapter 6's `bevy_mod_debugdump` (0.17.0) left the
@@ -1767,6 +1777,82 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 19 October 2026: Volume 2, Chapter 19
+
+Chapter 19 (virtual commissioning and hardware in the loop) was written on the Avian
+commit Volume 2 pins, with its crate `volume-2/code/crates/ch19-commissioning`: the
+windowed `ch19_commissioning` (the robot cell in the 3D view, run by default by the
+ESP32's logic in the loop, with a panel of the cell's I/O and faults on purpose), the
+headless `ch19_soft_plc` (the polling table), `ch19_fault_suite` (the suite against
+the twin, the node, a soft PLC, or any Modbus controller behind a cable it can cut) and
+`ch19_in_position`, and `ch19_serve_cell` (the twin served to OpenPLC; build-only);
+tests of the cell as remote I/O, of the suite against three controllers, of the
+monitor and of the cable. The OpenPLC project is in `openplc/cell-sequence`
+(structured text, a remote device with four I/O groups), with `openplc.sh` and a
+recipe for an image of the editor's command line. The firmware workspace gets
+`twin2-cell-logic` (`no_std`, six tests) and `twin2-cell` (ESP32-C6, features `pins`
+and `loop`, exclusive). The twin gets the line file's `cell_control`
+(`twin2-core`, `twin2-scenarios`) and the plant `line1-commissioning`; a module of
+`twin2-physics`, `cell_io` (Modbus addresses, the hand-over, a grip count, a reset
+button), with the exit belt's gate counting grips under outside control, and
+`pair_relayered`; `StuckAt` in `twin2-signals`; the process image's hold, watchdogs
+that hold chosen actuators and a controller in the loop (`node::hil`,
+`node::sim_cell`) in `twin2-protocols`; `--hold`, `--watchdog-hold` and `--cell-node`
+in `twin2-app`. Decisions and findings, beyond the sketch:
+
+- **Decisions:** the equipment under commissioning is the robot cell, whose sequence
+  is Chapter 9's control logic; the stations keep Chapter 13's external decisions. The
+  PLC is OpenPLC Runtime 4 (4.3.1, its official Docker image) with the command line of
+  Editor 4.3.2 (`openplc-cli`, headless in a Debian container), since OpenPLC 3's
+  repository was archived on 4 April 2026; the twin is its Modbus remote device (I/O
+  groups of 50 ms, a task of 10 ms). The ESP32 runs new firmware, not Chapter 14's
+  node; its six switches travel as one word (a `Hello` holds at most eight points);
+  a build feature chooses pins or the loop, and the twin refuses a node whose inputs
+  are not writable. A cell under outside control has no `Sequence`: the twin counts
+  grips at the cup, raises no alarm for the controller's faults, and gives the
+  controller a reset button (`cell.reset`, discrete input 69). A soft PLC runs
+  `twin2-cell-logic`'s sequence over Modbus for tests and for the polling table. The
+  suite judges from the plant alone, its moments from actuations and switches, never
+  from the arm's feedback.
+- **Measured, OpenPLC at real time, three minutes each:** the twin's own sequence grips
+  every 4.3 s; OpenPLC polling every 50 ms, 5.36 s (33 grips, 3,470 writes per
+  actuator: the master writes every cycle); with a hold of 0.1 s, 5.14 s; at 100 ms it
+  stopped after 16 s; with a hold of 0.2 s, 5.68 s. The soft PLC, at four times real
+  time for 90 s, without and with a hold of two periods: 20 ms 4.79 and 4.84 s, 50 ms
+  5.27 and 5.08 s, 100 ms stopped at 54 s and 5.71 s, 250 ms stopped both ways (the
+  limits of 0.5 s of Grip and Release are shorter than the round trip). Runs vary: at
+  100 ms without a hold, an earlier run ran. The simulated node in the loop grips at
+  6.95, 11.66 and 16.84 s, the twin's own sequence at 6.92, 11.47 and 16.97 s.
+- **Findings:** Chapter 9's arm, holding a part, jitters at 32 Hz, and its feedback
+  reads `place` for single steps (113 runs in 300 s, 102 of one step): the twin's own
+  sequence and Chapter 11's calibration never missed it, a polling controller does;
+  fixed on the I/O side by the process image's hold, the model's fix is exercise 1. The
+  watchdog's defined state, off, drops the part in mid-swing and sends the arm home:
+  every controller failed "the controller falls silent" until the vacuum valve and the
+  arm held (`--watchdog-hold`). At `1070759b`, layers inserted on a resting collider
+  add no contact pairs, so a part released at the pick spot was invisible to its
+  barrier (`pair_relayered`, Section 7.3); the twin's normal grips are unchanged to the
+  step. STruC++ 0.7.0 accepts `VAR CONSTANT` integers as `CASE` labels and the
+  runtime's `g++` refuses them; an enumerated type works. A PLC that kept running while
+  the twin restarted waits in a fault. The node's first version faulted at boot, before
+  any input; the cable hung on drop while a switch it handed out lived. The hold does
+  not serve a value that ends within the hold of the one before (documented, tested).
+- **The suite:** the twin passes 5 of 5 ("silent" does not apply); the node, the soft
+  PLC and OpenPLC 4 of 5, and 5 of 5 with the watchdog holding the vacuum valve and the
+  arm.
+- **Firmware:** `twin2-cell` builds for the ESP32-C6, 121,552 bytes with `pins` and
+  119,456 with `loop`; both features stop the build.
+- **Not done:** the board (a **Draft:** note); the node over MQTT (exercise 4); OPC UA
+  for the PLC; a fault output from the PLC (exercise 2); commissioning a station
+  (exercise 3); the OpenPLC script on Linux hosts, where the runtime's container needs
+  `--add-host host.docker.internal:host-gateway`; Windows, which has no
+  pseudo-terminals for the simulated node.
+- **Changed elsewhere:** Chapter 9's `gate_exit` and Chapter 13's `twin_writes` and
+  `apply_client_writes` gained a few lines, and `ProtocolServer` a method with a
+  default (`watchdog_holds`); the forward references of Chapters 13 and 14 and their
+  code; the crate table of the Chapter 20 sketch; Sections 1, 7.3, 9.6 and 10 of this
+  plan. `tools/build_book.py` reads anchors in `(*` comments, for structured text.
 
 ### 19 October 2026: readiness checked again
 

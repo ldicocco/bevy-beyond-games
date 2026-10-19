@@ -262,6 +262,26 @@ fn deliver_commands(
 }
 // ANCHOR_END: deliver_commands
 
+// ANCHOR: stuck_at
+/// A sensor fault on purpose, for commissioning drills (Chapter 19): the
+/// simulated sensor reports this value whatever the plant does. A reed
+/// switch welded shut, a barrier knocked out of line, a broken wire on a
+/// contact that then reads open. Insert it on the signal's entity, and
+/// remove it to repair the sensor.
+#[derive(Component, Reflect, Debug, Clone, Copy, PartialEq)]
+#[reflect(Component)]
+pub struct StuckAt(pub Value);
+
+/// `Acquire`, before the source measures: a stuck sensor's true value is
+/// the one it is stuck at. The plant writes the real value again at its
+/// next step, so a repaired sensor reports the plant at once.
+fn apply_stuck(mut signals: Query<(&StuckAt, &mut TrueValue)>) {
+    for (stuck, mut truth) in &mut signals {
+        truth.0 = stuck.0;
+    }
+}
+// ANCHOR_END: stuck_at
+
 /// The simulation as a source. Spawn an entity with [`SimulationSource`]
 /// and point signals at it with [`FedBy`].
 pub struct SimulationSourcePlugin;
@@ -270,11 +290,13 @@ impl Plugin for SimulationSourcePlugin {
     fn build(&self, app: &mut App) {
         let schedule = crate::signal_schedule(app, "SimulationSourcePlugin");
         app.register_type::<(SimulationSource, TrueValue, Actuation)>()
-            .register_type::<(SimulatedSignal, NoiseRng)>()
+            .register_type::<(SimulatedSignal, NoiseRng, StuckAt)>()
             .add_systems(
                 schedule,
                 (
-                    sample_simulated.in_set(SignalSystems::Acquire),
+                    (apply_stuck, sample_simulated)
+                        .chain()
+                        .in_set(SignalSystems::Acquire),
                     deliver_commands.in_set(SignalSystems::Dispatch),
                 ),
             );

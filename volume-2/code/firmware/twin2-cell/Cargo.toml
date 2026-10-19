@@ -1,0 +1,47 @@
+[package]
+name = "twin2-cell"
+description = "Production-line digital twin, version 2: the firmware of the ESP32 that controls the robot cell, wired to the cell or in the loop with the twin (Chapter 19)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "twin2-cell"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+twin2-cell-logic = { path = "../twin2-cell-logic" }
+twin2-messages = { path = "../../crates/twin2-messages" }
+esp-hal = { workspace = true }
+esp-rtos = { workspace = true }
+esp-bootloader-esp-idf = { workspace = true }
+# The log on UART0: the USB port carries the frames.
+esp-println = { workspace = true, features = ["uart"] }
+esp-backtrace = { workspace = true }
+embassy-executor = { workspace = true }
+embassy-time = { workspace = true }
+embassy-sync = { workspace = true }
+embedded-io-async = { workspace = true }
+log = { workspace = true }
+
+# ANCHOR: features
+[features]
+default = ["esp32c6", "pins"]
+esp32c6 = [
+    "esp-hal/esp32c6",
+    "esp-rtos/esp32c6",
+    "esp-bootloader-esp-idf/esp32c6",
+    "esp-println/esp32c6",
+    "esp-backtrace/esp32c6",
+]
+# Where the controller's inputs come from: exactly one. `pins`: the cell's
+# switches, wired to the board, and its outputs drive the valves and the
+# robot controller. `loop`: the twin writes the inputs over the serial link,
+# and the firmware drives no pin at all.
+pins = []
+loop = []
+# ANCHOR_END: features

@@ -25,8 +25,8 @@ Chapter 6's signal layer over USB serial, Wi-Fi with MQTT, and Bluetooth LE.
 - what a microcontroller node is for, and what it decides on its own
 - how a `no_std` firmware with Embassy is built, and how its tasks mirror the tokio
   tasks of Chapter 5
-- how to keep a node's logic free of hardware, so that it runs on a computer, in tests
-  and, in Chapter 19, against the twin
+- how to keep a node's logic free of hardware, so that it runs on a computer and in
+  tests, and, as Chapter 19 does for a node that controls a cell, against the twin
 - how to share message types between firmware and application without an allocator,
   and how to frame them on a serial line with COBS
 - how to connect a node to Bevy over USB serial, Wi-Fi with MQTT, and Bluetooth LE
@@ -372,8 +372,7 @@ The logic sees the hardware through one trait, in `ch14-node-logic`:
 ```rust
 /// Everything the node's logic needs from the hardware. The firmware
 /// implements it with the board's pins and sensor, the host simulation
-/// with a simulated bench, and a hardware-in-the-loop test (Chapter 19)
-/// with inputs that come from the twin.
+/// with a simulated bench, the tests with a scripted one.
 pub trait NodeIo {
     /// The node's clock: microseconds since boot.
     fn now_us(&self) -> u64;
@@ -432,8 +431,8 @@ impl NodeIo for BoardIo {
 ```
 
 The simulated node implements them with a simulated bench, the tests with a scripted
-one, and Chapter 19 with inputs from the twin, to run the same logic as hardware in
-the loop. Nothing in the trait is async, and nothing blocks: slow work, such as an I²C
+one; Chapter 19 gives a node built the same way inputs from the twin, to run its logic
+as hardware in the loop. Nothing in the trait is async, and nothing blocks: slow work, such as an I²C
 transaction, happens in its own task, and the logic only collects the result.
 
 ### The rules
@@ -1989,7 +1988,8 @@ line, with the node on the Pi's broker (`@mqtt:...`).
   the scheduler, `esp-radio` (a beta, pinned) for the radios, tasks and channels sized
   at compile time. `esp-generate` starts a project; `espflash` flashes it.
 - The node's logic sees the hardware through one trait (`NodeIo`), so the same code
-  runs on the board, in a simulation, in tests and, in Chapter 19, against the twin.
+  runs on the board, in a simulation and in tests; Chapter 19 adds the twin, for a node
+  that controls a cell.
 - `twin2-messages` holds the messages, `no_std`, with `heapless` types and `postcard`
   encoding; its major version is the protocol's, checked in every `Hello`.
 - On a serial line, COBS frames separate the messages and resynchronize after garbage.

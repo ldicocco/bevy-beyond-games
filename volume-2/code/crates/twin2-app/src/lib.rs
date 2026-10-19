@@ -19,11 +19,13 @@ use twin2_core::prelude::*;
 use twin2_scenarios::prelude::*;
 
 pub mod dashboard;
+pub mod in_the_loop;
 pub mod nodes;
 pub mod protocols;
 pub mod shadow;
 pub mod signal_files;
 
+use in_the_loop::CellNodeLink;
 use nodes::NodeOption;
 use protocols::ProtocolOptions;
 
@@ -77,6 +79,9 @@ pub struct Args {
     /// Headless, with `--serve`: ESP32 nodes that feed the twin's sensors
     /// whose addresses are theirs (`--node NAME@LINK`, Volume 2, Chapter 14).
     pub nodes: Vec<NodeOption>,
+    /// Headless, with `--serve`: the robot cell's controller in the loop
+    /// (`--cell-node LINK`, Volume 2, Chapter 19).
+    pub cell_node: Option<CellNodeLink>,
     /// The physical mode: conveyors as belts in Avian, parts as bodies
     /// (`--physical`, Volume 2, Chapter 8).
     pub physical: bool,
@@ -112,6 +117,7 @@ impl Args {
             protocols: ProtocolOptions::default(),
             print_register_map: false,
             nodes: Vec::new(),
+            cell_node: None,
             physical: false,
             view: "belt".to_string(),
             obstacle_at_min: None,
@@ -163,11 +169,20 @@ impl Args {
                 "--modbus-watchdog" => {
                     args.protocols.modbus_watchdog_s = Some(parse(&flag, &value));
                 }
+                "--hold" => args.protocols.hold_s = Some(parse(&flag, &value)),
+                "--watchdog-hold" => {
+                    let tags = value.split(',').map(|t| t.trim().to_string());
+                    args.protocols.watchdog_hold = tags.collect();
+                }
                 "--mqtt" => args.protocols.mqtt = Some(value),
                 "--mqtt-root" => args.protocols.mqtt_root = value,
                 "--mqtt-qos" => {
                     args.protocols.mqtt_qos = parse(&flag, &value);
                     assert!(args.protocols.mqtt_qos <= 2, "--mqtt-qos: 0, 1 or 2");
+                }
+                "--cell-node" => {
+                    args.cell_node =
+                        Some(value.parse().unwrap_or_else(|e: String| panic!("{e}")));
                 }
                 "--node" => args
                     .nodes

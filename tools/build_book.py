@@ -15,7 +15,8 @@ Markdown sources live in volume-N/book/src and use mdBook-style includes:
     {{#include ../../code/examples/examples/ch05_x.rs:anchor}}
     {{#include ../../code/examples/examples/ch05_x.rs}}
     {{#include ../../code/examples/examples/ch05_x.rs:10:20}}
-Anchors are delimited by `// ANCHOR: name` and `// ANCHOR_END: name` lines.
+Anchors are delimited by `// ANCHOR: name` and `// ANCHOR_END: name` lines (or
+`#`, `--`, `/*` and, for IEC 61131-3 Structured Text, `(*` comments).
 A volume's SUMMARY.md lists every planned chapter; chapters without a source file yet
 are skipped by the build and shown as planned in the README.
 """
@@ -34,7 +35,7 @@ import volumes
 from volumes import ROOT, TOOLS, Volume
 
 INCLUDE_RE = re.compile(r"\{\{#include\s+([^}\s]+)\s*\}\}")
-ANCHOR_RE = re.compile(r"^\s*(?://|#|--|/\*)\s*ANCHOR(_END)?:\s*([A-Za-z0-9_\-]+)")
+ANCHOR_RE = re.compile(r"^\s*(?://|#|--|/\*|\(\*)\s*ANCHOR(_END)?:\s*([A-Za-z0-9_\-]+)")
 HARNESS_RE = re.compile(r"^\s*//\s*harness:")
 IMAGE_RE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE_RE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")

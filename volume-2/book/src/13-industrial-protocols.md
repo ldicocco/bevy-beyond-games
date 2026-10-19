@@ -988,14 +988,16 @@ someone else is writing.
 > **Writing to real actuators, as a client and as a server.**
 >
 > - **Read-only by default.** A server's clients may write nothing until `Writes`
->   says otherwise, and then only the tags it lists; `Writes::AllActuators` is for
->   the one client that is the controller (Chapter 19). OPC UA shows the decision in
+>   says otherwise, and then only the tags it lists (Chapter 19's controller writes
+>   the robot cell's three actuators); `Writes::AllActuators` is for a client that
+>   controls everything the server serves. OPC UA shows the decision in
 >   each variable's access level, Modbus answers `IllegalDataAddress`, MQTT simply
 >   does not subscribe.
 > - **A watchdog on every write path.** A server with a watchdog puts the actuators
 >   written through it into their defined state (off, zero) when no writing client
 >   has shown a sign of life for a while, as a remote I/O module does when its
->   controller stops talking. A client that writes sends heartbeats.
+>   controller stops talking. A client that writes sends heartbeats. Off is not
+>   always safe: Chapter 19 lets chosen actuators keep their last command instead.
 > - **The controller keeps the last word.** Write a setpoint to a PLC that checks it,
 >   not an output directly, and never let a protocol bypass an interlock.
 > - **Separate networks.** Anyone who can reach a Modbus server can write its coils,
