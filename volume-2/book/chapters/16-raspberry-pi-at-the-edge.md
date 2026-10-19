@@ -1868,16 +1868,20 @@ bevy = { version = "0.20.0", default-features = false, features = [
 
 ```toml
 # The windowed binary `twin2-app`: the 3D view and its panels, with Bevy's
-# rendering; and the Remote Protocol of `twin2-headless --serve`, which in
-# Bevy 0.20 brings Bevy's audio and rendering crates along. Both on by
-# default; a build without them (`twin2-edge`, Volume 2, Chapter 16) is the
-# headless twin alone.
-default = ["window", "brp"]
+# rendering; the Remote Protocol of `twin2-headless --serve`, which in
+# Bevy 0.20 brings Bevy's audio and rendering crates along; and the physical
+# mode, `--physical` (Volume 2, Chapter 8), which brings Avian. All three on
+# by default; a build without them (`twin2-edge`, Volume 2, Chapter 16) is
+# the headless twin alone.
+default = ["window", "brp", "physics"]
 window = ["dep:twin2-viz", "bevy/default"]
 brp = ["bevy/bevy_remote"]
+physics = ["dep:twin2-physics", "twin2-viz?/physics"]
 ```
 
-The binary `twin2-app` has `required-features = ["window"]`. A plain `cargo build -p
+The third feature, `physics`, is Chapter 8's physical mode, which brings Avian; the
+Pi's twin runs the discrete mode, and leaves it out with the other two. The binary
+`twin2-app` has `required-features = ["window"]`. A plain `cargo build -p
 twin2-app` builds exactly what it built before, the same compiled Bevy included,
 because `twin2-viz` still asks for the workspace's Bevy and Cargo unifies the features
 of one build. `brp` is the surprise. In Bevy 0.20 the facade's `bevy_remote` feature

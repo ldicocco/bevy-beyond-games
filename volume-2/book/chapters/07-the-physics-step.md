@@ -1163,7 +1163,8 @@ pub const MAX_SPEED: f64 = 16.0;
 ```
 
 The plugin adds Avian with the length unit, puts the fixed schedules on the
-single-threaded executor, and adds two small guards:
+single-threaded executor, and adds two small guards (the belts' collision hooks and
+`FlowPlugin` next to Avian's are Chapter 8's):
 
 ```rust
 /// The physical mode. Add it next to `TwinCorePlugin`.
@@ -1178,8 +1179,13 @@ impl Plugin for TwinPhysicsPlugin {
         // The step runs in `FixedPostUpdate` (Avian's default), after the
         // twin's tick and its signals in `FixedUpdate`: actuator commands
         // written in the tick act in the same step, and sensors read in the
-        // next tick see its result.
-        app.add_plugins(PhysicsPlugins::default().with_length_unit(LENGTH_UNIT))
+        // next tick see its result. Since Chapter 8, belts move their
+        // surfaces through collision hooks (`PhysicalTransportPlugin`
+        // builds them).
+        let physics = PhysicsPlugins::default()
+            .with_length_unit(LENGTH_UNIT)
+            .with_collision_hooks::<BeltHooks>();
+        app.add_plugins((physics, FlowPlugin))
             .insert_resource(SubstepCount(SUBSTEPS))
             .add_systems(
                 OnEnter(AppState::Ready),

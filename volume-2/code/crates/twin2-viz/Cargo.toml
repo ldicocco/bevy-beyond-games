@@ -15,3 +15,11 @@ twin2-core = { path = "../twin2-core" }
 twin2-signals = { path = "../twin2-signals" }
 bevy_egui = { workspace = true }
 egui_plot = { workspace = true }
+# The physical mode's view (Volume 2, Chapter 8): the belts' fixtures, and
+# Avian's debug rendering as a layer. Optional: a view of the discrete twin
+# compiles no physics.
+twin2-physics = { path = "../twin2-physics", optional = true }
+avian3d = { workspace = true, optional = true, features = ["debug-plugin"] }
+
+[features]
+physics = ["dep:twin2-physics", "dep:avian3d"]

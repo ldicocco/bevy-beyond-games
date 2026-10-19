@@ -77,6 +77,9 @@ pub struct Args {
     /// Headless, with `--serve`: ESP32 nodes that feed the twin's sensors
     /// whose addresses are theirs (`--node NAME@LINK`, Volume 2, Chapter 14).
     pub nodes: Vec<NodeOption>,
+    /// The physical mode: conveyors as belts in Avian, parts as bodies
+    /// (`--physical`, Volume 2, Chapter 8).
+    pub physical: bool,
 }
 
 impl Args {
@@ -102,6 +105,7 @@ impl Args {
             protocols: ProtocolOptions::default(),
             print_register_map: false,
             nodes: Vec::new(),
+            physical: false,
         };
         let mut it = std::env::args().skip(1);
         while let Some(flag) = it.next() {
@@ -121,6 +125,10 @@ impl Args {
                 }
                 "--shadow" => {
                     args.shadow = true;
+                    continue;
+                }
+                "--physical" => {
+                    args.physical = true;
                     continue;
                 }
                 _ => {}
@@ -177,6 +185,28 @@ impl Args {
         }
     }
 }
+
+// ANCHOR: add_physics
+/// `--physical` (Volume 2, Chapter 8): the physical mode, in builds that
+/// have it. The line's step becomes the physics step (Chapter 7), conveyors
+/// become belts and parts bodies.
+pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
+    if !physical {
+        return Ok(());
+    }
+    #[cfg(feature = "physics")]
+    {
+        use twin2_physics::{PhysicalTransportPlugin, TwinPhysicsPlugin};
+        app.add_plugins((TwinPhysicsPlugin, PhysicalTransportPlugin));
+        Ok(())
+    }
+    #[cfg(not(feature = "physics"))]
+    {
+        let _ = app;
+        Err("--physical: this build has no physical mode (feature `physics`)".into())
+    }
+}
+// ANCHOR_END: add_physics
 
 // ANCHOR: load_plant
 /// For apps that drive `app.update()` themselves (batch runs, tests): updates

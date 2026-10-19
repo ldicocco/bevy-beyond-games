@@ -11,6 +11,8 @@
 //! Options:  `-- --plant line1 --seed 7 --speed 60 --warmup-hours 2 --inspect Mill`
 //!           `--record-signals FILE.csv|FILE.mcap`, `--replay-signals
 //!           FILE.csv|FILE.mcap`, `--shadow` (Volume 2, Chapters 6 and 17)
+//!           `--physical`: belts and parts in Avian, `P` shows the colliders;
+//!           at most 16x real time and a quarter hour of warm-up (Chapter 8)
 //!
 //! Serving the twin's signals over OPC UA, Modbus and MQTT is the headless
 //! binary's job: `twin2-headless --serve --opcua ADDR` (Volume 2, Chapter 13).
@@ -20,15 +22,23 @@ use std::time::Duration;
 use bevy::prelude::*;
 use twin2_app::shadow::{ShadowPlugin, shadow_report};
 use twin2_app::signal_files::add_signal_files;
-use twin2_app::{Args, exit_on_failure};
+use twin2_app::{Args, add_physics, exit_on_failure};
 use twin2_control::TwinControlPlugin;
 use twin2_core::prelude::*;
+#[cfg(feature = "physics")]
+use twin2_viz::TwinPhysicsViewPlugin;
 use twin2_viz::{SelectedStation, TwinSignalPanelPlugin, TwinVizPlugin};
 
 // ANCHOR: main
 fn main() -> AppExit {
     let args = Args::from_env(10.0);
-    let warmup = Duration::from_secs_f64(args.warmup_hours * 3600.0);
+    // The physical mode steps 230,400 times per simulated hour: a quarter
+    // of an hour of warm-up is plenty (Volume 2, Chapter 8).
+    let warmup_hours = match args.physical {
+        true => args.warmup_hours.min(0.25),
+        false => args.warmup_hours,
+    };
+    let warmup = Duration::from_secs_f64(warmup_hours * 3600.0);
 
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
@@ -38,8 +48,20 @@ fn main() -> AppExit {
             ..default()
         }),
         ..default()
-    }))
-    .add_plugins((
+    }));
+    // ANCHOR: physical_window
+    // `--physical`: belts and parts in Avian, and their view. Before the
+    // twin's view, which sizes its part meshes when it is built.
+    if let Err(error) = add_physics(&mut app, args.physical) {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
+    #[cfg(feature = "physics")]
+    if args.physical {
+        app.add_plugins(TwinPhysicsViewPlugin);
+    }
+    // ANCHOR_END: physical_window
+    app.add_plugins((
         // The line comes from the plant's files (Volume 2, Chapter 1).
         TwinCorePlugin::default(),
         args.scenarios(),

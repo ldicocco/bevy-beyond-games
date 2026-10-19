@@ -39,6 +39,7 @@ pub mod random;
 pub mod saved;
 pub mod signals;
 pub mod sim;
+pub mod transport;
 
 /// Everything a consumer of the twin usually needs.
 pub mod prelude {
@@ -71,6 +72,7 @@ pub mod prelude {
         TwinSignalsPlugin, TwinSignalsSync, TwinSources, station_prefix, twin_tag_map,
     };
     pub use crate::sim::{PartSerials, fast_forward};
+    pub use crate::transport::{BELT_TOP_M, BeltPath, belt_path, discrete_positions};
     pub use crate::{
         SimSystems, TwinCorePlugin, TwinModelPlugin, TwinSimPlugin, TwinStartup,
     };
@@ -96,6 +98,10 @@ pub enum SimSystems {
     Reliability,
     /// Work on the parts inside the stations.
     Process,
+    /// The transports decide which parts have reached the arrival ends of
+    /// their conveyors, and whether the entries are clear (Volume 2,
+    /// Chapter 8).
+    Transport,
     /// Moving parts between stations and conveyors.
     Transfer,
     /// KPIs and history (read-only with respect to the model).
@@ -160,6 +166,7 @@ impl Plugin for TwinModelPlugin {
             .init_resource::<KpiHistory>()
             .init_resource::<AlarmLog>()
             .init_resource::<ScenarioStatus>()
+            .register_type::<model::Transport>()
             // Nobody decides until a controller is registered (Chapter 4).
             .init_resource::<decisions::Controllers>()
             .add_message::<PartCompleted>()
@@ -229,6 +236,7 @@ impl Plugin for TwinSimPlugin {
                 SimSystems::Account,
                 SimSystems::Reliability,
                 SimSystems::Process,
+                SimSystems::Transport,
                 SimSystems::Transfer,
                 SimSystems::Measure,
             )
@@ -245,6 +253,9 @@ impl Plugin for TwinSimPlugin {
                     .chain()
                     .in_set(SimSystems::Reliability),
                 advance_work.in_set(SimSystems::Process),
+                // The discrete transport; the physical one is
+                // `twin2-physics`'s (Volume 2, Chapter 8).
+                transport::arrive_after_transit.in_set(SimSystems::Transport),
                 transfer_parts.in_set(SimSystems::Transfer),
                 (update_kpis, record_history)
                     .chain()

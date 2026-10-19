@@ -4,7 +4,9 @@
 //! the fixed timestep `dt` (0.5 s of simulated time by default). Each
 //! system does one well-defined job, and the systems are chained in
 //! `SimSystems` order, so a tick reads like a recipe:
-//! account time -> failures/repairs -> processing -> transfers -> KPIs.
+//! account time -> failures/repairs -> processing -> transport -> transfers
+//! -> KPIs. The transport (which parts have crossed their conveyors) is in
+//! `transport.rs` since Volume 2, Chapter 8.
 
 use std::time::Duration;
 
@@ -325,6 +327,8 @@ pub(crate) fn advance_work(
 /// Moves parts between stations and conveyors. Stations are visited
 /// downstream first (in reverse line order) so that a station that takes a
 /// part off a conveyor frees room for its upstream neighbor in the same tick.
+/// Which parts are at a conveyor's arrival end, and whether its entry is
+/// clear, the conveyor's transport has decided (Volume 2, Chapter 8).
 ///
 /// An exclusive system since Volume 2, Chapter 4: when a free station has
 /// parts waiting, it asks the dispatch controller, at that moment and in
@@ -362,10 +366,7 @@ fn hand_off(world: &mut World, station: Entity, now: f64) -> Result {
                 .ok_or("an outfeed is a conveyor")?;
             let room = conveyor.has_room();
             if room {
-                conveyor.load.push_back(Carried {
-                    part,
-                    entered_at: now,
-                });
+                conveyor.put_on(part, now);
             }
             room
         }
@@ -453,11 +454,10 @@ fn choose_part(
 ) -> Result<Option<Entity>> {
     let Some(controller) = controller else {
         let mut belt = world.get_mut::<Conveyor>(conveyor).ok_or("a conveyor")?;
-        return Ok(belt.pop_arrived(now));
+        return Ok(belt.pop_arrived());
     };
     let belt = world.get::<Conveyor>(conveyor).ok_or("a conveyor")?;
-    let transit_s = f64::from(belt.transit_s);
-    let arrived: Vec<Carried> = belt.arrived(now).copied().collect();
+    let arrived: Vec<Carried> = belt.arrived().copied().collect();
     if arrived.is_empty() {
         return Ok(None);
     }
@@ -471,7 +471,7 @@ fn choose_part(
             Some(WaitingPart {
                 serial: part.serial,
                 released_s: part.released_at,
-                arrived_s: carried.entered_at + transit_s,
+                arrived_s: carried.arrived_at.unwrap_or(now),
                 due_s: part.due_at.unwrap_or(f64::INFINITY),
                 work_s,
             })
@@ -604,19 +604,32 @@ mod tests {
             capacity: 2,
             transit_s: 10.0,
             load: Default::default(),
+            entry_blocked: false,
         };
-        conveyor.load.push_back(Carried {
-            part: a,
-            entered_at: 0.0,
-        });
-        conveyor.load.push_back(Carried {
-            part: b,
-            entered_at: 4.0,
-        });
+        conveyor.put_on(a, 0.0);
+        conveyor.put_on(b, 4.0);
         assert!(!conveyor.has_room());
-        assert_eq!(conveyor.pop_arrived(9.5), None);
-        assert_eq!(conveyor.pop_arrived(10.0), Some(a));
-        assert_eq!(conveyor.pop_arrived(10.0), None);
-        assert_eq!(conveyor.pop_arrived(14.0), Some(b));
+        conveyor.arrive_after_transit(9.5);
+        assert_eq!(conveyor.pop_arrived(), None);
+        conveyor.arrive_after_transit(10.0);
+        assert_eq!(conveyor.load[0].arrived_at, Some(10.0));
+        assert_eq!(conveyor.pop_arrived(), Some(a));
+        assert_eq!(conveyor.pop_arrived(), None);
+        conveyor.arrive_after_transit(14.5);
+        assert_eq!(conveyor.load[0].arrived_at, Some(14.0));
+        assert_eq!(conveyor.pop_arrived(), Some(b));
+    }
+
+    #[test]
+    fn a_blocked_entry_has_no_room() {
+        let mut conveyor = Conveyor {
+            capacity: 4,
+            transit_s: 10.0,
+            load: Default::default(),
+            entry_blocked: true,
+        };
+        assert!(!conveyor.has_room());
+        conveyor.entry_blocked = false;
+        assert!(conveyor.has_room());
     }
 }

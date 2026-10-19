@@ -179,12 +179,19 @@ pub struct StationStats {
 }
 
 // ANCHOR: conveyor
-/// A conveyor (buffer) between two stations: a FIFO with a capacity and a
-/// transit time. The parts on it are kept in order inside the component,
-/// so moving a part is a cheap, immediate mutation (no archetype change).
+// ANCHOR: seam
+/// A conveyor (buffer) between two stations: the parts on it, in the order
+/// they got on, with a capacity and a transit time. Moving a part is a
+/// cheap, immediate mutation of this component (no archetype change).
+///
+/// Since Volume 2, Chapter 8 the conveyor is a seam (refactoring 2 of the
+/// plan of this series): stations put parts on its entry and take them from
+/// its arrival end, and its [`Transport`] decides when a part reaches that
+/// end and whether the entry is clear.
 #[derive(Component, Reflect, Debug, Clone)]
 #[reflect(Component)]
 #[type_path = "twin"]
+#[require(Transport)]
 pub struct Conveyor {
     pub capacity: usize,
     pub transit_s: f32,
@@ -192,41 +199,75 @@ pub struct Conveyor {
     /// `Carried`'s `MapEntities` when a scenario is loaded.
     #[entities]
     pub load: VecDeque<Carried>,
+    /// Set by the transport while a part still covers the entry, so that
+    /// the next one cannot be put on top of it. The discrete transport
+    /// never sets it. Older scenario files load as clear.
+    #[reflect(default)]
+    pub entry_blocked: bool,
 }
 
-/// A part riding on a conveyor and the simulated time it got on.
+/// A part riding on a conveyor, the simulated time it got on, and the time
+/// the transport found it at the arrival end.
 #[derive(Reflect, MapEntities, Debug, Clone, Copy)]
 #[type_path = "twin"]
 pub struct Carried {
     #[entities]
     pub part: Entity,
     pub entered_at: f64,
+    /// `None` while the part is on its way. Older scenario files load
+    /// without it, and the transport decides again.
+    #[reflect(default)]
+    pub arrived_at: Option<f64>,
 }
 
+/// Which transport model moves the parts of a conveyor and decides when
+/// they arrive (Volume 2, Chapter 8). Not saved: the plugins of the process
+/// that loads a scenario decide again.
+#[derive(Component, Reflect, Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[reflect(Component, Default)]
+#[type_path = "twin"]
+pub enum Transport {
+    /// Volume 1's model: a part arrives when its transit time is over.
+    #[default]
+    Discrete,
+    /// Another plugin moves the parts as bodies and decides when they
+    /// arrive: the physical mode (`twin2-physics`).
+    Physical,
+}
+// ANCHOR_END: seam
+
+// ANCHOR: seam_methods
 impl Conveyor {
+    /// Whether a station may put a part on the entry now.
     pub fn has_room(&self) -> bool {
-        self.load.len() < self.capacity
+        self.load.len() < self.capacity && !self.entry_blocked
     }
 
-    /// Removes and returns the front part if it has reached the end.
-    pub fn pop_arrived(&mut self, now: f64) -> Option<Entity> {
-        let front = self.load.front()?;
-        if now - front.entered_at >= self.transit_s as f64 {
-            self.load.pop_front().map(|carried| carried.part)
-        } else {
-            None
-        }
+    /// Puts `part` on the entry at `now`.
+    pub fn put_on(&mut self, part: Entity, now: f64) {
+        self.load.push_back(Carried {
+            part,
+            entered_at: now,
+            arrived_at: None,
+        });
     }
 
-    /// The parts that have reached the end, in the order they got on. Parts
-    /// get on at the back, so they are the front of the queue.
-    pub fn arrived(&self, now: f64) -> impl Iterator<Item = &Carried> {
-        let transit = self.transit_s as f64;
+    /// The parts at the arrival end, in the order they got on.
+    pub fn arrived(&self) -> impl Iterator<Item = &Carried> {
         self.load
             .iter()
-            .take_while(move |carried| now - carried.entered_at >= transit)
+            .filter(|carried| carried.arrived_at.is_some())
     }
 
+    /// Removes and returns the first part at the arrival end, if any.
+    pub fn pop_arrived(&mut self) -> Option<Entity> {
+        let index = self.load.iter().position(|c| c.arrived_at.is_some())?;
+        self.load.remove(index).map(|carried| carried.part)
+    }
+}
+// ANCHOR_END: seam_methods
+
+impl Conveyor {
     /// Removes `part` from the belt, wherever it is, and returns whether it
     /// was there. A station takes any part that has arrived (Volume 2,
     /// Chapter 4): the end of a belt is a small buffer.
@@ -234,6 +275,20 @@ impl Conveyor {
         let index = self.load.iter().position(|carried| carried.part == part);
         index.and_then(|index| self.load.remove(index)).is_some()
     }
+
+    // ANCHOR: arrive_after_transit
+    /// The discrete transport: every part whose transit time has elapsed
+    /// at `now` has arrived, at the moment it elapsed. Parts get on in
+    /// order and travel equally long, so they arrive in order.
+    pub fn arrive_after_transit(&mut self, now: f64) {
+        let transit = f64::from(self.transit_s);
+        for carried in &mut self.load {
+            if carried.arrived_at.is_none() && now - carried.entered_at >= transit {
+                carried.arrived_at = Some(carried.entered_at + transit);
+            }
+        }
+    }
+    // ANCHOR_END: arrive_after_transit
 }
 
 /// Relationship on a conveyor: the station that loads it.

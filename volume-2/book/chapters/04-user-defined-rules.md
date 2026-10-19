@@ -1540,11 +1540,10 @@ fn choose_part(
 ) -> Result<Option<Entity>> {
     let Some(controller) = controller else {
         let mut belt = world.get_mut::<Conveyor>(conveyor).ok_or("a conveyor")?;
-        return Ok(belt.pop_arrived(now));
+        return Ok(belt.pop_arrived());
     };
     let belt = world.get::<Conveyor>(conveyor).ok_or("a conveyor")?;
-    let transit_s = f64::from(belt.transit_s);
-    let arrived: Vec<Carried> = belt.arrived(now).copied().collect();
+    let arrived: Vec<Carried> = belt.arrived().copied().collect();
     if arrived.is_empty() {
         return Ok(None);
     }
@@ -1558,7 +1557,7 @@ fn choose_part(
             Some(WaitingPart {
                 serial: part.serial,
                 released_s: part.released_at,
-                arrived_s: carried.entered_at + transit_s,
+                arrived_s: carried.arrived_at.unwrap_or(now),
                 due_s: part.due_at.unwrap_or(f64::INFINITY),
                 work_s,
             })

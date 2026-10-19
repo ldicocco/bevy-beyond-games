@@ -550,7 +550,6 @@ fn follow_sim_clock(
 /// it. An actuator's feedback is the command that reached it, as a PLC
 /// reads back its own outputs.
 fn measure_plant(
-    clock: Res<SignalClock>,
     stations: Query<(&StationStatus, &WorkSlot, &StationStats, &StationSignals)>,
     belts: Query<(&Conveyor, &InfeedSignals)>,
     actuations: Query<&Actuation>,
@@ -578,7 +577,8 @@ fn measure_plant(
         }
     }
     for (belt, signals) in &belts {
-        let arrived = belt.arrived(clock.now_s).next().is_some();
+        // The transport decided which parts are at the end (Chapter 8).
+        let arrived = belt.arrived().next().is_some();
         set(signals.arrived, Value::Bool(arrived));
         set(signals.full, Value::Bool(!belt.has_room()));
         set(signals.count, Value::Number(belt.load.len() as f64));

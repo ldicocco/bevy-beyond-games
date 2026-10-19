@@ -13,11 +13,16 @@ use twin2_core::prelude::AppState;
 mod camera;
 mod dashboard;
 mod inspector;
+#[cfg(feature = "physics")]
+mod physics;
 mod scene3d;
 mod signal_panel;
 
 pub use camera::TwinCameraPlugin;
 pub use inspector::SelectedStation;
+#[cfg(feature = "physics")]
+pub use physics::TwinPhysicsViewPlugin;
+pub use scene3d::PartLook;
 pub use signal_panel::{SignalPanelShown, TwinSignalPanelPlugin};
 
 // ANCHOR: viz_plugin

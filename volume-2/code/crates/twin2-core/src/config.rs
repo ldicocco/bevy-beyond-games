@@ -272,6 +272,7 @@ fn spawn_line_as(world: &mut World, run_state: RunState, now: f64) {
                 load.push_back(Carried {
                     part: world.spawn(part).id(),
                     entered_at: now - belt.transit_s as f64,
+                    arrived_at: Some(now),
                 });
             }
             world.spawn((
@@ -280,6 +281,7 @@ fn spawn_line_as(world: &mut World, run_state: RunState, now: f64) {
                     capacity: belt.capacity,
                     transit_s: belt.transit_s,
                     load,
+                    entry_blocked: false,
                 },
                 FromStation(from),
                 ToStation(entity),

@@ -1,0 +1,24 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  before [label="positions at t(N-1)\n(left by step N-1)", fillcolor="#dcfce7", color="#15803d"];
+
+  subgraph cluster_step {
+    label="physics step N (FixedPostUpdate)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    narrow [label="broad and narrow phase: contacts for t(N-1)\ncollision hooks set the belts' surface speed", fillcolor="#ffedd5", color="#c2410c"];
+    solver [label="solver, substeps: the bodies move"];
+    events [label="CollidingEntities updated;\nCollisionStart, CollisionEnd as messages and events", fillcolor="#fee2e2", color="#b91c1c"];
+  }
+
+  after   [label="positions at t(N)", fillcolor="#dcfce7", color="#15803d"];
+  barrier [label="read_barriers, after the step:\nBarrier level, stamped t(N-1)", fillcolor="#ffedd5", color="#c2410c"];
+  next    [label="FixedUpdate of step N+1:\nsensors sampled, control logic, commands", fillcolor="#ffedd5", color="#c2410c"];
+
+  before -> narrow -> solver -> after;
+  narrow -> events [constraint=false];
+  events -> barrier -> next;
+  after -> next [style=dashed, label=" Position, velocities"];
+}

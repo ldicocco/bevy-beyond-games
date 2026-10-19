@@ -1025,7 +1025,9 @@ own:
 {{#include ../../code/crates/twin2-app/Cargo.toml:window_feature}}
 ```
 
-The binary `twin2-app` has `required-features = ["window"]`. A plain `cargo build -p
+The third feature, `physics`, is Chapter 8's physical mode, which brings Avian; the
+Pi's twin runs the discrete mode, and leaves it out with the other two. The binary
+`twin2-app` has `required-features = ["window"]`. A plain `cargo build -p
 twin2-app` builds exactly what it built before, the same compiled Bevy included,
 because `twin2-viz` still asks for the workspace's Bevy and Cargo unifies the features
 of one build. `brp` is the surprise. In Bevy 0.20 the facade's `bevy_remote` feature

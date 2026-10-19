@@ -14,8 +14,25 @@ use bevy::light::light_consts::lux;
 use bevy::prelude::*;
 use twin2_core::prelude::*;
 
-const BELT_HEIGHT: f32 = 0.6;
-const PART_SIZE: f32 = 0.5;
+/// The belt mesh's thickness; its top is the model's belt surface.
+const BELT_THICKNESS: f32 = 0.12;
+
+/// The size of the boxes that stand for parts. The discrete mode draws
+/// half-meter cubes, which read well across the hall; the physical mode
+/// draws parts at the size of their bodies (Volume 2, Chapter 8). Insert
+/// it before `TwinVizPlugin` to change it.
+#[derive(Resource, Debug, Clone, Copy, PartialEq)]
+pub struct PartLook {
+    pub size: Vec3,
+}
+
+impl Default for PartLook {
+    fn default() -> Self {
+        Self {
+            size: Vec3::splat(0.5),
+        }
+    }
+}
 
 /// Meshes and materials shared by every decorated entity. Created when the
 /// plugin is built, so they exist before the line is spawned, whenever that
@@ -52,6 +69,7 @@ impl VizAssets {
 
 impl FromWorld for VizAssets {
     fn from_world(world: &mut World) -> Self {
+        let part_size = world.get_resource_or_init::<PartLook>().size;
         let mut materials = world.resource_mut::<Assets<StandardMaterial>>();
         let mut material = |color: Color| {
             materials.add(StandardMaterial {
@@ -74,8 +92,8 @@ impl FromWorld for VizAssets {
         Self {
             // A unit cube, scaled to each station's size by its transform.
             station_mesh: meshes.add(Cuboid::from_length(1.0)),
-            belt_mesh: meshes.add(Cuboid::new(1.0, 0.12, 1.0)),
-            part_mesh: meshes.add(Cuboid::from_length(PART_SIZE)),
+            belt_mesh: meshes.add(Cuboid::new(1.0, BELT_THICKNESS, 1.0)),
+            part_mesh: meshes.add(Cuboid::from_size(part_size)),
             part_material,
             belt_material,
             status_materials,
@@ -89,14 +107,15 @@ fn station_transform(placement: &Placement) -> Transform {
         .with_scale(placement.size)
 }
 
-/// The transform of a belt between two stations, from the edge of one box
-/// to the edge of the other. The belt mesh is 1 m long along its local `z`;
-/// the transform turns it to face the downstream station and stretches it.
+/// The transform of a belt between two stations, along the model's belt
+/// path. The belt mesh is 1 m long along its local `z`; the transform turns
+/// it to face the downstream station and stretches it.
 fn belt_transform(from: &Placement, to: &Placement) -> Transform {
-    let length = (from.floor.distance(to.floor) - from.size.x).max(0.1);
-    Transform::from_translation(from.floor.midpoint(to.floor) + Vec3::Y * BELT_HEIGHT)
-        .looking_to(to.floor - from.floor, Vec3::Y)
-        .with_scale(Vec3::new(1.0, 1.0, length))
+    let path = belt_path(from, to);
+    let center = path.start.midpoint(path.end) - Vec3::Y * BELT_THICKNESS / 2.0;
+    Transform::from_translation(center)
+        .looking_to(path.direction(), Vec3::Y)
+        .with_scale(Vec3::new(1.0, 1.0, path.length().max(0.1)))
 }
 
 /// Startup: floor and lights.
@@ -147,14 +166,19 @@ pub(crate) fn decorate_stations(
 }
 // ANCHOR_END: decorate_station
 
-/// Decorates every new conveyor: a belt between its two stations.
+/// Decorates every new conveyor of the discrete transport: a belt between
+/// its two stations. The physical mode's belts are bodies with views of
+/// their own (Volume 2, Chapter 8).
 pub(crate) fn decorate_conveyors(
-    conveyors: Query<(Entity, &FromStation, &ToStation), Added<Conveyor>>,
+    conveyors: Query<(Entity, &Transport, &FromStation, &ToStation), Added<Conveyor>>,
     placements: Query<&Placement>,
     assets: Res<VizAssets>,
     mut commands: Commands,
 ) -> Result {
-    for (entity, from, to) in &conveyors {
+    for (entity, transport, from, to) in &conveyors {
+        if *transport != Transport::Discrete {
+            continue;
+        }
         let transform = belt_transform(placements.get(from.0)?, placements.get(to.0)?);
         commands.entity(entity).insert((
             Mesh3d(assets.belt_mesh.clone()),
@@ -171,7 +195,10 @@ pub(crate) fn decorate_conveyors(
 pub(crate) fn follow_placements(
     moved: Query<(), Changed<Placement>>,
     mut stations: Query<(&Placement, &mut Transform), With<Station>>,
-    mut belts: Query<(&FromStation, &ToStation, &mut Transform), Without<Station>>,
+    mut belts: Query<
+        (&FromStation, &ToStation, &mut Transform),
+        (With<Mesh3d>, Without<Station>),
+    >,
 ) {
     if moved.is_empty() {
         return;
@@ -218,35 +245,35 @@ pub(crate) fn recolor_stations(
 // ANCHOR_END: recolor
 
 // ANCHOR: place_parts
-/// Positions every part from the simulation state. The simulation advances
-/// in discrete 0.5 s steps; adding the fixed clock's overstep to the model's
-/// clock gives a continuous "now", so parts glide smoothly even at real-time
-/// speed.
+/// Positions the parts the discrete transport moves, and the parts inside
+/// stations. The simulation advances in discrete 0.5 s steps; adding the
+/// fixed clock's overstep to the model's clock gives a continuous "now", so
+/// parts glide smoothly even at real-time speed. Where a part is at that
+/// moment, the model says (`discrete_positions`, Volume 2, Chapter 8); in
+/// the physical mode, Avian moves the parts on the belts itself.
 pub(crate) fn place_parts(
     fixed: Res<Time<Fixed>>,
     clock: Single<&SimClock>,
-    conveyors: Query<(&Conveyor, &Transform), Without<Part>>,
+    look: Res<PartLook>,
+    conveyors: Query<(&Conveyor, &Transport, &FromStation, &ToStation)>,
+    placements: Query<&Placement>,
     stations: Query<(&WorkSlot, &Transform), (With<Station>, Without<Part>)>,
     mut parts: Query<&mut Transform, With<Part>>,
 ) {
     // The model's clock, plus the part of a step that has already elapsed
     // in real time (none while the line is paused: its clock stands still).
     let now = clock.now_s + fixed.overstep().as_secs_f64();
-    for (conveyor, belt) in &conveyors {
-        // The belt runs along its forward direction, `scale.z` meters long.
-        let travel = belt.scale.z - PART_SIZE;
-        let direction = belt.forward();
-        let start = belt.translation - direction * travel / 2.0;
-        let slot = 1.0 / conveyor.capacity.max(1) as f32;
-        for (queue_position, carried) in conveyor.load.iter().enumerate() {
-            let elapsed = (now - carried.entered_at) / conveyor.transit_s as f64;
-            // Parts accumulate at the end of the belt, one slot apart.
-            let along = (elapsed.clamp(0.0, 1.0) as f32)
-                .min(1.0 - queue_position as f32 * slot);
-            if let Ok(mut transform) = parts.get_mut(carried.part) {
-                transform.translation = start
-                    + direction * along * travel
-                    + Vec3::Y * (0.12 + PART_SIZE) / 2.0;
+    for (conveyor, transport, from, to) in &conveyors {
+        if *transport != Transport::Discrete {
+            continue;
+        }
+        let (Ok(from), Ok(to)) = (placements.get(from.0), placements.get(to.0)) else {
+            continue;
+        };
+        let path = belt_path(from, to);
+        for (part, position) in discrete_positions(conveyor, path, look.size, now) {
+            if let Ok(mut transform) = parts.get_mut(part) {
+                transform.translation = position;
             }
         }
     }
@@ -255,7 +282,7 @@ pub(crate) fn place_parts(
             && let Ok(mut transform) = parts.get_mut(part)
         {
             transform.translation =
-                station.translation + Vec3::Y * (station.scale.y + PART_SIZE) / 2.0;
+                station.translation + Vec3::Y * (station.scale.y + look.size.y) / 2.0;
         }
     }
 }

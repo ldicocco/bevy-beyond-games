@@ -706,7 +706,8 @@ this chapter:
 ```
 
 The plugin adds Avian with the length unit, puts the fixed schedules on the
-single-threaded executor, and adds two small guards:
+single-threaded executor, and adds two small guards (the belts' collision hooks and
+`FlowPlugin` next to Avian's are Chapter 8's):
 
 ```rust
 {{#include ../../code/crates/twin2-physics/src/lib.rs:plugin}}

@@ -1157,7 +1157,8 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   release; `twin2-core` can start at once. In Volume 3, Chapter 2 (except its
   localization section) and Chapter 3 are ready, and Chapter 5 if decision 5 picks
   `bevy_enhanced_input`.
-  **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written (Appendix C).
+  **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written; **on 19
+  October:** Chapters 7 and 8, against Avian's unreleased port (Appendix C).
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written (Appendix C).
   The order for the other chapters is Section 10.1.
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
@@ -1619,6 +1620,54 @@ crates without a Bevy dependency.
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 19 October 2026: Volume 2, Chapter 8
+
+Chapter 8 (material flow) was written against the same Avian commit as Chapter 7, with
+its crate `volume-2/code/crates/ch08-material-flow`: the headless `ch08_barrier_lab` and
+`ch08_transit_times`, the windowed `ch08_belt_sensors`. `twin2-physics` gets `flow`
+(belts and barriers, which know nothing about the twin) and the physical transport
+(`PhysicalTransportPlugin`, three tests); `twin2-core` gets the transport seam
+(refactorings 2 and 4); the binaries get `--physical` (feature `physics` of `twin2-app`,
+off in `twin2-edge`), and `twin2-viz` a view of the physical mode behind a feature of its
+own, with Avian's debug rendering on `P`. Decisions and findings, beyond the sketch:
+
+- **The belt:** a static body whose contacts carry a surface speed, set by
+  `CollisionHooks::modify_contacts` through `tangent_velocity` (Avian's `conveyor_belt`
+  example); the sketch's fallback, driven parts, was not needed. Avian takes one set of
+  hooks per app, so `TwinPhysicsPlugin` owns them (`BeltHooks`).
+- **Findings in commit `1070759b`:** inserting `ActiveCollisionHooks` after the collider
+  updates only the pair-filter flag, so a `Belt` must be spawned with its collider. Hooks
+  are skipped for sleeping bodies and for recycled contacts, so a belt's new speed does
+  not reach parts at rest (waking them is not enough): `restart_belt_contacts` clears
+  the pairs' recycling cache and wakes the sleepers. Contacts are found before the
+  solver, so a barrier's level describes the start of the step; with the contact
+  tolerance (2 mm at a length unit of 0.1) and recycling (one more step on release), a
+  1 cm barrier at 0.3 m/s switched 4 ms early and released 32 ms late. A part despawned
+  inside a sensor produces a `CollisionEnd` message but no observed event; a disabled one
+  produces both. `Collider` requires `CollisionLayers`, so a barrier's layers must be
+  explicit. `normal_impulse` divided by the step is about twice the force (a solve and a
+  relax pass per substep); `warm_start_normal_impulse` divided by the substep gives it.
+  `RigidBodyDisabled` and `ColliderDisabled` take a part out of the simulation and back.
+- **Measured:** a 4.4 m belt with a 14 cm lane holds 36 housings and pushes its stop
+  with about 220 N; with guides 30 cm apart, the full queue buckled into two lanes (76
+  parts). A free part's travel time is exact (standard deviation zero). A barrier lags
+  the part it sees by two steps, so a feeder needs a cycle of its own. The physical twin
+  agrees with the discrete one (an hour with seed 42: 63 good, 1 scrapped, 7.3 min) at
+  267 times real time, against 28,000.
+- **Decisions for the twin:** the seam is `Transport` on each conveyor,
+  `Carried::arrived_at`, `Conveyor::entry_blocked` and the set `SimSystems::Transport`;
+  the discrete mode is unchanged to the sample (golden recording). Capacity stays a
+  control limit (`has_room`), so the two modes describe the same line; a physical belt
+  gets the configured transit time through its speed. Only the front part arrives in
+  the physical mode, which matters to Chapter 4's dispatch rules. `PhysicalTransportPlugin`
+  is separate from `TwinPhysicsPlugin`, so that Chapter 7's measurement of the empty step
+  stays reproducible. The standard signals `infeed_arrived` and `infeed_full` come from
+  the barriers through the seam; Volume 1's part positions moved into the model
+  (`discrete_positions`).
+- **Not done:** the twin's stops and drives are not actuators yet (the chapter's cell has
+  both); a layout change while the twin runs does not move existing belts; a scenario
+  saves no physics state (Chapter 11).
 
 ### 19 October 2026: Volume 2, Chapter 7
 

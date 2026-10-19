@@ -1,0 +1,24 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.6, ranksep=0.5, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  upstream   [label="upstream station\nhand_off", fillcolor="#dbeafe", color="#1d4ed8"];
+  conveyor   [shape=plain, label=<
+    <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#15803d" bgcolor="#dcfce7" style="rounded">
+      <tr><td colspan="5"><b>Conveyor</b></td></tr>
+      <hr/>
+      <tr><td>entry<br/>entry_blocked</td><vr/><td>load<br/>parts in order</td><vr/><td>arrival end<br/>arrived_at</td></tr>
+    </table>>];
+  downstream [label="downstream station\npick_up", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  discrete [label="discrete transport (twin2-core)\narrive_after_transit:\nthe transit time is over", fillcolor="#ffedd5", color="#c2410c"];
+  physical [label="physical transport (twin2-physics)\nbelts and bodies in Avian:\nentry and arrival barriers", fillcolor="#ffedd5", color="#c2410c"];
+
+  {rank=same; upstream; conveyor; downstream;}
+  upstream -> conveyor [label="put_on,\nif has_room"];
+  conveyor -> downstream [label="pop_arrived\nor take"];
+  conveyor -> discrete [label=" Transport::Discrete", style=dashed, dir=back];
+  conveyor -> physical [label=" Transport::Physical", style=dashed, dir=back];
+}

@@ -4051,6 +4051,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ch08-material-flow"
+version = "0.1.0"
+dependencies = [
+ "avian3d",
+ "bevy",
+ "bevy_rand",
+ "rand_distr",
+ "twin2-physics",
+ "twin2-signals",
+]
+
+[[package]]
 name = "ch13-protocols"
 version = "0.1.0"
 dependencies = [
@@ -13149,6 +13161,7 @@ dependencies = [
  "twin2-control",
  "twin2-core",
  "twin2-io",
+ "twin2-physics",
  "twin2-protocols",
  "twin2-recording",
  "twin2-scenarios",
@@ -13309,10 +13322,12 @@ dependencies = [
 name = "twin2-viz"
 version = "0.1.0"
 dependencies = [
+ "avian3d",
  "bevy",
  "bevy_egui",
  "egui_plot",
  "twin2-core",
+ "twin2-physics",
  "twin2-signals",
 ]
 

@@ -188,8 +188,11 @@ pub(crate) fn position_labels(
         };
         let top = transform.translation + Vec3::Y * (transform.scale.y / 2.0 + 0.9);
         let Ok(screen) = camera.world_to_viewport(&camera_global, top) else {
+            // Behind the camera: the label has no place on the screen.
+            node.display = Display::None;
             continue;
         };
+        node.display = Display::Flex;
         // Center the label (its size is known from the previous layout).
         let size = computed.size() * computed.inverse_scale_factor();
         node.left = px(screen.x - size.x / 2.0);

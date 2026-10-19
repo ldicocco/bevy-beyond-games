@@ -38,6 +38,10 @@
 //! bridge must keep while its uplink is down, Chapter 16);
 //! `--print-register-map` prints the plant's Modbus register map and exits.
 //!
+//! The physical mode (Volume 2, Chapter 8): `--physical` runs the line with
+//! its conveyors as belts in Avian and its parts as bodies, at 64 steps per
+//! simulated second, in batch runs and with `--serve`.
+//!
 //! ESP32 nodes on the real line (Volume 2, Chapter 14), with `--serve`:
 //! `--node NAME@LINK` (repeatable; `LINK` is `serial:PATH`, `usb`,
 //! `pty:PATH`, `mqtt:HOST:PORT` or `sim`) feeds the twin's sensors whose
@@ -68,8 +72,8 @@ use twin2_app::protocols::{
 use twin2_app::shadow::{ShadowPlugin, shadow_report};
 use twin2_app::signal_files::{add_signal_files, finish_signal_files};
 use twin2_app::{
-    Args, describe_scenario, history_csv, kpi_report, load_plant, run_until_exit,
-    start_from_scenario, summary,
+    Args, add_physics, describe_scenario, history_csv, kpi_report, load_plant,
+    run_until_exit, start_from_scenario, summary,
 };
 use twin2_control::prelude::*;
 use twin2_core::prelude::*;
@@ -92,6 +96,9 @@ fn main() -> AppExit {
         AppExit::error()
     } else if !args.nodes.is_empty() && !args.serve {
         eprintln!("--node needs --serve: a node runs on the wall clock");
+        AppExit::error()
+    } else if args.physical && args.branches > 0 {
+        eprintln!("--physical: a scenario saves no physics state yet (Chapter 11)");
         AppExit::error()
     } else if args.branches > 0 {
         branches(&args)
@@ -144,6 +151,11 @@ fn batch(args: &Args) -> AppExit {
         // The stations' rules, built in or in files (Volume 2, Chapter 4).
         TwinControlPlugin,
     ));
+    // `--physical`: belts and parts in Avian (Volume 2, Chapter 8).
+    if let Err(error) = add_physics(&mut app, args.physical) {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
     // Every update pretends that STEPS_PER_UPDATE fixed timesteps of real
     // time have passed, so `FixedUpdate` runs exactly that many times. The
     // dashboard replaces this with shorter chunks, and none while paused.
@@ -188,6 +200,9 @@ fn batch(args: &Args) -> AppExit {
         config.stations.len(),
         loading.elapsed().as_secs_f64()
     );
+    if args.physical {
+        plant += "\nPhysical mode: conveyors as belts in Avian, 64 steps/s";
+    }
     let seed = config.seed;
     // ANCHOR: from_scenario
     // `--scenario`: a saved state replaces the line the files built, as a
@@ -399,6 +414,10 @@ fn serve(args: &Args) -> AppExit {
             }
         },
     );
+    if let Err(error) = add_physics(&mut app, args.physical) {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
     // ANCHOR: serve_protocols
     // `--opcua`, `--modbus`, `--mqtt` (Volume 2, Chapter 13).
     if let Err(error) = add_protocols(&mut app, &args.protocols, &args.plant) {

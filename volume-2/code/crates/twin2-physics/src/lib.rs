@@ -11,16 +11,30 @@
 //! `FixedPostUpdate`, right after the twin's tick in `FixedUpdate`, so every
 //! tick is a physics step. The physical mode only has to make the tick short
 //! enough for physics: a line file sets it with `step_s = 0.015625`, and the
-//! plugin replaces a longer step. Chapter 8 adds belts and parts as bodies,
-//! and the plugin to the binaries, behind a command-line option; Chapter 9
-//! adds the robot cell, and so on.
+//! plugin replaces a longer step.
+//!
+//! Chapter 8 adds material flow: belts that carry parts and barriers that
+//! see them ([`flow`], building blocks that know nothing about the twin),
+//! and the physical transport ([`transport`]), whose plugin turns every
+//! conveyor of the line into a belt and every part on it into a body. The
+//! binaries add both plugins behind a command-line option, `--physical`.
+//! Chapter 9 adds the robot cell, and so on.
 //!
 //! Required: `TwinCorePlugin` (or the model and simulation plugins).
+//! `TwinPhysicsPlugin` alone steps Avian at the twin's tick, with the
+//! discrete transport; `PhysicalTransportPlugin` next to it moves the
+//! parts physically.
 
 use avian3d::prelude::*;
 use bevy::ecs::schedule::{ScheduleLabel, SingleThreadedExecutor};
 use bevy::prelude::*;
 use twin2_core::prelude::*;
+
+pub mod flow;
+pub mod transport;
+
+use flow::{BeltHooks, FlowPlugin};
+pub use transport::PhysicalTransportPlugin;
 
 // ANCHOR: constants
 /// The physical mode's tick: 64 Hz, Bevy's default fixed step. A power of
@@ -53,8 +67,13 @@ impl Plugin for TwinPhysicsPlugin {
         // The step runs in `FixedPostUpdate` (Avian's default), after the
         // twin's tick and its signals in `FixedUpdate`: actuator commands
         // written in the tick act in the same step, and sensors read in the
-        // next tick see its result.
-        app.add_plugins(PhysicsPlugins::default().with_length_unit(LENGTH_UNIT))
+        // next tick see its result. Since Chapter 8, belts move their
+        // surfaces through collision hooks (`PhysicalTransportPlugin`
+        // builds them).
+        let physics = PhysicsPlugins::default()
+            .with_length_unit(LENGTH_UNIT)
+            .with_collision_hooks::<BeltHooks>();
+        app.add_plugins((physics, FlowPlugin))
             .insert_resource(SubstepCount(SUBSTEPS))
             .add_systems(
                 OnEnter(AppState::Ready),
