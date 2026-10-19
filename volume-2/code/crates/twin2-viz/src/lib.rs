@@ -21,7 +21,7 @@ mod signal_panel;
 pub use camera::TwinCameraPlugin;
 pub use inspector::SelectedStation;
 #[cfg(feature = "physics")]
-pub use physics::TwinPhysicsViewPlugin;
+pub use physics::{PhysicalViewStart, TwinPhysicsViewPlugin};
 pub use scene3d::PartLook;
 pub use signal_panel::{SignalPanelShown, TwinSignalPanelPlugin};
 

@@ -1,0 +1,26 @@
+[package]
+name = "ch09-mechanisms"
+description = "Mechanisms: joints, motors and a robot cell (Chapter 9)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# Avian with its default features (debug rendering among them).
+avian3d = { workspace = true, features = ["default"] }
+# ANCHOR: crates
+# Belts and barriers (Chapter 8), and this chapter's mechanisms and robot
+# cell, written for the twin's physical mode; the signal layer of Chapter 6.
+twin2-physics = { path = "../twin2-physics" }
+twin2-signals = { path = "../twin2-signals" }
+# ANCHOR_END: crates
+# The feeders' random intervals: a stream of their own (Chapter 2).
+bevy_rand = { workspace = true, features = ["chacha20"] }
+rand = { workspace = true }
+rand_distr = { workspace = true }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

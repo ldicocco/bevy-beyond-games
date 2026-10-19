@@ -1158,7 +1158,7 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   localization section) and Chapter 3 are ready, and Chapter 5 if decision 5 picks
   `bevy_enhanced_input`.
   **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written; **on 19
-  October:** Chapters 7 and 8, against Avian's unreleased port (Appendix C).
+  October:** Chapters 7 to 9, against Avian's unreleased port (Appendix C).
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written (Appendix C).
   The order for the other chapters is Section 10.1.
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
@@ -1620,6 +1620,57 @@ crates without a Bevy dependency.
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 19 October 2026: Volume 2, Chapter 9
+
+Chapter 9 (mechanisms) was written against the same Avian commit as Chapters 7 and 8,
+with its crate `volume-2/code/crates/ch09-mechanisms`: the headless `ch09_joint_lab` and
+`ch09_joint_sag`, the windowed `ch09_pusher` (a sorter with a stop pin and a pusher) and
+`ch09_scara_cell`. `twin2-physics` gets `mechanisms` (cylinders, encoders, a vacuum cup,
+a SCARA arm with inverse kinematics and trapezoidal profiles, which know nothing about
+the twin), `cell` (a pick-and-place cell with ten signals and a sequence that waits for
+sensors, shared by the chapter's window and the twin) and `robot_cell`
+(`RobotCellPlugin`, two tests); `twin2-core` gets a second seam, `LineExit` on the last
+station; the binaries add the cell to `--physical`, and the window gets `--view cell`.
+Decisions and findings, beyond the sketch:
+
+- **Decisions:** SCARA, not a gantry, with a pneumatic quill and no wrist axis (the
+  belts point at the arm, so parts keep their orientation; a wrist is an exercise). The
+  gripper is a fixed joint created on grip, with the frame of the part's pose
+  (`grip_frame`). Motors: velocity control (`AccelerationBased`, damping 1) with a force
+  limit for cylinders, spring-dampers at 30 Hz for the arm, setpoints streamed along a
+  joint-space trapezoid with velocity feedforward. The packing line is a 1.6 m belt at
+  0.3 m/s after a 1.2 m exit belt that holds three parts (decision 21).
+- **Findings in commit `1070759b`:** joint motors are in it (`LinearMotor`,
+  `AngularMotor`, three `MotorModel`s; `JointForces::motor_force`). A joint whose body is
+  despawned stays and holds the other body to where it was (the solver uses a static
+  dummy with stale frames): joints need a `linked_spawn` relationship (`GripOf`). A
+  dynamic child under `ChildOf` does not follow its parent. Changing a joint does not wake
+  sleeping bodies. `max_force` 0 means no limit. The revolute motor wraps its position
+  error to half a turn, so a far target goes the short way, into the limits. Default
+  frames on a fixed joint snap the bodies together. `JointCollisionDisabled` removes
+  existing contacts outside the collision-event path, so a sensor on the same body keeps
+  the other body in `CollidingEntities` forever (the arm regripped a placed part); a held
+  part changes its layers instead (`FlowLayer::Held`). A velocity motor pushes at most
+  `m v / h` against a stall, and contacts are soft with a stiffness that follows the
+  bodies' masses (a 0.5 kg rod at 94 N went through a 2 cm wall).
+- **Measured:** a 16 mm cylinder at 0.5 m/s strokes 20 cm in 0.41 s with 1.2 kg, 0.88 s
+  with 20 kg, and stalls at 4 bar beyond 80 N. The arm at full reach (0.75 m, 1.2 kg part)
+  sags 12.6 mm at 64 Hz with six substeps, 3.9 mm with twelve, 1.5 mm with 24, and comes
+  apart with one or two. A 0.8 kg quill between a 2.5 kg forearm and the part made the
+  swing unstable; 2 kg keeps the part within 5 degrees. A quarter-turn swing takes 0.77 s
+  and settles in 1.53 s at six substeps; the cell's cycle is 4.3 s. The physical twin
+  with the cell keeps Chapter 8's KPIs (an hour with seed 42: 63 good, 1 scrapped,
+  7.3 min) at 184 times real time, against 267.
+- **The sorter's design faults,** each found by the simulation as a timeout or a part on
+  the floor: a thin pusher plate (heads are blocks as deep as the stroke), a barrier too
+  far before the pin, one belt through the stop (the belt after it runs faster and 5 mm
+  lower: boxes catch on the edge of a box of the same height), a pusher head with steel
+  friction.
+- **Not done:** in the discrete mode there is no cell (the station whose cycle time comes
+  from the physical mode is Chapter 11's); the cell's signals are not in the twin's tag
+  map and have no protocol addresses (Chapter 19); the plan's encoder on a belt and the
+  twin's stops and drives as actuators remain from Chapter 8.
 
 ### 19 October 2026: Volume 2, Chapter 8
 

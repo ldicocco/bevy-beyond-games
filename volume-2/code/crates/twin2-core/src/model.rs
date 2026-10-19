@@ -291,6 +291,21 @@ impl Conveyor {
     // ANCHOR_END: arrive_after_transit
 }
 
+// ANCHOR: line_exit
+/// On the last station of a line whose finished parts go somewhere that can
+/// refuse them (Volume 2, Chapter 9: the physical mode's robot cell): while
+/// `blocked`, the station keeps its finished part (status `Blocked`), as it
+/// would in front of a full conveyor. A line without it hands every
+/// finished part off, as in Volume 1. Not saved: the plugins of the
+/// process that loads a scenario decide again.
+#[derive(Component, Reflect, Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[reflect(Component, Default)]
+#[type_path = "twin"]
+pub struct LineExit {
+    pub blocked: bool,
+}
+// ANCHOR_END: line_exit
+
 /// Relationship on a conveyor: the station that loads it.
 #[derive(Component, Reflect, Debug)]
 #[reflect(Component)]

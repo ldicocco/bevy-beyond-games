@@ -119,12 +119,11 @@ assumes the whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapters 1–8 and 13–17 are written: their crates
-support Bevy 0.20 or do not depend on Bevy at all, except those of Chapters 7 and 8,
+This is a preliminary edition. Chapters 1–9 and 13–17 are written: their crates
+support Bevy 0.20 or do not depend on Bevy at all, except those of Chapters 7 to 9,
 which build Avian from the commit that ported it to Bevy 0.20 (see "A note on
-versions"). The
-other chapters wait to be written against the same commit (the rest of Part II and
-Chapter 19) or for crates that had no Bevy 0.20 release when this edition was produced
+versions"). The other chapters wait to be written against the same commit (the rest
+of Part II and Chapter 19) or for crates that had no Bevy 0.20 release when this edition was produced
 (a navigation crate for Chapter 12, Copper for Chapter 18), and the capstone is
 written last. Until they are written, those chapters appear as
 **sketches**: a short plan of the chapter, with draft prose where the content was

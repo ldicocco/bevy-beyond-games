@@ -18,22 +18,29 @@
 //! and the physical transport ([`transport`]), whose plugin turns every
 //! conveyor of the line into a belt and every part on it into a body. The
 //! binaries add both plugins behind a command-line option, `--physical`.
-//! Chapter 9 adds the robot cell, and so on.
+//! Chapter 9 adds mechanisms ([`mechanisms`]: cylinders, vacuum cups, a
+//! SCARA arm), a pick-and-place cell built from them ([`cell`]), and the
+//! twin's robot cell after the line ([`robot_cell`]), which packs the
+//! finished parts.
 //!
 //! Required: `TwinCorePlugin` (or the model and simulation plugins).
 //! `TwinPhysicsPlugin` alone steps Avian at the twin's tick, with the
 //! discrete transport; `PhysicalTransportPlugin` next to it moves the
-//! parts physically.
+//! parts physically, and `RobotCellPlugin` packs what the line finishes.
 
 use avian3d::prelude::*;
 use bevy::ecs::schedule::{ScheduleLabel, SingleThreadedExecutor};
 use bevy::prelude::*;
 use twin2_core::prelude::*;
 
+pub mod cell;
 pub mod flow;
+pub mod mechanisms;
+pub mod robot_cell;
 pub mod transport;
 
 use flow::{BeltHooks, FlowPlugin};
+pub use robot_cell::RobotCellPlugin;
 pub use transport::PhysicalTransportPlugin;
 
 // ANCHOR: constants

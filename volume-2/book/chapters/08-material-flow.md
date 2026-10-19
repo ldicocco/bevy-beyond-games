@@ -335,12 +335,20 @@ pub enum FlowLayer {
     Part,
     /// Barriers, which see parts and nothing else.
     Barrier,
+    /// A part held by a gripper (Chapter 9): it touches what a part
+    /// touches, but not the gripper's cup, and barriers do not see it.
+    Held,
 }
 
 impl FlowLayer {
     /// The layers of a part.
     pub fn part() -> CollisionLayers {
         CollisionLayers::new(FlowLayer::Part, LayerMask::ALL)
+    }
+
+    /// The layers of a part held by a gripper (Chapter 9).
+    pub fn held() -> CollisionLayers {
+        CollisionLayers::new(FlowLayer::Held, [FlowLayer::Fixture, FlowLayer::Part])
     }
 
     /// The layers of a barrier: a member of its own layer, looking at parts.
@@ -354,7 +362,8 @@ Every collider has `CollisionLayers`: the layers it belongs to and the layers it
 interacts with. Two colliders interact only if each one's memberships meet the other's
 filters, so a barrier that belongs to `Barrier` and filters `Part` sees parts and
 nothing else. Parts get `FlowLayer::part()`, and everything else keeps the default,
-which the derive makes the first variant.
+which the derive makes the first variant. (`Held` is for parts in a gripper, Chapter
+9.)
 
 Why not make the layers a required component of `Barrier`, like `Sensor`? Because a
 required component only fills a gap, and `Collider` requires `CollisionLayers` too,
@@ -1307,20 +1316,24 @@ and the chapter's cell has shown what exact stamps take.
 ### In the binaries
 
 Both binaries take `--physical`, and both add the physical mode with one helper, which
-a build without the `physics` feature (`twin2-edge`, Chapter 16) rejects:
+a build without the `physics` feature (`twin2-edge`, Chapter 16) rejects (the robot
+cell is Chapter 9's):
 
 ```rust
 /// `--physical` (Volume 2, Chapter 8): the physical mode, in builds that
 /// have it. The line's step becomes the physics step (Chapter 7), conveyors
-/// become belts and parts bodies.
+/// become belts and parts bodies, and a robot cell packs the finished parts
+/// (Chapter 9).
 pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
     if !physical {
         return Ok(());
     }
     #[cfg(feature = "physics")]
     {
-        use twin2_physics::{PhysicalTransportPlugin, TwinPhysicsPlugin};
-        app.add_plugins((TwinPhysicsPlugin, PhysicalTransportPlugin));
+        use twin2_physics::{
+            PhysicalTransportPlugin, RobotCellPlugin, TwinPhysicsPlugin,
+        };
+        app.add_plugins((TwinPhysicsPlugin, PhysicalTransportPlugin, RobotCellPlugin));
         Ok(())
     }
     #[cfg(not(feature = "physics"))]
@@ -1354,7 +1367,7 @@ the same lead time and an average WIP of 8.35, in 0.13 s: 28,000 times real time
 267. That ratio is the whole argument of the last section.
 
 The window adds the physical mode's view before the twin's own, because the view sizes
-its part meshes when it is built:
+its part meshes when it is built (where the view starts, `--view`, is Chapter 9's):
 
 ```rust
 // `--physical`: belts and parts in Avian, and their view. Before the
@@ -1365,7 +1378,12 @@ if let Err(error) = add_physics(&mut app, args.physical) {
 }
 #[cfg(feature = "physics")]
 if args.physical {
-    app.add_plugins(TwinPhysicsViewPlugin);
+    let start = match args.view.as_str() {
+        "cell" => PhysicalViewStart::RobotCell,
+        _ => PhysicalViewStart::FirstBelt,
+    };
+    app.add_plugins(TwinPhysicsViewPlugin)
+        .insert_resource(start);
 }
 ```
 

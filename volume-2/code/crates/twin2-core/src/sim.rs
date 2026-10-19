@@ -370,6 +370,9 @@ fn hand_off(world: &mut World, station: Entity, now: f64) -> Result {
             }
             room
         }
+        // End of the line, but what follows it refuses parts for now: the
+        // station keeps its finished part (Volume 2, Chapter 9).
+        None if entity.get::<LineExit>().is_some_and(|exit| exit.blocked) => false,
         None => {
             // End of the line: the part is finished.
             let data = world.get::<Part>(part).ok_or("a part")?.clone();

@@ -1,0 +1,36 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=1.1, ranksep=0.3, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#c2410c", fillcolor="#ffedd5", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  // The pick half runs down on the left, the place half up on the right.
+  // Each label: the confirmation awaited / the next command.
+  WaitPart  [label="WaitPart\n(arm to pick)"];
+  Down      [label="Down\n1.5 s"];
+  Grip      [label="Grip\n0.5 s"];
+  Up        [label="Up\n1.5 s"];
+  WaitPlace [label="WaitPlace"];
+  ToPlace   [label="ToPlace\n3 s"];
+  PlaceDown [label="PlaceDown\n1.5 s"];
+  Release   [label="Release\n0.5 s"];
+  Leave     [label="Leave\n1.5 s"];
+  Fault     [label="Fault: a confirmation did not come\nwithin its step's time limit;\nalarm, wait for a reset",
+             fillcolor="#fee2e2", color="#b91c1c"];
+
+  {rank=same; WaitPart; Leave}
+  {rank=same; Down; Release}
+  {rank=same; Grip; PlaceDown}
+  {rank=same; Up; ToPlace}
+
+  WaitPart -> Down [label="arm at pick, part at pick\n/ quill down"];
+  Down -> Grip [label="quill down\n/ vacuum on"];
+  Grip -> Up [label="vacuum\n/ quill up"];
+  Up -> WaitPlace [label="quill up"];
+  ToPlace -> WaitPlace [dir=back, label="place clear\n/ arm to place"];
+  PlaceDown -> ToPlace [dir=back, label="arm at place\n/ quill down"];
+  Release -> PlaceDown [dir=back, label="quill down\n/ vacuum off"];
+  Leave -> Release [dir=back, label="no vacuum\n/ quill up"];
+  WaitPart -> Leave [dir=back, label="quill up"];
+  Fault -> Leave [style=invis];
+}

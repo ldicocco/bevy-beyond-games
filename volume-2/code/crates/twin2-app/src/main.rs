@@ -12,10 +12,18 @@
 //!           `--record-signals FILE.csv|FILE.mcap`, `--replay-signals
 //!           FILE.csv|FILE.mcap`, `--shadow` (Volume 2, Chapters 6 and 17)
 //!           `--physical`: belts and parts in Avian, `P` shows the colliders;
-//!           at most 16x real time and a quarter hour of warm-up (Chapter 8)
+//!           at most 16x real time and a quarter hour of warm-up (Chapter 8);
+//!           a robot cell packs the finished parts, `--view cell` starts the
+//!           view next to it (Chapter 9)
 //!
 //! Serving the twin's signals over OPC UA, Modbus and MQTT is the headless
 //! binary's job: `twin2-headless --serve --opcua ADDR` (Volume 2, Chapter 13).
+
+// The macOS linker reports that this debug binary's unwind tables (its
+// `__eh_frame` section, just over 16 MB since Volume 2, Chapter 9) no longer
+// fit the compact encoding. Harmless: unwinding falls back to the full
+// tables. Other platforms say nothing.
+#![allow(linker_messages)]
 
 use std::time::Duration;
 
@@ -26,7 +34,7 @@ use twin2_app::{Args, add_physics, exit_on_failure};
 use twin2_control::TwinControlPlugin;
 use twin2_core::prelude::*;
 #[cfg(feature = "physics")]
-use twin2_viz::TwinPhysicsViewPlugin;
+use twin2_viz::{PhysicalViewStart, TwinPhysicsViewPlugin};
 use twin2_viz::{SelectedStation, TwinSignalPanelPlugin, TwinVizPlugin};
 
 // ANCHOR: main
@@ -58,7 +66,12 @@ fn main() -> AppExit {
     }
     #[cfg(feature = "physics")]
     if args.physical {
-        app.add_plugins(TwinPhysicsViewPlugin);
+        let start = match args.view.as_str() {
+            "cell" => PhysicalViewStart::RobotCell,
+            _ => PhysicalViewStart::FirstBelt,
+        };
+        app.add_plugins(TwinPhysicsViewPlugin)
+            .insert_resource(start);
     }
     // ANCHOR_END: physical_window
     app.add_plugins((

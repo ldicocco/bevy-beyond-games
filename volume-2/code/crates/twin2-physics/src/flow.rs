@@ -30,12 +30,20 @@ pub enum FlowLayer {
     Part,
     /// Barriers, which see parts and nothing else.
     Barrier,
+    /// A part held by a gripper (Chapter 9): it touches what a part
+    /// touches, but not the gripper's cup, and barriers do not see it.
+    Held,
 }
 
 impl FlowLayer {
     /// The layers of a part.
     pub fn part() -> CollisionLayers {
         CollisionLayers::new(FlowLayer::Part, LayerMask::ALL)
+    }
+
+    /// The layers of a part held by a gripper (Chapter 9).
+    pub fn held() -> CollisionLayers {
+        CollisionLayers::new(FlowLayer::Held, [FlowLayer::Fixture, FlowLayer::Part])
     }
 
     /// The layers of a barrier: a member of its own layer, looking at parts.

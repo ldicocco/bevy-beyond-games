@@ -80,6 +80,9 @@ pub struct Args {
     /// The physical mode: conveyors as belts in Avian, parts as bodies
     /// (`--physical`, Volume 2, Chapter 8).
     pub physical: bool,
+    /// Window, physical mode: where the view starts, `belt` (the line's
+    /// first belt) or `cell` (the robot cell, Volume 2, Chapter 9).
+    pub view: String,
 }
 
 impl Args {
@@ -106,6 +109,7 @@ impl Args {
             print_register_map: false,
             nodes: Vec::new(),
             physical: false,
+            view: "belt".to_string(),
         };
         let mut it = std::env::args().skip(1);
         while let Some(flag) = it.next() {
@@ -147,6 +151,7 @@ impl Args {
                 "--record-signals" => args.record_signals = Some(PathBuf::from(&value)),
                 "--replay-signals" => args.replay_signals = Some(PathBuf::from(&value)),
                 "--inspect" => args.inspect = Some(value),
+                "--view" => args.view = value,
                 "--opcua" => args.protocols.opcua = Some(parse(&flag, &value)),
                 "--modbus" => args.protocols.modbus = Some(parse(&flag, &value)),
                 "--modbus-watchdog" => {
@@ -189,15 +194,18 @@ impl Args {
 // ANCHOR: add_physics
 /// `--physical` (Volume 2, Chapter 8): the physical mode, in builds that
 /// have it. The line's step becomes the physics step (Chapter 7), conveyors
-/// become belts and parts bodies.
+/// become belts and parts bodies, and a robot cell packs the finished parts
+/// (Chapter 9).
 pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
     if !physical {
         return Ok(());
     }
     #[cfg(feature = "physics")]
     {
-        use twin2_physics::{PhysicalTransportPlugin, TwinPhysicsPlugin};
-        app.add_plugins((TwinPhysicsPlugin, PhysicalTransportPlugin));
+        use twin2_physics::{
+            PhysicalTransportPlugin, RobotCellPlugin, TwinPhysicsPlugin,
+        };
+        app.add_plugins((TwinPhysicsPlugin, PhysicalTransportPlugin, RobotCellPlugin));
         Ok(())
     }
     #[cfg(not(feature = "physics"))]

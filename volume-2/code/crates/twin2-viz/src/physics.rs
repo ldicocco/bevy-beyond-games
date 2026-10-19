@@ -1,6 +1,8 @@
 //! The physical mode in the 3D view (Volume 2, Chapter 8): the belts as
 //! the physics sees them, parts that glide between physics steps, and
-//! Avian's debug rendering as a layer that `P` switches on and off.
+//! Avian's debug rendering as a layer that `P` switches on and off. Since
+//! Chapter 9, the robot cell after the line: its arm, and the finished
+//! parts it packs.
 //!
 //! Required: `TwinVizPlugin`, and `twin2_physics::TwinPhysicsPlugin` and
 //! `PhysicalTransportPlugin` in the app. Insert `PartLook` with the physical parts' size before
@@ -10,36 +12,51 @@ use avian3d::prelude::*;
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
 use bevy::color::palettes::tailwind;
 use bevy::prelude::*;
+use twin2_physics::mechanisms::{ArmPart, ArmShape};
+use twin2_physics::robot_cell::{Finished, RobotCell};
 use twin2_physics::transport::{Fixture, FixtureKind, OnBelt, PhysicalBelt};
 
 use crate::scene3d::PartLook;
+
+/// Where the physical mode's view starts.
+#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum PhysicalViewStart {
+    /// Next to the line's first belt (Chapter 8).
+    #[default]
+    FirstBelt,
+    /// Next to the robot cell after the line (Chapter 9).
+    RobotCell,
+}
 
 /// The physical mode's view.
 pub struct TwinPhysicsViewPlugin;
 
 impl Plugin for TwinPhysicsViewPlugin {
     fn build(&self, app: &mut App) {
-        app.insert_resource(PartLook {
-            size: twin2_physics::transport::PART_SIZE,
-        })
-        // Colliders, contacts and joints as gizmos, off until `P`.
-        .add_plugins(PhysicsDebugPlugin)
-        .insert_gizmo_config(
-            PhysicsGizmos::default().without_axes(),
-            GizmoConfig {
-                enabled: false,
-                ..default()
-            },
-        )
-        .add_systems(
-            Update,
-            (
-                decorate_fixtures,
-                interpolate_parts,
-                toggle_debug_layer,
-                look_at_first_belt,
-            ),
-        );
+        app.init_resource::<PhysicalViewStart>()
+            .insert_resource(PartLook {
+                size: twin2_physics::transport::PART_SIZE,
+            })
+            // Colliders, contacts and joints as gizmos, off until `P`.
+            .add_plugins(PhysicsDebugPlugin)
+            .insert_gizmo_config(
+                PhysicsGizmos::default().without_axes(),
+                GizmoConfig {
+                    enabled: false,
+                    ..default()
+                },
+            )
+            .add_systems(
+                Update,
+                (
+                    decorate_fixtures,
+                    decorate_arms,
+                    interpolate_parts,
+                    toggle_debug_layer,
+                    look_at_first_belt,
+                    look_at_robot_cell,
+                ),
+            );
     }
 }
 
@@ -74,6 +91,70 @@ fn decorate_fixtures(
 }
 // ANCHOR_END: decorate_fixtures
 
+/// The robot cell's arm (Chapter 9): boxes for its column, links and
+/// quill, a cylinder for its cup; and finished parts, drawn as the model's
+/// parts are.
+fn decorate_arms(
+    mut commands: Commands,
+    arms: Query<(Entity, &ArmShape), Added<ArmShape>>,
+    finished: Query<Entity, Added<Finished>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut part_look: Local<Option<(Handle<Mesh>, Handle<StandardMaterial>)>>,
+) {
+    for (entity, shape) in &arms {
+        let (mesh, color): (Mesh, Color) = match shape.part {
+            ArmPart::Column => (
+                Cuboid::from_size(shape.size).into(),
+                tailwind::SLATE_400.into(),
+            ),
+            ArmPart::Upper | ArmPart::Fore => (
+                Cuboid::from_size(shape.size).into(),
+                tailwind::AMBER_400.into(),
+            ),
+            ArmPart::Quill => (
+                Cuboid::from_size(shape.size).into(),
+                tailwind::ZINC_300.into(),
+            ),
+            ArmPart::Cup => (
+                Cylinder::new(shape.size.x / 2.0, shape.size.y).into(),
+                tailwind::SKY_600.into(),
+            ),
+        };
+        let mut entity = commands.entity(entity);
+        entity.insert((
+            Mesh3d(meshes.add(mesh)),
+            MeshMaterial3d(materials.add(StandardMaterial {
+                base_color: color,
+                perceptual_roughness: 0.5,
+                ..default()
+            })),
+            Pickable::IGNORE,
+        ));
+        if matches!(shape.part, ArmPart::Upper | ArmPart::Fore | ArmPart::Quill) {
+            entity.insert(TransformInterpolation);
+        }
+    }
+    for part in &finished {
+        let (mesh, material) = part_look.get_or_insert_with(|| {
+            let size = twin2_physics::transport::PART_SIZE;
+            let mesh = meshes.add(Cuboid::from_size(size));
+            let material = materials.add(StandardMaterial {
+                base_color: tailwind::EMERALD_500.into(),
+                perceptual_roughness: 0.6,
+                ..default()
+            });
+            (mesh, material)
+        });
+        commands.entity(part).insert((
+            Mesh3d(mesh.clone()),
+            MeshMaterial3d(material.clone()),
+            TransformInterpolation,
+            Pickable::IGNORE,
+        ));
+    }
+}
+
 /// Parts on belts move with the physics step; interpolation smooths them
 /// between steps (Volume 2, Chapter 7).
 fn interpolate_parts(mut commands: Commands, parts: Query<Entity, Added<OnBelt>>) {
@@ -96,10 +177,14 @@ fn toggle_debug_layer(
 /// Parts ten centimeters long are lost in a view of the whole hall. The
 /// physical mode starts next to the line's first belt; the wheel zooms out.
 fn look_at_first_belt(
+    start: Res<PhysicalViewStart>,
     belts: Query<&PhysicalBelt>,
     mut camera: Single<(&mut Transform, &mut PanOrbitCamera)>,
     mut done: Local<bool>,
 ) {
+    if *start != PhysicalViewStart::FirstBelt {
+        return;
+    }
     let first = belts
         .iter()
         .min_by(|a, b| a.path.start.x.total_cmp(&b.path.start.x));
@@ -109,6 +194,33 @@ fn look_at_first_belt(
     *done = true;
     let target = belt.path.at(belt.path.length() * 0.5);
     let eye = target + Vec3::new(0.0, 3.4, 2.6);
+    let (transform, controller) = &mut *camera;
+    **transform = Transform::from_translation(eye).looking_at(target, Vec3::Y);
+    controller.last_anchor_depth = -f64::from(eye.distance(target));
+}
+
+/// With `PhysicalViewStart::RobotCell`, the view starts next to the robot
+/// cell after the line, looking at the arm from between its two belts.
+fn look_at_robot_cell(
+    start: Res<PhysicalViewStart>,
+    cells: Query<(), With<RobotCell>>,
+    columns: Query<(&ArmShape, &GlobalTransform)>,
+    mut camera: Single<(&mut Transform, &mut PanOrbitCamera)>,
+    mut done: Local<bool>,
+) {
+    if *start != PhysicalViewStart::RobotCell || *done || cells.is_empty() {
+        return;
+    }
+    let Some((_, column)) = columns
+        .iter()
+        .find(|(shape, _)| shape.part == ArmPart::Column)
+    else {
+        return;
+    };
+    *done = true;
+    let foot = column.translation() * Vec3::new(1.0, 0.0, 1.0);
+    let target = foot + Vec3::new(-0.35, 0.8, 0.35);
+    let eye = foot + Vec3::new(-1.9, 2.0, 2.0);
     let (transform, controller) = &mut *camera;
     **transform = Transform::from_translation(eye).looking_at(target, Vec3::Y);
     controller.last_anchor_depth = -f64::from(eye.distance(target));

@@ -4063,6 +4063,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ch09-mechanisms"
+version = "0.1.0"
+dependencies = [
+ "avian3d",
+ "bevy",
+ "bevy_rand",
+ "rand 0.10.3",
+ "rand_distr",
+ "twin2-physics",
+ "twin2-signals",
+]
+
+[[package]]
 name = "ch13-protocols"
 version = "0.1.0"
 dependencies = [
@@ -13246,6 +13259,7 @@ dependencies = [
  "avian3d",
  "bevy",
  "twin2-core",
+ "twin2-signals",
 ]
 
 [[package]]

@@ -167,6 +167,7 @@ impl Plugin for TwinModelPlugin {
             .init_resource::<AlarmLog>()
             .init_resource::<ScenarioStatus>()
             .register_type::<model::Transport>()
+            .register_type::<model::LineExit>()
             // Nobody decides until a controller is registered (Chapter 4).
             .init_resource::<decisions::Controllers>()
             .add_message::<PartCompleted>()
