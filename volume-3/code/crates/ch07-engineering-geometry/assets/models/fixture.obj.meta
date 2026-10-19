@@ -1,0 +1,10 @@
+(
+    meta_format_version: "1.0",
+    asset: Load(
+        loader: "ch07_engineering_geometry::obj::ObjLoader",
+        settings: (
+            unit: Millimeter,
+            up: Z,
+        ),
+    ),
+)

@@ -83,11 +83,13 @@ Plan:
   around the whole, not one per part: `InheritOutline` on the children,
   `PropagateOutline` to set it for a whole subtree, `StopPropagateOutline` to exclude
   a part (check names and semantics).
-- Models spawned from a loaded scene, such as a glTF file or the station models of
-  Chapter 7: `AsyncWorldInheritOutline` applies the outline once the instance exists
-  (the 0.13 name; check).
-- STL meshes often have duplicated vertices per face; check what
-  `generate_outline_normals` does with them.
+- Models spawned from a loaded scene, such as a glTF file: `AsyncWorldInheritOutline`
+  applies the outline once the instance exists (the 0.13 name; check). The station
+  models of Chapter 7 are not scenes: `CadModelRoot` spawns their parts as children
+  and triggers `CadModelSpawned`, whose observer can add the outline components.
+- Chapter 7's loader merges an STL file's corners, then splits them again where its
+  crease angle keeps an edge sharp, so a box's corner is two or three vertices with one
+  position and different normals; check what `generate_outline_normals` does with them.
 
 ## Hover, selection and alarm together
 
@@ -161,7 +163,7 @@ Plan:
 - Plan, Section 9.2: Volume 2's twin already picks its station boxes by their
   colliders (Volume 2, Chapter 10); this chapter adds outlines from
   `bevy_mod_outline`, in `twin2-viz-extras`. Chapter 15 assembles it.
-- In `twin2-viz`, the station models of Chapter 7 are picked by their colliders;
+- In `twin2-viz-extras`, the station models of Chapter 7 are picked by their colliders;
   hover and selection are outlines, status stays in the surface color, alarms pulse.
 - The selection is shared with the schematic (Chapter 8) and the workbench
   (Chapter 2); in a multi-user session (Chapter 14), each operator's selection is

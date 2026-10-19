@@ -123,7 +123,9 @@ Plan:
 ## Two views, one selection
 
 Plan:
-- The 3D view: station models from CAD files with colliders (Chapter 7), placed by the
+- The 3D view: station models from CAD files (Chapter 7), converted to meters and Y up
+  by the loader, which also builds their triangle-mesh colliders, named per station
+  type in the view configuration and placed by the
   layout Volume 2 moved into the configuration (refactoring 3); the built-in camera
   with touch input (Chapter 4), listening only while the scene tab's response lets the
   pointer through.
@@ -179,7 +181,7 @@ Plan:
 | `twin2-net` | replication, several operators | 14 |
 | `twin2-viz-extras` | touch input, CAD station models with colliders, outlines, the view configuration | 4, 7, 10 |
 | `twin2-studio` | the binaries, with console commands, `bevy_brp_extras`, `bevy_brp_mcp` | 6, this one |
-| optional | node-graph editor (sensor chain or dispatch rules), site map, particles, scanned hall | 3, 11 to 13 |
+| optional | node-graph editor (sensor chain or dispatch rules), site map, particles (in `twin2-viz-extras`), scanned hall | 3, 11 to 13 |
 
 Plan:
 - Volume 2's crates are used unchanged, at a tag (decision 30). With the model untouched, this version

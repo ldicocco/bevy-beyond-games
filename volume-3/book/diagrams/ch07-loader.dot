@@ -1,0 +1,26 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.3, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  file     [label="housing.stl, or\nfixture.obj + fixture.mtl", shape=plaintext, style=""];
+  meta     [label="housing.stl.meta\nunit, up, collider", shape=plaintext, style=""];
+
+  parse    [label="parse: stl_io or tobj", fillcolor="#ffedd5", color="#c2410c"];
+  merge    [label="merge corners: equal bits, -0 = 0", fillcolor="#ffedd5", color="#c2410c"];
+  convert  [label="convert: mm, Z up -> m, Y up", fillcolor="#ffedd5", color="#c2410c"];
+  normals  [label="crease normals: split at sharp edges", fillcolor="#ffedd5", color="#c2410c"];
+  collider [label="collider (optional)", fillcolor="#ffedd5", color="#c2410c"];
+
+  mesh     [label="#Mesh/<part>\nMesh", fillcolor="#f3e8ff", color="#7e22ce"];
+  shape    [label="#Collider/<part>\nPartCollider", fillcolor="#f3e8ff", color="#7e22ce"];
+  model    [label="CadModel: parts, stats, settings", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  file -> parse -> merge -> convert -> normals -> mesh;
+  meta -> convert [style=dashed, label=" CadSettings"];
+  normals -> collider -> shape;
+  mesh -> model [label=" handles"];
+  shape -> model;
+  {rank=same; parse; meta;}
+}

@@ -1,0 +1,27 @@
+[package]
+name = "ch12-flow-particles"
+description = "Flow visualization with GPU particles, with bevy_hanabi (Chapter 12)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# The legends and controls.
+bevy_egui = { workspace = true }
+# ANCHOR: hanabi
+# GPU particles. Hanabi's release for Bevy 0.20 is not out yet (its main says
+# 0.20.0-dev): until it is, this crate builds the commit that merged the port
+# to Bevy 0.20 (djeedai/bevy_hanabi#576, 15 October 2026), and it moves to
+# the release when it is out. The default features are `2d`, `3d` and
+# `gpu_tests` (a flag for Hanabi's own tests); both programs are plane
+# sections drawn by a 2D camera, so this crate needs `2d` only.
+bevy_hanabi = { git = "https://github.com/djeedai/bevy_hanabi", rev = "77630ff1eed8b104f34e91d23e9440428dc5ab01", default-features = false, features = [
+    "2d",
+] }
+# ANCHOR_END: hanabi
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

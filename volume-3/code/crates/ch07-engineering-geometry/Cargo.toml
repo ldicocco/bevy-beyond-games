@@ -1,0 +1,43 @@
+[package]
+name = "ch07-engineering-geometry"
+description = "Engineering geometry: STL and OBJ loaders, CAD units and frames, colliders from meshes (Chapter 7)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+serde = { workspace = true }
+# ANCHOR: parsers
+# The parsers. Neither depends on Bevy, so neither waits for a Bevy release:
+# the loaders around them are this crate's own (`src/stl.rs`, `src/obj.rs`).
+stl_io = "0.11.0"
+tobj = "4.0.5"
+thiserror = "2.0"
+# ANCHOR_END: parsers
+# ANCHOR: avian
+# Colliders from meshes. Avian's release for Bevy 0.20 (0.8) is not out yet:
+# until it is, this crate builds the commit that merged the port to Bevy 0.20
+# (avianphysics/avian#1084), the one Volume 2's workspace pins, and it moves
+# to the 0.8 release together with Volume 2.
+# `collider-from-mesh` builds colliders from `Mesh` assets, `debug-plugin`
+# draws them. Left out: `bevy_scene` (only needed for colliders on spawned
+# scenes such as glTF), joints and collider picking.
+avian3d = { git = "https://github.com/avianphysics/avian", rev = "1070759b2145dc078abedace91dc7fe78013a45c", default-features = false, features = [
+    "3d",
+    "parry-f32",
+    "parallel",
+    "collider-from-mesh",
+    "debug-plugin",
+] }
+# ANCHOR_END: avian
+
+[dev-dependencies]
+# The viewer's camera input: Chapter 4's mouse, touch and trackpad input
+# for Bevy's built-in pan-orbit camera.
+ch04-cameras = { path = "../ch04-cameras" }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

@@ -1,0 +1,254 @@
+//! The loaders: units and axes, merging, normals, what `stl_io` gets
+//! wrong on its own, errors, labeled sub-assets and `.meta` files.
+
+use std::io::Cursor;
+
+use bevy::mesh::{MeshPlugin, VertexAttributeValues};
+use bevy::prelude::*;
+use ch07_engineering_geometry::geometry::{build_mesh, merge_corners};
+use ch07_engineering_geometry::samples::{self, ascii_stl, binary_stl, triangulate};
+use ch07_engineering_geometry::stl::{StlKind, parse_stl, sniff};
+use ch07_engineering_geometry::{
+    CadLoadError, CadModel, CadPlugin, CadSettings, LengthUnit, UpAxis,
+};
+
+fn mm_z_up() -> CadSettings {
+    CadSettings {
+        unit: LengthUnit::Millimeter,
+        up: UpAxis::Z,
+        ..default()
+    }
+}
+
+fn positions(mesh: &Mesh) -> Vec<Vec3> {
+    match mesh.attribute(Mesh::ATTRIBUTE_POSITION) {
+        Some(VertexAttributeValues::Float32x3(p)) => {
+            p.iter().map(|&a| Vec3::from(a)).collect()
+        }
+        _ => panic!("no positions"),
+    }
+}
+
+// ANCHOR: axes_test
+#[test]
+fn z_up_millimeters_become_y_up_meters() {
+    let to_bevy = mm_z_up().to_bevy();
+    // The file's X stays X, its Z (up) becomes Y, its Y (away) becomes -Z.
+    let p = to_bevy.transform_point(Vec3::new(600.0, 400.0, 620.0));
+    assert!(p.abs_diff_eq(Vec3::new(0.6, 0.62, -0.4), 1e-6));
+    let inch = CadSettings {
+        unit: LengthUnit::Inch,
+        ..mm_z_up()
+    };
+    let p = inch.to_bevy().transform_point(Vec3::new(1.5, 3.0, 2.0));
+    assert!(p.abs_diff_eq(Vec3::new(0.0381, 0.0508, -0.0762), 1e-6));
+}
+// ANCHOR_END: axes_test
+
+#[test]
+fn a_frame_gives_the_same_mesh_as_converting() {
+    let (triangles, _) = merge_corners(triangulate(&samples::housing(24)));
+    let converted = build_mesh(&triangles, None, &mm_z_up());
+    let raw = build_mesh(
+        &triangles,
+        None,
+        &CadSettings {
+            convert: false,
+            ..mm_z_up()
+        },
+    );
+    let frame = mm_z_up().to_bevy();
+    for (a, b) in positions(&converted.mesh).iter().zip(positions(&raw.mesh)) {
+        assert!(a.abs_diff_eq(frame.transform_point(b), 1e-6));
+    }
+}
+
+// ANCHOR: merge_test
+#[test]
+fn merging_treats_minus_zero_as_zero_and_stl_io_does_not() {
+    let v = Vec3::new;
+    let corners = [
+        [v(0.0, 0.0, 0.0), v(1.0, 0.0, 0.0), v(0.0, 1.0, 0.0)],
+        // The same corner as (0, 1, 0), written by an exporter as -0.0.
+        [v(1.0, 0.0, 0.0), v(1.0, 1.0, 0.0), v(-0.0, 1.0, 0.0)],
+    ];
+    let (merged, degenerate) = merge_corners(corners);
+    assert_eq!((merged.positions.len(), degenerate), (4, 0));
+
+    let bytes = binary_stl("two triangles", &corners);
+    let indexed = stl_io::read_stl(&mut Cursor::new(bytes)).unwrap();
+    assert_eq!(indexed.vertices.len(), 5);
+}
+// ANCHOR_END: merge_test
+
+// ANCHOR: normals_test
+#[test]
+fn sharp_edges_split_vertices_and_smooth_ones_do_not() {
+    let settings = mm_z_up();
+    let count = |faces: &[samples::Face]| {
+        let (triangles, _) = merge_corners(triangulate(faces));
+        let built = build_mesh(&triangles, None, &settings);
+        (built.positions, built.vertices)
+    };
+    // An extrusion with only sharp edges: three normals at every corner.
+    assert_eq!(count(&samples::bracket()), (12, 36));
+    // A pin of 16 segments: the side is smooth (22.5 degrees between
+    // facets), the rims are sharp, so every position has two normals.
+    let pin = samples::fixture().swap_remove(4).2;
+    assert_eq!(count(&pin), (32, 64));
+}
+// ANCHOR_END: normals_test
+
+#[test]
+fn sample_shells_are_closed() {
+    // `stl_io` checks that every edge has a partner facing the other way.
+    let housing = binary_stl("housing", &triangulate(&samples::housing(24)));
+    let mesh = stl_io::read_stl(&mut Cursor::new(housing)).unwrap();
+    mesh.validate().unwrap();
+    for (name, _, faces) in samples::fixture() {
+        let bytes = binary_stl(name, &triangulate(&faces));
+        let mesh = stl_io::read_stl(&mut Cursor::new(bytes)).unwrap();
+        mesh.validate().unwrap_or_else(|e| panic!("{name}: {e}"));
+    }
+}
+
+// ANCHOR: header_test
+#[test]
+fn binary_files_whose_header_starts_with_solid() {
+    let corners = triangulate(&samples::bracket());
+    // `stl_io` reads the first line as text, up to the first newline byte;
+    // if that is valid UTF-8 and starts with "solid ", the file is ASCII.
+    // With 20 triangles, a byte of the first float ends the "line" as
+    // invalid UTF-8, and the guess falls back to binary...
+    let twenty = binary_stl("solid bracket", &corners);
+    assert!(stl_io::read_stl(&mut Cursor::new(twenty)).is_ok());
+    // ...with 10, the triangle count's first byte is 0x0A, a newline.
+    let ten = binary_stl("solid bracket", &corners[..10]);
+    assert!(stl_io::read_stl(&mut Cursor::new(ten.clone())).is_err());
+    assert_eq!(sniff(&ten).unwrap(), StlKind::Binary { triangles: 10 });
+    let (triangles, _, _) = parse_stl(ten).unwrap();
+    assert_eq!(triangles.indices.len(), 10);
+}
+
+#[test]
+fn ascii_files_without_a_solid_name() {
+    let text = ascii_stl("bracket", &triangulate(&samples::bracket()));
+    let unnamed = text.replacen("solid bracket", "solid", 1).into_bytes();
+    assert!(stl_io::read_stl(&mut Cursor::new(unnamed.clone())).is_err());
+    let (triangles, _, kind) = parse_stl(unnamed).unwrap();
+    assert_eq!((triangles.indices.len(), kind), (20, StlKind::Ascii));
+}
+// ANCHOR_END: header_test
+
+#[test]
+fn truncated_and_short_files_are_typed_errors() {
+    let bytes = binary_stl("housing", &triangulate(&samples::housing(24)));
+    let error = parse_stl(bytes[..10_000].to_vec()).unwrap_err();
+    assert!(matches!(
+        error,
+        CadLoadError::StlSize {
+            triangles: 528,
+            expected: 26_484,
+            actual: 10_000
+        }
+    ));
+    assert!(matches!(
+        parse_stl(vec![0; 40]),
+        Err(CadLoadError::TooShort(40))
+    ));
+    // A valid file without triangles parses; the loader then refuses it.
+    let empty = b"solid nothing\nendsolid nothing\n".to_vec();
+    let (triangles, _, _) = parse_stl(empty).unwrap();
+    assert!(triangles.indices.is_empty());
+}
+
+/// An app that loads the crate's sample models, with their `.meta` files.
+fn asset_app() -> App {
+    let mut app = App::new();
+    app.add_plugins((
+        MinimalPlugins,
+        AssetPlugin::default(),
+        MeshPlugin,
+        CadPlugin,
+    ))
+    .init_asset::<StandardMaterial>();
+    app
+}
+
+fn load(app: &mut App, handle: &Handle<CadModel>) {
+    for _ in 0..200 {
+        app.update();
+        let server = app.world().resource::<AssetServer>();
+        if server.is_loaded_with_dependencies(handle) {
+            return;
+        }
+        assert!(!server.load_state(handle).is_failed(), "the load failed");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("not loaded");
+}
+
+// ANCHOR: labels_test
+#[test]
+fn obj_objects_and_materials_are_labeled_sub_assets() {
+    let mut app = asset_app();
+    let handle: Handle<CadModel> = app
+        .world()
+        .resource::<AssetServer>()
+        .load("models/fixture.obj");
+    load(&mut app, &handle);
+    let world = app.world();
+    let model = world.resource::<Assets<CadModel>>().get(&handle).unwrap();
+    let names: Vec<&str> = model.parts.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["base", "vblock_1", "vblock_2", "stop", "pin_1", "pin_2"]
+    );
+
+    let server = world.resource::<AssetServer>();
+    let vblock = &model.parts[1];
+    let path = server.get_path(vblock.mesh.id()).unwrap();
+    assert_eq!(path.to_string(), "models/fixture.obj#Mesh/vblock_1");
+    let material = vblock.material.as_ref().unwrap();
+    let path = server.get_path(material.id()).unwrap();
+    assert_eq!(path.to_string(), "models/fixture.obj#Material/steel");
+    // Kd from the MTL file, read as sRGB; Pm and Pr from its PBR extension.
+    let steel = world
+        .resource::<Assets<StandardMaterial>>()
+        .get(material)
+        .unwrap();
+    assert_eq!(steel.base_color, Color::srgb(0.62, 0.63, 0.65));
+    assert_eq!((steel.metallic, steel.perceptual_roughness), (1.0, 0.3));
+}
+// ANCHOR_END: labels_test
+
+// ANCHOR: meta_test
+#[test]
+fn meta_files_set_units_and_one_path_is_one_asset() {
+    let mut app = asset_app();
+    let server = app.world().resource::<AssetServer>().clone();
+    let housing: Handle<CadModel> = server.load("models/housing.stl");
+    // A second load of the same path, with other settings, returns the
+    // first handle: the settings of the second are never used.
+    let again: Handle<CadModel> = server
+        .load_builder()
+        .with_settings(|s: &mut CadSettings| s.unit = LengthUnit::Meter)
+        .load("models/housing.stl");
+    assert_eq!(housing, again);
+    load(&mut app, &housing);
+    let model = app
+        .world()
+        .resource::<Assets<CadModel>>()
+        .get(&housing)
+        .unwrap();
+    assert_eq!(model.settings.unit, LengthUnit::Millimeter);
+    assert!(
+        model
+            .stats
+            .size_m
+            .abs_diff_eq(Vec3::new(0.6, 0.62, 0.4), 1e-5)
+    );
+    // housing.stl.meta also asks for a triangle-mesh collider.
+    assert!(model.parts[0].collider.is_some());
+}
+// ANCHOR_END: meta_test

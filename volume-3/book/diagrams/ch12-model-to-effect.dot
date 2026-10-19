@@ -1,0 +1,23 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  model    [label="RoomModel\nlayout, potential,\nvelocities, flows", fillcolor="#f3e8ff", color="#7e22ce"];
+  upload   [label="upload_velocity", fillcolor="#ffedd5", color="#c2410c"];
+  plan     [label="plan_view\npathlines (RK4)", fillcolor="#ffedd5", color="#c2410c"];
+  drive    [label="drive_emitters", fillcolor="#ffedd5", color="#c2410c"];
+  panel    [label="panel (egui)\nflows, legend,\nlabel", fillcolor="#ffedd5", color="#c2410c"];
+  image    [label="velocity Image\nRgba16Float,\n120 x 60"];
+  viewplan [label="ViewPlan\nlifetime, transits,\nparticles alive", fillcolor="#f3e8ff", color="#7e22ce"];
+  emitter  [label="FFU entities\nEffectSpawner,\nEffectProperties", fillcolor="#dcfce7", color="#15803d"];
+  gpu      [label="GPU passes\ninit: spawn count;\nupdate: textureLoad,\nbilinear by hand"];
+
+  model -> upload -> image -> gpu [label=""];
+  model -> plan -> viewplan -> drive;
+  model -> drive -> emitter;
+  emitter -> gpu [label=" spawn rate,\n lifetime, speed_max"];
+  model -> panel;
+  viewplan -> panel;
+}

@@ -1,0 +1,19 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.3, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_n {
+    label="frame n: the model arrives"; fontname="Helvetica"; fontsize=11;
+    color="#94a3b8"; style="rounded";
+    store   [label="PreUpdate: the asset server stores CadModel and its meshes", fillcolor="#ffedd5", color="#c2410c"];
+    spawn   [label="PreUpdate: spawn_parts, then CadModelSpawned", fillcolor="#ffedd5", color="#c2410c"];
+    build   [label="Update: Avian builds the colliders, in one go", fillcolor="#ffedd5", color="#c2410c"];
+    events  [label="PostUpdate: AssetEvent<Mesh>", fillcolor="#fee2e2", color="#b91c1c"];
+    extract [label="Extract: RENDER_WORLD meshes leave the main world", fillcolor="#ffedd5", color="#c2410c"];
+    store -> spawn -> build -> events -> extract;
+  }
+  late [label="frame n + 1: a constructor added now finds no vertices, and panics", fillcolor="#fee2e2", color="#b91c1c"];
+  extract -> late;
+}

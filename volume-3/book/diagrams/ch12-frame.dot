@@ -1,0 +1,32 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.25, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_cpu {
+    label="CPU: main world, then render world"; fontname="Helvetica"; fontsize=10;
+    color="#cbd5e1"; style="rounded";
+    yours    [label="your systems\nEffectProperties,\nEffectSpawner, Image", fillcolor="#ffedd5", color="#c2410c"];
+    tick     [label="tick_spawners\nspawn count\n(PostUpdate)", fillcolor="#ffedd5", color="#c2410c"];
+    extract  [label="extract, prepare:\nupload counts,\nproperties, transforms", fillcolor="#ffedd5", color="#c2410c"];
+    {rank=same; yours; tick; extract;}
+  }
+  subgraph cluster_gpu {
+    label="GPU, every frame"; fontname="Helvetica"; fontsize=10; color="#cbd5e1"; style="rounded";
+    init     [label="init pass\nnew particles"];
+    indirect [label="indirect pass\nalive count\nto workgroups"];
+    update   [label="update pass\nmodifiers, Euler\nstep, kill"];
+    sort     [label="sort pass\nribbons only"];
+    draw     [label="draw\nTransparent2d/3d"];
+    {rank=same; init; indirect; update; sort; draw;}
+    buffer   [label="particle buffer: capacity slots, never read back", fillcolor="#f3e8ff", color="#7e22ce"];
+  }
+
+  yours -> tick -> extract;
+  extract -> init;
+  init -> indirect -> update -> sort -> draw;
+  init -> buffer [style=dashed];
+  update -> buffer [style=dashed, dir=both];
+  draw -> buffer [style=dashed, dir=back];
+}

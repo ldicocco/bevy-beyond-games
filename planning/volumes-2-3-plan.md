@@ -81,11 +81,13 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   Chapter 6 build the merge commit, pinned, until it is (Section 7.3). Volume 2 also waits for a navigation
   crate (Chapter 12) and Copper (Chapter 18); its other crates are released or do not depend on Bevy. In
   Volume 3, `bevy-inspector-egui` and `bevy_mod_debugdump` were released on 17
-  October, and Chapters 1 and 6 were written on 19 October. Still without a
-  release: vector graphics (lyon and Vello, with no 0.20 work at all), outlines, the
-  CAD formats, `bevy_panorbit_camera` and splats (no work either), particles (ported
-  on main), and the crates of the maps and grids chapter. Each waiting chapter has a
-  fallback (Section 10).
+  October, and Chapters 1 and 6 were written on 19 October; so were Chapter 7, with
+  its fallback loaders over `stl_io` and `tobj` since the CAD-format crates have no
+  0.20 work, and Chapter 12, on `bevy_hanabi`'s merged but unreleased port. Still
+  without a release: vector graphics (lyon and Vello, with no 0.20 work at all),
+  outlines, `bevy_obj` and `bevy_stl`, `bevy_panorbit_camera` and splats (no work
+  either), particles (ported on main), and the crates of the maps and grids chapter.
+  Each waiting chapter has a fallback (Section 10).
 - **Volume 2's preliminary edition (16 October):** Chapters 1–6 and 13–17 are written,
   with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
   the `twin2-*` crates. **On 19 October** Chapters 7 to 11 followed, against Avian's
@@ -96,7 +98,8 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   run the twin's robot cell, and a suite of faults on purpose checks them. Chapters 12,
   18 and 20 print as their sketches until they are written (Appendix C).
 - **Volume 3's preliminary edition (16 October):** Chapters 2 to 5 are written,
-  with their crates in `volume-3/code/`, and Chapters 1 and 6 followed on 19 October;
+  with their crates in `volume-3/code/`, and Chapters 1, 6, 7 and 12 followed on 19
+  October;
   the order in which the other chapters are written, from a crate survey of the same
   day, is Section 10.1. Chapter 5's trial
   chose `bevy_enhanced_input` for input actions (decision 5); Chapter 4 gives the
@@ -659,9 +662,9 @@ Volume 2 teaches it (Part II); Volume 3 uses it.
 
 From `crates/avian3d/Cargo.toml` and `src/` on Avian's main branch, 15 October, checked
 again on 19 October against commit `1070759b`, the merged port to 0.20 that Volume 2
-pins (Appendix C). The rows for Volume 2's Chapters 7 to 11 and Volume 3's Chapter 6 are
-confirmed by their code; confirm the others, and all of them again, against the 0.8
-release.
+pins (Appendix C). The rows for Volume 2's Chapters 7 to 11 and Volume 3's Chapters 6
+and 7 are confirmed by their code; confirm the others, and all of them again, against
+the 0.8 release.
 
 | Avian provides | Cargo feature or module | Chapters |
 |---|---|---|
@@ -674,12 +677,12 @@ release.
 | Joints (fixed, distance, prismatic, revolute, spherical) and joint motors | `xpbd_joints` (default); `LinearMotor`, `AngularMotor`, three `MotorModel`s | Vol. 2: 9 |
 | Ray casts, shape casts, point and shape intersections | no feature: `SpatialQueryPlugin` is always in `PhysicsPlugins`, the queries need a collider backend (`parry-f32`); `RayCaster`s cast in `SpatialQuerySystems`, after the step | Vol. 2: 10, 11, 12 |
 | Collider picking backend | `bevy_picking` (default); `PhysicsPickingPlugin` is added on its own | Vol. 2: 10; Vol. 3: 10 |
-| Colliders from meshes | `collider-from-mesh` (default) | Vol. 3: 7 |
+| Colliders from meshes: hulls, V-HACD decompositions, triangle meshes; `ColliderCachePlugin` is part of `PhysicsPlugins` | `collider-from-mesh` (default) | Vol. 3: 7 |
 | Character controller utilities (move and slide) | module `character_controller`, no feature; in the 0.20 port | Vol. 2: 12 |
 | Cross-platform determinism | `enhanced-determinism` (`libm` in Avian, `bevy_math`, parry and `bevy_heavy`); Avian's CI checks a 2D scene only | Vol. 2: 11 |
 | Double precision | `f64`, `parry-f64` | Vol. 3: 11 |
 | Serializable physics components | `serialize` (serde); not needed to save them with `moonshine-save`, which uses reflection | Vol. 3: 14 |
-| Colliders for loaded scenes | `bevy_scene` (enables `bevy/bevy_world_serialization`; not a serialization feature) | Vol. 3: 7 |
+| Colliders for loaded scenes | `bevy_scene` (enables `bevy/bevy_world_serialization`; not a serialization feature) | none yet: Vol. 3, Chapter 7's models are assets of its own, not scenes |
 | 2D physics | `avian2d` | Vol. 2: 12 (2D floor plans) |
 
 ### 7.2 Avian outside Volume 2's Part II
@@ -696,6 +699,12 @@ release.
   conflict).
 - **Volume 3, Chapter 7, Engineering geometry:** colliders from loaded OBJ and STL
   meshes: convex hulls, convex decomposition, triangle meshes, and what each costs.
+  Written on 19 October with the features `3d`, `parry-f32`, `parallel`,
+  `collider-from-mesh` and `debug-plugin`: the constructor systems run in `Update`, read
+  vertices with the accessors that panic (so a mesh kept in the render world only must
+  get its collider in the frame it arrives, or from the loader), and
+  `ColliderConstructorHierarchy` makes one pass; the cache keys on the mesh's id and
+  hands out stale colliders after a mesh changes.
 - **Volume 3, Chapter 10, Selection:** builds on Volume 2's collider picking where it
   pays off most, on detailed CAD meshes, compared with mesh picking (Volume 1,
   Chapter 22).
@@ -711,8 +720,8 @@ rebuilds (colliders, joints) is Volume 2, Chapter 11's, written on 19 October.
 
 - **Concentration.** One crate carries Volume 2's Part II and parts of seven other
   chapters. The port to 0.20 was merged on 18 October (#1084), but 0.8 was not
-  released on 19 October, and Chapters 7 to 11 and Volume 3's Chapter 6 build the merge
-  commit. If the release
+  released on 19 October, and Chapters 7 to 11 and Volume 3's Chapters 6 and 7 build the
+  merge commit. If the release
   missed the cutoff, Part II and the physical mode of Volume 2's capstone would move to
   the next edition together.
 - **From the commit to the release.** Avian's 0.8 milestone still had four open items
@@ -733,6 +742,12 @@ rebuilds (colliders, joints) is Volume 2, Chapter 11's, written on 19 October.
   `Component` trait's own `map_entities`, which their derive leaves empty: a loaded
   joint names the bodies of the process that saved it (Volume 2, Chapter 11 saves the
   grip as data of its own). Check again with 0.8; worth an upstream issue.
+- **Colliders from meshes.** At the pinned commit, Volume 3, Chapter 7's tests show three
+  traps: the collider cache keeps a mesh's entry when the mesh changes, so a reloaded
+  model gets its old collider; `ColliderConstructorHierarchy` never serves a part whose
+  mesh was not loaded at its one pass; and a constructor on a mesh already extracted to
+  the render world panics. The chapter builds colliders in its loader instead. Rerun
+  those tests with 0.8; each is worth an upstream issue.
 - **Churn.** Avian is pre-1.0 and changes its API between releases. Crates per
   chapter contain the damage, but each Avian release means revising up to thirteen
   chapters across the two volumes.
@@ -1217,7 +1232,7 @@ pieces.
 | `twin2-net` | replication, several operators with roles | 14 |
 | `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, outlines; the view configuration | 4, 7, 10 |
 | `twin2-studio` | the engineering tool's binaries, with console commands, `bevy_brp_extras` and `bevy_brp_mcp` | 6, 15 |
-| optional | a node-graph editor for the simulated sensor chain or the dispatch rules; a site map; particles; a scanned hall | 3, 11, 12, 13 |
+| optional | a node-graph editor for the simulated sensor chain or the dispatch rules; a site map; particles (in `twin2-viz-extras`); a scanned hall | 3, 11, 12, 13 |
 
 - **Volume 2's refactorings prepare it:** the model split from the simulation (1),
   entity mapping (5), the view split into plugins (7) and line-wide state on the line
@@ -1232,6 +1247,14 @@ pieces.
   adds a `twin/command` BRP method beside `twin/kpis`, `twin/save` and `twin/load`, a
   `dev-tools` feature that bundles the console, `bevy_brp_extras` and the inspector, and
   Chapter 6's read-only allow-list of methods while a device source is active.
+- **From Chapters 7 and 12** (written on 19 October): `twin2-viz-extras` loads station
+  models with Chapter 7's loaders, converted to meters and Y up from their `.meta`
+  files, and the loader builds each station body's triangle-mesh collider on the IO
+  pool, so that no constructor runs in a frame and the meshes may live in the render
+  world only; the view configuration maps station types to model files. Particles use
+  `bevy_hanabi` with its `3d` feature, one effect per station, switched by the
+  `<station>.busy` signals and scaled by `<station>.spindle_speed` (Volume 2's tag
+  names), and labeled illustrative.
 - **Volume 2's crates stay as released** (decision 30). Volume 3's own settings
   (station models, symbols, a map reference, a scanned hall) go in a view
   configuration next to the line configuration. Check early that `twin2-viz`'s plugin
@@ -1264,18 +1287,20 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   (Appendix C). **Ready next in Volume 2:** none; Chapters 12 and 18 wait for their
   crates (table below), and Chapter 20 comes last.
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
-  Chapters 1 and 6 (Appendix C). **Ready next in Volume 3:** Chapters 7 and 12, Chapter
-  14 once decision 4 is settled, and Chapter 10 with its fallback; the order is Section
-  10.1. Checked again on 19 October with the rule below (Appendix C).
+  Chapters 1, 6, 7 and 12 (Appendix C). **Ready next in Volume 3:** Chapter 14 once
+  decision 4 is settled, and Chapter 10 with its fallback; the order is Section 10.1.
+  Checked again on 19 October with the rule below (Appendix C).
 - **A merged port is enough to start a chapter** (19 October). A chapter is ready to
   write when each of its crates has a 0.20 release or a 0.20 port merged on its default
   branch, released or not. An open or draft PR, a branch, or a release candidate built
   against Bevy's rc is not enough. A chapter written on a merged port depends on the
   merge commit through git, pinned, as below.
-- **A pinned commit is a draft.** Volume 2's Chapters 7 to 11 and Volume 3's Chapter 6
-  depend on Avian through git, pinned to the merge commit `1070759b`. That is fine while drafting, but not for publishing:
+- **A pinned commit is a draft.** Volume 2's Chapters 7 to 11 and Volume 3's Chapters 6
+  and 7 depend on Avian through git, pinned to the merge commit `1070759b`, and Volume
+  3's Chapter 12 on `bevy_hanabi`, pinned to its port's merge commit `77630ff1`. That is
+  fine while drafting, but not for publishing:
   when 0.8 is released, the workspace moves to it, and every physics chapter is rerun
-  against the release (Section 7.3). Avian's main moved past that commit on 19 October
+  against the release (Section 7.3); Chapter 12 moves to Hanabi's release the same way. Avian's main moved past that commit on 19 October
   (five PRs, Appendix C); new physics chapters stay on `1070759b`, so that they all move
   to 0.8 together.
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
@@ -1300,13 +1325,13 @@ table on 17 October, when both were released for 0.20.
 | 2 Workbench, localization section | `bevy_fluent` | PR #61 open, updated 19 Oct; the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
 | 4 Cameras | `bevy_panorbit_camera` | no 0.20 work (none on 19 October either; the chapter is written without it) | the built-in camera only, with touch input |
 | 6 Developer tooling | Avian, for its schedule as the example graph | merged, not released; the chapter is written on the commit Volume 2 pins | another schedule as the example: Bevy's `Main`, or the twin's |
-| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, `bevy_stl` on Bevy's git main since January); the chapter is ready with its fallback and Avian's merged port | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as in Volume 1, Chapter 16 |
+| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, `bevy_stl` on Bevy's git main since January); the chapter is written with its fallback, on Avian's merged port; the two crates are described from their last releases | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written |
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
 | 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19) |
 | 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
 | 10 Selection | `bevy_mod_outline` | no 0.20 work (main on 0.19, last push 9 Jul); the chapter is ready with its fallback | highlighting with materials, on top of Volume 2's collider picking |
 | 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | no port merged: rc built against Bevy's rc, draft PR #83; no work; PR #646 open | drop the missing crate's section |
-| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released, so ready to write; two bug reports against main (#577, #578, 16 Oct) | next edition |
+| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter is written on the merge commit `77630ff1`; the bug reports #577 and #578 (fixes #579 and #580 open) do not affect it | next edition |
 | 13 Reality capture | `bevy_gaussian_splatting` | no 0.20 work; default features need nightly Rust | next edition |
 | 14 Multi-user | `lightyear`, if decision 4 picks it | replicon's transports `bevy_replicon_renet2` (1.0.0, 16 Oct) and `bevy_replicon_quinnet` (0.21.0, 13 Oct) are released; lightyear's PR is a draft (unchanged since 9 Oct), so only replicon is ready | `bevy_replicon` with renet2 or quinnet |
 
@@ -1337,7 +1362,7 @@ Other rules:
 
 ### 10.1 The order of writing Volume 3
 
-From the surveys of 16 and 19 October (Appendix C). Chapters 1 to 6 are written; for
+From the surveys of 16 and 19 October (Appendix C). Chapters 1 to 7 and 12 are written; for
 the others, three things decide when they can be written: a crate release or a merged
 port (Section 10), Avian's merged port and Volume 2's physics chapters (Chapters 7 to
 11, written on 19 October), and the tagged release of Volume 2's twin, which every
@@ -1349,10 +1374,10 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 4 Cameras | built-in camera ready; `bevy_panorbit_camera` has no 0.20 work | — | written on 16 October; the `bevy_panorbit_camera` section is planned until the crate has a release |
 | 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example | written on 19 October, on the commit Volume 2 pins |
-| 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (port merged) | now, on the commit Volume 2 pins |
+| 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (port merged) | written on 19 October, with the fallback loaders, on the commit Volume 2 pins |
 | 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | now, with the material fallback |
 | 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 or `bevy_replicon_quinnet` 0.21; `lightyear`: draft PR only | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | now, once decision 4 is settled; only replicon is ready |
-| 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; bug reports #577 and #578 open against main | — | now, on the merge commit `77630ff1`, pinned |
+| 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; bug reports #577 and #578 open against main, with fixes #579 and #580 open | — | written on 19 October, on the merge commit `77630ff1`, pinned |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
 | 11 Maps, grids | no port merged: `big_space` rc on Bevy's rc, draft PR #83; tilemap PR #646; slippy tiles: no work | Avian `f64` (to check) | section by section, as ports merge |
 | 13 Reality capture | no work; nightly Rust by default | — | probably the next edition |
@@ -1375,16 +1400,14 @@ Suggested order:
    0.17.0 and Avian's schedule as the example graph, on the commit Volume 2 pins; the
    chapter's crate pins it in its own manifest, and moves to 0.8 with Volume 2
    (Appendix C).
-5. **Chapter 7, engineering geometry**, ready now, at the same point as Chapter 6:
-   write it with the fallback loaders over `tobj` and `stl_io`, which teach the loader
-   and the coordinate conventions better than a plugin would, and with Avian on the
-   commit Volume 2 pins; mention `bevy_obj` and `bevy_stl` as they release.
-6. **Chapter 12, particles**, ready now under the merged-port rule (Section 10):
-   `bevy_hanabi`'s port is merged on main (#576), so the chapter's crate pins the merge
-   commit `77630ff1` until the release. First check the two bug reports against main on
-   the chapter's effects: #577, a render shader that fails validation when a render
-   modifier needs the particle in the fragment shader, and #578, a child effect that
-   reads an attribute its parent does not store and draws nothing.
+5. **Chapter 7, engineering geometry.** Done on 19 October, with the fallback loaders
+   over `tobj` and `stl_io` and with Avian on the commit Volume 2 pins; `bevy_obj` and
+   `bevy_stl` are described from their last releases, in a short section that grows
+   into a program if they release for 0.20 (Appendix C).
+6. **Chapter 12, particles.** Done on 19 October under the merged-port rule (Section
+   10), with the crate pinned to `bevy_hanabi`'s merge commit `77630ff1` until the
+   release. Neither #577 (custom render modifiers that need the particle in the fragment
+   shader) nor #578 (child effects) affects the chapter's effects (Appendix C).
 7. **Chapter 10, selection**, now that Volume 2, Chapter 10 is written: it builds on
    `PhysicsPickingPlugin` (closest hit only in 3D, `Pickable::IGNORE` respected); with
    `bevy_mod_outline` if it has released, with the material fallback otherwise.
@@ -1676,7 +1699,8 @@ Unreleased 0.20 work on GitHub for crates in this table, as of 19 October:
 - **Open PRs:** `bevy_ecs_tilemap` #646 (#642 was closed on 18 October), `bevy_fluent`
   #61, `bevy_persistent` #55, `bevy_pkv` #80 and #81, `bevy_renet` #206.
 - **Merged, not released:** `bevy_hanabi` #576 (15 October, merge commit `77630ff1`;
-  two bug reports against main on 16 October, #577 and #578).
+  two bug reports against main on 16 October, #577 and #578, with fixes open since the
+  same day, #579 and #580; Volume 3, Chapter 12 is written on the merge commit).
 - **Branches:** `bevy_landmass` has `bevy-0.20` (on 0.20.0-rc.1, from 20 September);
   `bevy_lunex`'s main depends on 0.20; `bevy_replicon_renet`'s main depends on 0.20
   and on `bevy_renet` from a git branch (`bevy_renet` on crates.io is 5.0.0, from June).
@@ -1777,6 +1801,156 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 19 October 2026: Volume 3, Chapter 12
+
+Chapter 12 (flow visualization with GPU particles) was written with `bevy_hanabi` from
+the commit that merged its port to Bevy 0.20 (#576, `77630ff1eed8`, feature `2d` only,
+in the chapter crate's own manifest), in `volume-3/code/crates/ch12-flow-particles`:
+the windowed `ch12_cylinder_flow` (arrows and particles side by side, `--streaklines`
+with ribbons from 16 points, `--euler` with Hanabi's own step, a free-stream slider, a
+"jitter (illustrative)" switch) and `ch12_cleanroom` (four fan filter units, a machine
+and two returns, the flow from a potential-flow model as a velocity texture; keys 1 to
+4, `--switch-off N`), and the headless `ch12_cleanroom_report` (the model's answers
+without a picture) and `ch12_particle_budget` (offscreen, frame time against particle
+count); eleven tests. The sketch's two programs became four: the report shows the
+model's side as real output, and the budget needed a bounded program of its own.
+Decisions and findings, beyond the sketch:
+
+- **Decisions:** both programs use a 2D camera, since the flows are plane sections and
+  its linear tonemapping keeps colors exact against the legend. The flow formula is
+  written once, generic over a `FieldMath` trait, with a CPU back end and one on Hanabi's
+  `ExprWriter`, and the tests interpret the expression tree. The update writes the
+  velocity half a step ahead, which turns Hanabi's Euler step into a midpoint step.
+  Spawn rates are proportional to flow (one particle per 0.5 L of air), lifetimes come
+  from the slowest RK4 pathline plus 10 %, capacities from Little's law (tested). The
+  clean room is potential flow on a 5 cm grid, solved by over-relaxation in `f64`, with
+  the returns at one common potential so that the split comes out of the solution; the
+  texture is `Rgba16Float`, interpolated by hand. Labels say "computed" or
+  "ILLUSTRATIVE".
+- **Findings in `bevy_hanabi` at `77630ff1`:** properties set from systems through
+  `EffectProperties::set` (a wrong type panics, an unknown name is dropped silently);
+  expressions evaluate an analytic field per particle, inlined into WGSL (the midpoint
+  velocity is one line of 11,177 characters); a texture can drive the update, new on
+  main, through `TextureLoadExpr` (`TextureSampleExpr` fails outside the render pass);
+  no collision of any kind, only kill volumes; ribbons work as streaklines; WebGPU is the
+  only route on wasm. #577 affects only custom render modifiers that need the particle in
+  the fragment shader, #578 only child effects; the chapter uses neither. **A bug of its
+  own, not reported upstream:** `.x()` on an arithmetic expression generates `(a) +
+  (b).x`, invalid WGSL or, for vectors, a wrong value; 0.19.0 has the same code, and a
+  test pins it. A shader that fails to compile shows only a log line
+  (`CompiledParticleEffect::is_ready()` covers init and update, not render); a full
+  capacity stops spawning silently; the bind group of an effect's textures is cached by
+  buffer and layout, not by image, so an image must be rewritten in place at the same
+  size; the default particle is a quad of one world unit; no frustum culling; spawning
+  more than 4,194,240 particles in one frame is a wgpu validation error, and Bevy 0.20
+  then quits.
+- **Measured** (dev profile, Apple M4 Pro, not a mid-range laptop GPU): offscreen at
+  1280 x 720, waiting for the GPU each frame, 120 frames per level: 0 particles 1.25 ms,
+  100,000 1.95 ms, 1 million 7.18 ms, 2 million 12.25 ms, 4 million 23.62 ms (about 5.5
+  ms per million); without a size modifier, 100,000 particles took 307 ms a frame. With
+  Euler steps, a particle released 1 cm from the pipe's axis leaves at 4.3 cm, with
+  midpoint steps at 1.017 cm. The clean room: 4,666 m³/h, 472 air changes per hour,
+  returns 54/46 (60/40 with FFU 4 off), about 18,700 particles alive; the `f64` solve
+  takes 2,185 iterations, 131 to 168 ms, a face-velocity change 20 iterations, 1.3 ms
+  (`f32` stalled at a change of 4.2e-6).
+- **Not done:** the `3d` feature; more than 4,194,240 live particles; a velocity image of
+  another size; two effects with different images in one texture layout (read in the
+  source); an `Rgba32Float` texture, a GPU-computed field bound directly, a wasm build;
+  naga validation of the generated shaders in tests (Hanabi's composition helpers are
+  private); macOS only. Upstream reports for the swizzle bug and the bind-group cache are
+  still to file.
+- **The budget program, and the desktop:** its first version drew up to 16 million
+  particles of one square meter each, in a window with vertical sync off, and slowed the
+  whole machine down until it was stopped. It now renders offscreen, stops at 4 million
+  and after 60 s of wall-clock time, and runs in 9 s.
+- **Changed elsewhere:** the preface's and README's status; the Chapter 15 sketch
+  (particles in `twin2-viz-extras`); Sections 1, 9.7, 10 and 10.1 and Appendix A of this
+  plan.
+
+### 19 October 2026: Volume 3, Chapter 7
+
+Chapter 7 (engineering geometry) was written with the fallback of Section 10, custom
+asset loaders over `stl_io` 0.11.0 and `tobj` 4.0.5, and with Avian from the commit
+Volume 2 pins (`1070759b`, in the chapter crate's own manifest, features `3d`,
+`parry-f32`, `parallel`, `collider-from-mesh` and `debug-plugin`), in
+`volume-3/code/crates/ch07-engineering-geometry`: the headless `ch07_make_models` (writes
+the sample models, or checks the committed ones; `--heavy K DIR` writes a detailed
+housing outside the repository), `ch07_custom_loader` (the samples with their `.meta`
+files, and four broken files from a `memory://` source) and `ch07_collider_costs` (build
+costs, a V-HACD sweep, rest positions, narrow-phase costs, a triangle mesh on a moving
+body), and the windowed `ch07_cad_viewer` (models kept in millimeters with Z up in frame
+entities; `--wireframe`, `--heavy K`) and `ch07_mesh_colliders` (the fixture three
+times, with a hull, a decomposition and a triangle mesh, and a shaft dropped on each);
+16 tests. The sample models, an STL housing, an OBJ fixture with its MTL file and an
+ASCII STL bracket in inches (33 KB), are made by code, for the book. The two programs
+beyond the sketch keep the deterministic measurements out of the windows. Decisions and
+findings, beyond the sketch:
+
+- **Decisions:** both loaders produce one asset, `CadModel`, with named parts and
+  statistics, and sub-assets `Mesh/<part>`, `Material/<name>` and `Collider/<part>`.
+  `CadSettings` lives in `.meta` files (`unit`, `up`, `convert`, `crease_angle_deg`,
+  `keep_main_world`, an optional `collider`). Corners are merged by equal bits, with -0.0
+  as 0.0, and normals built with a crease angle of 30 degrees; STL facet normals are
+  ignored, OBJ normals used when every vertex has one. Binary or ASCII STL is decided by
+  the file's length. MTL libraries are read first, with `read_asset_bytes`.
+  `CadModelRoot` spawns the parts in `PreUpdate` and triggers `CadModelSpawned`. The
+  loader can build a part's collider on the IO pool. The text recommends converting in
+  the loader for physics and the twin, and a frame entity for viewers. The windowed
+  programs use `ch04-cameras` as a development dependency, for the camera input.
+- **Findings in `stl_io` 0.11.0:** `read_stl` merges corners by exact bits, so -0.0 and
+  0.0 stay apart; it takes a file as ASCII when its first line is valid UTF-8 and starts
+  with `solid `, so a binary file with a `solid` header fails when the triangle count's
+  low byte is 10 or the header holds a newline, and an ASCII file with a bare `solid`
+  fails.
+- **Findings in `tobj` 4.0.5:** `o` and `g` are treated alike; a `usemtl` inside an
+  object starts another model of the same name; `triangulate` fans from the first corner,
+  wrong for concave polygons; the material loader is a synchronous callback, and a
+  materials error is reported only when no library yielded a material.
+- **Findings in `bevy_obj` 0.19.0 and `bevy_stl` 0.18.0, read in their source:**
+  `bevy_obj` parses with `wobj` 0.3.1 and loads a `Mesh` (every object merged) or a
+  `WorldAsset` (an entity per mesh, with `Name` and `MeshGroups`), with numbered labels,
+  MTL's PBR extension and maps but not `d`, and no unit or axis settings. `bevy_stl`
+  calls `stl_io` 0.10's `read_stl` and undoes its merge (three vertices per triangle,
+  facet normals, zero UVs), adds a `#wireframe` mesh with every shared edge twice, and
+  has no settings and one error, "Failed to load STL".
+- **Findings in Avian at `1070759b`:** every constructor the sketch names exists, plus
+  `TrimeshFromMeshWithConfig` and `VoxelizedTrimeshFromMesh`; `ColliderCachePlugin` is
+  part of `PhysicsPlugins`; the constructor systems run in `Update`. The three traps of
+  Section 7.3 (a stale cache, a one-pass hierarchy, a panic on extracted meshes) each
+  have a test. Colliders under a scaled frame match converted ones; Avian keeps the
+  unscaled shape and a scaled copy, and multiplies scales component-wise. V-HACD's
+  parameters are relative to the mesh. A triangle mesh on a dynamic body works, at ten to
+  thirty times the narrow-phase cost of a cylinder.
+- **Findings in Bevy 0.20:** `.meta` files are read by default, and `with_settings`
+  applies after them; a second load of a path returns the first handle and ignores its
+  settings (a test); mesh picking uses the `try_` accessors and finds nothing on
+  extracted meshes, without a panic.
+- **Measured** (dev profile, Apple M4 Pro): the housing's 528 triangles (1,584 corners)
+  become 264 positions and 468 vertices, 14.4 KB for the GPU (`bevy_stl`'s layout would
+  take about 57 KB), parsed in 0.05 ms and built in 0.44 ms. A detailed housing of
+  508,364 triangles (25.4 MB) parses in 32 to 37 ms and builds in 68 to 80 ms (release:
+  26 and 48 ms), 12.4 MB for the GPU and as much again in the main world. Thirty
+  detailed housings (15.3 million triangles) drew in a median frame of 3.5 to 4.7 ms,
+  thirty light ones in 3.5 to 4.9 ms, in the runs macOS did not pace at the display's 60
+  Hz; it paced about half of them despite `AutoNoVsync`. Collider builds: hulls 0.02 and 0.07 ms, triangle meshes 0.12 and 0.13 ms, V-HACD 11
+  to 105 ms for the V-block and 31 to 532 ms for the housing, with piece counts not
+  monotonic in the resolution. A shaft rests at 90.0 mm on a hull (still moving), 67.2
+  mm on the decomposition and 66.2 mm, exact, on the triangle mesh. In the window, the
+  frame that built two decompositions took 56.0 and 57.8 ms against frames of 16.7 ms.
+- **Measured again:** the chapter's first numbers for the window were taken under the
+  screenshot tool, where frames were not paced (a median of 3.9 ms), and the heavy
+  housings' during a locked screen and a busy machine; both were measured again from
+  `cargo run` with the screen unlocked, and the text shows those runs.
+- **Not done:** `bevy_obj` and `bevy_stl` were read, not built; hot reload was not
+  exercised (the stale cache is shown with `get_mut`); no concave OBJ polygons were
+  tested; no merging within a tolerance (Exercise 1); macOS only; the twin's piece is
+  described, its view configuration marked as planned.
+- **Changed elsewhere:** the sketches of Chapter 10 (Chapter 7's models are not scenes;
+  split vertices for `generate_outline_normals`; `twin2-viz-extras`, not `twin2-viz`)
+  and Chapter 15 (the loader's role); the preface's and README's status; Sections 1, 7.1
+  to 7.3, 9.7, 10 and 10.1 of this plan. Section 7.1's `bevy_scene` row does not apply
+  to Chapter 7.
 
 ### 19 October 2026: Volume 2, Chapter 19
 
