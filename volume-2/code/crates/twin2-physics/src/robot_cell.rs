@@ -247,6 +247,9 @@ fn build_cell(
         return;
     }
     let last = *last;
+    // The robot cell replaces the discrete mode's model of it, if the line
+    // file has one (Chapter 11).
+    commands.entity(last).remove::<(DiscreteCell, CellRng)>();
     let layout = cell_layout(previous, placement);
     let (_, exit_entry, pick_barrier) =
         spawn_belt(&mut commands, last, "exit", layout.exit, EXIT_SPEED);

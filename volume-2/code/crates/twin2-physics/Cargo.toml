@@ -35,3 +35,11 @@ twin2-signals = { path = "../twin2-signals" }
 
 [dev-dependencies]
 bevy = { version = "0.20.0", default-features = false, features = ["debug"] }
+
+# ANCHOR: determinism_feature
+[features]
+# Avian's cross-platform deterministic math (Volume 2, Chapter 11): off by
+# default. Results agree across operating systems and processors only with
+# it, and differ in the last bits from a build without it.
+enhanced-determinism = ["avian3d/enhanced-determinism"]
+# ANCHOR_END: determinism_feature

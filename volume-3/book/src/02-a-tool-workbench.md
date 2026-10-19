@@ -824,8 +824,9 @@ note: there are multiple different versions of crate `egui` in the dependency gr
 The fix is to pin `egui_extras` to 0.36.2, the last release on egui 0.36, as the
 workspace does. When `bevy_egui` moves to a new egui, every crate of the family needs
 a release for it before the workbench can follow, and the slowest decides. Chapter 1's
-inspector is the extreme case: with no release of `bevy-inspector-egui` for Bevy 0.20,
-`twin2-workbench` will use Volume 1's hand-built inspector.
+inspector shows how long that can take: `bevy-inspector-egui` released its version for
+Bevy 0.20 on 17 October 2026, nine days after Bevy and a day after this chapter was
+written.
 
 ## Putting it together: the workbench
 
@@ -886,8 +887,8 @@ The workbench is Volume 3's first piece of the twin's new interface, `twin2-work
 It replaces the KPI dashboard and the alarm list (Feathers and BSN) that Volume 2's
 twin keeps from Volume 1 with a docked workbench: the 3D view in a tab, `egui_plot`
 trends of throughput, work in progress and buffer levels, `egui_table` station and
-alarm lists, and an inspector tab, Volume 1's hand-built one until Chapter 1's crate
-has a release. A File menu opens line configurations (Volume 2, Chapter 1) and
+alarm lists, and an inspector tab built with Chapter 1's `bevy-inspector-egui`. A File
+menu opens line configurations (Volume 2, Chapter 1) and
 scenarios (Volume 2, Chapter 3) through the same dialogs and `FileChosen` message, and
 its texts come in English and German.
 

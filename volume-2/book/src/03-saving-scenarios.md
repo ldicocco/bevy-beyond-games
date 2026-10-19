@@ -765,7 +765,9 @@ hands to `moonshine-save`:
 
 Later chapters extend the lists: Chapter 4 adds the rules each station decides by
 (`StationRules`), the versions of the rule files a run used (`RuleVersions`) and the
-stream of due dates (`OrdersRng`). The meshes, transforms and picking observers that
+stream of due dates (`OrdersRng`); Chapter 11 adds the discrete mode's model of the
+robot cell after the line, and lets the physical mode add where its parts are and how
+fast they move (`SavedExtras`). The meshes, transforms and picking observers that
 `twin2-viz` adds to the same entities never reach the file, and neither do `RngSeed`,
 the global generator, `AppState` or `SimSpeed`. `twin2-core` does not even depend on `moonshine-save`: the scenario plugin
 makes `Save` a required component of the model's types with

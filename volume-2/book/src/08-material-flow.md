@@ -195,7 +195,7 @@ interacts with. Two colliders interact only if each one's memberships meet the o
 filters, so a barrier that belongs to `Barrier` and filters `Part` sees parts and
 nothing else. Parts get `FlowLayer::part()`, and everything else keeps the default,
 which the derive makes the first variant. (`Held` is for parts in a gripper, Chapter
-9.)
+9, and `Station` for the twin's stations as bodies, Chapter 10.)
 
 Why not make the layers a required component of `Barrier`, like `Sensor`? Because a
 required component only fills a gap, and `Collider` requires `CollisionLayers` too,
@@ -682,7 +682,7 @@ and the chapter's cell has shown what exact stamps take.
 
 Both binaries take `--physical`, and both add the physical mode with one helper, which
 a build without the `physics` feature (`twin2-edge`, Chapter 16) rejects (the robot
-cell is Chapter 9's):
+cell is Chapter 9's, the line's watch Chapter 10's):
 
 ```rust
 {{#include ../../code/crates/twin2-app/src/lib.rs:add_physics}}
@@ -711,7 +711,8 @@ the same lead time and an average WIP of 8.35, in 0.13 s: 28,000 times real time
 267. That ratio is the whole argument of the last section.
 
 The window adds the physical mode's view before the twin's own, because the view sizes
-its part meshes when it is built (where the view starts, `--view`, is Chapter 9's):
+its part meshes when it is built (where the view starts, `--view`, is Chapter 9's,
+and `--obstacle-at` Chapter 10's):
 
 ```rust
 {{#include ../../code/crates/twin2-app/src/main.rs:physical_window}}

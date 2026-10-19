@@ -150,7 +150,8 @@ pub fn save_scenario(
     }
     let file = File::create(path).map_err(|e| ScenarioError::Write(e.to_string()))?;
     let mut save = SaveWorld::default_into_stream(file);
-    save.components = saved_components();
+    // The model's components, and what other plugins add (Chapter 11).
+    save.components = saved_components_with(world.get_resource::<SavedExtras>());
     save.resources = saved_resources().allow::<ScenarioInfo>();
     world.trigger_save(save);
     // The observer queued the save as a command: apply it now.

@@ -1,0 +1,57 @@
+[package]
+name = "ch01-inspectors"
+description = "Inspectors generated from reflection with bevy-inspector-egui, around a small production cell (Chapter 1)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# The inspector is a development tool, so it is optional: the `inspector`
+# feature below brings in both crates. bevy-inspector-egui 0.38 is the release
+# for Bevy 0.20, on bevy_egui 0.43 and egui 0.36, like the workspace.
+bevy_egui = { workspace = true, optional = true }
+# Its default features are `bevy` (widgets for Bevy's mesh, image and camera
+# types, and the `quick` plugins, which need it), `documentation` (doc
+# comments as tooltips, through bevy_reflect's `reflect_documentation`) and
+# `egui_clipboard` (bevy_egui's clipboard, already on through bevy_egui's own
+# defaults). We name the first two. `highlight_changes`, which frames the
+# components that changed since the inspector last drew them, stays off.
+bevy-inspector-egui = { version = "0.38.0", default-features = false, features = [
+    "bevy",
+    "documentation",
+], optional = true }
+# ANCHOR_END: crates
+
+[dev-dependencies]
+# egui's own test harness: runs egui without a window, finds widgets through
+# AccessKit and simulates clicks, drags and typing. Same egui (0.36).
+egui_kittest = "0.36.2"
+
+[features]
+# ANCHOR: features
+# On by default so that the chapter's commands work as printed. A release
+# build leaves the inspector out with `--no-default-features`.
+default = ["inspector"]
+inspector = ["dep:bevy-inspector-egui", "dep:bevy_egui"]
+# ANCHOR_END: features
+screenshots = ["bevy/bevy_ci_testing"]
+
+[[example]]
+name = "ch01_station_inspector"
+required-features = ["inspector"]
+
+[[example]]
+name = "ch01_change_ticks"
+required-features = ["inspector"]
+
+[[example]]
+name = "ch01_inspector_cost"
+required-features = ["inspector"]
+
+[[test]]
+name = "inspector"
+required-features = ["inspector"]

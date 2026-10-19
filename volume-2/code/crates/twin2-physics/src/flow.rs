@@ -33,6 +33,9 @@ pub enum FlowLayer {
     /// A part held by a gripper (Chapter 9): it touches what a part
     /// touches, but not the gripper's cup, and barriers do not see it.
     Held,
+    /// The twin's stations as bodies (Chapter 10): queries and picking see
+    /// them, nothing collides with them.
+    Station,
 }
 
 impl FlowLayer {

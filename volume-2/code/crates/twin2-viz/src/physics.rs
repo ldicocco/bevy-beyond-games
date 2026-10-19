@@ -2,7 +2,9 @@
 //! the physics sees them, parts that glide between physics steps, and
 //! Avian's debug rendering as a layer that `P` switches on and off. Since
 //! Chapter 9, the robot cell after the line: its arm, and the finished
-//! parts it packs.
+//! parts it packs. Since Chapter 10, stations are picked by their bodies'
+//! colliders, the belts' entry lasers and jammed parts are drawn, and `J`
+//! lays an obstacle across the first belt (and clears it again).
 //!
 //! Required: `TwinVizPlugin`, and `twin2_physics::TwinPhysicsPlugin` and
 //! `PhysicalTransportPlugin` in the app. Insert `PartLook` with the physical parts' size before
@@ -11,11 +13,17 @@
 use avian3d::prelude::*;
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
 use bevy::color::palettes::tailwind;
+use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 use twin2_physics::mechanisms::{ArmPart, ArmShape};
 use twin2_physics::robot_cell::{Finished, RobotCell};
+use twin2_physics::sensing::DistanceSensor;
 use twin2_physics::transport::{Fixture, FixtureKind, OnBelt, PhysicalBelt};
+use twin2_physics::watch::{
+    BodyOf, Jammed, Obstacle, QueueLaser, StationBody, drop_obstacle, first_belt,
+};
 
+use crate::inspector::SelectedStation;
 use crate::scene3d::PartLook;
 
 /// Where the physical mode's view starts.
@@ -37,8 +45,9 @@ impl Plugin for TwinPhysicsViewPlugin {
             .insert_resource(PartLook {
                 size: twin2_physics::transport::PART_SIZE,
             })
-            // Colliders, contacts and joints as gizmos, off until `P`.
-            .add_plugins(PhysicsDebugPlugin)
+            // Colliders, contacts and joints as gizmos, off until `P`;
+            // picking against colliders (Chapter 10).
+            .add_plugins((PhysicsDebugPlugin, PhysicsPickingPlugin))
             .insert_gizmo_config(
                 PhysicsGizmos::default().without_axes(),
                 GizmoConfig {
@@ -55,6 +64,9 @@ impl Plugin for TwinPhysicsViewPlugin {
                     toggle_debug_layer,
                     look_at_first_belt,
                     look_at_robot_cell,
+                    pick_station_bodies,
+                    draw_watch,
+                    toggle_obstacle,
                 ),
             );
     }
@@ -75,6 +87,7 @@ fn decorate_fixtures(
             FixtureKind::Guide | FixtureKind::Stop => (tailwind::ZINC_400, false),
             // A barrier's beam, drawn as a thin red line across the belt.
             FixtureKind::Barrier => (tailwind::RED_500, true),
+            FixtureKind::Obstacle => (tailwind::AMBER_600, false),
             FixtureKind::Floor => continue,
         };
         commands.entity(entity).insert((
@@ -224,4 +237,79 @@ fn look_at_robot_cell(
     let (transform, controller) = &mut *camera;
     **transform = Transform::from_translation(eye).looking_at(target, Vec3::Y);
     controller.last_anchor_depth = -f64::from(eye.distance(target));
+}
+
+// ANCHOR: pick_station_bodies
+/// In the physical mode, stations are picked by their bodies' colliders
+/// (Chapter 10): a click on a body selects its station, and the station's
+/// mesh no longer takes part in mesh picking.
+fn pick_station_bodies(
+    mut commands: Commands,
+    bodies: Query<Entity, Added<BodyOf>>,
+    stations: Query<Entity, Added<StationBody>>,
+) {
+    for body in &bodies {
+        commands.entity(body).observe(
+            |click: On<PointerClick>,
+             bodies: Query<&BodyOf>,
+             mut selected: ResMut<SelectedStation>| {
+                if click.button == PointerButton::Primary
+                    && let Ok(body) = bodies.get(click.entity)
+                {
+                    selected.0 = Some(body.0);
+                }
+            },
+        );
+    }
+    for station in &stations {
+        commands.entity(station).insert(Pickable::IGNORE);
+    }
+}
+// ANCHOR_END: pick_station_bodies
+
+/// The belts' entry lasers, as far as they reach, and jammed parts.
+fn draw_watch(
+    lasers: Query<&QueueLaser>,
+    sensors: Query<(&DistanceSensor, &RayCaster)>,
+    jammed: Query<&Transform, With<Jammed>>,
+    part_look: Res<PartLook>,
+    mut gizmos: Gizmos,
+) {
+    for laser in &lasers {
+        let Ok((sensor, caster)) = sensors.get(laser.sensor) else {
+            continue;
+        };
+        let origin = caster.global_origin();
+        let reach = sensor.distance_m.unwrap_or(sensor.range_m);
+        let end = origin + caster.global_direction() * reach;
+        gizmos.line(origin, end, tailwind::RED_400.with_alpha(0.7));
+    }
+    for transform in &jammed {
+        let outline = Transform::from_translation(transform.translation)
+            .with_rotation(transform.rotation)
+            .with_scale(part_look.size + Vec3::splat(0.02));
+        gizmos.cube(outline, tailwind::RED_500);
+    }
+}
+
+/// `J`: an obstacle across the first belt, 1.6 m before its stop; `J`
+/// again clears every obstacle.
+fn toggle_obstacle(
+    mut commands: Commands,
+    input: Res<ButtonInput<KeyCode>>,
+    belts: Query<(Entity, &PhysicalBelt)>,
+    obstacles: Query<Entity, With<Obstacle>>,
+) {
+    if !input.just_pressed(KeyCode::KeyJ) {
+        return;
+    }
+    if !obstacles.is_empty() {
+        for obstacle in &obstacles {
+            commands.entity(obstacle).despawn();
+        }
+        return;
+    }
+    if let Some((conveyor, belt)) = first_belt(belts.iter()) {
+        drop_obstacle(&mut commands, conveyor, &belt, 1.6);
+    }
 }

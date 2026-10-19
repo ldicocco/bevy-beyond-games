@@ -1,0 +1,27 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  entity   [label="the oven entity\narchetype:\nComponentIds", fillcolor="#dbeafe", color="#1d4ed8"];
+  info     [label="ComponentInfo\nTypeId", fillcolor="#dcfce7", color="#15803d"];
+  registry [label="TypeRegistry\nregistration of Oven", fillcolor="#f3e8ff", color="#7e22ce"];
+  value    [label="&mut dyn Reflect\nvia ReflectFromPtr", fillcolor="#dcfce7", color="#15803d"];
+  {rank=same; entity; info; registry; value;}
+
+  subgraph cluster_walk {
+    label="for each value, then each field"; labelloc="b"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    widget [label="InspectorEguiImpl\nregistered for the type?", fillcolor="#ffedd5", color="#c2410c"];
+    draw   [label="its widget draws\nand edits the value\n(f32, String, Celsius)"];
+    shape  [label="struct, enum, list, map:\na grid, a combo box, rows;\nrecurse into fields"];
+  }
+  options [label="ReflectInspectorOptions\nper field: limits, units,\nentity display", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  entity -> info -> registry -> value;
+  value -> widget;
+  widget -> draw [label=" yes"];
+  widget -> shape [label=" no"];
+  shape -> widget [label=" each field", style=dashed];
+  options -> widget [label=" options of\nthe field", style=dashed];
+}

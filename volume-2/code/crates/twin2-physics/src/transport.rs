@@ -40,7 +40,8 @@ pub const ENTRY_M: f32 = PART_SIZE.x / 2.0 + 0.02;
 // ANCHOR_END: constants
 
 const BELT_THICKNESS: f32 = 0.04;
-const GUIDE_HEIGHT: f32 = 0.04;
+/// How far the guides stand above the belt's surface.
+pub(crate) const GUIDE_HEIGHT: f32 = 0.04;
 const SHEET: f32 = 0.01;
 const BELT_FRICTION: f32 = 0.6;
 const PART_FRICTION: f32 = 0.5;
@@ -54,6 +55,8 @@ pub enum FixtureKind {
     Stop,
     Barrier,
     Floor,
+    /// Something lying across a belt (Chapter 10's `drop_obstacle`).
+    Obstacle,
 }
 
 /// A static piece of the physical line: its full size, so a view can give
@@ -104,6 +107,8 @@ pub struct Floor;
 pub struct TransportStats {
     /// Parts that fell off a belt.
     pub lost: u32,
+    /// Jams the line's watch found (Chapter 10).
+    pub jams: u32,
 }
 
 impl PhysicalBelt {
@@ -134,6 +139,16 @@ pub struct PhysicalTransportPlugin;
 
 impl Plugin for PhysicalTransportPlugin {
     fn build(&self, app: &mut App) {
+        // ANCHOR: saved_physics
+        // A scenario saved in the physical mode keeps where every part is
+        // and how fast it moves (Chapter 11).
+        app.world_mut()
+            .get_resource_or_init::<SavedExtras>()
+            .allow::<Position>()
+            .allow::<Rotation>()
+            .allow::<LinearVelocity>()
+            .allow::<AngularVelocity>();
+        // ANCHOR_END: saved_physics
         app.init_resource::<TransportStats>()
             .add_observer(transport_physically)
             .add_systems(Startup, spawn_floor)
@@ -213,6 +228,7 @@ fn build_belts(
         Without<PhysicalBelt>,
     >,
     placements: Query<&Placement>,
+    saved: Query<SavedState>,
 ) {
     for (entity, name, mut conveyor, from, to) in &mut conveyors {
         let (Ok(from), Ok(to)) = (placements.get(from.0), placements.get(to.0)) else {
@@ -285,20 +301,42 @@ fn build_belts(
             entry,
             arrival,
         };
-        // Parts already on the conveyor (the initial work in progress, or a
-        // loaded scenario's) wait in a queue at the stop; the barrier decides
-        // again which of them has arrived.
+        // ANCHOR: restore_parts
+        // Parts already on the conveyor: a scenario saved in the physical
+        // mode put them back where they were, moving as they moved
+        // (Chapter 11); the initial work in progress, or a scenario saved
+        // in the discrete mode, waits in a queue at the stop. The barrier
+        // decides again which of them has arrived.
         for (k, carried) in conveyor.load.iter_mut().enumerate() {
             carried.arrived_at = None;
-            let along = length - PART_SIZE.x * (k as f32 + 0.5);
-            let center = path.at(along.max(ENTRY_M)) + up * PART_SIZE.y / 2.0;
-            commands
-                .entity(carried.part)
-                .insert(part_body(entity, center, rotation));
+            let mut part = commands.entity(carried.part);
+            match saved.get(carried.part) {
+                Ok((position, part_rotation, linear, angular)) => {
+                    part.insert(part_body(entity, position.0, part_rotation.0));
+                    part.insert((
+                        linear.copied().unwrap_or_default(),
+                        angular.copied().unwrap_or_default(),
+                    ));
+                }
+                Err(_) => {
+                    let along = length - PART_SIZE.x * (k as f32 + 0.5);
+                    let center = path.at(along.max(ENTRY_M)) + up * PART_SIZE.y / 2.0;
+                    part.insert(part_body(entity, center, rotation));
+                }
+            }
         }
+        // ANCHOR_END: restore_parts
         commands.entity(entity).insert(physical);
     }
 }
+
+/// What a scenario saved in the physical mode keeps of a part.
+type SavedState = (
+    &'static Position,
+    &'static Rotation,
+    Option<&'static LinearVelocity>,
+    Option<&'static AngularVelocity>,
+);
 
 /// The rotation that turns a fixture's `x` axis along a belt.
 fn yaw(path: &BeltPath) -> Quat {

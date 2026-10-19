@@ -38,6 +38,10 @@ pub struct LineFile {
     pub signal_program: Option<String>,
     pub stations: Vec<StationFile>,
     pub conveyors: Vec<ConveyorFile>,
+    /// The cell after the line, for the discrete mode (Volume 2, Chapter
+    /// 11). Optional: finished parts leave the line if absent.
+    #[serde(default)]
+    pub cell: Option<CellFile>,
 }
 
 fn default_step_s() -> f64 {
@@ -92,6 +96,21 @@ pub struct ConveyorFile {
     pub capacity: usize,
     /// Time a part needs from one end to the other, in seconds.
     pub transit_s: f32,
+}
+
+/// The cell after the line: `twin2-calibrate` measures it in the physical
+/// mode and writes this table.
+#[derive(Reflect, Deserialize, Debug, Clone, Copy, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CellFile {
+    /// How long a finished part rides the exit belt, in seconds.
+    pub transit_s: f32,
+    /// Mean time the cell needs per part, in seconds.
+    pub cycle_s: f32,
+    /// Coefficient of variation of that time.
+    pub cycle_cv: f32,
+    /// Finished parts that may wait for the cell.
+    pub buffer: u32,
 }
 
 /// Where the stations of a line stand in the hall, in meters: `x` runs

@@ -29,6 +29,7 @@ use bevy::ecs::schedule::SingleThreadedExecutor;
 use bevy::prelude::*;
 use bevy_rand::prelude::EntropyPlugin;
 
+pub mod cell;
 pub mod config;
 pub mod control;
 pub mod decisions;
@@ -43,6 +44,7 @@ pub mod transport;
 
 /// Everything a consumer of the twin usually needs.
 pub mod prelude {
+    pub use crate::cell::{CellConfig, CellRng, DiscreteCell};
     pub use crate::config::{
         BuiltLine, ConveyorConfig, LineChange, LineConfig, LineReconfigured,
         RebuildLine, SignalProgram, StationConfig, line_clock,
@@ -66,7 +68,9 @@ pub mod prelude {
         ChaCha8Rng, CycleTimeRng, FailureRng, OrdersRng, QualityRng, RepairRng,
         StationStreams, stream_rng, stream_seed,
     };
-    pub use crate::saved::{saved_components, saved_resources};
+    pub use crate::saved::{
+        SavedExtras, saved_components, saved_components_with, saved_resources,
+    };
     pub use crate::signals::{
         InfeedSignals, ProcessValue, SignalControllers, StationSignals,
         TwinSignalsPlugin, TwinSignalsSync, TwinSources, station_prefix, twin_tag_map,
@@ -168,6 +172,7 @@ impl Plugin for TwinModelPlugin {
             .init_resource::<ScenarioStatus>()
             .register_type::<model::Transport>()
             .register_type::<model::LineExit>()
+            .register_type::<(cell::DiscreteCell, cell::CellRng)>()
             // Nobody decides until a controller is registered (Chapter 4).
             .init_resource::<decisions::Controllers>()
             .add_message::<PartCompleted>()
@@ -261,6 +266,11 @@ impl Plugin for TwinSimPlugin {
                 (update_kpis, record_history)
                     .chain()
                     .in_set(SimSystems::Measure),
+                // The cell after the line, in the discrete mode (Chapter 11).
+                cell::run_discrete_cells
+                    .after(SimSystems::Transfer)
+                    .before(SimSystems::Measure)
+                    .run_if(in_state(SimState::Running)),
             ),
         );
     }

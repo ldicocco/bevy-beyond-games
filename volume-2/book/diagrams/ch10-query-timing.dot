@@ -1,0 +1,26 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  before [label="positions at t(N-1)", fillcolor="#dcfce7", color="#15803d"];
+
+  subgraph cluster_step {
+    label="physics step N, in FixedPostUpdate"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    narrow [label="broad and narrow phase:\ncontacts for t(N-1)", fillcolor="#ffedd5", color="#c2410c"];
+    solver [label="solver, substeps: the bodies move"];
+    trees  [label="dynamic and kinematic trees\nrefitted to t(N)", fillcolor="#f3e8ff", color="#7e22ce"];
+  }
+
+  after   [label="positions at t(N)", fillcolor="#dcfce7", color="#15803d"];
+  barrier [label="Chapter 8's barriers:\nlevel from the contacts,\nstamped t(N-1)", fillcolor="#ffedd5", color="#c2410c"];
+  casters [label="SpatialQuerySystems:\nevery RayCaster casts", fillcolor="#ffedd5", color="#c2410c"];
+  sensing [label="SensingSystems: beam barriers,\nlasers, curtains, scanners,\nstamped t(N)", fillcolor="#ffedd5", color="#c2410c"];
+  next    [label="FixedUpdate of step N+1:\nsensors sampled, control logic;\nqueries on demand see t(N)", fillcolor="#ffedd5", color="#c2410c"];
+
+  before -> narrow -> solver -> trees -> after;
+  narrow -> barrier [style=dashed];
+  after -> casters -> sensing -> next;
+  barrier -> next;
+}

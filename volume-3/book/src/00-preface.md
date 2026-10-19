@@ -80,19 +80,20 @@ particles, and Gaussian splats of real halls.
 **Part III — Many Users, and a Capstone** (Chapters 14–15) brings several users into one
 tool, and assembles the twin as an engineering tool.
 
-Read Chapter 2 first: later chapters put their tools into its workbench. Part II
+Read Chapters 1 and 2 first: Chapter 2's workbench shows Chapter 1's inspector in a
+tab, and later chapters put their tools into the workbench. Part II
 is largely independent of Part I, and its chapters of each other, except where a chapter
 says it builds on another. Chapter 14 assumes Volume 2's physics; Chapter 15 assumes the
 whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapters 2 to 5 are written. The other chapters appear
-as **sketches**: a short plan of the chapter, with draft prose where the content was
+This is a preliminary edition. Chapters 1 to 6 are written; Chapter 6 builds Avian
+from the commit Volume 2 pins, because Avian's release for Bevy 0.20 is not out yet.
+The other chapters appear as **sketches**: a short plan of the chapter, with draft prose where the content was
 already defined, the programs it will build, and the open questions to settle before
 writing. Each sketch says so on its first lines. Several chapters wait for crates that
-had no Bevy 0.20 release when this edition was produced (the inspector, the CAD mesh
-loaders, the vector-graphics crates, outlines, maps, particles, Gaussian splatting, and
+had no Bevy 0.20 release when this edition was produced (the CAD mesh loaders, the vector-graphics crates, outlines, maps, particles, Gaussian splatting, and
 Avian for the chapters that use physics); each of their sketches names a fallback. The
 pieces of the twin are built once Volume 2's twin is released, and the capstone is
 written last.

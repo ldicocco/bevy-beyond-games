@@ -77,24 +77,26 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   mode; it keeps Volume 1's interface. Volume 3's capstone, "the twin as an
   engineering tool", gives it a workbench, a schematic view and several operators.
 - **Readiness on 19 October:** Avian's port to 0.20 was merged on 18 October, but 0.8
-  is not released, so Volume 2's physics chapters build the merge commit, pinned, until
-  it is (Section 7.3). Volume 2 also waits for a navigation crate (Chapter 12) and
-  Copper (Chapter 18); its other crates are released or do not depend on Bevy. In
+  is not released, so Volume 2's physics chapters and Volume 3, Chapter 6 build the
+  merge commit, pinned, until it is (Section 7.3). Volume 2 also waits for a navigation
+  crate (Chapter 12) and Copper (Chapter 18); its other crates are released or do not depend on Bevy. In
   Volume 3, `bevy-inspector-egui` and `bevy_mod_debugdump` were released on 17
-  October, so Chapters 1 and 6 no longer wait for their crates. Still without a
+  October, and Chapters 1 and 6 were written on 19 October. Still without a
   release: vector graphics (lyon and Vello, with no 0.20 work at all), outlines, the
   CAD formats, `bevy_panorbit_camera` and splats (no work either), particles (ported
   on main), and the crates of the maps and grids chapter. Each waiting chapter has a
   fallback (Section 10).
 - **Volume 2's preliminary edition (16 October):** Chapters 1–6 and 13–17 are written,
   with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
-  the `twin2-*` crates. **On 19 October** Chapters 7 to 9 followed, against Avian's
-  merged port: the twin got its physical mode (`--physical`) and its robot cell. The
-  rest of Part II (Chapters 10–12) and Chapters 18–20 print as their sketches until
-  they are written (Appendix C).
+  the `twin2-*` crates. **On 19 October** Chapters 7 to 11 followed, against Avian's
+  merged port: the twin got its physical mode (`--physical`), its robot cell, sensors
+  from spatial queries with a watch for jams, physics state in its scenarios, and a
+  discrete model of the robot cell calibrated from the physical mode. Chapter 12 and
+  Chapters 18–20 print as their sketches until they are written (Appendix C).
 - **Volume 3's preliminary edition (16 October):** Chapters 2 to 5 are written,
-  with their crates in `volume-3/code/`; the order in which the other chapters are
-  written, from a crate survey of the same day, is Section 10.1. Chapter 5's trial
+  with their crates in `volume-3/code/`, and Chapters 1 and 6 followed on 19 October;
+  the order in which the other chapters are written, from a crate survey of the same
+  day, is Section 10.1. Chapter 5's trial
   chose `bevy_enhanced_input` for input actions (decision 5); Chapter 4 gives the
   built-in camera touch input, and describes `bevy_panorbit_camera`, which still has
   no 0.20 release, from its 0.35.1 source.
@@ -172,8 +174,9 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
 - Physics grows from one chapter to a part of six (Volume 2, Part II), and Avian
   appears in seven other chapters, two in Volume 2 and five in Volume 3 (Section 7).
 - Avian becomes the largest single dependency of Volume 2. Its port to 0.20 was
-  merged on 18 October, but 0.8 was not released on 19 October, so Chapters 7 to 9
-  build the merge commit, pinned in the workspace (Section 7.3). If the release missed
+  merged on 18 October, but 0.8 was not released on 19 October, so Chapters 7 to 11
+  (and Volume 3, Chapter 6) build the merge commit, pinned in the workspaces (Section
+  7.3). If the release missed
   the cutoff, Volume 2's Part II and the physical mode of its capstone would move as a
   block.
 - The twin's new version gets a physical mode next to its discrete one (Section 9.4),
@@ -465,8 +468,8 @@ means no 0.20 work was found in the repository.
 | MQTT, OPC UA, Modbus, serial | see Section 8.7 | Ch. 13, 17 | mostly independent of Bevy |
 | Data formats, loading flows | `bevy_common_assets`, `bevy_asset_loader` | Ch. 10, 16 | 0.20 |
 | Saving selected state | `moonshine-save` | Ch. 15 | 0.20 |
-| Remote tooling | `bevy_brp_extras` (screenshot, keyboard input, shutdown), `bevy_brp_mcp` (BRP as an MCP server, so AI agents can drive the app) | Ch. 17 | 0.20 |
-| Developer console | `bevy_console` | Ch. 14 | 0.20 |
+| Remote tooling | `bevy_brp_extras` (screenshot, keyboard input, shutdown), `bevy_brp_mcp` (BRP as an MCP server, so AI agents can drive the app); `brp_launch` builds with `--workspace`, unifying features (Volume 3, Chapter 6) | Ch. 17 | 0.20 |
+| Developer console | `bevy_console` 0.19.0, on `bevy_egui` 0.43; Volume 3, Chapter 6 works around three faults (its `ConsoleCommand` parameter declares no access, the ordering is configured in the wrong schedule, the log layer leaves NUL bytes) | Ch. 14 | 0.20 |
 | Schedule graphs | `bevy_mod_debugdump` | Ch. 6 | 0.20 (0.17.0, 17 Oct) |
 | Vector graphics | `bevy_vector_shapes` | Ch. 18, 19 | 0.20 |
 | Paths, diagrams, SVG | `bevy_prototype_lyon` and `bevy_vello` (both, decision 3); `bevy_svg` only as a fallback | Ch. 18, 19, 22 | not yet (all on 0.19) |
@@ -654,25 +657,26 @@ Volume 2 teaches it (Part II); Volume 3 uses it.
 
 From `crates/avian3d/Cargo.toml` and `src/` on Avian's main branch, 15 October, checked
 again on 19 October against commit `1070759b`, the merged port to 0.20 that Volume 2
-pins (Appendix C). The rows for Volume 2's Chapters 7 to 9 are confirmed by their code;
-confirm the others, and all of them again, against the 0.8 release.
+pins (Appendix C). The rows for Volume 2's Chapters 7 to 11 and Volume 3's Chapter 6 are
+confirmed by their code; confirm the others, and all of them again, against the 0.8
+release.
 
 | Avian provides | Cargo feature or module | Chapters |
 |---|---|---|
 | Rigid bodies, colliders, mass properties | default | Vol. 2: 7, 8 |
 | Fixed-time physics schedule (in `FixedPostUpdate`), substeps, transform interpolation | default; interpolation is part of `PhysicsPlugins`, opt-in per entity (there is no `interpolation` feature) | Vol. 2: 7 |
-| Debug rendering with gizmos | `debug-plugin` (default); `PhysicsDebugPlugin` is added on its own, not by `PhysicsPlugins` | Vol. 2: 7; Vol. 3: 6 |
-| Physics diagnostics, with an optional UI | the resources always; `bevy_diagnostic` writes them to Bevy's store, `diagnostic_ui` adds the UI | Vol. 2: 7; Vol. 3: 6 |
+| Debug rendering with gizmos | `debug-plugin` (default); `PhysicsDebugPlugin` is added on its own, not by `PhysicsPlugins` | Vol. 2: 7 to 10 |
+| Physics diagnostics, with an optional UI | the resources always; `bevy_diagnostic` writes them to Bevy's store (and exports `PhysicsTotalDiagnostics`), `diagnostic_ui` adds the UI | Vol. 2: 7; Vol. 3: 6 |
 | Sensors and collision events | default | Vol. 2: 8 |
 | Collision hooks: contact modification, used for the belts' surface speed | default; one set of hooks per app | Vol. 2: 8 |
 | Joints (fixed, distance, prismatic, revolute, spherical) and joint motors | `xpbd_joints` (default); `LinearMotor`, `AngularMotor`, three `MotorModel`s | Vol. 2: 9 |
-| Ray casts, shape casts, point and shape intersections | `spatial_query` | Vol. 2: 10, 12 |
-| Collider picking backend | `bevy_picking` (default) | Vol. 2: 10; Vol. 3: 10 |
+| Ray casts, shape casts, point and shape intersections | no feature: `SpatialQueryPlugin` is always in `PhysicsPlugins`, the queries need a collider backend (`parry-f32`); `RayCaster`s cast in `SpatialQuerySystems`, after the step | Vol. 2: 10, 11, 12 |
+| Collider picking backend | `bevy_picking` (default); `PhysicsPickingPlugin` is added on its own | Vol. 2: 10; Vol. 3: 10 |
 | Colliders from meshes | `collider-from-mesh` (default) | Vol. 3: 7 |
 | Character controller utilities (move and slide) | module `character_controller`, no feature; in the 0.20 port | Vol. 2: 12 |
-| Cross-platform determinism | `enhanced-determinism` | Vol. 2: 11 |
+| Cross-platform determinism | `enhanced-determinism` (`libm` in Avian, `bevy_math`, parry and `bevy_heavy`); Avian's CI checks a 2D scene only | Vol. 2: 11 |
 | Double precision | `f64`, `parry-f64` | Vol. 3: 11 |
-| Serializable physics components | `serialize` | Vol. 2: 11; Vol. 3: 14 |
+| Serializable physics components | `serialize` (serde); not needed to save them with `moonshine-save`, which uses reflection | Vol. 3: 14 |
 | Colliders for loaded scenes | `bevy_scene` (enables `bevy/bevy_world_serialization`; not a serialization feature) | Vol. 3: 7 |
 | 2D physics | `avian2d` | Vol. 2: 12 (2D floor plans) |
 
@@ -683,7 +687,11 @@ confirm the others, and all of them again, against the 0.8 release.
 - **Volume 2, Chapter 20, Capstone:** the twin's physical mode (Section 9.4).
 - **Volume 3, Chapter 6, Developer tooling:** Avian's physics schedule, with its own
   system sets, as the example for `bevy_mod_debugdump`; physics diagnostics next to
-  Bevy's `DiagnosticsOverlay`.
+  Bevy's `DiagnosticsOverlay`. Written on 19 October: Avian runs under `MinimalPlugins`
+  with `TransformPlugin` and the features `3d`, `parry-f32`, `parallel` and
+  `bevy_diagnostic`; `PhysicsSystems::First` is not empty in debug builds
+  (`assert_components_finite` reads `LinearVelocity`, so a drive there is an unordered
+  conflict).
 - **Volume 3, Chapter 7, Engineering geometry:** colliders from loaded OBJ and STL
   meshes: convex hulls, convex decomposition, triangle meshes, and what each costs.
 - **Volume 3, Chapter 10, Selection:** builds on Volume 2's collider picking where it
@@ -694,23 +702,29 @@ confirm the others, and all of them again, against the 0.8 release.
 - **Volume 3, Chapter 14, Multi-user:** one authority runs the physics; clients
   receive transforms and interpolate. What to replicate and what to predict.
 
-What a physics scenario must store (positions, velocities, sleeping bodies, joint
-state) and what it can rebuild is now part of Volume 2, Chapter 11, inside Part II.
+What a physics scenario must store (positions, velocities, transforms) and what it
+rebuilds (colliders, joints) is Volume 2, Chapter 11's, written on 19 October.
 
 ### 7.3 Risks
 
 - **Concentration.** One crate carries Volume 2's Part II and parts of seven other
   chapters. The port to 0.20 was merged on 18 October (#1084), but 0.8 was not
-  released on 19 October, and Chapters 7 to 9 build the merge commit. If the release
+  released on 19 October, and Chapters 7 to 11 and Volume 3's Chapter 6 build the merge
+  commit. If the release
   missed the cutoff, Part II and the physical mode of Volume 2's capstone would move to
   the next edition together.
 - **From the commit to the release.** Avian's 0.8 milestone still had five open items
   on 19 October, among them #958, which combines `LinearVelocity` and
-  `AngularVelocity` under one `Velocity` (seven files of Chapters 7 to 9 and
+  `AngularVelocity` under one `Velocity` (files of Chapters 7 to 11 and
   `twin2-physics` use them), and #817, the fix for issue #776: pausing `Time<Physics>`
   runs one more step, as Chapter 7 measured. When 0.8 is out, replace the git
-  dependency, rerun Chapters 7 to 9's programs and tests, and compare their measured
+  dependency, rerun Chapters 7 to 11's programs and tests, and compare their measured
   numbers with the text.
+- **Joints in saved worlds.** Avian's joints implement `MapEntities` and register
+  `ReflectMapEntities`, but Bevy 0.20's world loading maps a component through the
+  `Component` trait's own `map_entities`, which their derive leaves empty: a loaded
+  joint names the bodies of the process that saved it (Volume 2, Chapter 11 saves the
+  grip as data of its own). Check again with 0.8; worth an upstream issue.
 - **Churn.** Avian is pre-1.0 and changes its API between releases. Crates per
   chapter contain the damage, but each Avian release means revising up to thirteen
   chapters across the two volumes.
@@ -903,10 +917,14 @@ and the signal model (Chapter 6) connects them to the rest:
 The imperfections matter: control logic tested only against perfect signals fails on
 the first noisy one.
 
-On 19 October Chapters 8 and 9 had built their rows, except the encoder on a belt.
-Their mechanisms live in `twin2-physics` and know nothing about the twin; the
-twin's stops and drives are not actuators yet, and the robot cell's ten signals are
-not in the twin's tag map (Appendix C).
+On 19 October Chapters 8 to 10 had built their rows, except the encoder on a belt.
+Chapter 10 added a beam barrier, a laser distance sensor, a measuring light curtain and
+a scanner (`twin2-physics::sensing`; the 2D lidar is a `Scanner` in a horizontal
+plane, used as a profile scanner in Chapter 10 and left to Chapter 12 on vehicles).
+Their mechanisms live in `twin2-physics` and know nothing about the twin; the twin's
+stops and drives are not actuators yet, and the robot cell's ten signals and the
+belts' entry lasers (`<station>.infeed_distance`) are not in the twin's tag map
+(Appendix C).
 
 ### 8.9 Effects on the rest of the plan
 
@@ -1058,8 +1076,8 @@ Decision 2's largest effect. Version 2 runs in either mode, chosen at startup:
 |---|---|---|
 | Conveyor | FIFO with a capacity and a transit time | A belt carrying parts as rigid bodies; capacity follows from length and part size |
 | A part arrives | when `transit_s` has elapsed | when it enters a sensor at the end of the belt |
-| Step | 0.5 s | 64 Hz, Bevy's default (decision 18), with substeps |
-| Speed | an eight-hour shift in 0.5 to 1 s, headless (Volume 1, Chapter 27), so a year in 10 to 20 minutes | headless, an hour in 14 to 20 s (267 times real time, 184 with the robot cell; Chapters 8 and 9); in a window, at most 16 times real time |
+| Step | 0.5 s; 1/64 s for lines whose cycles last seconds (Chapter 11) | 64 Hz, Bevy's default (decision 18), with substeps |
+| Speed | an eight-hour shift in 0.5 to 1 s, headless (Volume 1, Chapter 27), so a year in 10 to 20 minutes; at a step of 1/64 s about 30 times slower (Chapter 11) | headless, an hour in 14 to 22 s (267 times real time, 184 with the robot cell, about 165 with the line's watch; Chapters 8 to 10); in a window, at most 16 times real time |
 | Good for | what-if batch runs, KPIs, optimization | mechanisms (robot cell, vehicles), collisions, jams, visual fidelity |
 
 The two modes check each other: transit times measured in the physical mode
@@ -1082,16 +1100,34 @@ Settled by Volume 2, Chapters 7 and 8 (19 October; Appendix C):
   scrapped, lead time 7.3 min), also with the robot cell. Only the front part of a
   physical belt arrives, which matters to Chapter 4's dispatch rules.
 
-Still open:
+Settled by Volume 2, Chapter 11 (19 October; Appendix C):
 
-- **Determinism.** The discrete mode keeps a determinism test. The physical mode is
-  deterministic on one machine with a fixed step, and across platforms only with
-  `enhanced-determinism` (Volume 2, Chapter 11); check that Avian's `parallel` feature
-  keeps results on one machine identical.
-- **Calibration.** Transit times measured in the physical mode feed the discrete one
-  (Chapter 8 measured them; a free part's travel time is exact). In the discrete mode
-  the robot cell is absent; a station whose cycle time comes from the physical mode is
-  Chapter 11's.
+- **Determinism.** Both modes keep a determinism test. On one machine the physical
+  mode gives the same state hash however the steps are sliced into updates (1, 64 or
+  3,840 per update), with Avian's `parallel` feature on one or six compute threads, and
+  with the static scene spawned in reverse order. Two things break it: a stream shared
+  between a sensor and the model, and an order of systems the schedule leaves open
+  (unordered systems ran in the reverse of the written order). Streams are keyed by
+  name, never by `Entity`. Across platforms the twin offers `enhanced-determinism` as a
+  feature, off by default: it swaps the platform's math functions for `libm`, changes
+  every hash on the same machine, and is checked by Avian's CI on a 2D scene only.
+- **Physical state in scenarios.** `SavedExtras` lets the physics plugin add `Position`,
+  `Rotation` and both velocities to the saved lists; a save after half an hour,
+  continued in a new process, gives the uninterrupted hour's report. Physical branches
+  run. The discrete mode refuses a physical scenario (the step is in the structure
+  hash).
+- **Calibration.** The discrete mode gains an optional model of the robot cell, the
+  line file's `[cell]` table (`transit_s`, `cycle_s`, `cycle_cv`, `buffer`): a
+  conveyor and a server, measured by `twin2-calibrate` over eight physical hours of
+  `line1-fast`, a line whose cycles of about 3 s let the cell decide the throughput.
+  Calibrated, the discrete mode gives the physical mode's KPIs (774 ± 62 parts an hour
+  against 775 ± 62, lead time 1.96 against 1.95 min, WIP 26.1 in both, the last station
+  blocked 38.4% against 38.2%); without the cell it reports 877 parts, 0.98 min and a
+  WIP of 14.9. Both modes must step short against the cycles: at 0.5 s every cycle
+  ends on the next tick, which cost `line1-fast` 6% of its throughput, so its file sets
+  1/64 s, and the discrete mode then runs an hour in 4.2 s against the physical mode's
+  38 (dev profile). The conveyors need no calibration: the physical mode sets each
+  belt's speed from `transit_s`.
 
 ### 9.5 New capabilities
 
@@ -1123,18 +1159,18 @@ Still open:
 
   | Crate | Contents | Built in Volume 2, chapters |
   |---|---|---|
-  | `twin2-core` | the refactored model, the transport seam and the discrete transport, the decisions the plant asks, the twin's signals | 1–4, 6, 8, 9, 20 |
+  | `twin2-core` | the refactored model, the transport seam and the discrete transport, the decisions the plant asks, the twin's signals, the discrete model of the robot cell (`[cell]`) | 1–4, 6, 8, 9, 11, 20 |
   | `twin2-control` | the built-in rules, the scripting host, routing to external controllers (decision 25) | 4, 19 |
-  | `twin2-scenarios` | configuration assets (TOML, CSV), the loading state, saving | 1, 3 |
+  | `twin2-scenarios` | configuration assets (TOML, CSV), the loading state, saving, with the extras other plugins add (`SavedExtras`) | 1, 3, 11 |
   | `twin2-signals` | the signal layer: sensors, actuators, quality, the tag map, simulation, replay and device sources | 6 |
   | `twin2-io` | the tokio runtime, the driver shape, link state | 5 |
   | `twin2-protocols` | MQTT, OPC UA and Modbus clients and servers over the signal layer; the ESP32 node driver | 13, 14 |
   | `twin2-recording` | MCAP recording and replay of signals | 17 |
-  | `twin2-physics` | the physics step (`TwinPhysicsPlugin`), belts and barriers, the physical transport, mechanisms (cylinders, encoders, a vacuum cup, a SCARA arm), the robot cell and packing line; later sensors from spatial queries, physics state, vehicles | 7 to 12 |
+  | `twin2-physics` | the physics step (`TwinPhysicsPlugin`), belts and barriers, the physical transport, mechanisms (cylinders, encoders, a vacuum cup, a SCARA arm), the robot cell and packing line, sensors from spatial queries and the line's watch (stations as bodies, entry lasers, jams), physics state in scenarios; later vehicles | 7 to 12 |
   | `twin2-messages` | `no_std` message types shared with the firmware | 14 |
   | `twin2-node` | the ESP32 firmware, in its own workspace (`code/firmware/`) | 14, 19 |
   | `twin2-viz` | the 3D scene and panels of Volume 1's twin, with a signal panel, a view of the physical mode (feature `physics`) and collider picking | 6, 8, 9, 10 |
-  | `twin2-app` | the binaries (`--physical` with the feature `physics`), a terminal dashboard for headless runs, BRP | 1, 3, 4, 8, 9, 13 to 17, 20 |
+  | `twin2-app` | the binaries (`--physical` with the feature `physics`, `--obstacle-at`), a terminal dashboard for headless runs, BRP, `twin2-calibrate` | 1, 3, 4, 8 to 11, 13 to 17, 20 |
   | `twin2-edge` | the slim headless twin for the Raspberry Pi: `twin2-app`'s headless binary without rendering, windows, audio or physics, and a simulated station node | 16 |
 
   The table follows the code as written on 19 October. `twin2-signals` depends on
@@ -1177,6 +1213,16 @@ pieces.
 - **Volume 2's refactorings prepare it:** the model split from the simulation (1),
   entity mapping (5), the view split into plugins (7) and line-wide state on the line
   entity (10). On 19 October 7 and 10 were only partly done (Section 9.3).
+- **From the chapters written on 19 October** (Volume 3, Chapters 1 and 6): the
+  inspector tab of `twin2-workbench` is Chapter 1's `machine_panel` with the model's
+  crate name `twin` (the core's `#[type_path = "twin"]`), registered after
+  `TwinModelPlugin`; options on the statistics' `f64` fields must be
+  `NumberOptions<f64>` (options are `dyn Any`; a wrong type is silently ignored); the
+  twin pauses through the line's `RunState`, never `StateInspectorPlugin<SimState>`,
+  which would compile (sub-states are freely mutable) and bypass it. `twin2-studio`
+  adds a `twin/command` BRP method beside `twin/kpis`, `twin/save` and `twin/load`, a
+  `dev-tools` feature that bundles the console, `bevy_brp_extras` and the inspector, and
+  Chapter 6's read-only allow-list of methods while a device source is active.
 - **Volume 2's crates stay as released** (decision 30). Volume 3's own settings
   (station models, symbols, a map reference, a scanned hall) go in a view
   configuration next to the line configuration. Check early that `twin2-viz`'s plugin
@@ -1204,14 +1250,13 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   depend on Bevy (drivers, protocol stacks, `bevy_serialport`); physics (Chapters 7
   to 11) and the physical mode of Chapter 19 follow Avian.
   **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written; **on 19
-  October:** Chapters 7 to 9, against Avian's merged but unreleased port (Appendix C).
-  **Ready next in Volume 2:** Chapters 10 and 11 (Avian only, on the same pinned
-  commit) and Chapter 19 (no crate beyond Avian and Chapter 13's); Chapters 12 and 18
-  wait for their crates (table below), and Chapter 20 comes last.
-  **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written (Appendix C).
-  The order for the other chapters is Section 10.1.
-- **A pinned commit is a draft.** Chapters 7 to 9 depend on Avian through git, pinned
-  to the merge commit `1070759b`. That is fine while drafting, but not for publishing:
+  October:** Chapters 7 to 11, against Avian's merged but unreleased port (Appendix C).
+  **Ready next in Volume 2:** Chapter 19 (no crate beyond Avian and Chapter 13's);
+  Chapters 12 and 18 wait for their crates (table below), and Chapter 20 comes last.
+  **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
+  Chapters 1 and 6 (Appendix C). The order for the other chapters is Section 10.1.
+- **A pinned commit is a draft.** Volume 2's Chapters 7 to 11 and Volume 3's Chapter 6
+  depend on Avian through git, pinned to the merge commit `1070759b`. That is fine while drafting, but not for publishing:
   when 0.8 is released, the workspace moves to it, and every physics chapter is rerun
   against the release (Section 7.3).
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
@@ -1222,7 +1267,7 @@ Volume 2's chapters waiting for crates, on 19 October:
 
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
-| 7–11 Physics | Avian | port merged on 18 Oct (#1084), 0.8 not released; Chapters 7–9 written on the merge commit | Part II and the physical mode move to the next edition |
+| 7–11 Physics | Avian | port merged on 18 Oct (#1084), 0.8 not released; Chapters 7–11 written on the merge commit | Part II and the physical mode move to the next edition |
 | 12 Vehicles | `vleue_navigator` or `bevy_landmass` | landmass branch on rc.1; vleue only a Dependabot bump (no change since 15 Oct) | track-guided vehicles following a graph (Volume 1, Chapter 8); only the free-navigation half of the chapter is lost |
 | 18 Robots | Copper (`cu29`) | Bevy 0.19.1, Avian 0.7; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | Avian merged, not released; polling documented only for OpenPLC 3 | the discrete mode only; OpenPLC as Modbus server, the twin as client |
@@ -1235,7 +1280,7 @@ table on 17 October, when both were released for 0.20.
 |---|---|---|---|
 | 2 Workbench, localization section | `bevy_fluent` | PR #61, updated 19 Oct; the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
 | 4 Cameras | `bevy_panorbit_camera` | no 0.20 work (none on 19 October either; the chapter is written without it) | the built-in camera only, with touch input |
-| 6 Developer tooling | Avian, for its schedule as the example graph | merged, not released | another schedule as the example: Bevy's `Main`, or the twin's |
+| 6 Developer tooling | Avian, for its schedule as the example graph | merged, not released; the chapter is written on the commit Volume 2 pins | another schedule as the example: Bevy's `Main`, or the twin's |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as in Volume 1, Chapter 16 |
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
 | 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19) |
@@ -1258,7 +1303,8 @@ Other rules:
 - **Shared egui version.** `bevy_egui`, `egui_plot`, `egui_dock`, `egui_tiles`,
   `egui_table`, `egui_extras` and `egui-snarl` must all use the same egui version
   (0.36 today), or the build contains two incompatible copies of egui. They are
-  pinned together in Volume 3's workspace. egui 0.37 and `egui_extras` 0.37 were
+  pinned together in Volume 3's workspace, with `egui_kittest` 0.36.2, which Volume 3,
+  Chapter 1 uses in its tests only. egui 0.37 and `egui_extras` 0.37 were
   released on 15 October, so `egui_extras` stays at 0.36.2 until `bevy_egui` moves;
   none of the other egui crates had work for 0.37 on 16 October, and on 19 October
   `bevy_egui` had only a Dependabot PR for it (#508). `bevy-inspector-egui` 0.38 is on
@@ -1272,7 +1318,7 @@ Other rules:
 
 ### 10.1 The order of writing Volume 3
 
-From the surveys of 16 and 19 October (Appendix C). Chapters 2 to 5 are written; for
+From the surveys of 16 and 19 October (Appendix C). Chapters 1 to 6 are written; for
 the others, three things decide when they can be written: a crate release, Avian's
 release and Volume 2's physics chapters (Part II), and the tagged release of Volume
 2's twin, which every piece of the twin in Volume 3 depends on (decision 30).
@@ -1281,10 +1327,10 @@ release and Volume 2's physics chapters (Part II), and the tagged release of Vol
 |---|---|---|---|
 | 5 Input actions | both candidates released (`bevy_enhanced_input` 0.27, `leafwing-input-manager` 0.22) | decision 5 | written on 16 October; the trial settled decision 5 |
 | 4 Cameras | built-in camera ready; `bevy_panorbit_camera` has no 0.20 work | — | written on 16 October; the `bevy_panorbit_camera` section is planned until the crate has a release |
-| 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | now |
-| 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example | at Avian's release, or now on the commit Volume 2 pins |
+| 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
+| 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example | written on 19 October, on the commit Volume 2 pins |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders | at Avian's release, or now on the commit Volume 2 pins |
-| 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking) | after Volume 2, Chapter 10 |
+| 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | now, with the material fallback |
 | 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 or `bevy_replicon_quinnet` 0.21 | decision 4; Volume 2's Part II | after Volume 2's Part II |
 | 12 Particles | `bevy_hanabi`: 0.20 port merged on main (15 October), not released | — | at its release |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
@@ -1302,21 +1348,20 @@ Suggested order:
    `bevy_panorbit_camera` comparison stays a short section on the 0.35.1 API, and its
    program `ch04_turntable` is planned, until the crate has a release; drop both at the
    cutoff otherwise (Section 10's table).
-3. **Chapter 1, inspectors**, now: `bevy-inspector-egui` 0.38.0 was released on 17
-   October, on the `bevy_egui` and egui versions Volume 3 pins, and the chapter needs
-   no physics. Its twin piece waits for the tagged twin, like the others (step 9).
-4. **Chapter 6, developer tooling**, with `bevy_mod_debugdump` 0.17.0 (released on 17
-   October), so BRP's `schedule.graph` is no longer needed as the fallback. Its example
-   graph is Avian's schedule: write it at Avian's release, or before, on the commit
-   Volume 2 pins (Volume 3's workspace would pin the same commit, and move to 0.8 with
-   Volume 2).
+3. **Chapter 1, inspectors.** Done on 19 October, with `bevy-inspector-egui` 0.38.0
+   on the `bevy_egui` and egui versions Volume 3 pins (Appendix C). Its twin piece
+   waits for the tagged twin, like the others (step 9).
+4. **Chapter 6, developer tooling.** Done on 19 October, with `bevy_mod_debugdump`
+   0.17.0 and Avian's schedule as the example graph, on the commit Volume 2 pins; the
+   chapter's crate pins it in its own manifest, and moves to 0.8 with Volume 2
+   (Appendix C).
 5. **Chapter 7, engineering geometry**, at the same point as Chapter 6: write it with
    the fallback loaders over `tobj` and `stl_io`, which teach the loader and the
    coordinate conventions better than a plugin would; mention `bevy_obj` and `bevy_stl`
    as they release.
-6. **Chapter 10, selection**, after Volume 2, Chapter 10, whose collider picking it
-   builds on; with `bevy_mod_outline` if it has released, with the material fallback
-   otherwise.
+6. **Chapter 10, selection**, now that Volume 2, Chapter 10 is written: it builds on
+   `PhysicsPickingPlugin` (closest hit only in 3D, `Pickable::IGNORE` respected); with
+   `bevy_mod_outline` if it has released, with the material fallback otherwise.
 7. **Chapter 14, multi-user tools**, after Volume 2's Part II, since physics
    replication is half of it. Two replicon transports are released, so the
    example-only backend is no longer the fallback; settle decision 4 first.
@@ -1453,6 +1498,11 @@ Still open:
   at Volume 2's cutoff.
 - **Chapter 20:** the input plugin is mouse-only; touch is mentioned in a sentence,
   which now points to Volume 3. No change needed.
+- **Chapter 17, remote protocol** (from Volume 3, Chapter 6, on 19 October): a BRP
+  batch over HTTP is answered one request per frame, not as a transaction; a port
+  that is taken fails silently; the render world's port 15703 has no setter, so two
+  windowed BRP apps on one machine collide without an error. Mention it in the
+  chapter's pitfalls.
 - **The twin's code (Chapter 27)** stays unchanged (decision 7). The version Volume 2's
   twin starts from is tagged `volume-1-twin` (16 October; a local tag until the
   repository is pushed).
@@ -1701,6 +1751,262 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 19 October 2026: Volume 3, Chapter 6
+
+Chapter 6 (developer tooling) was written with `bevy_console` 0.19.0,
+`bevy_mod_debugdump` 0.17.0 and `bevy_brp_extras` 0.23.0, and with Avian from the commit
+Volume 2 pins (`1070759b`, in the chapter crate's own manifest), in
+`volume-3/code/crates/ch06-developer-tooling`: the windowed `ch06_console` (`--demo`,
+`--read-only`), the headless `ch06_schedule_graphs` and `ch06_remote_driver`, which
+starts the cell as a child process and drives it over BRP, or over MCP with
+`bevy_brp_mcp` 0.23.0; eleven tests. The cell is Chapter 5's (a press, an oven and a
+packer on two belts, discrete) with a physical outfeed: a kinematic pusher, a sensor
+barrier and a static table. A `dev-tools` feature, on by default, gates the tools.
+Decisions and findings, beyond the sketch:
+
+- **Decisions:** one command layer for every front end, Chapter 5's with arguments:
+  `CommandRequest { command, via }`, executed by a `CellControl` system parameter in
+  one place; the console, BRP methods and agent tools all go through it, and every
+  command is logged as a console line that can be replayed. Queries are kept apart from
+  commands (`kpi` in the console, `cell.status` over BRP). The cell's methods are agent
+  tools (`register_agent_tool`, with `schemars` schemas). A read-only mode is an
+  allow-list of 14 methods, without screenshots, input, `world.observe` and
+  `world.watch`; refused methods are replaced in `Plugin::finish`. The figure of
+  `FixedPostUpdate` is filtered to the outfeed and Avian's sets; the physics schedule
+  is drawn by hand from `schedule.graph` data.
+- **Findings in `bevy_console` 0.19:** its `ConsoleCommand<T>` parameter declares no
+  access, so the scheduler and ambiguity detection cannot see what it reads and writes
+  (a test shows it); `ConsoleSet`'s ordering and `have_commands` are configured in
+  `EguiPrimaryContextPass` while the command systems run in `Update`, where they do not
+  apply; `make_layer` and `make_filtered_layer` clear their buffer without resetting the
+  position, which leaves NUL bytes in the log (the chapter writes its own layer); a
+  single-line `TextEdit` gives up focus on Enter; the derive takes the first `name =`
+  value; the console cannot be a workbench tab (its UI function is private); a command
+  entered in frame n runs in the next `Update`.
+- **Findings in `bevy_mod_debugdump` 0.17:** a dark style by default; filtering drops
+  nested sets without matching systems and chains the edges through them; its
+  command-line plugin exits on unknown arguments; the render-graph module is no longer
+  exported.
+- **Findings in Bevy 0.20's remote protocol:** `schedule.graph` is
+  `bevy_dev_tools::schedule_data`, with per-system filtered accesses, resources as
+  components with `IsResource`; running schedules (`Main`, `RemoteLast`) are not
+  available, and build-pass edges need `RemotePlugin`'s observer. A batch over HTTP is
+  answered one request per frame, not as a transaction. A port that is taken fails
+  silently, and the render world's port 15703 has no setter (Section 12).
+- **Findings in Avian at `1070759b`:** three nested schedules (`PhysicsSystems` in
+  `FixedPostUpdate`, `PhysicsStepSystems` in `PhysicsSchedule`, ten `SolverSystems` sets,
+  and `SubstepSchedule` with velocity, warm start, constraints, position, relax and
+  damping); it runs headless under `MinimalPlugins` and `TransformPlugin` with
+  `3d`, `parry-f32`, `parallel` and `bevy_diagnostic`. `PhysicsSystems::First` is not
+  empty in debug builds (`assert_components_finite` reads `LinearVelocity`), so a drive
+  in it is an unordered conflict (Section 7.2). `Prepare` runs Bevy's transform
+  propagation; the diagnostics resources are reflected.
+- **Findings in `bevy_brp_extras` 0.23 and `bevy_brp_mcp` 0.23:** 21 methods; the plugin
+  adds `RemotePlugin`, `RemoteHttpPlugin` and `FrameTimeDiagnosticsPlugin` if they are
+  missing, so a `RemotePlugin` added after it panics as a duplicate (a test shows it).
+  `send_keys` writes keyboard and window events in `RemoteLast`; `ButtonInput` sees them
+  in the next `PreUpdate`; `type_text` takes two frames per character (its docs say one);
+  a screenshot is answered once the PNG is written, black when the screen is locked. The
+  MCP server speaks rmcp over stdio, with 52 tools in 10 groups, 17 of them read-only;
+  `brp_launch` runs `cargo build --workspace --example X`, which unifies features and
+  recompiled Bevy; `brp_list_bevy` guessed the BRP level wrong for the chapter's
+  programs. Installing it failed with `LIBCLANG_PATH` pointing at the ESP toolchain,
+  and worked with Xcode's libclang.
+- **Measured:** `FixedPostUpdate` has 23 systems, 37 sets, 49 orderings and two
+  conflicts; `PhysicsSchedule` 71, 99 and 143; `SubstepSchedule` 13, 20 and 13. The
+  outfeed's step takes 0.027 to 0.031 ms. BRP lists 46 methods (23 built in, 2 of the
+  cell's, 21 extras); an injected key lands between status reports two frames apart; a
+  1280x720 screenshot takes 66 to 83 ms. The first `brp_launch` took 226 s, later ones 2
+  to 7 s. `dev-tools` adds 34 crates (490 against 456).
+- **Not done:** no AI assistant was driven through MCP; the console as a workbench tab
+  is an exercise; `--read-only` is enforced in the handlers, not at the HTTP layer;
+  mouse, gamepad and `type_text` are not exercised; macOS only. The driver's and MCP's
+  screenshots came out black (the screen was locked); `run_examples.py --screens`
+  should refresh the chapter's window screenshot, taken before two small changes to the
+  demo's timing.
+
+### 19 October 2026: Volume 3, Chapter 1
+
+Chapter 1 (inspectors from reflection) was written with `bevy-inspector-egui` 0.38.0
+(`default-features = false`, features `bevy` and `documentation`, behind the crate's
+own feature `inspector`) in `volume-3/code/crates/ch01-inspectors`: the windowed
+`ch01_world_inspector` (`--demo`) and `ch01_station_inspector`, the headless
+`ch01_change_ticks` and `ch01_inspector_cost`; ten tests, with `egui_kittest` 0.36.2 as
+a development dependency. The crate stands alone. Chapter 2's text now builds its
+inspector tab with Chapter 1's crate. Decisions and findings, beyond the sketch:
+
+- **Decisions:** the model has no dependency on the inspector. A `CellInspectorPlugin`
+  registers limits, units, widgets and read-only fields by field name
+  (`StructInfo::index_of`, `Target::Field`); the derive is used once, on `CellSpeed`,
+  behind `cfg_attr`. F12 toggles the inspector. A machine panel is built from
+  `RestrictedWorldView::split_off_component` and `InspectorUi::for_bevy`, and shows the
+  model's components by `TypePathTable::crate_name()`. Custom type data,
+  `ReflectReadOnly`, through `CreateTypeData`; a `Celsius` newtype with its own widget
+  (unit, limit band, no update while editing, no clamping of existing values). Settings
+  (`Oven`) are kept apart from measurements (`OvenTemperature`).
+- **Findings in 0.38.0:** the quick plugins do not add `EguiPlugin`, and panic without it
+  (the crate's front-page example omits it); each is one exclusive system in
+  `EguiPrimaryContextPass`. Components are reached through `ReflectFromPtr`; unregistered
+  types show "not registered"; immutable components, every relationship component among
+  them, are read-only, while relationship targets are editable lists. Showing a value
+  marks nothing changed (0 changes in 120 frames, measured with `egui_kittest`); a drag
+  changes it once per moving frame; typing "200" wrote 50, 50 and 200 kN
+  (`update_while_editing` is on by default and clamps to the minimum); showing a value
+  outside its limits overwrote it (450 kN became 400; `clamp_existing_to_range` is on by
+  default). Options are `dyn Any`: `NumberOptions<f64>` on an `f32` field is silently
+  ignored. From 0.37: `FromType` became `CreateTypeData`, `to_dynamic()` returns a
+  `Result`, Oklab color pickers and a `Name` widget; `ui_for_world_entities_filtered` is
+  deprecated. `bevy_dev_tools::inspection` resolves labels only, with no UI. Headless egui
+  needs `textures_delta.clear()`. Sub-states are freely mutable, so
+  `StateInspectorPlugin<SimState>` compiles for the twin and bypasses its `RunState`
+  (Section 9.7).
+- **Measured** (dev profile, quiet machine): the world inspector, all collapsed, with
+  100, 1,000 and 10,000 extra entities: 0.15, 1.34 and 15.35 ms a frame (egui's headers
+  alone 0.09, 0.73 and 8.50); expanded lists of 100, 1,000 and 10,000, editable and
+  read-only: 0.45 and 0.13, 4.66 and 1.10, 86.08 and 16.83 ms.
+- **Not verified:** `track_location`, `highlight_changes` and documentation tooltips
+  (read in the source only); the asset and filtered-query inspectors, `hierarchy_ui` and
+  multi-editing were not run; no release or web build. The world inspector's screenshot
+  was taken with the `--demo` driver; later captures came out black with the display
+  asleep, so `run_examples.py --screens` should refresh both window screenshots.
+
+### 19 October 2026: Volume 2, Chapter 11
+
+Chapter 11 (reproducible physics) was written against the same Avian commit, with its
+crate `volume-2/code/crates/ch11-reproducible-physics`: the headless `ch11_twice`, which
+runs a belt scene's minute again and again, changing one thing at a time (with the
+crate's feature `enhanced-determinism`, and as a child process with one compute
+thread), and `ch11_physics_snapshot`, which saves a scene's dynamic bodies with
+`moonshine-save` and measures how far the restored run drifts; two tests (a hash over
+several slicings of steps, and invariants). The twin gets a determinism test of its
+physical mode (`twin2-physics/tests/determinism.rs`), physics state in its scenarios
+(`SavedExtras` in `twin2-core`, used by the physical transport), the feature
+`enhanced-determinism` in `twin2-physics` and `twin2-app`, off by default, and a
+discrete model of the robot cell: the line file's `[cell]` table (`twin2-core::cell`,
+with a test), measured by the new binary `twin2-calibrate`, with the plants
+`line1-fast` and `line1-fast-calibrated`. The headless binary accepts `--physical`
+with `--scenario`, `--save` and `--branches`. Decisions and findings, beyond the
+sketch:
+
+- **Decisions:** state hashes visit parts by serial number and use FNV-1a, never query
+  order or `DefaultHasher`. Comparisons stop at the same step, never after the same
+  number of updates. The snapshot saves the grip as data of its own (`Grip`, with
+  `#[entities]`) and rebuilds the joint and the colliders before the first step. The
+  twin's robot cell is not saved: a loaded line gets a new cell at home. The cell's
+  discrete model is a conveyor and a server (`transit_s`, `cycle_s`, `cycle_cv`,
+  `buffer`) acting through the same `LineExit` as the physical exit belt; `twin2-calibrate`
+  runs its seeds one after another (side by side they competed for the compute pool,
+  and took 28 CPU-minutes before they were stopped).
+- **Measured on one machine:** the same hash twice; with 1, 7 or 64 steps per update;
+  with the static scene spawned in reverse order; with one compute thread or six. A
+  different hash with a sensor drawing from the feeder's stream, and with an explicit
+  order of two systems that change `LinearVelocity`; without an order, the schedule ran
+  them in the reverse of the written order, both ways round. The twin's physical mode:
+  five minutes, the same hash at 1, 64 and 3,840 steps per update.
+- **`enhanced-determinism`:** every hash differs from the build without it on the same
+  machine (`libm` against Apple's math library), the counts of parts do not, and the
+  cost was not measurable (medians of 1,000 and 997 ms for the minute, over five
+  alternating runs that ranged from 867 to 1,135 ms). Avian's CI checks a 2D scene only (`determinism_2d.rs`); nothing
+  checks 3D across platforms, and this volume could not either, with one machine.
+- **Findings in commit `1070759b` and Bevy 0.20:** under `FixedTimesteps`, the first
+  update runs no step. A loaded body needs its `Transform`: `RigidBody` requires one, the
+  loaded entity got the default, and Avian's sync of changed transforms moved the body to
+  the origin. Bevy 0.20's loader maps entities through `Component::map_entities`, which
+  Avian's joints leave empty (they implement the `MapEntities` trait and register
+  `ReflectMapEntities`, which the loader does not use), so a loaded `FixedJoint` names the
+  saving process's bodies (Section 7.3). Colliders are not serializable. Colliders rebuilt
+  in `FixedFirst` of the next update arrived after that update's step had begun with
+  bodies without mass properties: a resting part spun up to 1.7 rad/s.
+- **Snapshot drift** after a save at 3 s, at 0.1, 1 and 5 s: 0.1, 0.7 and 0.9 mm with
+  poses and velocities; 39, 339 and 85 mm with poses alone (the turntable stops); the
+  sleep timers changed nothing (no body slept at 3 s); without the grip, the part falls.
+- **The twin's scenarios:** half an hour of the physical mode, saved, and continued for
+  half an hour in a new process, gives the uninterrupted hour's report to the last digit
+  (63 good, 1 scrapped, 7.3 min, WIP 8.36, every station's row). Eight physical branches
+  of half an hour: 29.1 ± 4.5 good parts, lead time 9.0 ± 1.3 min. The discrete mode
+  refuses a physical scenario of Line 1 (the step is in the structure hash).
+- **Calibration** (`line1-fast`, eight seeds of an hour): the exit belt's transit on a
+  free belt 4.88 s, the cell's service 4.39 s with a coefficient of variation of 0.05,
+  over 6,179 parts. Calibrated, the discrete mode gives 774 ± 62 parts an hour against
+  the physical mode's 775 ± 62, lead time 1.96 against 1.95 min, WIP 26.1 in both, the
+  last station blocked 38.4% against 38.2%; without the cell, 877 parts, 0.98 min, WIP
+  14.9 and no blocking. Three faults found on the way: a service measured from `Down`
+  back to `WaitPart` missed the arm's swing back, and a model without the exit belt's
+  transit never blocked the line (0% against 38%); with parts waiting the arm never
+  reports itself at the pick spot in `WaitPart`, so only 41 services were recorded
+  until the start of a pick also ended the one before; and the discrete mode's 0.5 s
+  tick rounded every cycle up (730 parts an hour against 775 with the cell, 826 against
+  877 without), so `line1-fast` sets 1/64 s. At that step the discrete mode takes 4.2 s
+  for an hour, the physical mode 38 s (dev profile).
+- **Not done:** cross-platform checks (one machine); the robot cell in scenarios
+  (exercise 4); belts calibrated from speeds rather than transit times (exercise 5); the
+  cell's faults in the discrete model.
+
+### 19 October 2026: Volume 2, Chapter 10
+
+Chapter 10 (spatial queries) was written against the same Avian commit, with its crate
+`volume-2/code/crates/ch10-spatial-queries`: the headless `ch10_ray_lab` (six
+experiments: a beam race, the order and filters of hits, rays per step, spots and
+casts) and `ch10_neighbors` (Volume 1's neighbor search against Avian's trees), the
+windowed `ch10_light_curtain` (a gauge that names parts by a light curtain, a laser and
+a profile scanner) and `ch10_jam_watch` (a funnel cell whose controller diagnoses a
+jam); tests for both. `twin2-physics` gets `sensing` (a ray barrier, a laser distance
+sensor, a measuring light curtain, a scanner, `spot_is_free` and `ahead`, which know
+nothing about the twin) and `watch` (`LineWatchPlugin`: the stations as static bodies on
+a layer of their own, `FlowLayer::Station`; a laser at the start of every belt, with the
+signal `<station>.infeed_distance`; and a watch that names jams, counts them in
+`TransportStats` and raises an alarm at the station fed). `twin2-viz` picks stations by
+their colliders (`PhysicsPickingPlugin`) and draws the lasers and jammed parts; the
+binaries get `--obstacle-at MIN`, and the window the key `J`, to drop an obstacle on the
+first belt. Decisions and findings, beyond the sketch:
+
+- **Decisions:** sensors that read every step are `RayCaster`s, those that read on
+  demand use `SpatialQuery`; readings are stamped with physics time. A jam is a part at
+  rest on a running belt, with nothing ahead of it to explain the rest (a part, or the
+  belt's stop), for one second; the watch looks four times a second, and casts at every
+  look. The twin's arrival and entry barriers stay Chapter 8's sensor colliders; the
+  lasers are added beside them.
+- **Findings in commit `1070759b`:** there is no `spatial_query` cargo feature (Avian 0.7
+  had none either; Section 7.1 corrected): `SpatialQueryPlugin` is part of
+  `PhysicsPlugins`. `ColliderTrees` holds four BVHs (dynamic, kinematic, static,
+  standalone); the dynamic and kinematic trees are refitted at the end of the step, so a
+  query after the step sees end-of-step positions while contacts are from its start;
+  margins are the smaller of 0.05 length units and an eighth of the bounding radius,
+  for static colliders only the contact tolerance. `RayCaster` casts in
+  `SpatialQuerySystems`, after the step. Rays hit sensors and bodies with
+  `RigidBodyDisabled`, not colliders with `ColliderDisabled`; `ray_hits` returns hits in
+  the trees' order, not by distance; `SpatialQueryFilter` tests memberships only. A
+  collider is in the trees as soon as it is inserted, so `spot_is_free` sees a part placed
+  in the same tick, a sensor collider only in the next. A cast of a resting part's own
+  shape hits the belt at distance 0: cast a slimmer copy. `PhysicsPickingPlugin`
+  (feature `bevy_picking`) is added on its own, reports only the closest hit in 3D and
+  respects `Pickable::IGNORE`. Bevy's mesh ray cast needs `Visibility` components
+  headless. Edition 2024's `impl Trait` in return position captures argument lifetimes
+  (`+ use<>`).
+- **Measured** (Apple M4 Pro; dev profile, the neighbor search in release): a beam
+  crossed at 0.3 m/s and 64 Hz is stamped 1.6 and 7.8 ms late by a ray, 14.0 ms early
+  and 23.5 ms late by a 1 cm sensor box. A ray costs about a third of a microsecond in
+  either form, with no disagreement among 400 moving parts; 10,000 rays a step add
+  6.2 ms. A pointer's ray takes 162 µs against a mesh of 81,920 triangles and 0.08 µs
+  against its collider. Neighbors of 100,000 points within radius 1: the sorted grid
+  9.7 ms, Avian's box search 82, its sphere search 141 to 169 in three runs, the box
+  search in parallel 12, the grid in parallel 2.6; a step with every point moving
+  16 ms; the counts match Volume 1 (497,973). The gauge names every part; its lengths
+  are quantized at 3.9 mm a step (121.1 mm for 120), the laser's minimum of noisy samples
+  reads 0.4 to 0.9 mm high, and the profile's beam spacing gives the cover 84 mm for
+  100. The funnel cell's diagnosis came at 17.73 s, its eye's timer at 18.66 s. The twin
+  with seed 42 keeps its hour with the watch (63 good, 1 scrapped, 7.3 min) at about 165
+  times real time; an obstacle at 20 min leaves 27 good parts, part 29 jammed 1.71 m
+  before Mill's stop at 20.1 min, and Little's law no longer balances.
+- **Design faults found by the programs:** a barrier timer stamped with the reading's own
+  time never fired (the signal reports on change; it now uses the signal clock); the
+  first watch renewed its explanation once a second and raised false jams when a station
+  took the front part of a queue; a barrier at the funnel's mouth was left uncovered by a
+  queue spreading in the wide lane (moved into the throat).
+- **Not done:** the lasers and the robot cell's signals are not in the twin's tag map;
+  jam detection by the twin's controller is an exercise; the 2D lidar on vehicles is
+  Chapter 12's.
 
 ### 19 October 2026: the plan refreshed
 

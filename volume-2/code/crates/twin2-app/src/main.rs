@@ -14,7 +14,10 @@
 //!           `--physical`: belts and parts in Avian, `P` shows the colliders;
 //!           at most 16x real time and a quarter hour of warm-up (Chapter 8);
 //!           a robot cell packs the finished parts, `--view cell` starts the
-//!           view next to it (Chapter 9)
+//!           view next to it (Chapter 9); stations are picked by their
+//!           colliders, `J` lays an obstacle across the first belt and
+//!           clears it, `--obstacle-at MIN` lays it after MIN simulated
+//!           minutes (Chapter 10)
 //!
 //! Serving the twin's signals over OPC UA, Modbus and MQTT is the headless
 //! binary's job: `twin2-headless --serve --opcua ADDR` (Volume 2, Chapter 13).
@@ -30,7 +33,7 @@ use std::time::Duration;
 use bevy::prelude::*;
 use twin2_app::shadow::{ShadowPlugin, shadow_report};
 use twin2_app::signal_files::add_signal_files;
-use twin2_app::{Args, add_physics, exit_on_failure};
+use twin2_app::{Args, add_obstacle, add_physics, exit_on_failure};
 use twin2_control::TwinControlPlugin;
 use twin2_core::prelude::*;
 #[cfg(feature = "physics")]
@@ -60,7 +63,9 @@ fn main() -> AppExit {
     // ANCHOR: physical_window
     // `--physical`: belts and parts in Avian, and their view. Before the
     // twin's view, which sizes its part meshes when it is built.
-    if let Err(error) = add_physics(&mut app, args.physical) {
+    if let Err(error) = add_physics(&mut app, args.physical)
+        .and_then(|()| add_obstacle(&mut app, &args))
+    {
         eprintln!("{error}");
         return AppExit::error();
     }

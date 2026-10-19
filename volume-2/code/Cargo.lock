@@ -1228,6 +1228,7 @@ dependencies = [
  "disqualified",
  "glam_matrix_extras",
  "itertools 0.15.0",
+ "libm",
  "obvhs",
  "parry3d",
  "parry3d-f64",
@@ -4076,6 +4077,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "ch10-spatial-queries"
+version = "0.1.0"
+dependencies = [
+ "avian3d",
+ "bevy",
+ "bevy_rand",
+ "chacha20",
+ "rand 0.10.3",
+ "rand_distr",
+ "twin2-physics",
+ "twin2-signals",
+]
+
+[[package]]
+name = "ch11-reproducible-physics"
+version = "0.1.0"
+dependencies = [
+ "avian3d",
+ "bevy",
+ "bevy_rand",
+ "moonshine-save",
+ "rand 0.10.3",
+ "rand_distr",
+ "twin2-physics",
+ "twin2-signals",
+]
+
+[[package]]
 name = "ch13-protocols"
 version = "0.1.0"
 dependencies = [
@@ -6173,6 +6202,7 @@ checksum = "e8e33ed2452e34590389bb70e778b2cf5a2bea0eedbf8e0fa7788e82a918737b"
 dependencies = [
  "bevy_reflect",
  "glam",
+ "libm",
 ]
 
 [[package]]
@@ -9098,6 +9128,7 @@ dependencies = [
  "foldhash 0.2.0",
  "glamx",
  "hashbrown 0.17.1",
+ "indexmap",
  "log",
  "num-derive 0.5.1",
  "num-traits",
@@ -9127,6 +9158,7 @@ dependencies = [
  "foldhash 0.2.0",
  "glamx",
  "hashbrown 0.17.1",
+ "indexmap",
  "log",
  "num-derive 0.5.1",
  "num-traits",
@@ -11925,6 +11957,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1a7200d82ff1c7b4235efd12f11e2537a402c91cf83a5cb97ce80eef787fde7"
 dependencies = [
  "approx",
+ "libm",
  "num-complex",
  "num-traits",
  "wide",

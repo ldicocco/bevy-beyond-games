@@ -21,27 +21,39 @@
 //! Chapter 9 adds mechanisms ([`mechanisms`]: cylinders, vacuum cups, a
 //! SCARA arm), a pick-and-place cell built from them ([`cell`]), and the
 //! twin's robot cell after the line ([`robot_cell`]), which packs the
-//! finished parts.
+//! finished parts. Chapter 10 adds sensors made of spatial queries
+//! ([`sensing`]: rays as barriers, distance sensors, light curtains and
+//! scanners; free spots and what lies ahead), and the line's watch
+//! ([`watch`]): stations as bodies, a laser at every belt's entry, and a
+//! watch for jams.
 //!
 //! Required: `TwinCorePlugin` (or the model and simulation plugins).
 //! `TwinPhysicsPlugin` alone steps Avian at the twin's tick, with the
 //! discrete transport; `PhysicalTransportPlugin` next to it moves the
-//! parts physically, and `RobotCellPlugin` packs what the line finishes.
+//! parts physically, `RobotCellPlugin` packs what the line finishes, and
+//! `LineWatchPlugin` watches the belts.
 
 use avian3d::prelude::*;
 use bevy::ecs::schedule::{ScheduleLabel, SingleThreadedExecutor};
 use bevy::prelude::*;
 use twin2_core::prelude::*;
 
+/// The physics engine of the physical mode, for code that needs its types
+/// without depending on it itself (the calibration binary of `twin2-app`).
+pub use avian3d;
+
 pub mod cell;
 pub mod flow;
 pub mod mechanisms;
 pub mod robot_cell;
+pub mod sensing;
 pub mod transport;
+pub mod watch;
 
 use flow::{BeltHooks, FlowPlugin};
 pub use robot_cell::RobotCellPlugin;
 pub use transport::PhysicalTransportPlugin;
+pub use watch::LineWatchPlugin;
 
 // ANCHOR: constants
 /// The physical mode's tick: 64 Hz, Bevy's default fixed step. A power of

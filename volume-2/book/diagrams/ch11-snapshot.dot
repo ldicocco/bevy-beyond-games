@@ -1,0 +1,15 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  saved [label="saved: components\lPosition, Rotation, Transform\lLinearVelocity, AngularVelocity\lRigidBody, Mass, Friction, layers\lBoxShape, Grip (#[entities]), GripOf\lSleepTimer, if wanted\l", fillcolor="#dcfce7", color="#15803d"];
+  rebuilt [label="rebuilt after the load,\lbefore the first step:\lCollider from BoxShape\lFixedJoint from Grip\l", fillcolor="#ffedd5", color="#c2410c"];
+  lost [label="lost: kept by the engine\lcontact pairs and their impulses\l(warm starting), recycled manifolds,\lcollider trees, islands\l", fillcolor="#fee2e2", color="#b91c1c"];
+  restored [label="a restored run:\la valid continuation,\lwithin a millimeter for seconds\l", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  saved -> rebuilt [label=" describes"];
+  rebuilt -> restored;
+  lost -> restored [style=dashed, label=" rebuilt by the\n first step"];
+}

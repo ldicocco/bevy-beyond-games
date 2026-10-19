@@ -11,9 +11,12 @@
 //! application state (it belongs to the process) and `SimSpeed` (how fast
 //! this process runs the twin, not part of the twin's state).
 
+use std::any::TypeId;
+
 use bevy::prelude::*;
 use bevy::world_serialization::WorldFilter;
 
+use crate::cell::{CellRng, DiscreteCell};
 use crate::control::{LineRun, RunState, SimClock};
 use crate::decisions::{RuleVersions, StationRules};
 use crate::events::AlarmLog;
@@ -55,6 +58,9 @@ pub fn saved_components() -> WorldFilter {
         // due dates (Chapter 4).
         .allow::<StationRules>()
         .allow::<OrdersRng>()
+        // The cell after the line, in the discrete mode (Chapter 11).
+        .allow::<DiscreteCell>()
+        .allow::<CellRng>()
         // Conveyors and parts.
         .allow::<Conveyor>()
         .allow::<FromStation>()
@@ -72,3 +78,33 @@ pub fn saved_resources() -> WorldFilter {
         .allow::<PartSerials>()
 }
 // ANCHOR_END: saved_components
+
+// ANCHOR: saved_extras
+/// Components that plugins outside the core add to a scenario: the
+/// physical mode saves where its bodies are and how fast they move (Volume
+/// 2, Chapter 11). The core does not know their types; it keeps their ids.
+#[derive(Resource, Debug, Default, Clone)]
+pub struct SavedExtras {
+    components: Vec<TypeId>,
+}
+
+impl SavedExtras {
+    /// Saves `T` too, on the model's entities that have it.
+    pub fn allow<T: Component>(&mut self) -> &mut Self {
+        let id = TypeId::of::<T>();
+        if !self.components.contains(&id) {
+            self.components.push(id);
+        }
+        self
+    }
+}
+
+/// The components a scenario saves: the model's, and the extras that
+/// plugins asked for.
+pub fn saved_components_with(extras: Option<&SavedExtras>) -> WorldFilter {
+    extras
+        .into_iter()
+        .flat_map(|extras| extras.components.iter())
+        .fold(saved_components(), |filter, id| filter.allow_by_id(*id))
+}
+// ANCHOR_END: saved_extras

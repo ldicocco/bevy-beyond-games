@@ -13,6 +13,7 @@ use std::collections::VecDeque;
 use bevy::prelude::*;
 use bevy_rand::prelude::{GlobalRng, RngSeed, SeedSource};
 
+use crate::cell::{CellConfig, CellRng, DiscreteCell};
 use crate::control::{LineRun, RunState, SimClock};
 use crate::decisions::{RuleVersions, StationRules};
 use crate::events::AlarmLog;
@@ -54,6 +55,9 @@ pub struct LineConfig {
     /// (Volume 2, Chapter 6): nobody inside the twin (an outside controller
     /// writes them, Chapters 13 and 19), or the twin's own program.
     pub signal_program: SignalProgram,
+    /// The cell after the line, for the discrete mode (Volume 2, Chapter
+    /// 11); `None`: finished parts leave the line, as in Volume 1.
+    pub cell: Option<CellConfig>,
 }
 
 /// The program that drives the actuators of `external` stations over their
@@ -171,6 +175,7 @@ impl Default for LineConfig {
             station_size_m: Vec3::new(2.6, 1.8, 2.6),
             due_window_min: None,
             signal_program: SignalProgram::None,
+            cell: None,
         }
     }
 }
@@ -289,6 +294,14 @@ fn spawn_line_as(world: &mut World, run_state: RunState, now: f64) {
         }
         upstream = Some(entity);
     }
+    // The cell after the line, in the discrete mode (Volume 2, Chapter 11):
+    // on the last station, with a stream of its own.
+    if let (Some(last), Some(_)) = (upstream, config.cell) {
+        let rng = stream_rng(config.seed, "cell", purpose::CYCLE_TIME);
+        world
+            .entity_mut(last)
+            .insert((DiscreteCell::default(), CellRng(rng)));
+    }
     world.insert_resource(BuiltLine { config, run });
 }
 
@@ -319,8 +332,8 @@ pub enum LineChange {
     /// are patched into the running line, and the run continues.
     Parameters,
     /// The stations, their order, or values read only when the line is
-    /// built (seed, step, initial parts) changed: the line is rebuilt, and
-    /// a new run starts.
+    /// built (seed, step, initial parts, whether there is a cell after the
+    /// line) changed: the line is rebuilt, and a new run starts.
     Structure,
 }
 
@@ -338,7 +351,8 @@ impl LineConfig {
             || self.conveyors.len() != built.conveyors.len()
             || self.seed != built.seed
             || self.step_s != built.step_s
-            || self.initial_parts_per_conveyor != built.initial_parts_per_conveyor;
+            || self.initial_parts_per_conveyor != built.initial_parts_per_conveyor
+            || self.cell.is_some() != built.cell.is_some();
         Some(if structure {
             LineChange::Structure
         } else {

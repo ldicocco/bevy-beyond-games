@@ -1,0 +1,28 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_n {
+    label="frame n, RemoteLast"; fontname="Helvetica"; fontsize=10; style="rounded"; color="#94a3b8";
+    handler [label="send_keys handler", fillcolor="#ffedd5", color="#c2410c"];
+  }
+  messages [label="KeyboardInput, WindowEvent\npressed, for the primary window", fillcolor="#fee2e2", color="#b91c1c"];
+  release  [label="TimedKeyRelease\n100 ms of Time<Real>", fillcolor="#dcfce7", color="#15803d"];
+  subgraph cluster_n1 {
+    label="frame n + 1"; fontname="Helvetica"; fontsize=10; style="rounded"; color="#94a3b8";
+    input    [label="PreUpdate\nInputSystems", fillcolor="#ffedd5", color="#c2410c"];
+    egui     [label="PreUpdate\nbevy_egui input", fillcolor="#ffedd5", color="#c2410c"];
+    keys     [label="ButtonInput<KeyCode>\nSpace just pressed", fillcolor="#f3e8ff", color="#7e22ce"];
+    shortcut [label="Update\nshortcuts, commands", fillcolor="#ffedd5", color="#c2410c"];
+    input -> keys -> shortcut;
+  }
+  later [label="a later frame:\nreleased messages", fillcolor="#fee2e2", color="#b91c1c"];
+
+  handler -> messages;
+  handler -> release;
+  messages -> input;
+  messages -> egui [label=" text for a\n focused field"];
+  release -> later [style=dashed];
+}

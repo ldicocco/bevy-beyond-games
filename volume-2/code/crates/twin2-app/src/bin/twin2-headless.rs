@@ -40,7 +40,9 @@
 //!
 //! The physical mode (Volume 2, Chapter 8): `--physical` runs the line with
 //! its conveyors as belts in Avian and its parts as bodies, at 64 steps per
-//! simulated second, in batch runs and with `--serve`.
+//! simulated second, in batch runs and with `--serve`. `--obstacle-at MIN`
+//! lays an obstacle across the first belt after MIN simulated minutes, and
+//! the report lists what the line's watch found (Chapter 10).
 //!
 //! ESP32 nodes on the real line (Volume 2, Chapter 14), with `--serve`:
 //! `--node NAME@LINK` (repeatable; `LINK` is `serial:PATH`, `usb`,
@@ -72,8 +74,8 @@ use twin2_app::protocols::{
 use twin2_app::shadow::{ShadowPlugin, shadow_report};
 use twin2_app::signal_files::{add_signal_files, finish_signal_files};
 use twin2_app::{
-    Args, add_physics, describe_scenario, history_csv, kpi_report, load_plant,
-    run_until_exit, start_from_scenario, summary,
+    Args, add_obstacle, add_physics, describe_scenario, history_csv, jam_alarms,
+    kpi_report, load_plant, run_until_exit, start_from_scenario, summary,
 };
 use twin2_control::prelude::*;
 use twin2_core::prelude::*;
@@ -96,9 +98,6 @@ fn main() -> AppExit {
         AppExit::error()
     } else if !args.nodes.is_empty() && !args.serve {
         eprintln!("--node needs --serve: a node runs on the wall clock");
-        AppExit::error()
-    } else if args.physical && args.branches > 0 {
-        eprintln!("--physical: a scenario saves no physics state yet (Chapter 11)");
         AppExit::error()
     } else if args.branches > 0 {
         branches(&args)
@@ -151,8 +150,11 @@ fn batch(args: &Args) -> AppExit {
         // The stations' rules, built in or in files (Volume 2, Chapter 4).
         TwinControlPlugin,
     ));
-    // `--physical`: belts and parts in Avian (Volume 2, Chapter 8).
-    if let Err(error) = add_physics(&mut app, args.physical) {
+    // `--physical`: belts and parts in Avian (Volume 2, Chapter 8), and
+    // `--obstacle-at` (Chapter 10).
+    if let Err(error) =
+        add_physics(&mut app, args.physical).and_then(|()| add_obstacle(&mut app, args))
+    {
         eprintln!("{error}");
         return AppExit::error();
     }
@@ -261,6 +263,12 @@ fn batch(args: &Args) -> AppExit {
         sim_s / wall.as_secs_f64()
     );
     print!("{}", kpi_report(app.world_mut()));
+    if args.obstacle_at_min.is_some() {
+        println!("\nThe line's watch:");
+        for alarm in jam_alarms(app.world()) {
+            println!("{alarm}");
+        }
+    }
     let csv = history_csv(app.world().resource::<KpiHistory>());
     match std::fs::write(&args.csv, csv) {
         Ok(()) => println!("\nHourly KPIs written to {}", args.csv.display()),
@@ -414,7 +422,9 @@ fn serve(args: &Args) -> AppExit {
             }
         },
     );
-    if let Err(error) = add_physics(&mut app, args.physical) {
+    if let Err(error) =
+        add_physics(&mut app, args.physical).and_then(|()| add_obstacle(&mut app, args))
+    {
         eprintln!("{error}");
         return AppExit::error();
     }
@@ -651,6 +661,12 @@ fn branches(args: &Args) -> AppExit {
         TwinCorePlugin::default(),
         args.scenarios(),
     ));
+    // The physical mode's step is part of the line's structure: a scenario
+    // saved in it loads only into it (Chapter 11).
+    if let Err(error) = add_physics(&mut loader, args.physical) {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
     loader.finish();
     loader.cleanup();
     if let Err(errors) = load_plant(&mut loader) {
@@ -686,7 +702,8 @@ fn branches(args: &Args) -> AppExit {
                         if seed > args.branches {
                             break;
                         }
-                        done.push((seed, run_branch(&config, path, seed, args.hours)));
+                        let result = run_branch(&config, path, seed, args);
+                        done.push((seed, result));
                     }
                     done
                 })
@@ -728,7 +745,12 @@ struct BranchResult {
     lead_time_min: f64,
 }
 
-fn run_branch(config: &LineConfig, path: &Path, seed: u64, hours: f64) -> BranchResult {
+fn run_branch(
+    config: &LineConfig,
+    path: &Path,
+    seed: u64,
+    args: &Args,
+) -> BranchResult {
     let mut app = App::new();
     app.add_plugins((
         MinimalPlugins,
@@ -744,6 +766,7 @@ fn run_branch(config: &LineConfig, path: &Path, seed: u64, hours: f64) -> Branch
         TwinControlPlugin,
     ))
     .insert_resource(TimeUpdateStrategy::FixedTimesteps(STEPS_PER_UPDATE));
+    add_physics(&mut app, args.physical).expect("checked by the loader");
     let step = app.world().resource::<Time<Fixed>>().timestep();
     app.world_mut()
         .resource_mut::<Time<Virtual>>()
@@ -757,7 +780,7 @@ fn run_branch(config: &LineConfig, path: &Path, seed: u64, hours: f64) -> Branch
     branch(app.world_mut(), seed);
     let before = app.world().resource::<LineKpis>().clone();
     let failures_before = app.world().resource::<AlarmLog>().failures;
-    let target_s = info.run_time_s + hours * 3600.0;
+    let target_s = info.run_time_s + args.hours * 3600.0;
     while app.world().resource::<LineKpis>().sim_seconds < target_s {
         app.update();
     }

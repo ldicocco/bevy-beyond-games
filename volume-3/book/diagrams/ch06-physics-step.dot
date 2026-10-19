@@ -1,0 +1,36 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.25, rankdir=TB, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.10,0.05", width=1.5];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_fixed {
+    label="FixedPostUpdate\nPhysicsSystems"; fontname="Helvetica"; fontsize=10; style="rounded"; color="#94a3b8";
+    first [label="First\ndrive_pusher"];
+    prepare [label="Prepare"];
+    step [label="StepSimulation\nrun_physics_schedule", fillcolor="#ffedd5", color="#c2410c"];
+    writeback [label="Writeback"];
+    last [label="Last"];
+    first -> prepare -> step -> writeback -> last;
+  }
+  subgraph cluster_physics {
+    label="PhysicsSchedule\nPhysicsStepSystems"; fontname="Helvetica"; fontsize=10; style="rounded"; color="#94a3b8";
+    broad [label="BroadPhase"];
+    narrow [label="NarrowPhase"];
+    solver [label="Solver: prepare,\nSubstep, restitution,\nCCD, finalize", fillcolor="#ffedd5", color="#c2410c"];
+    sleeping [label="Sleeping"];
+    finalize [label="Finalize"];
+    broad -> narrow -> solver -> sleeping -> finalize;
+  }
+  subgraph cluster_substep {
+    label="SubstepSchedule\nsix times per step"; fontname="Helvetica"; fontsize=10; style="rounded"; color="#94a3b8";
+    velocity [label="integrate\nvelocities"];
+    solve [label="warm start,\nsolve contacts"];
+    position [label="integrate\npositions"];
+    relax [label="relax, damping"];
+    velocity -> solve -> position -> relax;
+  }
+  {rank=same; first; broad; velocity;}
+  step -> broad [style=dashed, constraint=false, label=" runs"];
+  solver -> velocity [style=dashed, constraint=false, label=" runs"];
+}

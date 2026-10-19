@@ -1,0 +1,18 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  quick   [label="quick\nWorldInspectorPlugin, ResourceInspectorPlugin,\nStateInspectorPlugin, AssetInspectorPlugin,\nFilterQueryInspectorPlugin: a window each", fillcolor="#ffedd5", color="#c2410c"];
+  bevy    [label="bevy_inspector\nui_for_world, ui_for_entity, ui_for_resource,\nui_for_state, ui_for_assets: take &mut World", fillcolor="#ffedd5", color="#c2410c"];
+  view    [label="RestrictedWorldView\nsplits the world: the value edited,\nand the rest for the widgets"];
+  reflect [label="reflect_inspector\nInspectorUi: any Reflect value,\nwith a TypeRegistry and options"];
+  impls   [label="inspector_egui_impls\nInspectorEguiImpl per type:\nnumbers, strings, glam, colors,\nEntity, Handle<T>, yours", fillcolor="#f3e8ff", color="#7e22ce"];
+  opts    [label="inspector_options\nInspectorOptions per field:\nNumberOptions, EntityOptions, ...", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  quick -> bevy -> view -> reflect;
+  reflect -> impls [label=" looks up"];
+  reflect -> opts [label=" looks up"];
+  {rank=same; impls; opts;}
+}

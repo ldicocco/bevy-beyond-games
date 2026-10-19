@@ -1,0 +1,32 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  keys     [label="keys\nSpace, [ ]", shape=plaintext, style=""];
+  typed    [label="console line\nspeed 4", shape=plaintext, style=""];
+  client   [label="script, test\nBRP client", shape=plaintext, style=""];
+  agent    [label="AI assistant\nMCP client", shape=plaintext, style=""];
+
+  shortcut [label="shortcut_requests", fillcolor="#ffedd5", color="#c2410c"];
+  console  [label="bevy_console\nclap parses,\nforward::<T>", fillcolor="#ffedd5", color="#c2410c"];
+  mcp      [label="bevy_brp_mcp\nbrp_execute"];
+  method   [label="cell.command\nparse_line", fillcolor="#ffedd5", color="#c2410c"];
+  request  [label="CommandRequest\ncommand, via", fillcolor="#fee2e2", color="#b91c1c"];
+  execute  [label="CellControl::execute", fillcolor="#ffedd5", color="#c2410c"];
+  model    [label="RunControl,\nStationStatus,\nCellRng", fillcolor="#f3e8ff", color="#7e22ce"];
+  audit    [label="audit log\nwho, what, outcome", fillcolor="#f1f5f9"];
+
+  keys -> shortcut -> request;
+  typed -> console -> request;
+  request -> execute [label=" Update"];
+  agent -> mcp [label=" stdio"];
+  mcp -> method [label=" HTTP"];
+  client -> method [label=" HTTP"];
+  method -> execute [label=" RemoteLast"];
+  execute -> model;
+  execute -> audit;
+  audit -> console [style=dashed, constraint=false, label=" captured log"];
+  {rank=same; keys; typed; client; agent;}
+}

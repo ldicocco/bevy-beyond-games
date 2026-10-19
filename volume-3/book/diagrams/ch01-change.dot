@@ -1,0 +1,24 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_pass {
+    label="frame N: the inspector's exclusive system (EguiPrimaryContextPass)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    get    [label="get_mut_by_id\nMut<dyn Reflect>\nno tick yet", fillcolor="#ffedd5", color="#c2410c"];
+    bypass [label="bypass_change_detection\n&mut dyn Reflect", fillcolor="#ffedd5", color="#c2410c"];
+    widgets[label="widgets draw\nand may write", fillcolor="#ffedd5", color="#c2410c"];
+    flag   [label="set_changed()", fillcolor="#ffedd5", color="#c2410c"];
+    {rank=same; get; bypass; widgets; flag;}
+  }
+  oven   [label="Oven\nchange tick", fillcolor="#dcfce7", color="#15803d"];
+  reader [label="frame N+1, Update:\nQuery<&Oven, Changed<Oven>>\nwrites the setpoint", fillcolor="#ffedd5", color="#c2410c"];
+  {rank=same; oven; reader;}
+
+  get -> bypass -> widgets;
+  widgets -> flag [label=" a widget\nreports a change"];
+  widgets -> oven [label=" nothing reported:\nunchanged", style=dashed];
+  flag -> oven [label=" tick = now"];
+  oven -> reader [label=" newer than\nits last run?"];
+}

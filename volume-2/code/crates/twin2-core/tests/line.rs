@@ -356,3 +356,40 @@ fn a_new_station_rebuilds_the_line_as_a_new_run() {
     assert_eq!(app.world().resource::<KpiHistory>().hours.len(), 2);
 }
 // ANCHOR_END: reconfigure_tests
+
+// ANCHOR: cell_test
+#[test]
+fn a_slow_cell_after_the_line_blocks_the_last_station() {
+    let run = |cell: Option<CellConfig>| {
+        let mut app = test_app(LineConfig {
+            seed: 7,
+            cell,
+            ..default()
+        });
+        run_hours(&mut app, 4.0);
+        let world = app.world_mut();
+        let mut stations = world.query::<(&Station, &StationStats)>();
+        let last_blocked_s = stations
+            .iter(world)
+            .find(|(station, _)| station.index == 4)
+            .map(|(_, stats)| stats.blocked_s)
+            .unwrap();
+        (kpis(&app), last_blocked_s)
+    };
+    let (free, free_blocked) = run(None);
+    // A cell that needs two minutes a part, behind a belt of 5 s and a
+    // buffer of three: it decides the throughput, 30 parts an hour.
+    let slow = CellConfig {
+        transit_s: 5.0,
+        cycle_s: 120.0,
+        cycle_cv: 0.0,
+        buffer: 3,
+    };
+    let (held, held_blocked) = run(Some(slow));
+    assert_eq!(free_blocked, 0.0);
+    assert!(held_blocked > 2.0 * 3600.0, "{held_blocked}");
+    let rate = held.completed as f64 / 4.0;
+    assert!((29.0..=31.5).contains(&rate), "{rate} parts an hour");
+    assert!(free.completed > held.completed + 50);
+}
+// ANCHOR_END: cell_test

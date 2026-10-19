@@ -83,6 +83,10 @@ pub struct Args {
     /// Window, physical mode: where the view starts, `belt` (the line's
     /// first belt) or `cell` (the robot cell, Volume 2, Chapter 9).
     pub view: String,
+    /// Physical mode: lay an obstacle across the first belt after this many
+    /// simulated minutes, for the jam watch (`--obstacle-at`, Volume 2,
+    /// Chapter 10).
+    pub obstacle_at_min: Option<f64>,
 }
 
 impl Args {
@@ -110,6 +114,7 @@ impl Args {
             nodes: Vec::new(),
             physical: false,
             view: "belt".to_string(),
+            obstacle_at_min: None,
         };
         let mut it = std::env::args().skip(1);
         while let Some(flag) = it.next() {
@@ -152,6 +157,7 @@ impl Args {
                 "--replay-signals" => args.replay_signals = Some(PathBuf::from(&value)),
                 "--inspect" => args.inspect = Some(value),
                 "--view" => args.view = value,
+                "--obstacle-at" => args.obstacle_at_min = Some(parse(&flag, &value)),
                 "--opcua" => args.protocols.opcua = Some(parse(&flag, &value)),
                 "--modbus" => args.protocols.modbus = Some(parse(&flag, &value)),
                 "--modbus-watchdog" => {
@@ -194,8 +200,8 @@ impl Args {
 // ANCHOR: add_physics
 /// `--physical` (Volume 2, Chapter 8): the physical mode, in builds that
 /// have it. The line's step becomes the physics step (Chapter 7), conveyors
-/// become belts and parts bodies, and a robot cell packs the finished parts
-/// (Chapter 9).
+/// become belts and parts bodies, a robot cell packs the finished parts
+/// (Chapter 9), and a watch with lasers looks after the belts (Chapter 10).
 pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
     if !physical {
         return Ok(());
@@ -203,9 +209,15 @@ pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
     #[cfg(feature = "physics")]
     {
         use twin2_physics::{
-            PhysicalTransportPlugin, RobotCellPlugin, TwinPhysicsPlugin,
+            LineWatchPlugin, PhysicalTransportPlugin, RobotCellPlugin,
+            TwinPhysicsPlugin,
         };
-        app.add_plugins((TwinPhysicsPlugin, PhysicalTransportPlugin, RobotCellPlugin));
+        app.add_plugins((
+            TwinPhysicsPlugin,
+            PhysicalTransportPlugin,
+            RobotCellPlugin,
+            LineWatchPlugin,
+        ));
         Ok(())
     }
     #[cfg(not(feature = "physics"))]
@@ -215,6 +227,41 @@ pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
     }
 }
 // ANCHOR_END: add_physics
+
+/// `--obstacle-at` (Volume 2, Chapter 10): an obstacle across the first
+/// belt after that many simulated minutes, in the physical mode.
+pub fn add_obstacle(app: &mut App, args: &Args) -> Result<(), String> {
+    let Some(minutes) = args.obstacle_at_min else {
+        return Ok(());
+    };
+    if !args.physical {
+        return Err("--obstacle-at: only in the physical mode (--physical)".into());
+    }
+    #[cfg(feature = "physics")]
+    app.insert_resource(twin2_physics::watch::ObstacleAt(minutes * 60.0));
+    #[cfg(not(feature = "physics"))]
+    let _ = (app, minutes);
+    Ok(())
+}
+
+/// The alarms of the line's watch (Volume 2, Chapter 10), oldest first.
+pub fn jam_alarms(world: &World) -> Vec<String> {
+    let alarms = world.resource::<AlarmLog>();
+    alarms
+        .recent
+        .iter()
+        .rev()
+        .filter(|alarm| alarm.text.contains(" jammed "))
+        .map(|alarm| {
+            format!(
+                "{:>7.1} min  {}: {}",
+                alarm.at_s / 60.0,
+                alarm.station,
+                alarm.text
+            )
+        })
+        .collect()
+}
 
 // ANCHOR: load_plant
 /// For apps that drive `app.update()` themselves (batch runs, tests): updates

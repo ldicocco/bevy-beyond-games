@@ -19,6 +19,12 @@ required-features = ["window"]
 name = "twin2-headless"
 path = "src/bin/twin2-headless.rs"
 
+# Calibrates the discrete mode from the physical one (Volume 2, Chapter 11).
+[[bin]]
+name = "twin2-calibrate"
+path = "src/bin/twin2-calibrate.rs"
+required-features = ["physics"]
+
 [dependencies]
 # ANCHOR: app_bevy
 # Bevy as the headless binary needs it: the twin's crates' features (see
@@ -78,6 +84,8 @@ window = ["dep:twin2-viz", "bevy/default"]
 brp = ["bevy/bevy_remote"]
 physics = ["dep:twin2-physics", "twin2-viz?/physics"]
 # ANCHOR_END: window_feature
+# Avian's cross-platform deterministic math (Volume 2, Chapter 11).
+enhanced-determinism = ["twin2-physics?/enhanced-determinism"]
 # Used only by the course tooling (tools/screenshot.py): enables Bevy's
 # CI-testing harness, which takes a screenshot at a given frame and exits.
 screenshots = ["window", "bevy/bevy_ci_testing"]

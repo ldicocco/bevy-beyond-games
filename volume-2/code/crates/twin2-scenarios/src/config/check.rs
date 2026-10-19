@@ -10,7 +10,8 @@ use std::fmt;
 
 use bevy::prelude::*;
 use twin2_core::prelude::{
-    ConveyorConfig, LineConfig, RuleRef, SignalProgram, StationConfig, twin_tag_map,
+    CellConfig, ConveyorConfig, LineConfig, RuleRef, SignalProgram, StationConfig,
+    twin_tag_map,
 };
 /// The plant's tag map, as the signal layer checks and uses it: the twin's
 /// standard signals with the plant's rows merged in (Volume 2, Chapter 6).
@@ -72,6 +73,23 @@ pub fn check_plant(
             SignalProgram::None
         }
     };
+    let cell = line.cell.map(|cell| CellConfig {
+        transit_s: cell.transit_s,
+        cycle_s: cell.cycle_s,
+        cycle_cv: cell.cycle_cv,
+        buffer: cell.buffer,
+    });
+    if let Some(cell) = cell
+        && (cell.transit_s < 0.0
+            || cell.cycle_s <= 0.0
+            || cell.cycle_cv < 0.0
+            || cell.buffer == 0)
+    {
+        problems.push(
+            "cell: transit_s and cycle_cv must not be negative, cycle_s must be \
+             positive, buffer at least 1",
+        );
+    }
     if !problems.is_empty() {
         return Err(problems);
     }
@@ -101,6 +119,7 @@ pub fn check_plant(
         station_size_m: Vec3::from_array(layout.station_size_m),
         due_window_min: line.due_window_min,
         signal_program,
+        cell,
     };
     // The twin's standard signals, with the plant's rows merged in.
     let tags = twin_tag_map(&line, tags).map_err(|signals| {

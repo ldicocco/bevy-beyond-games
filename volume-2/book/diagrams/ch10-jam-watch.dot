@@ -1,0 +1,25 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.35, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  part    [label="a part on a running belt,\nnot arrived, at each look", fillcolor="#dbeafe", color="#1d4ed8"];
+  moving  [label="moving?", shape=diamond, style="filled", margin="0.04,0.02"];
+  clear   [label="forget its rest\nand any jam"];
+  cast    [label="cast a copy 4 mm slimmer\n1 cm ahead along the belt", fillcolor="#ffedd5", color="#c2410c"];
+  ahead   [label="what is ahead?", shape=diamond, style="filled", margin="0.04,0.02"];
+  queued  [label="queued, or at the stop:\nits rest is explained;\nAtRest starts again"];
+  waited  [label="unexplained\nfor a second?", shape=diamond, style="filled", margin="0.04,0.02"];
+  wait    [label="AtRest keeps\nits time; look again"];
+  jammed  [label="Jammed: an alarm at the station\nthe belt feeds, naming what holds it\n(or \"nothing ahead\")", fillcolor="#fee2e2", color="#b91c1c"];
+
+  part -> moving;
+  moving -> clear [label=" yes"];
+  moving -> cast [label=" no"];
+  cast -> ahead;
+  ahead -> queued [label=" a part,\n the stop"];
+  ahead -> waited [label=" anything else,\n nothing"];
+  waited -> wait [label=" no"];
+  waited -> jammed [label=" yes"];
+}
