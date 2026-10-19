@@ -713,8 +713,8 @@ rebuilds (colliders, joints) is Volume 2, Chapter 11's, written on 19 October.
   commit. If the release
   missed the cutoff, Part II and the physical mode of Volume 2's capstone would move to
   the next edition together.
-- **From the commit to the release.** Avian's 0.8 milestone still had five open items
-  on 19 October, among them #958, which combines `LinearVelocity` and
+- **From the commit to the release.** Avian's 0.8 milestone still had four open items
+  at the last check on 19 October, among them #958, which combines `LinearVelocity` and
   `AngularVelocity` under one `Velocity` (files of Chapters 7 to 11 and
   `twin2-physics` use them), and #817, the fix for issue #776: pausing `Time<Physics>`
   runs one more step, as Chapter 7 measured. When 0.8 is out, replace the git
@@ -1254,11 +1254,20 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   **Ready next in Volume 2:** Chapter 19 (no crate beyond Avian and Chapter 13's);
   Chapters 12 and 18 wait for their crates (table below), and Chapter 20 comes last.
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
-  Chapters 1 and 6 (Appendix C). The order for the other chapters is Section 10.1.
+  Chapters 1 and 6 (Appendix C). **Ready next in Volume 3:** Chapters 7 and 12, Chapter
+  14 once decision 4 is settled, and Chapter 10 with its fallback; the order is Section
+  10.1. Checked again on 19 October with the rule below (Appendix C).
+- **A merged port is enough to start a chapter** (19 October). A chapter is ready to
+  write when each of its crates has a 0.20 release or a 0.20 port merged on its default
+  branch, released or not. An open or draft PR, a branch, or a release candidate built
+  against Bevy's rc is not enough. A chapter written on a merged port depends on the
+  merge commit through git, pinned, as below.
 - **A pinned commit is a draft.** Volume 2's Chapters 7 to 11 and Volume 3's Chapter 6
   depend on Avian through git, pinned to the merge commit `1070759b`. That is fine while drafting, but not for publishing:
   when 0.8 is released, the workspace moves to it, and every physics chapter is rerun
-  against the release (Section 7.3).
+  against the release (Section 7.3). Avian's main moved past that commit on 19 October
+  (five PRs, Appendix C); new physics chapters stay on `1070759b`, so that they all move
+  to 0.8 together.
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
   crates are still missing take their fallback or move to the next edition. Volume
   3's crates have until spring 2027 (decision 29).
@@ -1267,10 +1276,10 @@ Volume 2's chapters waiting for crates, on 19 October:
 
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
-| 7–11 Physics | Avian | port merged on 18 Oct (#1084), 0.8 not released; Chapters 7–11 written on the merge commit | Part II and the physical mode move to the next edition |
-| 12 Vehicles | `vleue_navigator` or `bevy_landmass` | landmass branch on rc.1; vleue only a Dependabot bump (no change since 15 Oct) | track-guided vehicles following a graph (Volume 1, Chapter 8); only the free-navigation half of the chapter is lost |
-| 18 Robots | Copper (`cu29`) | Bevy 0.19.1, Avian 0.7; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
-| 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | Avian merged, not released; polling documented only for OpenPLC 3 | the discrete mode only; OpenPLC as Modbus server, the twin as client |
+| 7–11 Physics | Avian | port merged on 18 Oct (#1084), 0.8 not released; Chapters 7–11 written on the merge commit; main five PRs past it on 19 Oct, four items open in the 0.8 milestone | Part II and the physical mode move to the next edition |
+| 12 Vehicles | `vleue_navigator` or `bevy_landmass` | no merged port: landmass has a `bevy-0.20` branch on rc.1 (last commit 20 Sep), no PR; vleue only an open Dependabot bump (#149), main on 0.19.1 | track-guided vehicles following a graph (Volume 1, Chapter 8); only the free-navigation half of the chapter is lost |
+| 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
+| 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | Avian merged, not released, so ready to write; polling documented only for OpenPLC 3 | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
 Volume 3's chapters waiting for crates, on 19 October. Chapter 1's
 `bevy-inspector-egui` (0.38.0) and Chapter 6's `bevy_mod_debugdump` (0.17.0) left the
@@ -1278,18 +1287,18 @@ table on 17 October, when both were released for 0.20.
 
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
-| 2 Workbench, localization section | `bevy_fluent` | PR #61, updated 19 Oct; the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
+| 2 Workbench, localization section | `bevy_fluent` | PR #61 open, updated 19 Oct; the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
 | 4 Cameras | `bevy_panorbit_camera` | no 0.20 work (none on 19 October either; the chapter is written without it) | the built-in camera only, with touch input |
 | 6 Developer tooling | Avian, for its schedule as the example graph | merged, not released; the chapter is written on the commit Volume 2 pins | another schedule as the example: Bevy's `Main`, or the twin's |
-| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as in Volume 1, Chapter 16 |
+| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, `bevy_stl` on Bevy's git main since January); the chapter is ready with its fallback and Avian's merged port | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as in Volume 1, Chapter 16 |
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
 | 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19) |
 | 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
-| 10 Selection | `bevy_mod_outline` | no 0.20 work | highlighting with materials, on top of Volume 2's collider picking |
-| 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | rc built against Bevy's rc, draft PR #83; no work; PR #646 | drop the missing crate's section |
-| 12 Particles | `bevy_hanabi` | main on 0.20 since 15 Oct, not released; four bug reports against main on 16 Oct | next edition |
+| 10 Selection | `bevy_mod_outline` | no 0.20 work (main on 0.19, last push 9 Jul); the chapter is ready with its fallback | highlighting with materials, on top of Volume 2's collider picking |
+| 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | no port merged: rc built against Bevy's rc, draft PR #83; no work; PR #646 open | drop the missing crate's section |
+| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released, so ready to write; two bug reports against main (#577, #578, 16 Oct) | next edition |
 | 13 Reality capture | `bevy_gaussian_splatting` | no 0.20 work; default features need nightly Rust | next edition |
-| 14 Multi-user | `lightyear`, if decision 4 picks it | replicon's transports `bevy_replicon_renet2` (1.0.0, 16 Oct) and `bevy_replicon_quinnet` (0.21.0, 13 Oct) are released; lightyear's PR is a draft | `bevy_replicon` with renet2 or quinnet |
+| 14 Multi-user | `lightyear`, if decision 4 picks it | replicon's transports `bevy_replicon_renet2` (1.0.0, 16 Oct) and `bevy_replicon_quinnet` (0.21.0, 13 Oct) are released; lightyear's PR is a draft (unchanged since 9 Oct), so only replicon is ready | `bevy_replicon` with renet2 or quinnet |
 
 Other rules:
 
@@ -1319,9 +1328,10 @@ Other rules:
 ### 10.1 The order of writing Volume 3
 
 From the surveys of 16 and 19 October (Appendix C). Chapters 1 to 6 are written; for
-the others, three things decide when they can be written: a crate release, Avian's
-release and Volume 2's physics chapters (Part II), and the tagged release of Volume
-2's twin, which every piece of the twin in Volume 3 depends on (decision 30).
+the others, three things decide when they can be written: a crate release or a merged
+port (Section 10), Avian's merged port and Volume 2's physics chapters (Chapters 7 to
+11, written on 19 October), and the tagged release of Volume 2's twin, which every
+piece of the twin in Volume 3 depends on (decision 30).
 
 | Chapter | Crates on 19 October | Also needs | Can start |
 |---|---|---|---|
@@ -1329,12 +1339,12 @@ release and Volume 2's physics chapters (Part II), and the tagged release of Vol
 | 4 Cameras | built-in camera ready; `bevy_panorbit_camera` has no 0.20 work | — | written on 16 October; the `bevy_panorbit_camera` section is planned until the crate has a release |
 | 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example | written on 19 October, on the commit Volume 2 pins |
-| 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders | at Avian's release, or now on the commit Volume 2 pins |
+| 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (port merged) | now, on the commit Volume 2 pins |
 | 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | now, with the material fallback |
-| 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 or `bevy_replicon_quinnet` 0.21 | decision 4; Volume 2's Part II | after Volume 2's Part II |
-| 12 Particles | `bevy_hanabi`: 0.20 port merged on main (15 October), not released | — | at its release |
+| 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 or `bevy_replicon_quinnet` 0.21; `lightyear`: draft PR only | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | now, once decision 4 is settled; only replicon is ready |
+| 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; bug reports #577 and #578 open against main | — | now, on the merge commit `77630ff1`, pinned |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
-| 11 Maps, grids | `big_space` rc on Bevy's rc, draft PR #83; tilemap PR #646; slippy tiles: no work | Avian `f64` (to check) | section by section |
+| 11 Maps, grids | no port merged: `big_space` rc on Bevy's rc, draft PR #83; tilemap PR #646; slippy tiles: no work | Avian `f64` (to check) | section by section, as ports merge |
 | 13 Reality capture | no work; nightly Rust by default | — | probably the next edition |
 | 15 Capstone | all of the above | the twin's tagged release | last |
 
@@ -1350,32 +1360,38 @@ Suggested order:
    cutoff otherwise (Section 10's table).
 3. **Chapter 1, inspectors.** Done on 19 October, with `bevy-inspector-egui` 0.38.0
    on the `bevy_egui` and egui versions Volume 3 pins (Appendix C). Its twin piece
-   waits for the tagged twin, like the others (step 9).
+   waits for the tagged twin, like the others (step 10).
 4. **Chapter 6, developer tooling.** Done on 19 October, with `bevy_mod_debugdump`
    0.17.0 and Avian's schedule as the example graph, on the commit Volume 2 pins; the
    chapter's crate pins it in its own manifest, and moves to 0.8 with Volume 2
    (Appendix C).
-5. **Chapter 7, engineering geometry**, at the same point as Chapter 6: write it with
-   the fallback loaders over `tobj` and `stl_io`, which teach the loader and the
-   coordinate conventions better than a plugin would; mention `bevy_obj` and `bevy_stl`
-   as they release.
-6. **Chapter 10, selection**, now that Volume 2, Chapter 10 is written: it builds on
+5. **Chapter 7, engineering geometry**, ready now, at the same point as Chapter 6:
+   write it with the fallback loaders over `tobj` and `stl_io`, which teach the loader
+   and the coordinate conventions better than a plugin would, and with Avian on the
+   commit Volume 2 pins; mention `bevy_obj` and `bevy_stl` as they release.
+6. **Chapter 12, particles**, ready now under the merged-port rule (Section 10):
+   `bevy_hanabi`'s port is merged on main (#576), so the chapter's crate pins the merge
+   commit `77630ff1` until the release. First check the two bug reports against main on
+   the chapter's effects: #577, a render shader that fails validation when a render
+   modifier needs the particle in the fragment shader, and #578, a child effect that
+   reads an attribute its parent does not store and draws nothing.
+7. **Chapter 10, selection**, now that Volume 2, Chapter 10 is written: it builds on
    `PhysicsPickingPlugin` (closest hit only in 3D, `Pickable::IGNORE` respected); with
    `bevy_mod_outline` if it has released, with the material fallback otherwise.
-7. **Chapter 14, multi-user tools**, after Volume 2's Part II, since physics
-   replication is half of it. Two replicon transports are released, so the
-   example-only backend is no longer the fallback; settle decision 4 first.
-8. **The waiting chapters, as their crates release:** probably Chapter 12 first (its
-   port is merged), then Chapter 11 section by section, Chapters 8 and 9 (reviewed at
-   Volume 2's cutoff in mid-January, decision 29), and Chapter 13 last, most likely in
-   the next edition.
-9. **Chapter 15, the capstone, and the twin pieces of the earlier chapters**, after
-   Volume 2's Chapter 20 and the tagged release of the `twin2-*` crates. Each written
-   chapter describes its piece (`twin2-workbench` in Chapter 2); the pieces are built
-   in one pass on the tagged twin, which also needs Volume 2's refactorings 7 and 10:
-   on 19 October `twin2-viz`'s `TwinVizPlugin` still adds the 3D scene and the
-   Feathers panels together, and KPIs, alarms and speed are still resources (Sections
-   9.3 and 9.7).
+8. **Chapter 14, multi-user tools**, now that Volume 2's physics chapters are written,
+   since physics replication is half of it. Two replicon transports are released, so
+   the example-only backend is no longer the fallback; settle decision 4 first. Only
+   replicon is ready under the merged-port rule: lightyear's port is a draft.
+9. **The waiting chapters, as their ports merge:** Chapter 11 section by section,
+   Chapters 8 and 9 (reviewed at Volume 2's cutoff in mid-January, decision 29), and
+   Chapter 13 last, most likely in the next edition.
+10. **Chapter 15, the capstone, and the twin pieces of the earlier chapters**, after
+    Volume 2's Chapter 20 and the tagged release of the `twin2-*` crates. Each written
+    chapter describes its piece (`twin2-workbench` in Chapter 2); the pieces are built
+    in one pass on the tagged twin, which also needs Volume 2's refactorings 7 and 10:
+    on 19 October `twin2-viz`'s `TwinVizPlugin` still adds the 3D scene and the
+    Feathers panels together, and KPIs, alarms and speed are still resources (Sections
+    9.3 and 9.7).
 
 ## 11. The pan-orbit camera
 
@@ -1544,7 +1560,7 @@ counts are from 15 October.
 | `bevy_egui` | 0.43.1 | 2026-10-10 | Bevy 0.20 | released; a Dependabot PR for egui 0.37 (#508, 2026-10-19) |
 | `bevy-inspector-egui` | 0.38.0 | 2026-10-17 | Bevy 0.20 | released (on `bevy_egui` 0.43, egui 0.36) |
 | `egui_plot` | 0.37.0 | 2026-08-05 | egui 0.36 | matches `bevy_egui` 0.43 |
-| `avian2d` / `avian3d` | 0.7.0 | 2026-06-20 | Bevy 0.19 | port merged on main 2026-10-18 (#1084, commit `1070759b`, `0.8.0-dev`); 0.8 not released, five items open in its milestone; issue #1082 still open |
+| `avian2d` / `avian3d` | 0.7.0 | 2026-06-20 | Bevy 0.19 | port merged on main 2026-10-18 (#1084, commit `1070759b`, `0.8.0-dev`); five more PRs merged on 2026-10-19; 0.8 not released, four items open in its milestone; issue #1082 still open |
 | `bevy_rapier2d` / `bevy_rapier3d` | 0.37.0 | 2026-10-10 | Bevy 0.20 | released |
 | `big_space` | 0.14.0-rc.0 | 2026-10-08 | Bevy 0.20.0-rc.2 | draft PR #83 and branch `bevy-0.20` |
 | `bevy_rand` | 0.16.0 | 2026-10-09 | Bevy 0.20 | released |
@@ -1649,8 +1665,8 @@ Unreleased 0.20 work on GitHub for crates in this table, as of 19 October:
 
 - **Open PRs:** `bevy_ecs_tilemap` #646 (#642 was closed on 18 October), `bevy_fluent`
   #61, `bevy_persistent` #55, `bevy_pkv` #80 and #81, `bevy_renet` #206.
-- **Merged, not released:** `bevy_hanabi` #576 (15 October; four bug reports against
-  main on 16 October).
+- **Merged, not released:** `bevy_hanabi` #576 (15 October, merge commit `77630ff1`;
+  two bug reports against main on 16 October, #577 and #578).
 - **Branches:** `bevy_landmass` has `bevy-0.20` (on 0.20.0-rc.1, from 20 September);
   `bevy_lunex`'s main depends on 0.20; `bevy_replicon_renet`'s main depends on 0.20
   and on `bevy_renet` from a git branch (`bevy_renet` on crates.io is 5.0.0, from June).
@@ -1751,6 +1767,53 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 19 October 2026: readiness checked again
+
+The crates of the chapters not yet written were checked again with Appendix B's
+method, to answer which chapters can be written next. A rule set the same day decides
+it: a chapter is ready to write when each of its crates has a 0.20 release or a 0.20
+port merged on its default branch, released or not; open and draft PRs, branches and
+release candidates built against Bevy's rc do not count (Section 10).
+
+- **Releases:** none since the morning's survey.
+- **Avian:** still no release. Main moved past the port with five PRs merged on 19
+  October: #1085 (OBVHS 0.4), #1058 (faster swept CCD), #1087, #1086 and #1040 (a
+  counter type, docs, a benchmark). Three of them were in the 0.8 milestone, which now
+  has four open items; #958 and #817 are still open, and so is issue #1082. The
+  chapters stay on `1070759b`, so that they all move to 0.8 together (Section 10).
+- **Copper:** #1508 ("upgrade to last compatible bevy", merged on 15 October, missed by
+  the earlier surveys) moved the workspace and its examples to Bevy 0.19.1, the newest
+  version Avian 0.7 supports, not to 0.20. Main is on Bevy 0.19.1 and Avian 0.7, with no
+  0.20 PR.
+- **`bevy_hanabi`:** no commit on main since the port (#576, merge commit `77630ff1`).
+  Two bug reports were filed against main on 16 October, as that day's entry says: #577
+  (a render shader fails validation when a render modifier needs the particle in the
+  fragment shader) and #578 (a child effect that reads an attribute its parent does not
+  store draws nothing). Section 10's table and Appendix A.2 said four; corrected.
+- **No merged port:** `bevy_landmass` (branch `bevy-0.20` on rc.1, last commit 20
+  September, no PR; main's commits of 11 October fix the core crate),
+  `vleue_navigator` (Dependabot #149 open, main on 0.19.1), `lightyear` (draft #1779,
+  unchanged since 9 October, and Dependabot bumps of its Bevy subcrates), `big_space`
+  (draft #83), `bevy_ecs_tilemap` (#646 open), `bevy_fluent` (#61 open). No work at all:
+  lyon, Vello, `bevy_mod_outline`, `bevy_obj`, `bevy_slippy_tiles`,
+  `bevy_gaussian_splatting` and `bevy_panorbit_camera`, all on 0.19 on main, and
+  `bevy_stl`, on Bevy's git main since January.
+- **Ready to write:** Volume 2, Chapter 19; Volume 3, Chapters 7 and 12, Chapter 14
+  once decision 4 is settled (only replicon is ready, since lightyear's port is a
+  draft), and Chapter 10 with its material fallback. **Not ready:** Volume 2, Chapters
+  12 and 18; Volume 3, Chapters 8, 9, 11 and 13. The capstones come last.
+- **Changed in the plan:** Section 10 (the rule, what is ready next in Volume 3, Avian's
+  pin, both status tables) and Section 10.1 (its introduction and table, and Chapter 12
+  moved up to step 6 of the order); Section 7.3 and Appendix A (Avian's milestone,
+  `bevy_hanabi`'s bug reports and merge commit).
+- **Still to do before writing:** the sketches of three of the ready chapters (Volume
+  2, Chapter 19; Volume 3, Chapters 12 and 14) are among those the review of 16 October
+  found out of date (its item 5), and the plan's refresh of 19 October left them
+  undone.
+- **Not checked:** whether `bevy_hanabi`'s main runs the chapter's planned effects, and
+  whether #577 or #578 affects them (Appendix B: check per crate before committing to a
+  chapter).
 
 ### 19 October 2026: Volume 3, Chapter 6
 
