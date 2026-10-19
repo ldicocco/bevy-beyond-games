@@ -1,0 +1,22 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.3, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#ffedd5", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_step {
+    label="PhysicsSchedule: once per fixed step, Time<Physics>"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    detect [label="BroadPhase: pairs of colliders whose bounding boxes overlap\nNarrowPhase: contact points, normals and penetration per pair"];
+    prep   [label="Solver: prepare bodies, joints and contact constraints"];
+
+    subgraph cluster_sub {
+      label="SubstepSchedule: SubstepCount times, Time<Substeps>"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+      sub [label="integrate velocities (gravity, forces), warm start, solve constraints,\nintegrate positions, relax velocities, damping"];
+    }
+
+    after  [label="restitution, continuous collision detection, write back;\nSleeping: resting islands go to sleep"];
+  }
+
+  detect -> prep -> sub -> after;
+  sub -> sub [label=" next substep"];
+}

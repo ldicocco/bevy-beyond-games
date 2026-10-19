@@ -119,11 +119,13 @@ assumes the whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapters 1–6 and 13–17 are written: their crates
-support Bevy 0.20 or do not depend on Bevy at all. The other chapters wait for crates
-that had no Bevy 0.20 release when this edition was produced (Avian for Part II and
-Chapter 19, a navigation crate for Chapter 12, Copper for Chapter 18), and the
-capstone is written last. Until they are written, those chapters appear as
+This is a preliminary edition. Chapters 1–7 and 13–17 are written: their crates
+support Bevy 0.20 or do not depend on Bevy at all, except Chapter 7's, which builds
+Avian from the commit that ported it to Bevy 0.20 (see "A note on versions"). The
+other chapters wait to be written against the same commit (the rest of Part II and
+Chapter 19) or for crates that had no Bevy 0.20 release when this edition was produced
+(a navigation crate for Chapter 12, Copper for Chapter 18), and the capstone is
+written last. Until they are written, those chapters appear as
 **sketches**: a short plan of the chapter, with draft prose where the content was
 already defined, the programs it will build, and the open questions to settle before
 writing. Each sketch says so on its first lines.
@@ -170,7 +172,10 @@ union changes (Volume 1, Chapter 28).
 This first edition of the series targets **Bevy 0.20** in all three volumes. Every
 third-party crate is pinned, through `Cargo.lock`, to a release that supports it; most
 are required in the workspace's `Cargo.toml`, the others in the crate of the chapter
-that needs them. Published code uses only crates with a release on crates.io.
+that needs them. Published code uses only crates with a release on crates.io, with one
+exception while this edition is preliminary: Avian's release for Bevy 0.20, 0.8, was
+not out when Part II was written, so the workspace builds the commit of Avian's main
+branch that merged the port, pinned by its hash, until the release replaces it.
 Ecosystem crates change faster than Bevy itself: several of the crates in this volume
 published a breaking release within days of Bevy's. The chapters therefore explain how
 each crate works, not only how to call it, so that the next release is a matter of

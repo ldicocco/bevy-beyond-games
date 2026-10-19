@@ -11,10 +11,12 @@ gateways, recordings and robots. Part IV closes the loop: a real controller driv
 the simulated plant, and the capstone assembles version 2 of Volume 1's
 production-line twin.
 
-**Status:** preliminary edition, being written. Chapters 1–6 and 13–17 are written;
-their crates support Bevy 0.20 or do not depend on Bevy. The other chapters wait for
-crates without a Bevy 0.20 release (Avian for Part II and Chapter 19, a navigation
-crate for Chapter 12, Copper for Chapter 18) or come last (the capstone); until then
+**Status:** preliminary edition, being written. Chapters 1–7 and 13–17 are written;
+their crates support Bevy 0.20 or do not depend on Bevy. Avian's release for Bevy 0.20
+is not out yet, so Chapter 7 builds the commit that ported it, pinned in
+`code/Cargo.toml`. The other chapters wait to be written against that commit (the rest
+of Part II and Chapter 19), wait for crates without a Bevy 0.20 release (a navigation
+crate for Chapter 12, Copper for Chapter 18), or come last (the capstone); until then
 the book prints their **sketches**, which fix their scope. The plan behind the volume is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
 

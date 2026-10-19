@@ -45,6 +45,14 @@ bevy_tokio_tasks = { package = "bevy-tokio-tasks", version = "0.20.0" }  # Chapt
 bevy_defer = "0.19.0"           # Chapter 5
 bevy_http_client = "0.12.0"     # Chapter 5
 bevy_ratatui = "0.13.0"         # Chapter 15
+# Physics (Part II). Avian's release for Bevy 0.20 (0.8) is not out yet: until
+# it is, the workspace builds the commit that merged the port to Bevy 0.20
+# (avianphysics/avian#1084), pinned so that later commits on main cannot change
+# the build. Replace with `version = "0.8"` once it is released. Without
+# default features here, so that a crate can leave out the ones that bring
+# Bevy's rendering along (Cargo ignores `default-features = false` in a
+# member unless the workspace says it); the chapter crates ask for "default".
+avian3d = { git = "https://github.com/avianphysics/avian", rev = "1070759b2145dc078abedace91dc7fe78013a45c", default-features = false }
 # bevy_egui 0.43 is the release line for Bevy 0.20. egui_plot must use the same
 # egui version (0.36) as bevy_egui.
 bevy_egui = "0.43.1"

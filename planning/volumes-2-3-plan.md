@@ -1620,6 +1620,45 @@ crates without a Bevy dependency.
 
 ## Appendix C. Refresh log
 
+### 19 October 2026: Volume 2, Chapter 7
+
+Avian's port to Bevy 0.20 was merged on 18 October (avianphysics/avian#1084, commit
+`1070759b`, version `0.8.0-dev`); 0.8 is not released yet. Its dependencies
+(`bevy_heavy` 0.6.0, `bevy_transform_interpolation` 0.6.0) are on crates.io, so the
+workspace uses a git dependency pinned to that commit, without default features (members
+ask for them), to be replaced by the release. Chapter 7 (the physics step) was written,
+with its crate `volume-2/code/crates/ch07-physics`: the headless `ch07_clock_lab`,
+`ch07_chute_batch` and `ch07_twin_clock`, the windowed `ch07_chute`. `twin2-physics`
+starts with `TwinPhysicsPlugin` and three tests. Decisions and findings, beyond the plan:
+
+- **Corrections to Section 7.1:** there is no `interpolation` feature; interpolation is
+  part of `PhysicsPlugins` (`bevy_transform_interpolation`), opt-in per entity.
+  `PhysicsDebugPlugin` is not in `PhysicsPlugins`. The step runs in `FixedPostUpdate`;
+  `PhysicsSchedule` and `SubstepSchedule` use the single-threaded executor and report
+  ambiguities as errors. Diagnostics resources exist without `bevy_diagnostic`.
+- **Findings:** an app updated by hand needs `app.finish()`, or Avian panics on missing
+  diagnostics resources. With default features, a headless app needs the asset, mesh
+  and scene plugins, also when a slim crate is unified with a full one. The default
+  density of 1 makes a 10 cm part weigh under a gram; `Mass` alone scales the shape's
+  inertia to match. The length unit decides consistency: at 1.0 the chute's rest
+  position scattered by 6 cm between step settings, at 0.1 by 7 mm. Pausing
+  `Time<Physics>` runs one more step with the old delta (a likely off-by-one; the twin
+  pauses the virtual clock). `Time<Physics>`'s relative speed shortens the solver's step;
+  speed belongs to the virtual clock. Swept CCD is on by default in 0.8; without it a
+  part dropped from 3 m falls through a 1 cm sheet at 64 Hz. At 1/64 s, the twin's `f32`
+  countdowns are exact.
+- **Measured:** the twin's model at 64 Hz makes the same parts as at 0.5 s (lead time
+  1.8 s shorter: tick rounding), at about 1,150x real time; with Avian's empty step
+  590x; with Bevy's multithreaded executor in the fixed schedules 169x.
+- **Decisions for `twin2-physics`:** 64 Hz, six substeps, length unit 0.1, every fixed
+  schedule single-threaded, speed capped at 16x, and Avian without its
+  rendering-related features. The step comes from the line file (`step_s`, already
+  allowed since Chapter 1), and the plugin replaces a step longer than 1/30 s. The
+  binaries get the plugin in Chapter 8, behind a command-line option, because the
+  configuration loads after the plugins are fixed.
+- **Not done:** the tables of Sections 7.1 and 10 still describe 15 October; they wait
+  for the refresh after Avian's release (review of 16 October, item 5).
+
 ### 16 October 2026: Volume 3, Chapter 4
 
 Chapter 4 of Volume 3 (cameras for inspection) was written, with its crate

@@ -1,0 +1,35 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.3, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  pre [label="First, PreUpdate: the virtual clock advances"];
+
+  subgraph cluster_loop {
+    label="RunFixedMainLoop"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+
+    subgraph cluster_fixed {
+      label="FixedMain: zero, one or many times per frame"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded,dashed";
+      ffirst  [label="FixedFirst: interpolation restores the last step's transform"];
+      fupdate [label="FixedUpdate\nsensors read the last step, control logic,\nactuator commands, spawned bodies",
+               fillcolor="#ffedd5", color="#c2410c"];
+      fpost   [shape=plain, style="", label=<
+        <table border="1" cellborder="0" cellspacing="0" cellpadding="4" style="rounded" color="#c2410c" bgcolor="#ffedd5">
+          <tr><td><b>FixedPostUpdate</b></td></tr>
+          <tr><td>PhysicsSystems::First, Prepare</td></tr>
+          <tr><td>PhysicsSystems::StepSimulation: the PhysicsSchedule, with Time&lt;Physics&gt;</td></tr>
+          <tr><td>PhysicsSystems::Writeback, Last: Position and Rotation to Transform</td></tr>
+          <tr><td><i>your systems .after(StepSimulation): measure the step</i></td></tr>
+        </table>>];
+      flast [label="FixedLast: interpolation notes the new transform"];
+    }
+    ease [label="AfterFixedMainLoop: ease Transform by the overstep"];
+  }
+
+  update [label="Update, PostUpdate: the view, gizmos, debug rendering"];
+
+  pre -> ffirst -> fupdate -> fpost -> flast;
+  flast -> ffirst [label=" another step while\n the accumulator holds one", style=dashed, constraint=false];
+  flast -> ease -> update;
+}

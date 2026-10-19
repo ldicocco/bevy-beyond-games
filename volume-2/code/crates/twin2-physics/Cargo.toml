@@ -1,0 +1,35 @@
+[package]
+name = "twin2-physics"
+description = "Production-line digital twin, version 2: the physical mode, with Avian (Volume 2, Chapters 7 to 12)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Bevy with the twin's own features (see twin2-core's manifest), plus
+# transforms: the physical mode places parts in space.
+bevy = { version = "0.20.0", default-features = false, features = [
+    "default_app",
+    "std",
+    "multi_threaded",
+    "serialize",
+    "bevy_world_serialization",
+] }
+# ANCHOR: avian_features
+# Avian without the features that bring Bevy's rendering along: no debug
+# rendering, no picking, no colliders from meshes or scenes. A headless build
+# of the physical twin compiles no renderer; the view enables debug
+# rendering for itself.
+avian3d = { workspace = true, features = [
+    "3d",
+    "parry-f32",
+    "xpbd_joints",
+    "parallel",
+] }
+# ANCHOR_END: avian_features
+twin2-core = { path = "../twin2-core" }
+
+[dev-dependencies]
+bevy = { version = "0.20.0", default-features = false, features = ["debug"] }
