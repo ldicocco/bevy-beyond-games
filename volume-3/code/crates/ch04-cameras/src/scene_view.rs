@@ -5,13 +5,15 @@
 //! over the 3D camera, whose viewport is fitted to the view's rectangle.
 //! Chapter 2's scene tab turned egui's drag and scroll into its own orbit;
 //! this view records only egui's verdict, and the input plugin reads the
-//! raw input.
+//! raw input. A camera that asks egui itself, as the turntable crate does,
+//! takes a view that does not sense the pointer. The module also draws
+//! circles where fingers touch.
 
 use bevy::camera::{CameraOutputMode, Viewport, visibility::RenderLayers};
 use bevy::prelude::*;
 use bevy::render::render_resource::BlendState;
 use bevy::window::PrimaryWindow;
-use bevy_egui::{EguiGlobalSettings, PrimaryEguiContext, egui};
+use bevy_egui::{EguiContexts, EguiGlobalSettings, PrimaryEguiContext, egui};
 
 use crate::input::PointerGate;
 use crate::scene::BenchCamera;
@@ -43,6 +45,20 @@ impl SceneView {
 }
 // ANCHOR_END: show
 
+// ANCHOR: show_passive
+impl SceneView {
+    /// Claims the rest of `ui` for the 3D view without sensing the pointer,
+    /// for a camera that asks egui whether egui wants it: a press on the view
+    /// is no press on a widget, and egui leaves it to the camera.
+    pub fn show_passive(&mut self, ui: &mut egui::Ui) {
+        let rect = ui.available_rect_before_wrap();
+        ui.allocate_rect(rect, egui::Sense::hover());
+        self.rect = Some(rect);
+        self.pixels_per_point = ui.ctx().pixels_per_point();
+    }
+}
+// ANCHOR_END: show_passive
+
 /// egui's camera: it draws the whole window over the 3D camera without
 /// clearing it, so the 3D image shows wherever egui paints nothing.
 pub fn spawn_egui_camera(
@@ -66,10 +82,16 @@ pub fn spawn_egui_camera(
     ));
 }
 
-/// Runs at the start of the egui pass: nothing has shown the view yet.
-pub fn begin_scene_view(mut view: ResMut<SceneView>, mut gate: ResMut<PointerGate>) {
+/// Runs at the start of the egui pass: nothing has shown the view yet. The
+/// gate exists only with the input plugin.
+pub fn begin_scene_view(
+    mut view: ResMut<SceneView>,
+    gate: Option<ResMut<PointerGate>>,
+) {
     view.rect = None;
-    gate.open = false;
+    if let Some(mut gate) = gate {
+        gate.open = false;
+    }
 }
 
 /// Runs after the egui pass: the view's rectangle becomes the 3D camera's
@@ -104,4 +126,26 @@ pub fn fit_scene_camera(
             });
         }
     }
+}
+
+/// Circles where fingers touch, and a dot between two of them, so that
+/// screenshots of the demo show the gestures.
+pub fn touch_markers(mut contexts: EguiContexts, touches: Res<Touches>) -> Result {
+    let ctx = contexts.ctx_mut()?;
+    let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("touches"));
+    let painter = ctx.layer_painter(layer);
+    let fill = egui::Color32::from_white_alpha(70);
+    let stroke = egui::Stroke::new(2.0, egui::Color32::WHITE);
+    let mut points: Vec<egui::Pos2> = touches
+        .iter()
+        .map(|t| egui::pos2(t.position().x, t.position().y))
+        .collect();
+    points.sort_by(|a, b| a.x.total_cmp(&b.x));
+    for point in &points {
+        painter.circle(*point, 22.0, fill, stroke);
+    }
+    if let [a, b, ..] = points[..] {
+        painter.circle_filled(a.lerp(b, 0.5), 5.0, egui::Color32::WHITE);
+    }
+    Ok(())
 }

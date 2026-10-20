@@ -13,7 +13,7 @@ use ch04_cameras::input::{OrbitPivot, PointerGate};
 use ch04_cameras::limits::{DistanceLimits, PitchLimits};
 use ch04_cameras::scene::{BenchCamera, HOME, PIVOT, Part, Selected, bench_camera};
 use ch04_cameras::scene_view::{
-    SceneView, begin_scene_view, fit_scene_camera, spawn_egui_camera,
+    SceneView, begin_scene_view, fit_scene_camera, spawn_egui_camera, touch_markers,
 };
 use ch04_cameras::views::set_view;
 use motion::CurrentMotion;
@@ -275,26 +275,4 @@ fn camera_panel(
         }
     });
     ui.separator();
-}
-
-/// Circles where fingers touch, and a dot between two of them, so that
-/// screenshots of the demo show the gestures.
-fn touch_markers(mut contexts: EguiContexts, touches: Res<Touches>) -> Result {
-    let ctx = contexts.ctx_mut()?;
-    let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("touches"));
-    let painter = ctx.layer_painter(layer);
-    let fill = egui::Color32::from_white_alpha(70);
-    let stroke = egui::Stroke::new(2.0, egui::Color32::WHITE);
-    let mut points: Vec<egui::Pos2> = touches
-        .iter()
-        .map(|t| egui::pos2(t.position().x, t.position().y))
-        .collect();
-    points.sort_by(|a, b| a.x.total_cmp(&b.x));
-    for point in &points {
-        painter.circle(*point, 22.0, fill, stroke);
-    }
-    if let [a, b, ..] = points[..] {
-        painter.circle_filled(a.lerp(b, 0.5), 5.0, egui::Color32::WHITE);
-    }
-    Ok(())
 }

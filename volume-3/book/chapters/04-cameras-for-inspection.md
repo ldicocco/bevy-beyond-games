@@ -20,9 +20,9 @@ a better version of the other. They answer different questions.
 This chapter gives the built-in camera the touch input it lacks. It turns raw touches
 into gestures, shares the pointer with egui, adds what a turntable has and the built-in
 camera does not (a fixed pivot, zoom limits in meters, a pitch limit, views set by
-angle), and tests all of it without a touch screen. It ends with the comparison and with
-how to choose. The crate comparison is shorter than planned: `bevy_panorbit_camera` had
-no release for Bevy 0.20 when this chapter was written.
+angle), and tests all of it without a touch screen. Then it puts the same object under
+`bevy_panorbit_camera`, released for Bevy 0.20 on 20 October 2026, plays the same
+scripted gestures through it, and ends with how to choose.
 
 **In this chapter you will learn:**
 
@@ -33,8 +33,8 @@ no release for Bevy 0.20 when this chapter was written.
 - how a 3D view inside egui gets the pointer only when egui lets it through
 - how to give the built-in camera a fixed pivot, zoom limits in meters and a pitch limit
 - how to set views from code, and how to test gestures in a headless app
-- how to choose between the two cameras, and what moving a viewer from one to the other
-  takes
+- how the turntable crate handles the same gestures, how to choose between the two
+  cameras, and what moving a viewer from one to the other takes
 
 ## Two cameras behind one name
 
@@ -54,7 +54,7 @@ production hall, a point cloud or a long conveyor, and its view-space mathematic
 
 ![Two models. Above, Bevy's camera: a gesture starts at an anchor under the pointer, the camera moves relative to it, and its Transform is all the state there is; over empty space it falls back to the last anchor's depth. Below, the turntable: gestures change four numbers, which are clamped, and the Transform is computed from them.](../images/ch04-two-models.svg)
 
-| Aspect | Built-in (Bevy 0.20) | `bevy_panorbit_camera` 0.35 |
+| Aspect | Built-in (Bevy 0.20) | `bevy_panorbit_camera` 0.36 |
 |---|---|---|
 | Model | anchor per motion; state is the `Transform` | `focus`, `yaw`, `pitch`, `radius` |
 | Input | none; you call its methods | mouse, trackpad, touch |
@@ -1556,7 +1556,8 @@ exactly like one finger, the right button pans, and the wheel zooms toward the p
 
 > [!NOTE]
 > **What was verified here.** Scripted touches, through Bevy's input path, in headless
-> tests and in the windowed example; the mouse in tests. Real touch hardware was not
+> tests and in the windowed examples, for this chapter's input and for the turntable
+> crate's (below); the mouse in this chapter's tests. Real touch hardware was not
 > available: neither a Windows touch screen nor a phone or tablet running a web build.
 > Touch on the web depends on the browser delivering pointer events to the canvas, and
 > on Android and iOS on the platform's own gestures leaving the canvas alone; check both
@@ -1732,37 +1733,247 @@ circle where each finger touches.
 
 `bevy_panorbit_camera` is the crate most tutorials mean by "pan-orbit camera", and the
 usual choice for a viewer that turns one object, such as a device shown on a web page.
-Its 0.35.1 release, of 5 September
-2026, targets Bevy 0.19. On 16 October 2026 it had no release, pull request, issue or
-branch for Bevy 0.20, and this chapter's planned program `ch04_turntable`, the same
-bearing with the crate, waits for one. It has until this volume's cutoff in spring 2027;
-until then, this section describes the 0.35.1 API from its source.
+Its release for Bevy 0.20, 0.36.0, came out on 20 October 2026, twelve days after
+Bevy's, from a contributor's pull request that the maintainer merged that morning. The
+release changes the versions it depends on, Bevy 0.20 and `bevy_egui` 0.43, and its calls
+into egui, nothing else: the API is that of 0.35. The chapter's crate depends on it, with
+its `bevy_egui` feature, on the same `bevy_egui` as the rest of a workbench (Chapter 2):
+
+```toml
+# The built-in camera needs no crate: it is Bevy's `pan_orbit_camera` feature,
+# enabled for the whole workspace. `pan_orbit_gizmo` adds its anchor
+# indicator, a small cross drawn at the point the camera orbits around.
+bevy = { workspace = true, features = ["pan_orbit_gizmo"] }
+bevy_egui = { workspace = true }
+# The turntable, for the comparison: 0.36 is its release for Bevy 0.20 and
+# bevy_egui 0.43. Its `bevy_egui` feature keeps a gesture from starting while
+# egui wants the pointer.
+bevy_panorbit_camera = { version = "0.36.0", features = ["bevy_egui"] }
+```
 
 Its component keeps the turntable's numbers twice: `focus`, `yaw`, `pitch` and `radius`
 are where the camera is, and `target_focus`, `target_yaw`, `target_pitch` and
 `target_radius` are where it is going. Input changes the targets; each frame the camera
 moves toward them, smoothed by `orbit_smoothness`, `pan_smoothness` and
-`zoom_smoothness`. Setting a target from code animates the camera there; setting the
-current values instead, with `force_update`, applies them in the next frame without an
-animation, for a screenshot. Limits are clamps on the numbers: `zoom_lower_limit` and `zoom_upper_limit` on the radius, `pitch_lower_limit`,
-`pitch_upper_limit`, `yaw_lower_limit` and `yaw_upper_limit`, `allow_upside_down`, and
-`focus_bounds_shape`, a sphere or a cuboid around `focus_bounds_origin` that the focus
-cannot leave. Input is configured on the component: `button_orbit`, `button_pan`,
-`modifier_orbit` and `modifier_pan` for the mouse; `touch_controls`, either
-`OneFingerOrbit` (the default) or `TwoFingerOrbit`; `trackpad_behavior`, either
-`Default` (scrolling zooms) or `BlenderLike` (scrolling orbits, with modifiers to pan or
-zoom), and `trackpad_pinch_to_zoom_enabled`.
+`zoom_smoothness`. Limits are clamps on the numbers: `zoom_lower_limit` and
+`zoom_upper_limit` on the radius, `pitch_lower_limit`, `pitch_upper_limit`,
+`yaw_lower_limit` and `yaw_upper_limit`, `allow_upside_down`, and `focus_bounds_shape`,
+a sphere or a cuboid around `focus_bounds_origin` that the focus cannot leave. Input is
+configured on the component: `button_orbit`, `button_pan`, `modifier_orbit` and
+`modifier_pan` for the mouse; `touch_controls`, either `OneFingerOrbit` (the default) or
+`TwoFingerOrbit`; `trackpad_behavior`, either `Default` (scrolling zooms) or
+`BlenderLike` (scrolling orbits, with modifiers to pan or zoom), and
+`trackpad_pinch_to_zoom_enabled`.
 
-Its touch handling works from `Touches` like this chapter's, and it differs in two
-details. It compares each frame's touches with the last frame's, so the delta trap
-above does not affect it; but it has no slop, and after a two-finger gesture the finger
-left on the screen orbits, from its second frame alone. Its `bevy_egui` cargo feature
-keeps the camera still while egui wants the pointer, and its source documents the timing
-problem of the egui section above: in the frame of a click, egui does not want the
-pointer yet, so the crate also checks the frame before. Like `EguiWantsInput`, the check
-is global and does not know about a 3D view docked inside egui. The feature depends on
-`bevy_egui` 0.40, which must match the egui version of the rest of a workbench
-(Chapter 2).
+The program `ch04_turntable` puts the bench under the crate. Its camera, in
+`src/turntable.rs`:
+
+```rust
+/// The bench camera as a turntable: it orbits the bearing, whatever the
+/// finger touches, within the limits of the built-in camera's bench.
+pub fn turntable_camera() -> impl Bundle {
+    (
+        BenchCamera,
+        PanOrbitCamera {
+            focus: PIVOT,
+            yaw: Some(HOME.yaw),
+            pitch: Some(HOME.pitch),
+            radius: Some(HOME.radius),
+            zoom_lower_limit: 0.12,
+            zoom_upper_limit: Some(2.0),
+            pitch_lower_limit: Some(5f32.to_radians()),
+            pitch_upper_limit: Some(90f32.to_radians()),
+            // A trackpad pinch on macOS zooms, as with the input plugin.
+            trackpad_pinch_to_zoom_enabled: true,
+            ..default()
+        },
+    )
+}
+```
+
+What the built-in camera needed a component of this chapter for is a field here: the
+pivot is the focus, the zoom limits are distances, and the pitch limit is a clamp. The
+numbers are the same, too. The crate's yaw, pitch and radius are those of `ViewAngles`,
+so `HOME` starts both cameras, and a test in `tests/turntable.rs` checks that one view
+puts both in the same place. Both types are called `PanOrbitCamera`, and Bevy's prelude
+exports neither, so the module imports the crate's by name; a file that needs both
+imports one of them under another name:
+
+```rust
+use bevy_panorbit_camera::PanOrbitCamera as Turntable;
+```
+
+### Views by numbers
+
+A view is a set of numbers:
+
+```rust
+/// Turns the camera to a view of its focus. Only the targets change, and
+/// the camera follows them as it follows a gesture, smoothed. The yaw goes
+/// the shorter way around, however many turns the user has made.
+pub fn animate_to(camera: &mut PanOrbitCamera, view: ViewAngles) {
+    let turn = (view.yaw - camera.target_yaw + PI).rem_euclid(TAU) - PI;
+    camera.target_yaw += turn;
+    camera.target_pitch = view.pitch;
+    camera.target_radius = view.radius;
+}
+
+/// Puts the camera at a view of `focus` at once, as a screenshot needs: the
+/// current values and the targets, with `force_update` so that the crate
+/// applies them in its next update even though nothing moves.
+pub fn jump_to(camera: &mut PanOrbitCamera, focus: Vec3, view: ViewAngles) {
+    camera.focus = focus;
+    camera.target_focus = focus;
+    camera.yaw = Some(view.yaw);
+    camera.target_yaw = view.yaw;
+    camera.pitch = Some(view.pitch);
+    camera.target_pitch = view.pitch;
+    camera.radius = Some(view.radius);
+    camera.target_radius = view.radius;
+    camera.force_update = true;
+}
+```
+
+`animate_to` changes the targets only, and the camera follows them as it follows a
+gesture. `jump_to` sets both, and `force_update`, because the crate recomputes the
+transform only while something moves. The crate never wraps the yaw: two turns of the
+finger leave `target_yaw` 4π further on, and a front view at a yaw of zero would spin the
+camera back twice, so `animate_to` takes the shorter way. The example's Views window:
+
+```rust
+let Some(rect) = view.rect else {
+    return Ok(());
+};
+egui::Window::new("Views")
+    .fixed_pos(rect.min + egui::vec2(12.0, 12.0))
+    .resizable(false)
+    .collapsible(false)
+    .show(&ctx, |ui| {
+        ui.horizontal(|ui| {
+            // Front and Right look level, so the pitch limit stops them
+            // just above the table; Top keeps the yaw.
+            let radius = camera.target_radius;
+            for (label, yaw, pitch) in [
+                ("Front", 0.0, 0.0),
+                ("Right", FRAC_PI_2, 0.0),
+                ("Top", camera.target_yaw, FRAC_PI_2),
+            ] {
+                if ui.button(label).clicked() {
+                    animate_to(&mut camera, ViewAngles { yaw, pitch, radius });
+                }
+            }
+            if ui.button("Home").clicked() {
+                jump_to(&mut camera, PIVOT, HOME);
+            }
+        });
+    });
+Ok(())
+```
+
+Front and Right ask for a level view, and the pitch limit stops them 5 degrees above the
+table, as it stops a finger.
+
+### The same gestures
+
+`ch04_turntable_trace` plays the trace's scripts through the crate's touch input, in the
+same headless app, with the crate's plugin instead of this chapter's (`run_turntable`,
+in `src/turntable.rs`). The crate smooths over virtual time, which the app steps by
+exactly 1/60 s, so its smoothing stays on, and each run waits a second for it to settle:
+
+```sh
+cargo run -p ch04-cameras --example ch04_turntable_trace
+```
+
+```text
+script                    turned  pitch         distance        pivot
+tap on the housing             -  25.8          0.400           -
+5 px wiggle, then lift         -  25.8          0.400           -
+1 finger 120 px right       33.8  25.8          0.400           -
+on the table, no pivot      33.8  25.8          0.400           -
+2 fingers 100 px right         -  25.8          0.400 -> 0.402  +95, +0
+pinch 200 -> 400 px            -  25.8          0.400 -> 0.218  -
+pinch 200 -> 2000 px           -  25.8          0.400 -> 0.120  -
+pinch, lift 1, move other   35.9  25.8 -> 48.3  0.400 -> 0.218  -
+1 finger 300 px up          20.8  25.8 -> 5.0   0.400           -
+same, no pitch limit        67.5  25.8 -> -41.7 0.400           -
+```
+
+The script in which the UI holds the pointer is left out, since the crate asks egui
+itself (below). Row by row, against the built-in camera's trace:
+
+- **No slop, and no taps.** The crate compares each frame's touches with the last
+  frame's, so the delta trap above does not affect it, and moves by the difference from
+  a touch's second frame on. The wiggle turned the camera by 5 pixels' worth and back.
+  Nothing is a tap, so nothing is selected.
+- **The orbit scales with the window.** A drag across the window's width turns the
+  camera once around, and one down its height by 180 degrees: 120 of 1280 pixels are
+  33.8 degrees. The built-in camera turns by 0.005 radians a pixel in any window, 30.9
+  degrees for the 108 pixels after the slop.
+- **Always the focus.** On the table or on the bearing, a finger turns the camera
+  around the focus, and the bearing stays where it was on the screen.
+- **The pan slips.** The crate converts pixels into meters with the field of view in
+  radians, $\text{fov}/h$ per pixel at the focus distance $d$, where a pixel covers
+  $2d\tan(\text{fov}/2)/h$. At 45 degrees that is 95 percent: fingers that move by 100
+  pixels move the bearing by 95.
+- **The pinch counts pixels.** It feeds the change of the fingers' distance, in pixels,
+  as scrolling, and each pixel shrinks the radius by 0.3 percent. From 200 to 400
+  pixels apart the camera ends at 0.218 m, where the ratio of the fingers asks for
+  0.200; from 400 to 600 pixels it ends at 0.218 m too, where the ratio asks for 0.267
+  (a test checks both). What was between the fingers does not stay between them.
+- **The limits hold exactly.** They are clamps on the numbers: the fast pinch stops at
+  0.120 m and the drag upward at 5.0 degrees. The built-in camera ended one step past
+  its zoom limit.
+- **The finger left after a pinch orbits.** In the frame in which the number of fingers
+  changes, the crate sees no gesture; then the remaining finger orbits, here by 35.9
+  degrees and up to a pitch of 48.3.
+
+Some of these are choices: a swipe across the screen turns the object once around on a
+phone and on a monitor alike. The slipping pan and the pinch that counts pixels are
+what this chapter's formulas avoid.
+
+### The crate and egui
+
+The crate's `bevy_egui` feature asks every egui context whether egui wants the pointer
+or the keyboard, keeps the answers of this frame and the last (the resource
+`EguiWantsFocus`), and lets an input start only when both are no. It asks when an input
+starts, not while it runs: once the camera has a gesture, it keeps it. The second answer
+is the crate's response to the timing problem of the egui section, which its source
+documents: in the frame of a click, egui does not want the pointer yet. For a mouse,
+that works. A mouse hovers before it presses, and egui wants a pointer that hovers over
+one of its windows, so last frame's answer keeps the camera still.
+
+A finger does not hover. In the demo of `ch04_turntable`, a finger lands on the title of
+the Views window and drags over the view. In its first frame both answers were no; egui
+wanted the pointer in the second, when the camera already had the gesture, and the
+camera turned. Three runs gave the same frames:
+
+![Under the turntable crate, a finger that landed on the title of the Views window, and has moved just below it, turns the camera: in the finger's first frame, egui did not want the pointer yet. The panel shows the camera's numbers and where they are going, and egui's answers for this frame and the last.](../images/screens/ch04_turntable.png)
+
+This chapter's rule, to judge a press from its second frame and by the view's response,
+is what the check lacks. The crate leaves a way to add it: an application can choose
+the active camera itself, in the resource `ActiveCameraData` with `manual` set, and the
+view's verdict could decide there (not tried here).
+
+The 3D view of `ch04_turntable` claims its area without sensing the pointer:
+
+```rust
+impl SceneView {
+    /// Claims the rest of `ui` for the 3D view without sensing the pointer,
+    /// for a camera that asks egui whether egui wants it: a press on the view
+    /// is no press on a widget, and egui leaves it to the camera.
+    pub fn show_passive(&mut self, ui: &mut egui::Ui) {
+        let rect = ui.available_rect_before_wrap();
+        ui.allocate_rect(rect, egui::Sense::hover());
+        self.rect = Some(rect);
+        self.pixels_per_point = ui.ctx().pixels_per_point();
+    }
+}
+```
+
+A view that senses drags, as the touch orbit's does, works under the crate too, but only
+because of the same delay: egui then wants the pointer from the second frame of every
+press on the view, through the whole gesture, and the camera moves because the crate
+decided in the first. The passive view leaves egui's answer to egui's own widgets.
 
 ## Choosing, and moving between them
 
@@ -1771,11 +1982,14 @@ origins): the built-in camera. Orbiting what you touch is what makes a scene of 
 objects navigable, and pixel-perfect panning matters when the content spans meters and
 millimeters.
 
-**One object to turn** (a part, a sample, a device on a web page): a turntable. Until
-`bevy_panorbit_camera` supports Bevy 0.20, the built-in camera with this chapter's
-pivot, distance limits and pitch limit comes close, as the second screenshot shows; what
-it lacks is yaw limits and focus bounds, each another clamp in the style of
-`clamp_pitch`.
+**One object to turn** (a part, a sample, a device on a web page): a turntable.
+`bevy_panorbit_camera` has the numbers, exact limits, yaw limits and focus bounds, and
+touch input of its own; check its pinch and its egui gate with real fingers if the tool
+has egui windows over the view. The built-in camera with this chapter's pivot, distance
+limits and pitch limit comes close, as the screenshot with the pivot shows; what it lacks
+is yaw limits and focus bounds, each another clamp in the style of `clamp_pitch`. It is
+the way out whenever the crate falls behind a Bevy release, as it did by twelve days for
+0.20.
 
 Moving a turntable viewer to the built-in camera, for example because the crate falls
 behind a Bevy release, takes five steps, and this chapter supplies each:
@@ -1837,6 +2051,11 @@ nothing a mouse needs.
   leaves the anchor where it is in view space.
 - **A set view that drifts.** Momentum carried on from the old view. Set the motion to
   `Stationary`, and `last_anchor_depth` to the new distance.
+- **A finger on an egui window turns the turntable.** `bevy_panorbit_camera` asks egui
+  in a touch's first frame, before egui wants the pointer. A mouse is covered by its
+  hover; a finger is not.
+- **A front view that spins the turntable around.** The crate never wraps its yaw. Set
+  `target_yaw` the shorter way around.
 
 ## Summary
 
@@ -1860,6 +2079,10 @@ nothing a mouse needs.
   `LookToTrigger` animates toward a direction.
 - Scripted `TouchInput` messages in a headless app with Bevy's default plugins test the
   whole path, deterministically once smoothing and momentum are off.
+- Under the same scripts, `bevy_panorbit_camera` 0.36 needs no code for a pivot, limits
+  in meters or views by numbers, and its limits hold exactly; it has no slop, turns by
+  the window's size, pans at 95 percent of the fingers, zooms by pixels rather than by
+  their ratio, and asks egui a frame too early for a finger.
 
 ## Exercises
 
@@ -1876,7 +2099,8 @@ nothing a mouse needs.
 
 3. **Fly to a view.** Make Home animate over half a second instead of jumping.
    *Hint:* interpolate `ViewAngles` from `angles_around` to `HOME` (take the shorter way
-   around for the yaw) and call `set_view` each frame until the time is up.
+   around for the yaw, as `animate_to` does) and call `set_view` each frame until the
+   time is up.
 
 4. **Two views.** Show a top view and a perspective view of the bearing side by side,
    each with its own camera and gestures.

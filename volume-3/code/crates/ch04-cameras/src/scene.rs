@@ -35,7 +35,10 @@ pub struct BenchPlugin;
 
 impl Plugin for BenchPlugin {
     fn build(&self, app: &mut App) {
+        // The input plugin writes the taps; registered here too, so that the
+        // bench also works without it, as under the turntable crate.
         app.init_resource::<Selected>()
+            .add_message::<CameraTap>()
             .add_systems(Startup, spawn_bench)
             .add_systems(Update, (select_on_tap, highlight_selected).chain());
     }

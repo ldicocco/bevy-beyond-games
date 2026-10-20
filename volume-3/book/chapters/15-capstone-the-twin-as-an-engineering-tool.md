@@ -161,9 +161,10 @@ still runs Volume 1's interface, and this version replaces it piece by piece.
 | Camera mapping | a mouse plugin (Vol. 1, Ch. 20) | the built-in camera, with touch | tablets | no crate; touch is hand-written too |
 | Keys | `ButtonInput` (Vol. 1, Ch. 26, 27) | input actions | chords, contexts, rebinding | an API that changes between releases |
 
-The camera row is the surprise: there the crate lost. Bevy absorbed a CAD camera, the
-turntable crate showed no 0.20 work, and the twin's touch input is written by hand
-(decision 23). Pieces move between the ecosystem and the engine in both directions.
+The camera row is the surprise: there the crate lost. Bevy absorbed a CAD camera, which
+suits a scene of many objects; the turntable crate, which suits one object, reached
+Bevy 0.20 twelve days after it (Chapter 4); and the twin's touch input is written by
+hand (decision 23). Pieces move between the ecosystem and the engine in both directions.
 
 Plan:
 - Measure, do not assert: lines of code that left the twin, crates in `Cargo.lock`,

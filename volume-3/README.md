@@ -15,10 +15,10 @@ Their crates depend on egui (`bevy-inspector-egui`, `egui_dock`, `egui_tiles`,
 `bevy_egui`, on the developer tools released for Bevy 0.20 (`bevy_console`,
 `bevy_mod_debugdump`, `bevy_brp_extras`), on neither egui nor Bevy (`rfd`,
 `fluent-bundle`, and the mesh parsers `stl_io` and `tobj`), on input crates released
-for Bevy 0.20 (`bevy_enhanced_input`, `leafwing-input-manager`), or, for Chapter 4's
-touch input, on Bevy's built-in camera alone. Three crates the chapters compare with
-have no Bevy 0.20 release yet: Chapter 4's `bevy_panorbit_camera`, and Chapter 7's
-`bevy_obj` and `bevy_stl`, so Chapter 7 writes its own STL and OBJ loaders. Chapters 6
+for Bevy 0.20 (`bevy_enhanced_input`, `leafwing-input-manager`), or, for Chapter 4, on
+Bevy's built-in camera and on `bevy_panorbit_camera`, released for Bevy 0.20 on 20
+October. Two crates Chapter 7 compares with, `bevy_obj` and `bevy_stl`, have no Bevy
+0.20 release yet, so Chapter 7 writes its own STL and OBJ loaders. Chapters 6
 and 7 use Avian 0.8, its release for Bevy 0.20, as Volume 2 does, and Chapter 12 builds
 `bevy_hanabi` from the commit that merged its port to Bevy 0.20, until its release. The
 other chapters wait for crates without a Bevy 0.20 release, are written next, or come

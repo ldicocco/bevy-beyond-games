@@ -267,7 +267,8 @@ pub fn camera_transform(app: &mut App) -> Transform {
     *cameras.single(app.world()).unwrap()
 }
 
-fn pivot_on_screen(app: &mut App) -> Vec2 {
+/// Where the pivot is on the bench camera's screen.
+pub fn pivot_on_screen(app: &mut App) -> Vec2 {
     let mut cameras = app
         .world_mut()
         .query_filtered::<(&Camera, &GlobalTransform), With<BenchCamera>>();

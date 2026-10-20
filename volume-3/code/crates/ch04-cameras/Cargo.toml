@@ -14,6 +14,10 @@ publish.workspace = true
 # indicator, a small cross drawn at the point the camera orbits around.
 bevy = { workspace = true, features = ["pan_orbit_gizmo"] }
 bevy_egui = { workspace = true }
+# The turntable, for the comparison: 0.36 is its release for Bevy 0.20 and
+# bevy_egui 0.43. Its `bevy_egui` feature keeps a gesture from starting while
+# egui wants the pointer.
+bevy_panorbit_camera = { version = "0.36.0", features = ["bevy_egui"] }
 # ANCHOR_END: crates
 
 [features]

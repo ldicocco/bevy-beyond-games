@@ -84,11 +84,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   Volume 3, `bevy-inspector-egui` and `bevy_mod_debugdump` were released on 17
   October, and Chapters 1 and 6 were written on 19 October; so were Chapter 7, with
   its fallback loaders over `stl_io` and `tobj` since the CAD-format crates have no
-  0.20 work, and Chapter 12, on `bevy_hanabi`'s merged but unreleased port. Still
-  without a release: vector graphics (lyon and Vello, with no 0.20 work at all),
-  outlines, `bevy_obj` and `bevy_stl` and splats (no work either),
-  `bevy_panorbit_camera` (a contributor's PR since 19 October), particles (ported on
-  main), and the crates of the maps and grids chapter.
+  0.20 work, and Chapter 12, on `bevy_hanabi`'s merged but unreleased port.
+  `bevy_panorbit_camera` 0.36.0 was released for 0.20 on 20 October, and Chapter 4's
+  comparison now runs on it (Appendix C). Still without a release: vector graphics
+  (lyon and Vello, with no 0.20 work at all), outlines, `bevy_obj` and `bevy_stl` and
+  splats (no work either), particles (ported on main), and the crates of the maps and
+  grids chapter.
   Each waiting chapter has a fallback (Section 10).
 - **Volume 2's preliminary edition (16 October):** Chapters 1–6 and 13–17 are written,
   with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
@@ -105,12 +106,14 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   the order in which the other chapters are written, from a crate survey of the same
   day, is Section 10.1. Chapter 5's trial
   chose `bevy_enhanced_input` for input actions (decision 5); Chapter 4 gives the
-  built-in camera touch input, and describes `bevy_panorbit_camera`, which still has
-  no 0.20 release, from its 0.35.1 source.
+  built-in camera touch input and, since 20 October, puts the same bench and scripted
+  gestures under `bevy_panorbit_camera` 0.36.0 (`ch04_turntable`,
+  `ch04_turntable_trace`).
 - **The pan-orbit camera:** Bevy 0.20's built-in `PanOrbitCamera` is an upstreamed
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
-  simulator, staying with `bevy_panorbit_camera` is the better choice (Section 11).
+  simulator, staying with `bevy_panorbit_camera` is the better choice, and its 0.20
+  release, 0.36.0, came out on 20 October (Section 11).
 - **Volume 1 is revised with Volumes 2 and 3 in mind** (Section 12): the series
   framing, forward references, Appendix E and the final `bevy_egui` release.
 
@@ -478,7 +481,7 @@ means no 0.20 work was found in the repository.
 | Vector graphics | `bevy_vector_shapes` | Ch. 18, 19 | 0.20 |
 | Paths, diagrams, SVG | `bevy_prototype_lyon` and `bevy_vello` (both, decision 3); `bevy_svg` only as a fallback | Ch. 18, 19, 22 | not yet (all on 0.19) |
 | Selection outlines | `bevy_mod_outline` | Ch. 22 | not yet |
-| Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | PR #148, from a contributor (Section 11) |
+| Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | 0.20 (0.36.0, 20 Oct, from a contributor's PR #148; on `bevy_egui` 0.43) (Section 11) |
 | Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | 0.20 (0.8.0, 20 Oct) |
 | Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` waits on `bevy_renet` (PR #206); lightyear draft PR #1779 |
 | Mesh formats | `bevy_obj`, `bevy_stl` | Ch. 16, 20 | not yet (`bevy_stl` still on 0.18) |
@@ -1304,7 +1307,8 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   (Appendix C). **On 20 October** all of them moved to Avian 0.8.0 (Appendix C). **Ready next in Volume 2:** none; Chapters 12 and 18 wait for their
   crates (table below), and Chapter 20 comes last.
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
-  Chapters 1, 6, 7 and 12 (Appendix C). **Ready next in Volume 3:** Chapter 14 once
+  Chapters 1, 6, 7 and 12 (Appendix C). **On 20 October** Chapter 4's turntable section
+  and its two programs, at `bevy_panorbit_camera` 0.36.0 (Appendix C). **Ready next in Volume 3:** Chapter 14 once
   decision 4 is settled, and Chapter 10 with its fallback; the order is Section 10.1.
   Checked again on 19 October with the rule below, and once more that evening, with
   the same result (Appendix C).
@@ -1333,14 +1337,14 @@ Volume 2's chapters waiting for crates, on 19 October (Avian's rows on 20 Octobe
 | 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit, moved to Avian 0.8.0 on 20 Oct; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
-Volume 3's chapters waiting for crates, on 19 October (Avian's rows on 20 October). Chapter 1's
+Volume 3's chapters waiting for crates, on 19 October (Avian's and the camera's rows on 20 October). Chapter 1's
 `bevy-inspector-egui` (0.38.0) and Chapter 6's `bevy_mod_debugdump` (0.17.0) left the
 table on 17 October, when both were released for 0.20.
 
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
 | 2 Workbench, localization section | `bevy_fluent` | PR #61 open, in review by a collaborator (18–19 Oct); the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
-| 4 Cameras | `bevy_panorbit_camera` | first 0.20 work on 19 Oct: PR #148 from a contributor (Bevy 0.20, `bevy_egui` 0.43), open, not reviewed; the chapter is written without it | the built-in camera only, with touch input |
+| 4 Cameras | `bevy_panorbit_camera` | released on 20 Oct (0.36.0, a contributor's PR #148 merged by the maintainer; Bevy 0.20, `bevy_egui` 0.43); the turntable section and its programs `ch04_turntable` and `ch04_turntable_trace` run on it | none needed |
 | 6 Developer tooling | Avian, for its schedule as the example graph | released on 20 Oct (0.8.0); written on the port's merge commit, moved to the release | none needed |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, `bevy_stl` on Bevy's git main since January); the chapter is written with its fallback, on Avian 0.8.0 since 20 Oct; the two crates are described from their last releases | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written |
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
@@ -1395,7 +1399,7 @@ piece of the twin in Volume 3 depends on (decision 30).
 | Chapter | Crates on 19 October | Also needs | Can start |
 |---|---|---|---|
 | 5 Input actions | both candidates released (`bevy_enhanced_input` 0.27, `leafwing-input-manager` 0.22) | decision 5 | written on 16 October; the trial settled decision 5 |
-| 4 Cameras | built-in camera ready; `bevy_panorbit_camera`: a contributor's PR (#148, 19 October), not merged | — | written on 16 October; the `bevy_panorbit_camera` section is planned until the crate has a release |
+| 4 Cameras | built-in camera ready; `bevy_panorbit_camera` 0.36.0 released (20 October), from a contributor's PR (#148) | — | written on 16 October; the `bevy_panorbit_camera` section and its programs on 20 October |
 | 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example (0.8.0, 20 October) | written on 19 October on Avian's merge commit; on 0.8.0 since 20 October |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October |
@@ -1414,9 +1418,10 @@ Suggested order:
    workbench (Appendix C).
 2. **Chapter 4, cameras.** Done on 16 October: touch input for the built-in camera,
    gated by the 3D view's egui response as Chapter 2 promised (Appendix C). The
-   `bevy_panorbit_camera` comparison stays a short section on the 0.35.1 API, and its
-   program `ch04_turntable` is planned, until the crate has a release; drop both at the
-   cutoff otherwise (Section 10's table).
+   `bevy_panorbit_camera` comparison was a short section on the 0.35.1 API until the
+   crate's release for 0.20 on 20 October; that day it became a full section, with the
+   planned program `ch04_turntable` and a headless `ch04_turntable_trace` that plays
+   the chapter's scripts through the crate (Appendix C).
 3. **Chapter 1, inspectors.** Done on 19 October, with `bevy-inspector-egui` 0.38.0
    on the `bevy_egui` and egui versions Volume 3 pins (Appendix C). Its twin piece
    waits for the tagged twin, like the others (step 10).
@@ -1455,7 +1460,8 @@ Suggested order:
 
 ### 11.1 Two different crates behind one name
 
-- **`bevy_panorbit_camera`** (by Plonq; 0.35.1, Bevy 0.19): a *turntable* camera.
+- **`bevy_panorbit_camera`** (by Plonq; 0.36.0, Bevy 0.20, released on 20 October
+  2026; 0.35.1 was its release for Bevy 0.19): a *turntable* camera.
   It orbits around a fixed `focus` and keeps `yaw`, `pitch` and `radius` as state.
 - **Bevy 0.20's built-in `PanOrbitCamera`** (`bevy_camera_controller`, cargo feature
   `pan_orbit_camera`): an upstreamed fork of **`bevy_editor_cam`** (by aevyrie). It is
@@ -1467,7 +1473,7 @@ everything `bevy_panorbit_camera` does.
 
 ### 11.2 Comparison
 
-| | Built-in (Bevy 0.20) | `bevy_panorbit_camera` 0.35 |
+| | Built-in (Bevy 0.20) | `bevy_panorbit_camera` 0.36 |
 |---|---|---|
 | Model | Anchor under the pointer, all computations in view space; the camera's state is its `Transform` | Fixed `focus`, with `yaw`, `pitch`, `radius` and animated `target_*` fields |
 | Input mapping | **None.** `MinimalPanOrbitCameraPlugin` "requires an input plugin to function", and `DefaultPanOrbitCameraPlugins` does not add one. You call `start_orbit` / `start_pan` / `start_zoom`, `send_screenspace_input`, `send_zoom_input` and `end_move` yourself | Built in: configurable mouse buttons and modifier keys, trackpad behaviors, touch (`TouchControls`: one-finger orbit, pinch zoom, two-finger pan) |
@@ -1475,7 +1481,8 @@ everything `bevy_panorbit_camera` does.
 | Angle limits | `OrbitConstraint::Fixed { up, can_pass_tdc }` (no flipping over the top) or `Free`; no yaw or pitch limits | `yaw_upper_limit`, `yaw_lower_limit`, `pitch_upper_limit`, `pitch_lower_limit`, `allow_upside_down` |
 | Focus bounds | none | `focus_bounds_origin`, `focus_bounds_shape` (sphere or cuboid) |
 | Moving it from code | Set the `Transform` while the user is not moving it; `LookToTrigger` animates to a view direction | Set `target_yaw`, `target_pitch`, `target_radius`, `target_focus` and it animates; `force_update` |
-| egui | Your input plugin has to skip pointers over egui | `bevy_egui` cargo feature does it |
+| egui | Your input plugin has to skip pointers over egui | `bevy_egui` cargo feature does it when an input starts, from egui's answers in that frame and the one before: right for a mouse, which hovers first; a finger that lands on an egui window still drives the camera (Volume 3, Chapter 4, measured) |
+| Touch, measured on the same scripts (Volume 3, Chapter 4) | Volume 3's plugin: a 6 px slop, taps, a pan that keeps the grabbed point under the fingers, a pinch by the fingers' ratio | no slop or taps; orbit by the window's size (a full turn per width); pan at 95 percent of the fingers at 45 degrees; pinch by pixels, not by ratio; exact limits; the finger left after a pinch orbits |
 | Only in the built-in one | Panning keeps the grabbed point under the pointer; zoom toward the pointer; orbit about the point under the pointer; momentum and smoothing; smooth perspective/orthographic switch; `f64` maths that work with floating origins such as `big_space`; dolly zoom; independent skybox; uses `bevy_picking`, so touch, pen and viewports work once you map them | — |
 
 ### 11.3 What the cube simulator uses
@@ -1492,11 +1499,12 @@ The cube simulator (`~/dev_pos/cube-exploration`, crate `cube-sim`, Bevy 0.19.1)
 - Picking on the device drives the simulator's own interaction; a drag of more than
   6 px cancels it so the camera can orbit instead (`input.rs`).
 - `docs/architecture.md` and `docs/roadmap.md` wait for `bevy_panorbit_camera` and
-  `bevy_egui` to support 0.20 before upgrading. **`bevy_egui` is now ready (0.43.1),
-  so `bevy_panorbit_camera` is the only remaining blocker.** Its first 0.20 work came
-  on the evening of 19 October: PR #148, from a contributor, moves it to Bevy 0.20 and
-  `bevy_egui` 0.43 and ports its egui example; it has no review yet. The maintainer's
-  last push was on 5 September, and the 0.19 update was merged on 23 June.
+  `bevy_egui` to support 0.20 before upgrading. **Both are now released:** `bevy_egui`
+  0.43.1 and, since 20 October, `bevy_panorbit_camera` 0.36.0. Its port, PR #148 from a
+  contributor, opened on the evening of 19 October, was merged by the maintainer at
+  08:22 UTC on 20 October and released two minutes later. The release changes the
+  crate's dependencies and its calls into egui, no API the simulator uses, so the
+  simulator's upgrade is its own migration to Bevy 0.20 plus the version bumps.
 
 ### 11.4 What switching to the built-in camera would take
 
@@ -1520,10 +1528,13 @@ The cube simulator (`~/dev_pos/cube-exploration`, crate `cube-sim`, Bevy 0.19.1)
 
 ### 11.5 Recommendation
 
-- **For the cube simulator:** keep `bevy_panorbit_camera` and upgrade when it
-  supports 0.20. A turntable around one object is exactly its model, and it already
-  handles touch on the web. If it stays behind for long, steps 1–5 above are the
-  migration path; the touch gestures are the expensive part.
+- **For the cube simulator:** keep `bevy_panorbit_camera` and upgrade to 0.36.0,
+  released for 0.20 on 20 October. A turntable around one object is exactly its model,
+  and it already handles touch on the web. Two findings of Volume 3, Chapter 4 matter
+  for its web build on phones: the pinch zooms by pixels, not by the fingers' ratio,
+  and a finger that lands on an egui window over the view still turns the camera;
+  check both on a phone. If the crate falls behind a later Bevy release, steps 1–5
+  above are the migration path; the touch gestures are the expensive part.
 - **For the books:** Volume 3, Chapter 4 compares the two camera models, including
   touch input for the built-in one, and closes a gap Volume 1 leaves open (its input
   plugin is mouse-only). In Volume 1, Appendix E should not say the built-in camera
@@ -1533,6 +1544,10 @@ The cube simulator (`~/dev_pos/cube-exploration`, crate `cube-sim`, Bevy 0.19.1)
   `set_view`), which makes the cube simulator's migration smaller if
   `bevy_panorbit_camera` stays behind; it still lacks yaw limits and focus bounds, and
   its touch input is tested with scripted touches only (Appendix C).
+- **Written on 20 October,** at the crate's 0.36.0 release: the chapter puts the same
+  bench under the crate (`ch04_turntable`, with a `--demo`) and plays its scripts
+  through the crate's touch input (`ch04_turntable_trace`, `tests/turntable.rs`); the
+  differences are 11.2's rows "egui" and "Touch, measured" (Appendix C).
 
 ## 12. Notes for Volume 1
 
@@ -1617,7 +1632,8 @@ Decisions 1 to 3, 5 to 9 and 11 to 31 are made (Section 2). Still open:
 ## Appendix A. Survey data
 
 Last surveyed on 19 October 2026 with Appendix B's method (Appendix C), with the rows of
-Avian, the egui crates and Volume 1's Appendix E checked again on 20 October; A.3's
+Avian, the egui crates, `bevy_panorbit_camera` and Volume 1's Appendix E checked again
+on 20 October; A.3's
 download counts are from 15 October.
 
 ### A.1 The crates in Volume 1's Appendix E, plus the camera crates
@@ -1645,7 +1661,7 @@ download counts are from 15 October.
 | `bevy_framepace` | 0.22.0 | 2026-07-16 | Bevy 0.19 | PR #81 |
 | `bevy_mod_debugdump` | 0.17.0 | 2026-10-17 | Bevy 0.20 | released |
 | `bevy_mod_openxr` | 0.6.0 | 2026-06-20 | Bevy 0.19 | PR #212 (a user reports it working on SteamVR, 2026-10-14) |
-| `bevy_panorbit_camera` | 0.35.1 | 2026-09-05 | Bevy 0.19 (+ `bevy_egui` 0.40, optional) | PR #148 from a contributor (2026-10-19: Bevy 0.20, `bevy_egui` 0.43; open, not reviewed); no other PR, issue or branch; last push 2026-09-05 |
+| `bevy_panorbit_camera` | 0.36.0 | 2026-10-20 | Bevy 0.20 (+ `bevy_egui` 0.43, optional) | released: PR #148 from a contributor (opened 2026-10-19), merged by the maintainer on 2026-10-20 at 08:22 UTC, released at 08:24; versions and egui calls only, the API of 0.35.1 |
 | `bevy_editor_cam` | 0.10.1 | 2026-10-08 | Bevy 0.19 | upstreamed into Bevy 0.20; 0.9.3, the same day, is for Bevy 0.18 |
 | `bevy_infinite_grid` | 0.18.0 | 2026-01-16 | Bevy 0.18 | upstreamed into `bevy_dev_tools` |
 
@@ -1836,6 +1852,78 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 20 October 2026: `bevy_panorbit_camera` 0.36
+
+`bevy_panorbit_camera` 0.36.0 was released for Bevy 0.20 and `bevy_egui` 0.43 at 08:24
+UTC, two minutes after its maintainer merged PR #148, the contributor's port opened on
+the evening of 19 October. Volume 3, Chapter 4's comparison, a short section on the
+0.35.1 API until then, became a full section with the planned program `ch04_turntable`.
+
+- **What 0.36.0 changes** (both releases from crates.io, diffed): the Bevy and
+  `bevy_egui` versions, the changelog and README, the egui calls in `src/egui.rs`
+  (`egui_wants_pointer_input`, `egui_wants_keyboard_input`, `is_pointer_over_egui`, egui
+  0.36's names) and its two egui examples. `lib.rs`, `input.rs`, `touch.rs` and
+  `util.rs` are unchanged, so the chapter's description of the API stands.
+- **Manifest:** `ch04-cameras` adds `bevy_panorbit_camera = { version = "0.36.0",
+  features = ["bevy_egui"] }`, in the chapter's crate as Chapter 5 keeps its two input
+  crates. The lockfile adds the crate only: no second Bevy or egui, and Bevy's features
+  for the crate are the same as before (`cargo tree -e features`).
+- **Code:** `src/turntable.rs` (the bench camera under the crate, with the same limits;
+  `animate_to` and `jump_to`; `run_turntable`, the trace's scripts through the crate),
+  `examples/ch04_turntable.rs` (windowed, the layout of `ch04_touch_orbit`, `--demo`,
+  harness frame 245), `examples/ch04_turntable_trace.rs` (headless) and
+  `tests/turntable.rs` (7 tests). Shared code changed without a change in behavior:
+  `BenchPlugin` registers `CameraTap` itself, so that the bench runs without the input
+  plugin; `begin_scene_view` takes the gate as optional; `SceneView::show_passive` is a
+  view that does not sense the pointer; `touch_markers` moved from the touch orbit's
+  `ui.rs` to `scene_view.rs`; `pivot_on_screen` is public. `ch04_gesture_trace` prints
+  the chapter's table to the character, `run_examples.py --volume 3 --only ch04` passes
+  all five programs, the crate's 28 tests pass, and nothing warns (clippy's three lints
+  are in older code). The touch orbit's first screenshot, rendered again, is identical
+  pixel for pixel, so neither of its screenshots was retaken.
+- **Findings, from the trace's scripts** (a window of 1280 × 800 logical pixels, a
+  45-degree view; each also in `tests/turntable.rs`):
+  - No slop and no taps: the crate moves by the difference to the last frame's touches
+    from a touch's second frame on, so the `Touch::delta()` trap does not affect it.
+  - The orbit scales with the window: a full turn per width, half a turn per height.
+    120 px turn the camera by 33.8 degrees, where the built-in camera turns by 30.9
+    after the slop.
+  - The pan converts with `fov / h` per pixel at the focus distance instead of
+    `2 tan(fov/2) / h`: the bearing moves 95 px for 100.
+  - The pinch counts pixels: each pixel of spread shrinks the radius by 0.3 percent.
+    200 to 400 px and 400 to 600 px both end at 0.218 m, where the fingers' ratios ask
+    for 0.200 and 0.267.
+  - The limits hold exactly (0.120 m, 5.0 degrees); the built-in camera ended at
+    0.115 m.
+  - The finger left after a pinch orbits (35.9 degrees). Without the pitch limit, a
+    300 px drag up ends at -41.7 degrees (67.5 degrees of turn, 300 / 800 × 180).
+  - **egui:** the feature asks every context for `egui_wants_pointer_input()` or
+    `egui_wants_keyboard_input()`, keeps this frame's and the last frame's answer
+    (`EguiWantsFocus`), and lets an input start only when both are false; it does not
+    ask again while the input runs. In the demo, a finger landed on the Views window's
+    title at frame 226 with both answers false; egui wanted the pointer at frame 227,
+    and the camera turned for the whole drag. The same frames in three runs. With a
+    sensing 3D view (the touch orbit's `SceneView::show`), egui wants the pointer from
+    the second frame of every press on the view, through the gesture, and the camera
+    still moves, because the crate decided in the first; the example uses
+    `show_passive`. The crate's systems and bevy_egui's pass (`EguiPostUpdateSet::EndPass`)
+    both run in `PostUpdate`, with no order between them; the frames above did not vary,
+    but nothing guarantees them.
+- **Text changed:** Volume 3: Chapter 4 (introduction, a learning goal, the comparison
+  table's version, the note on what was verified, "The turntable crate" rewritten with
+  three subsections and a screenshot, "Choosing", two pitfalls, a summary line, Exercise
+  3's hint), the README's status, and the capstone sketch's camera paragraph. Volume 1:
+  no change; Chapter 20 and Appendix E name the crate without a version or a status.
+- **Not done:** the cube simulator (`~/dev_pos/cube-exploration`) is another repository
+  and is not upgraded (Section 11.5). The mouse through the crate's egui check was not
+  run; the chapter's sentence on it comes from egui's source (a hovering pointer over
+  a window is wanted). `ActiveCameraData` with `manual` set, the chapter's suggested way
+  to gate the crate by the view's response, was not tried. Chapter 4's prose is now
+  about 7,900 words, above the 4,000 to 7,000 of `tools/AUTHORING.md`.
+- **Changed in the plan:** Sections 1, 5.1, 10 (the rules, Volume 3's table), 10.1 (the
+  table, the order), 11.1, 11.2 (the header, the egui row, a new row of measured touch
+  behavior), 11.3, 11.5 and Appendix A.
 
 ### 20 October 2026: Avian 0.8, and three egui releases
 
