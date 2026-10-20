@@ -495,8 +495,8 @@ default query filter of Volume 1, Chapter 5.
 
 Avian's step, introduced in Volume 2, Chapter 7, is a good schedule to learn from,
 because it is built the way Volume 1, Chapter 6 recommends: named sets, chained, with
-room for yours. Like Volume 2, Chapter 7, this chapter builds Avian from the commit
-that merged its port to Bevy 0.20, because Avian 0.8 is not released yet:
+room for yours. The chapter's crate takes Avian 0.8 from the workspace, as Volume 2's
+crates do, with only the features it needs:
 
 ```toml
 {{#include ../../code/crates/ch06-developer-tooling/Cargo.toml:avian}}
@@ -517,7 +517,7 @@ back; the set `Substep` has one system, `run_substep_schedule`, which runs
 `SubstepSchedule` `SubstepCount` times, six by default. A nested schedule appears as a
 single system in its parent's graph, which is why the program dumps all three.
 
-![Avian's step at the pinned commit: three nested schedules. In FixedPostUpdate, run_physics_schedule runs PhysicsSchedule; in its Solver set, run_substep_schedule runs SubstepSchedule six times per step. The outfeed's drive is in First. Drawn by hand from the schedule.graph data; only the main sets are shown.](../images/ch06-physics-step.svg)
+![Avian 0.8's step: three nested schedules. In FixedPostUpdate, run_physics_schedule runs PhysicsSchedule; in its Solver set, run_substep_schedule runs SubstepSchedule six times per step. The outfeed's drive is in First. Drawn by hand from the schedule.graph data; only the main sets are shown.](../images/ch06-physics-step.svg)
 
 ### FixedPostUpdate, and where your systems go
 

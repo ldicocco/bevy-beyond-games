@@ -37,10 +37,9 @@ with the twin are a new module of `twin2-physics`, `flow`.
 - how the twin separates stations from transport, so a queue or Avian moves its parts
 
 > [!NOTE]
-> **Avian for Bevy 0.20.** As in Chapter 7, the workspace builds the commit of Avian's
-> main branch that ported it to Bevy 0.20. Two of the behaviors this chapter works
-> around, hook flags inserted after a collider and the meaning of a contact's
-> `normal_impulse`, were found in that commit and may change with the 0.8 release.
+> **Avian 0.8.** Two of the behaviors this chapter works around, hook flags inserted
+> after a collider and the meaning of a contact's `normal_impulse`, are those of Avian
+> 0.8.0, the release this volume uses; a later release may change them.
 
 ## A belt in a physics engine
 
@@ -77,9 +76,9 @@ way; the building block in `twin2-physics/src/flow.rs` is:
 /// itself stays where it is; usually it is `RigidBody::Static`.
 ///
 /// Spawn it in one bundle with its collider. Avian reads the collider's
-/// hook flags when it adds the collider to its tree, and in the commit this
-/// volume builds, inserting `ActiveCollisionHooks` later updates only the
-/// pair filter: a belt added to an existing collider would never move.
+/// hook flags when it adds the collider to its tree, and in Avian 0.8,
+/// inserting `ActiveCollisionHooks` later updates only the pair filter: a
+/// belt added to an existing collider would never move.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 #[require(ActiveCollisionHooks::MODIFY_CONTACTS)]
 pub struct Belt {
@@ -167,9 +166,9 @@ fn main() {
 And hooks run only for pairs in which one collider asks for them, with the
 `ActiveCollisionHooks` component. `Belt` requires it, so a belt asks by being a belt,
 on one condition: spawn the `Belt` in the same bundle as its collider. Avian copies a
-collider's hook flags into its spatial tree when it adds the collider there, and in the
-commit this volume builds, inserting `ActiveCollisionHooks` later updates only the flag
-for pair filtering. A `Belt` inserted on an existing collider carries nothing, and
+collider's hook flags into its spatial tree when it adds the collider there, and in
+Avian 0.8, inserting `ActiveCollisionHooks` later updates only the flag for pair
+filtering. A `Belt` inserted on an existing collider carries nothing, and
 nothing says why: the twin's first belts were built that way, and its parts sat still.
 
 ### Friction does the carrying
@@ -1428,8 +1427,8 @@ cargo run -p twin2-app --bin twin2-app -- --physical
 
 ## Common pitfalls
 
-- **A `Belt` inserted after its collider.** The hook flag never reaches Avian's tree in
-  the commit this volume builds, and the belt carries nothing. Spawn the belt in one
+- **A `Belt` inserted after its collider.** In Avian 0.8, the hook flag never reaches
+  the collider's entry in the tree, and the belt carries nothing. Spawn the belt in one
   bundle.
 - **A belt that restarts under sleeping or resting parts.** Hooks are skipped for
   sleeping bodies and for recycled contacts; without `restart_belt_contacts` the parts

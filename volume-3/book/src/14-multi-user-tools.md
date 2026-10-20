@@ -7,9 +7,9 @@
 > and 8 (physics) and 20 (the twin's refactorings). Crates: `bevy_replicon` with a
 > transport, or `lightyear`; the choice is open (decision 4). Bevy 0.20 status:
 > `bevy_replicon` 0.45.1 is released, but none of its production transports is;
-> `lightyear` is on Bevy 0.19 with a draft port; the physics section waits for Avian
-> (promised for 17–18 October). Plan: Sections 5.1, 7.2, 9.3 (items 1, 5, 7 and 10),
-> 10 and 13.
+> `lightyear` is on Bevy 0.19 with a draft port; the physics section has Avian 0.8,
+> released on 20 October. Plan: Sections 5.1, 7.2, 9.3 (items 1, 5, 7 and 10), 10 and
+> 13.
 
 A twin rarely has one user. A shift supervisor keeps the line on the control room's
 large screen, a maintenance engineer stands at the mill with a tablet, a planner checks

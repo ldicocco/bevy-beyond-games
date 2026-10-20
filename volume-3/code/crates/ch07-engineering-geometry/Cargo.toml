@@ -18,14 +18,11 @@ tobj = "4.0.5"
 thiserror = "2.0"
 # ANCHOR_END: parsers
 # ANCHOR: avian
-# Colliders from meshes. Avian's release for Bevy 0.20 (0.8) is not out yet:
-# until it is, this crate builds the commit that merged the port to Bevy 0.20
-# (avianphysics/avian#1084), the one Volume 2's workspace pins, and it moves
-# to the 0.8 release together with Volume 2.
-# `collider-from-mesh` builds colliders from `Mesh` assets, `debug-plugin`
-# draws them. Left out: `bevy_scene` (only needed for colliders on spawned
-# scenes such as glTF), joints and collider picking.
-avian3d = { git = "https://github.com/avianphysics/avian", rev = "1070759b2145dc078abedace91dc7fe78013a45c", default-features = false, features = [
+# Colliders from meshes, with Avian 0.8 from the workspace (default features
+# off). `collider-from-mesh` builds colliders from `Mesh` assets,
+# `debug-plugin` draws them. Left out: `bevy_scene` (only needed for colliders
+# on spawned scenes such as glTF), joints and collider picking.
+avian3d = { workspace = true, features = [
     "3d",
     "parry-f32",
     "parallel",

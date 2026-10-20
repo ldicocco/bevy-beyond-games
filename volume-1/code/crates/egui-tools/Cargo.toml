@@ -10,7 +10,8 @@ publish.workspace = true
 [dependencies]
 bevy = { workspace = true }
 # bevy_egui 0.43 is the release line for Bevy 0.20. egui_plot must use the same
-# egui version (0.36) as bevy_egui.
+# egui version (0.36) as bevy_egui: that is egui_plot 0.37, not the newer 0.38,
+# which is on egui 0.37.
 bevy_egui = "0.43.1"
 egui_plot = "0.37.0"
 

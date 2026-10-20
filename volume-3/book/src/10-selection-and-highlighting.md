@@ -6,7 +6,7 @@
 > Chapters 7 (CAD meshes and their colliders) and 8 (the schematic), and on Volume 2,
 > Chapter 10 (collider picking). Crates: `bevy_mod_outline`; `avian3d` for collider
 > picking. Bevy 0.20 status: `bevy_mod_outline` is on 0.19 (0.13.0) with no 0.20 work
-> found; Avian's release is promised for 17–18 October (PR #1070). Plan: Sections
+> found; Avian 0.8 (20 October) is its release for Bevy 0.20. Plan: Sections
 > 5.1, 7.1, 7.2, 9.2 and 10.
 
 Selecting something has two halves. The first is finding out what the pointer is
@@ -125,8 +125,7 @@ by a box or a convex hull is one cheap test, whatever its mesh looks like.
 Plan:
 - Recalled from Volume 2, Chapter 10: opt-in picking with
   `PhysicsPickingSettings::require_markers` and the `PhysicsPickable` marker;
-  per-camera filtering with `PhysicsPickingFilter` (names from Avian 0.7; check in the
-  0.20 release).
+  per-camera filtering with `PhysicsPickingFilter` (names checked in Avian 0.8).
 - Both backends at once: the hover map merges their hits (Volume 1, Chapter 22).
   Use markers so that each entity is picked by one backend, not two.
 - Colliders for picking only: whether the discrete mode of the twin, which runs no

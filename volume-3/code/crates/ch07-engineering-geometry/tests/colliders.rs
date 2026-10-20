@@ -1,5 +1,5 @@
-//! Avian's colliders from meshes at the pinned commit: how they fit, where
-//! they come from, and three behaviors to know.
+//! Avian 0.8's colliders from meshes: how they fit, where they come from,
+//! and three behaviors to know.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;

@@ -1301,18 +1301,15 @@ files the application loads.
 A collider is not a copy of the visual mesh. The physics engine asks it different
 questions: do two shapes overlap, where do they touch, what is the volume and mass of a
 body. Convex shapes answer quickly and robustly; a soup of triangles answers slowly, and
-only about its surface. Avian (at the commit Volume 2 pins, since its 0.8 release is not
-out) derives colliders from meshes with the `collider-from-mesh` feature:
+only about its surface. Avian derives colliders from meshes with the
+`collider-from-mesh` feature:
 
 ```toml
-# Colliders from meshes. Avian's release for Bevy 0.20 (0.8) is not out yet:
-# until it is, this crate builds the commit that merged the port to Bevy 0.20
-# (avianphysics/avian#1084), the one Volume 2's workspace pins, and it moves
-# to the 0.8 release together with Volume 2.
-# `collider-from-mesh` builds colliders from `Mesh` assets, `debug-plugin`
-# draws them. Left out: `bevy_scene` (only needed for colliders on spawned
-# scenes such as glTF), joints and collider picking.
-avian3d = { git = "https://github.com/avianphysics/avian", rev = "1070759b2145dc078abedace91dc7fe78013a45c", default-features = false, features = [
+# Colliders from meshes, with Avian 0.8 from the workspace (default features
+# off). `collider-from-mesh` builds colliders from `Mesh` assets,
+# `debug-plugin` draws them. Left out: `bevy_scene` (only needed for colliders
+# on spawned scenes such as glTF), joints and collider picking.
+avian3d = { workspace = true, features = [
     "3d",
     "parry-f32",
     "parallel",
@@ -1482,14 +1479,21 @@ collider, from Bevy's `Cylinder` mesh:
 
 ```text
 a triangle-mesh shaft (124 triangles): 140.5 cm3, the cylinder 141.4 cm3
-  onto decomposition  rests at 67.1 mm; narrow phase 0.015 ms per step
-  onto triangle mesh  rests at 65.9 mm; narrow phase 0.149 ms per step
+  onto decomposition  rests at 67.1 mm; narrow phase 0.017 ms per step
+  onto triangle mesh  rests at 54.8 mm; narrow phase 1.475 ms per step
 ```
 
-It works, here: the mass is right to the tessellation, and the shaft comes to rest. But a
-triangle mesh against a triangle mesh cost thirty times the narrow phase of a cylinder in
-the same groove, and a hollow body that enters another between two steps has no inside
-to be pushed out of. For moving parts, use a primitive, a hull or a decomposition.
+The mass is right to the tessellation, and on the decomposition the shaft comes to rest
+where the cylinder did. On the triangle mesh it does not: it stops 11 mm too low, the
+block's faces cut into its own, and the narrow phase costs about three hundred times
+what the cylinder costs in the same groove. That is the tunneling the documentation
+warns of. The shaft arrives at about 1 m/s, 16 mm a step at 64 Hz, more than half its
+radius, and that is where Avian 0.8 starts to sweep a cylinder: it traces the body from
+one step's position to the next and stops it at the time of impact (Volume 2, Chapter
+7). A triangle-mesh body is never swept, because Avian 0.8 leaves triangle meshes,
+polylines and height fields out of its sweeps. The two hollow surfaces pass into each
+other between two steps, and neither has an inside to be pushed out of. For moving
+parts, use a primitive, a hull or a decomposition.
 
 ### When and where they are built
 
@@ -1783,6 +1787,9 @@ not.
   its entry when the mesh changes; a loader builds a new collider with every load.
 - **A frame of hundreds of milliseconds.** A decomposition built by a constructor runs
   inside the frame; build it in the loader or offline.
+- **A triangle mesh on a moving body.** Avian 0.8 never sweeps it, and two hollow meshes
+  that meet fast pass into each other. Give moving parts a primitive, a hull or a
+  decomposition.
 
 ## Summary
 
@@ -1800,9 +1807,9 @@ not.
 - Bevy has no simplifier: simplify in the CAD export or offline. Keep the main-world copy
   only where picking or colliders need it.
 - A hull is cheap and fills every concavity, a decomposition fits and costs tens to
-  hundreds of milliseconds, a triangle mesh is exact but hollow. Avian builds them in
-  `Update`, once per pass, from main-world vertices; a loader can build them on the IO
-  pool instead.
+  hundreds of milliseconds, a triangle mesh is exact but hollow, and never swept on a
+  moving body. Avian builds them in `Update`, once per pass, from main-world vertices; a
+  loader can build them on the IO pool instead.
 
 ## Exercises
 

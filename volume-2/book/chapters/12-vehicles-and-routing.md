@@ -4,9 +4,9 @@
 > **Sketch, 15 October 2026.** Part II, last chapter. Builds on Volume 1, Chapters 8
 > (graphs, also for the fallback), 9 (time and the fixed timestep) and 12
 > (performance), and on Chapters 7, 9 and 10. Crates: `avian3d`, `avian2d` for 2D floor
-> plans, and `vleue_navigator` or `bevy_landmass`. Bevy 0.20 status: Avian's release
-> on PR #1070 is promised for 17–18 October; Avian's `character_controller` is on main
-> (check that it is in the release). `vleue_navigator` 0.16.0 targets Bevy 0.19, with
+> plans, and `vleue_navigator` or `bevy_landmass`. Bevy 0.20 status: Avian 0.8, its
+> release for Bevy 0.20 (20 October), has the `character_controller` module, with the
+> `MoveAndSlide` system parameter. `vleue_navigator` 0.16.0 targets Bevy 0.19, with
 > only a Dependabot bump on GitHub; `bevy_landmass` 0.12.1 targets Bevy 0.19, with a
 > `bevy-0.20` branch on the release candidate since 20 September. Plan: Sections 5.2,
 > 7.1, 9.5 and 10.
@@ -70,7 +70,7 @@ Plan:
 - A differential drive: forward speed and turn rate, integrated at the fixed step
   (Volume 1, Chapter 9), with acceleration limits from the data sheet.
 - Moving a kinematic body and stopping at obstacles: a shape cast ahead (Chapter 10),
-  or Avian's character controller if it is in the 0.20 release (check what it does).
+  or Avian 0.8's `MoveAndSlide` (check what it does for a vehicle).
 - Motion locked to the floor plane (check how 0.20 locks axes).
 - The load: a tote held by a fixed joint while carried (Chapter 9), or made a child
   of the vehicle when no forces on it matter.
@@ -170,10 +170,9 @@ Plan:
 > [!IMPORTANT]
 > **Open questions.** Try both navigation crates on their 0.20 work and pick one;
 > check whether either reads Avian colliders as obstacles and whether it steers
-> agents. Check that Avian's character controller is in the 0.20 release and what it
-> does, how to lock motion to a plane, and whether `avian2d` and `avian3d` can coexist.
+> agents. Check what Avian 0.8's character controller utilities (`MoveAndSlide`) do,
+> how to lock motion to a plane, and whether `avian2d` and `avian3d` can coexist.
 > Decide whether to mention VDA 5050, the MQTT-based interface between fleet managers
-> and vehicles, in Chapter 13 or here. Risks: two crates without a 0.20 port, on top of
-> Avian. Fallback (plan Section 10): Avian bodies following paths on a graph (Volume 1,
-> Chapter 8), which is this chapter's first half; if Avian itself misses the cutoff,
-> the chapter moves to the next edition with the rest of Part II.
+> and vehicles, in Chapter 13 or here. Risks: two crates without a 0.20 port. Fallback
+> (plan Section 10): Avian bodies following paths on a graph (Volume 1, Chapter 8),
+> which is this chapter's first half.

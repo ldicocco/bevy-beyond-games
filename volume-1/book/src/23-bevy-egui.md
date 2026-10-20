@@ -89,9 +89,12 @@ it like this:
 {{#include ../../code/crates/egui-tools/Cargo.toml}}
 ```
 
-Plotting comes from `egui_plot`, which is versioned with egui: `egui_plot 0.37`
-depends on egui 0.36, the same version as bevy_egui, which is what matters (two egui
-versions in one build would be two incompatible libraries). The popular
+Plotting comes from `egui_plot`, which follows each egui release with one of its own,
+numbered one ahead: `egui_plot` 0.37 depends on egui 0.36, the same version as
+bevy_egui, which is what matters (two egui versions in one build would be two
+incompatible libraries). `egui_plot` 0.38, released on 19 October 2026, is on egui
+0.37, which bevy_egui 0.43 does not use; `cargo add egui_plot` picks it all the same,
+so give the version, as the manifest does. The popular
 reflection-based `bevy-inspector-egui` had no release for Bevy 0.20 when this chapter
 was written (its 0.37 targets Bevy 0.19 and bevy_egui 0.40), so this chapter builds
 inspectors by hand. That turns out to be a good way to understand what such an
@@ -550,7 +553,8 @@ third-party ones; the run conditions are more explicit.
   `run_if(not(egui_wants_any_pointer_input))` and
   `run_if(not(egui_wants_any_keyboard_input))`.
 - **Version mismatches.** bevy_egui, egui and egui_plot must agree on the egui
-  version, and bevy_egui must match your Bevy version. `cargo tree -i egui` shows
+  version, and bevy_egui must match your Bevy version. `cargo add` takes the newest
+  release, which may be on a newer egui than bevy_egui's. `cargo tree -i egui` shows
   duplicates.
 - **A warning about bindless textures on macOS.** bevy_egui logs that bindless mode is
   not supported on Metal and falls back; it is harmless.

@@ -230,9 +230,9 @@ pub fn save_state(world: &mut World, path: &Path, keep: Keep) {
     if keep != Keep::NoJoint {
         // The grip: which body holds which part, and where. Not Avian's
         // `FixedJoint`: a loaded world maps entities through the
-        // `Component` trait's `map_entities`, which the joints of the commit
-        // this volume builds leave empty, so a loaded joint would name the
-        // bodies of the process that saved it.
+        // `Component` trait's `map_entities`, which Avian 0.8's joints leave
+        // empty, so a loaded joint would name the bodies of the process that
+        // saved it.
         components = components.allow::<Grip>().allow::<GripOf>();
     }
     let mut save = SaveWorld::default_into_file(path);

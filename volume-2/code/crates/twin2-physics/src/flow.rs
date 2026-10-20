@@ -62,9 +62,9 @@ impl FlowLayer {
 /// itself stays where it is; usually it is `RigidBody::Static`.
 ///
 /// Spawn it in one bundle with its collider. Avian reads the collider's
-/// hook flags when it adds the collider to its tree, and in the commit this
-/// volume builds, inserting `ActiveCollisionHooks` later updates only the
-/// pair filter: a belt added to an existing collider would never move.
+/// hook flags when it adds the collider to its tree, and in Avian 0.8,
+/// inserting `ActiveCollisionHooks` later updates only the pair filter: a
+/// belt added to an existing collider would never move.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 #[require(ActiveCollisionHooks::MODIFY_CONTACTS)]
 pub struct Belt {

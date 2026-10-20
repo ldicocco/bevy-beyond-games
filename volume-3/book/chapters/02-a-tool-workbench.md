@@ -412,8 +412,9 @@ The trial chose `egui_dock` for the workbench and for the twin (Chapter 15):
 
 `egui_tiles` is the better choice for grids that rearrange themselves and shares
 instead of nested fractions; it comes from the team behind the Rerun viewer, which
-uses it for the same job. Both crates have releases for egui 0.36, and neither had one
-for egui 0.37 when this chapter was written.
+uses it for the same job. Both crates have releases for egui 0.36. Neither had one for
+egui 0.37 when this chapter was written; `egui_tiles` 0.18 followed on 19 October
+2026.
 
 ## The 3D view as a tab
 
@@ -1934,12 +1935,13 @@ a comment that says why, and the chapter's crate takes them from there:
 # The egui family. bevy_egui 0.43 is the release line for Bevy 0.20; every crate
 # below must use the same egui version (0.36), or the build would contain two
 # incompatible copies of egui. A crate's version says nothing about its egui:
-# egui_plot 0.37 is on egui 0.36, egui_extras 0.37 on egui 0.37.
+# egui_plot 0.37 is on egui 0.36, egui_extras 0.37 on egui 0.37. The newer
+# releases noted below are on egui 0.37 and wait until bevy_egui moves.
 bevy_egui = "0.43.1"
-egui_plot = "0.37.0"
+egui_plot = "0.37.0"            # 0.38 needs egui 0.37
 egui_dock = "0.21.1"            # Chapter 2
-egui_tiles = "0.17.1"           # Chapter 2
-egui_table = "0.10.0"           # Chapter 2
+egui_tiles = "0.17.1"           # Chapter 2; 0.18 needs egui 0.37
+egui_table = "0.10.0"           # Chapter 2; 0.11 needs egui 0.37
 egui_extras = "0.36.2"          # Chapter 2; 0.37 needs egui 0.37
 egui-snarl = "0.12.0"           # Chapter 3
 ```
@@ -2000,8 +2002,13 @@ note: there are multiple different versions of crate `egui` in the dependency gr
 ```
 
 The fix is to pin `egui_extras` to 0.36.2, the last release on egui 0.36, as the
-workspace does. When `bevy_egui` moves to a new egui, every crate of the family needs
-a release for it before the workbench can follow, and the slowest decides. Chapter 1's
+workspace does. Three days later the trap widened: `egui_plot` 0.38, `egui_tiles` 0.18
+and `egui_table` 0.11 came out on 19 October, all on egui 0.37, so four of the five
+crates in the workbench have a newest release that `bevy_egui` 0.43 cannot use. The
+workspace's requirements already keep them out. For a version below 1.0, `"0.37.0"`
+means 0.37.0 or a later 0.37 patch, never 0.38, so `cargo update` cannot bring them in
+either. When `bevy_egui` moves to a new egui, every crate of the family needs a release
+for it before the workbench can follow, and the slowest decides. Chapter 1's
 inspector shows how long that can take: `bevy-inspector-egui` released its version for
 Bevy 0.20 on 17 October 2026, nine days after Bevy and a day after this chapter was
 written.

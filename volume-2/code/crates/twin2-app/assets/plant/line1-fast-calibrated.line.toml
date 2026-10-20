@@ -62,9 +62,9 @@ mtbf_h = 6.0
 mttr_min = 4.0
 scrap_rate = 0.02
 # The robot cell after the line, measured in the physical mode by
-# twin2-calibrate: 6179 parts, 8 seeds of 1 h.
+# twin2-calibrate: 6184 parts, 8 seeds of 1 h.
 [cell]
 transit_s = 4.875
-cycle_s = 4.385
+cycle_s = 4.382
 cycle_cv = 0.050
 buffer = 3

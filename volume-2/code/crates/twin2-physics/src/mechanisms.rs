@@ -354,10 +354,9 @@ fn apply_vacuum(
 
 // ANCHOR: pair_relayered
 /// Makes the broad phase pair the colliders whose layers just changed. In
-/// the commit this volume builds, it looks for new pairs only among
-/// proxies that moved: a part that the cup lets go of where it rests gets
-/// its layers back but no contacts, and a barrier under it never sees it
-/// (Chapter 19).
+/// Avian 0.8, it looks for new pairs only among proxies that moved: a part
+/// that the cup lets go of where it rests gets its layers back but no
+/// contacts, and a barrier under it never sees it (Chapter 19).
 fn pair_relayered(
     changed: Query<&ColliderTreeProxyKey, Changed<CollisionLayers>>,
     mut moved: ResMut<MovedProxies>,

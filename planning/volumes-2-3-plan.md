@@ -7,7 +7,7 @@ until 15 October 2026. Not part of the book build
 (`tools/build_book.py` reads only the volumes' `book/src/`).
 
 **Snapshot: 12 October 2026**, four days after the Bevy 0.20.0 release, **refreshed
-on 15, 16 and 19 October 2026**. Crate versions and Bevy support change weekly at this
+on 15, 16, 19 and 20 October 2026**. Crate versions and Bevy support change weekly at this
 point in the release cycle; Appendix B explains how the data was collected so it can be
 refreshed before any decision, and Appendix C lists what each refresh changed. **Decisions
 registered on 15 October 2026** are in Section 2; the rest of the document follows
@@ -76,10 +76,11 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   external control and, later, several users, and runs in a discrete and a physical
   mode; it keeps Volume 1's interface. Volume 3's capstone, "the twin as an
   engineering tool", gives it a workbench, a schematic view and several operators.
-- **Readiness on 19 October:** Avian's port to 0.20 was merged on 18 October, but 0.8
-  is not released, so Volume 2's physics chapters, its Chapter 19 and Volume 3,
-  Chapter 6 build the merge commit, pinned, until it is (Section 7.3). Volume 2 also waits for a navigation
-  crate (Chapter 12) and Copper (Chapter 18); its other crates are released or do not depend on Bevy. In
+- **Readiness on 20 October:** Avian 0.8, its release for Bevy 0.20, came out on 20
+  October. Volume 2's physics chapters, its Chapter 19 and Volume 3's Chapters 6 and 7,
+  written on the merge commit of its port, build the release since that day, rerun
+  against it (Section 7.3, Appendix C). Volume 2 waits for a navigation crate (Chapter
+  12) and Copper (Chapter 18); its other crates are released or do not depend on Bevy. In
   Volume 3, `bevy-inspector-egui` and `bevy_mod_debugdump` were released on 17
   October, and Chapters 1 and 6 were written on 19 October; so were Chapter 7, with
   its fallback loaders over `stl_io` and `tobj` since the CAD-format crates have no
@@ -179,12 +180,9 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   of the first physics chapter.
 - Physics grows from one chapter to a part of six (Volume 2, Part II), and Avian
   appears in seven other chapters, two in Volume 2 and five in Volume 3 (Section 7).
-- Avian becomes the largest single dependency of Volume 2. Its port to 0.20 was
-  merged on 18 October, but 0.8 was not released on 19 October, so Chapters 7 to 11
-  (and Volume 3, Chapter 6) build the merge commit, pinned in the workspaces (Section
-  7.3). If the release missed
-  the cutoff, Volume 2's Part II and the physical mode of its capstone would move as a
-  block.
+- Avian becomes the largest single dependency of Volume 2. Its release for 0.20, 0.8,
+  came out on 20 October; Chapters 7 to 11 and 19, and Volume 3's Chapters 6 and 7,
+  written on the merge commit of its port, moved to it that day (Section 7.3).
 - The twin's new version gets a physical mode next to its discrete one (Section 9.4),
   the largest change to the capstone.
 
@@ -467,7 +465,7 @@ means no 0.20 work was found in the repository.
 | Topic | Crates | Builds on | Bevy 0.20 status |
 |---|---|---|---|
 | Reflection inspector | `bevy-inspector-egui` | Ch. 15, 23 | 0.20 (0.38.0, 17 Oct, on `bevy_egui` 0.43) |
-| Tool layout | `egui_dock` or `egui_tiles`, `egui_table`, `egui_plot`, `egui_extras` | Ch. 23, 26 | all egui 0.36, same as `bevy_egui` 0.43.1 (`egui_extras` 0.37, `egui_plot` 0.38, `egui_tiles` 0.18 and `egui_table` 0.11 need egui 0.37: keep the releases for 0.36) |
+| Tool layout | `egui_dock` or `egui_tiles`, `egui_table`, `egui_plot`, `egui_extras` | Ch. 23, 26 | all egui 0.36, same as `bevy_egui` 0.43.1 (`egui_extras` 0.37, `egui_plot` 0.38, `egui_tiles` 0.18 and `egui_table` 0.11 need egui 0.37: keep the releases for 0.36 until `bevy_egui` moves; on 20 Oct it had only Dependabot's PR #508) |
 | Node graphs | `egui-snarl` | Ch. 22 | egui 0.36 |
 | Reproducible randomness | `bevy_rand` (with `bevy_prng`) | Ch. 11 | 0.20 |
 | Async ecosystems | `bevy_tokio_tasks`, `bevy_defer`, `bevy_http_client` | Ch. 13 | 0.20 |
@@ -481,7 +479,7 @@ means no 0.20 work was found in the repository.
 | Paths, diagrams, SVG | `bevy_prototype_lyon` and `bevy_vello` (both, decision 3); `bevy_svg` only as a fallback | Ch. 18, 19, 22 | not yet (all on 0.19) |
 | Selection outlines | `bevy_mod_outline` | Ch. 22 | not yet |
 | Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | PR #148, from a contributor (Section 11) |
-| Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | main (port merged 18 Oct, #1084); 0.8 not released |
+| Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | 0.20 (0.8.0, 20 Oct) |
 | Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` waits on `bevy_renet` (PR #206); lightyear draft PR #1779 |
 | Mesh formats | `bevy_obj`, `bevy_stl` | Ch. 16, 20 | not yet (`bevy_stl` still on 0.18) |
 | Scripting | `bevy_mod_scripting` (Lua, Rhai) | Ch. 15 | 0.20 |
@@ -662,10 +660,11 @@ Volume 2 teaches it (Part II); Volume 3 uses it.
 ### 7.1 What the two volumes use
 
 From `crates/avian3d/Cargo.toml` and `src/` on Avian's main branch, 15 October, checked
-again on 19 October against commit `1070759b`, the merged port to 0.20 that Volume 2
-pins (Appendix C). The rows for Volume 2's Chapters 7 to 11 and Volume 3's Chapters 6
-and 7 are confirmed by their code; confirm the others, and all of them again, against
-the 0.8 release.
+again on 19 October against commit `1070759b`, the merged port to 0.20, and on 20
+October against the 0.8.0 release, which adds seven PRs to that commit and changes no
+feature or module in this table (Appendix C). The rows for Volume 2's Chapters 7 to 11
+and Volume 3's Chapters 6 and 7 are confirmed by their code, rerun against 0.8.0;
+confirm the others when their chapters are written.
 
 | Avian provides | Cargo feature or module | Chapters |
 |---|---|---|
@@ -679,7 +678,7 @@ the 0.8 release.
 | Ray casts, shape casts, point and shape intersections | no feature: `SpatialQueryPlugin` is always in `PhysicsPlugins`, the queries need a collider backend (`parry-f32`); `RayCaster`s cast in `SpatialQuerySystems`, after the step | Vol. 2: 10, 11, 12 |
 | Collider picking backend | `bevy_picking` (default); `PhysicsPickingPlugin` is added on its own | Vol. 2: 10; Vol. 3: 10 |
 | Colliders from meshes: hulls, V-HACD decompositions, triangle meshes; `ColliderCachePlugin` is part of `PhysicsPlugins` | `collider-from-mesh` (default) | Vol. 3: 7 |
-| Character controller utilities (move and slide) | module `character_controller`, no feature; in the 0.20 port | Vol. 2: 12 |
+| Character controller utilities (move and slide) | module `character_controller`, no feature; `MoveAndSlide` in 0.8 | Vol. 2: 12 |
 | Cross-platform determinism | `enhanced-determinism` (`libm` in Avian, `bevy_math`, parry and `bevy_heavy`); Avian's CI checks a 2D scene only | Vol. 2: 11 |
 | Double precision | `f64`, `parry-f64` | Vol. 3: 11 |
 | Serializable physics components | `serialize` (serde); not needed to save them with `moonshine-save`, which uses reflection | Vol. 3: 14 |
@@ -720,45 +719,52 @@ rebuilds (colliders, joints) is Volume 2, Chapter 11's, written on 19 October.
 ### 7.3 Risks
 
 - **Concentration.** One crate carries Volume 2's Part II and parts of seven other
-  chapters. The port to 0.20 was merged on 18 October (#1084), but 0.8 was not
-  released on 19 October, and Chapters 7 to 11 and Volume 3's Chapters 6 and 7 build the
-  merge commit. If the release
-  missed the cutoff, Part II and the physical mode of Volume 2's capstone would move to
-  the next edition together.
-- **From the commit to the release.** Avian's 0.8 milestone still had four open items
-  at the last check on 19 October, among them #958, which combines `LinearVelocity` and
-  `AngularVelocity` under one `Velocity` (files of Chapters 7 to 11 and
-  `twin2-physics` use them), and #817, the fix for issue #776: pausing `Time<Physics>`
-  runs one more step, as Chapter 7 measured. When 0.8 is out, replace the git
-  dependency, rerun Chapters 7 to 11's programs and tests, and compare their measured
-  numbers with the text.
-- **Contact clustering.** #1089, merged on 19 October after the pinned commit and in
-  the 0.8 milestone, turns on contact clustering in 3D by default: manifolds with
-  nearly parallel normals are merged, at most four points each, and
-  `ContactPair::manifolds` and `CollisionHooks::modify_contacts` receive the merged
-  ones. Chapter 7's chute measures the deepest point of every manifold
-  (`measure_contacts`), Chapter 8's belts set every manifold's `tangent_velocity`
-  (`twin2-physics`), `ch08_transit_times` reads them too, and Volume 3, Chapter 7
-  drops trimesh colliders, the case clustering is meant for. At 0.8, compare their
-  numbers as well, Volume 3, Chapter 7's included; setting `cluster_contacts` to
-  `false` in `NarrowPhaseConfig` keeps the old manifolds (not tried).
-- **Layers changed on a resting body.** At the pinned commit, a collider whose
+  chapters. Avian 0.8 was released for Bevy 0.20 on 20 October, so the risk that the
+  release misses the cutoff is gone; what remains is churn (below).
+- **From the commit to the release** (done on 20 October; Appendix C). 0.8.0 is the
+  pinned commit plus seven PRs: OBVHS 0.4 with a new insertion algorithm for the
+  collider trees (#1085); swept CCD on Parry's new sweep (#1058), which also makes CCD
+  respect collision layers and never sweeps a moving triangle mesh, polyline, height
+  field, segment, triangle or voxel shape; a wider counter type (#1087), docs (#1086), a
+  benchmark (#1040), and contact clustering (#1089) with its revert (#1091). #958 (one
+  `Velocity` for `LinearVelocity` and `AngularVelocity`) and #817 (the fix for issue
+  #776, the extra step after pausing `Time<Physics>`) did not make it and are still
+  open in the milestone, so the chapters' names stand and Chapter 7 still measures the
+  delay. Both workspaces moved without a change to their code; every program and test
+  of Volume 2's Chapters 7 to 11 and 19 and of Volume 3's Chapters 6 and 7 was run
+  again. If #958 lands in a later release, files of Chapters 7 to 11 and
+  `twin2-physics` change.
+- **Contact clustering.** #1089, merged on 19 October, turned on contact clustering in
+  3D by default (manifolds with nearly parallel normals merged, at most four points
+  each); #1091 reverted it before the release, as it "still had some stability
+  issues". 0.8.0 has none, and the manifolds that Chapter 7's chute measures
+  (`measure_contacts`) and Chapter 8's belts modify (`tangent_velocity`) are as the
+  chapters describe. If it returns in a later release, compare Chapter 7's chute,
+  Chapter 8's belts and `ch08_transit_times`, and Volume 3, Chapter 7's trimesh
+  colliders, the case clustering is meant for; `cluster_contacts: false` in
+  `NarrowPhaseConfig` would keep the old manifolds (not tried).
+- **Layers changed on a resting body.** In 0.8.0, as at the pinned commit, a collider whose
   `CollisionLayers` change gets no new contact pairs until it moves: the broad phase
   pairs only proxies in `MovedProxies`, and inserting layers updates the proxy without
   adding it. A part that the vacuum cup lets go of where it rests is invisible to the
   barrier under it (Volume 2, Chapter 19). `twin2-physics` adds the changed colliders to
-  `MovedProxies` (`pair_relayered`). Check again with 0.8; worth an upstream issue.
+  `MovedProxies` (`pair_relayered`). The release did not touch the broad phase's
+  pairing; worth an upstream issue.
 - **Joints in saved worlds.** Avian's joints implement `MapEntities` and register
   `ReflectMapEntities`, but Bevy 0.20's world loading maps a component through the
   `Component` trait's own `map_entities`, which their derive leaves empty: a loaded
   joint names the bodies of the process that saved it (Volume 2, Chapter 11 saves the
-  grip as data of its own). Check again with 0.8; worth an upstream issue.
-- **Colliders from meshes.** At the pinned commit, Volume 3, Chapter 7's tests show three
-  traps: the collider cache keeps a mesh's entry when the mesh changes, so a reloaded
+  grip as data of its own). Unchanged in 0.8.0; worth an upstream issue.
+- **Colliders from meshes.** In 0.8.0, as at the pinned commit, Volume 3, Chapter 7's
+  tests show three traps: the collider cache keeps a mesh's entry when the mesh changes, so a reloaded
   model gets its old collider; `ColliderConstructorHierarchy` never serves a part whose
   mesh was not loaded at its one pass; and a constructor on a mesh already extracted to
-  the render world panics. The chapter builds colliders in its loader instead. Rerun
-  those tests with 0.8; each is worth an upstream issue.
+  the render world panics. The chapter builds colliders in its loader instead. The
+  tests pass against 0.8.0; each trap is worth an upstream issue. New in 0.8.0: a moving
+  triangle mesh is never swept, and the chapter's triangle-mesh shaft, dropped onto a
+  triangle-mesh V-block at about 1 m/s, now sinks 11 mm into it (54.8 mm against 65.9 mm
+  at the pinned commit, the exact height 66.2 mm), with ten times the narrow phase; the
+  chapter now shows it as the tunneling Avian's documentation warns of.
 - **Churn.** Avian is pre-1.0 and changes its API between releases. Crates per
   chapter contain the damage, but each Avian release means revising up to thirteen
   chapters across the two volumes.
@@ -1295,7 +1301,7 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written; **on 19
   October:** Chapters 7 to 11, against Avian's merged but unreleased port (Appendix C).
   **Also on 19 October:** Chapter 19, on the same commit, with OpenPLC Runtime 4
-  (Appendix C). **Ready next in Volume 2:** none; Chapters 12 and 18 wait for their
+  (Appendix C). **On 20 October** all of them moved to Avian 0.8.0 (Appendix C). **Ready next in Volume 2:** none; Chapters 12 and 18 wait for their
   crates (table below), and Chapter 20 comes last.
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
   Chapters 1, 6, 7 and 12 (Appendix C). **Ready next in Volume 3:** Chapter 14 once
@@ -1307,28 +1313,27 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   branch, released or not. An open or draft PR, a branch, or a release candidate built
   against Bevy's rc is not enough. A chapter written on a merged port depends on the
   merge commit through git, pinned, as below.
-- **A pinned commit is a draft.** Volume 2's Chapters 7 to 11 and Volume 3's Chapters 6
-  and 7 depend on Avian through git, pinned to the merge commit `1070759b`, and Volume
-  3's Chapter 12 on `bevy_hanabi`, pinned to its port's merge commit `77630ff1`. That is
-  fine while drafting, but not for publishing:
-  when 0.8 is released, the workspace moves to it, and every physics chapter is rerun
-  against the release (Section 7.3); Chapter 12 moves to Hanabi's release the same way. Avian's main moved past that commit on 19 October
-  (six PRs, one of which turns on contact clustering: Section 7.3; Appendix C); new
-  physics chapters stay on `1070759b`, so that they all move to 0.8 together.
+- **A pinned commit is a draft.** Volume 3's Chapter 12 depends on `bevy_hanabi`
+  through git, pinned to its port's merge commit `77630ff1`. That is fine while
+  drafting, but not for publishing: when Hanabi releases for 0.20, the chapter moves to
+  the release and is rerun against it. Avian went that way: Volume 2's Chapters 7 to 11
+  and 19 and Volume 3's Chapters 6 and 7 were written on its merge commit `1070759b` and
+  moved together to 0.8.0 on 20 October, every program and test rerun (Section 7.3;
+  Appendix C).
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
   crates are still missing take their fallback or move to the next edition. Volume
   3's crates have until spring 2027 (decision 29).
 
-Volume 2's chapters waiting for crates, on 19 October:
+Volume 2's chapters waiting for crates, on 19 October (Avian's rows on 20 October):
 
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
-| 7–11 Physics | Avian | port merged on 18 Oct (#1084), 0.8 not released; Chapters 7–11 written on the merge commit; main six PRs past it on 19 Oct, among them contact clustering in 3D (Section 7.3); four items open in the 0.8 milestone | Part II and the physical mode move to the next edition |
+| 7–11 Physics | Avian | released on 20 Oct (0.8.0); Chapters 7–11, written on the port's merge commit, moved to it and were rerun (Section 7.3) | none needed |
 | 12 Vehicles | `vleue_navigator` or `bevy_landmass` | no merged port: landmass has a `bevy-0.20` branch on rc.1 with draft PR #195 (both unchanged since 20 Sep); vleue only an open Dependabot bump (#149), main on 0.19.1 | track-guided vehicles following a graph (Volume 1, Chapter 8); only the free-navigation half of the chapter is lost |
 | 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
-| 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
+| 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit, moved to Avian 0.8.0 on 20 Oct; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
-Volume 3's chapters waiting for crates, on 19 October. Chapter 1's
+Volume 3's chapters waiting for crates, on 19 October (Avian's rows on 20 October). Chapter 1's
 `bevy-inspector-egui` (0.38.0) and Chapter 6's `bevy_mod_debugdump` (0.17.0) left the
 table on 17 October, when both were released for 0.20.
 
@@ -1336,8 +1341,8 @@ table on 17 October, when both were released for 0.20.
 |---|---|---|---|
 | 2 Workbench, localization section | `bevy_fluent` | PR #61 open, in review by a collaborator (18–19 Oct); the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
 | 4 Cameras | `bevy_panorbit_camera` | first 0.20 work on 19 Oct: PR #148 from a contributor (Bevy 0.20, `bevy_egui` 0.43), open, not reviewed; the chapter is written without it | the built-in camera only, with touch input |
-| 6 Developer tooling | Avian, for its schedule as the example graph | merged, not released; the chapter is written on the commit Volume 2 pins | another schedule as the example: Bevy's `Main`, or the twin's |
-| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, `bevy_stl` on Bevy's git main since January); the chapter is written with its fallback, on Avian's merged port; the two crates are described from their last releases | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written |
+| 6 Developer tooling | Avian, for its schedule as the example graph | released on 20 Oct (0.8.0); written on the port's merge commit, moved to the release | none needed |
+| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, `bevy_stl` on Bevy's git main since January); the chapter is written with its fallback, on Avian 0.8.0 since 20 Oct; the two crates are described from their last releases | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written |
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
 | 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19) |
 | 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
@@ -1358,7 +1363,7 @@ Other rules:
   survey data in Appendix A shows which ones did so for 0.20 within a week.
 - **Shared egui version.** `bevy_egui`, `egui_plot`, `egui_dock`, `egui_tiles`,
   `egui_table`, `egui_extras` and `egui-snarl` must all use the same egui version
-  (0.36 today), or the build contains two incompatible copies of egui. They are
+  (0.36 on 20 October), or the build contains two incompatible copies of egui. They are
   pinned together in Volume 3's workspace, with `egui_kittest` 0.36.2, which Volume 3,
   Chapter 1 uses in its tests only. egui 0.37 and `egui_extras` 0.37 were
   released on 15 October, so `egui_extras` stays at 0.36.2 until `bevy_egui` moves;
@@ -1367,7 +1372,10 @@ Other rules:
   egui 0.37, while `bevy_egui` had only a Dependabot PR for it (#508); the workspace's
   requirements (`0.37.0`, `0.17.1`, `0.10.0`) exclude them, and they stay excluded until
   `bevy_egui` moves. A fresh `cargo add` of any of them now brings a second egui, the
-  trap Volume 3, Chapter 2 shows with `egui_extras`. `bevy-inspector-egui` 0.38 is on
+  trap Volume 3, Chapter 2 shows with `egui_extras`. On 20 October `bevy_egui` was
+  still on egui 0.36 (Dependabot's #508 open), and `egui_dock` and `egui-snarl` had no
+  egui 0.37 work; Volume 3, Chapter 2, its workspace comment, and Volume 1's Chapter 23
+  and Appendix E now name the new releases and keep the ones for egui 0.36. `bevy-inspector-egui` 0.38 is on
   `bevy_egui` 0.43 and egui 0.36, like the rest.
 - **Bevy release cadence.** Judging by when plugins published their updates, Bevy
   0.18 arrived in mid-January 2026, 0.19 in mid-June 2026 and 0.20 on 8 October 2026.
@@ -1389,8 +1397,8 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 5 Input actions | both candidates released (`bevy_enhanced_input` 0.27, `leafwing-input-manager` 0.22) | decision 5 | written on 16 October; the trial settled decision 5 |
 | 4 Cameras | built-in camera ready; `bevy_panorbit_camera`: a contributor's PR (#148, 19 October), not merged | — | written on 16 October; the `bevy_panorbit_camera` section is planned until the crate has a release |
 | 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
-| 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example | written on 19 October, on the commit Volume 2 pins |
-| 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (port merged) | written on 19 October, with the fallback loaders, on the commit Volume 2 pins |
+| 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example (0.8.0, 20 October) | written on 19 October on Avian's merge commit; on 0.8.0 since 20 October |
+| 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October |
 | 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | now, with the material fallback |
 | 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 or `bevy_replicon_quinnet` 0.21; `lightyear`: draft PR only | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | now, once decision 4 is settled; only replicon is ready |
 | 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; bug reports #577 and #578 open against main, with fixes #579 and #580 open | — | written on 19 October, on the merge commit `77630ff1`, pinned |
@@ -1413,11 +1421,12 @@ Suggested order:
    on the `bevy_egui` and egui versions Volume 3 pins (Appendix C). Its twin piece
    waits for the tagged twin, like the others (step 10).
 4. **Chapter 6, developer tooling.** Done on 19 October, with `bevy_mod_debugdump`
-   0.17.0 and Avian's schedule as the example graph, on the commit Volume 2 pins; the
-   chapter's crate pins it in its own manifest, and moves to 0.8 with Volume 2
-   (Appendix C).
+   0.17.0 and Avian's schedule as the example graph, on the commit Volume 2 pinned; it
+   moved to Avian 0.8.0 with Volume 2 on 20 October, with Avian now in Volume 3's
+   workspace (Appendix C).
 5. **Chapter 7, engineering geometry.** Done on 19 October, with the fallback loaders
-   over `tobj` and `stl_io` and with Avian on the commit Volume 2 pins; `bevy_obj` and
+   over `tobj` and `stl_io` and with Avian on the commit Volume 2 pinned (0.8.0 since
+   20 October); `bevy_obj` and
    `bevy_stl` are described from their last releases, in a short section that grows
    into a program if they release for 0.20 (Appendix C).
 6. **Chapter 12, particles.** Done on 19 October under the merged-port rule (Section
@@ -1558,12 +1567,14 @@ Still open:
   matched Appendix A (Appendix C), with `leafwing-input-manager` 0.22.0 and
   `bevy_replicon` 0.45.2 added a day later: 12 of its 23 entries support 0.20. It now
   also lists `bevy_enhanced_input`, `bevy_common_assets`, `bevy_asset_loader` and
-  `moonshine-save` (Appendix A.2). On 19 October it lags two releases of 17 October,
-  `bevy-inspector-egui` 0.38.0 and `bevy_mod_debugdump` 0.17.0 (14 of 23), and its text
-  still cites Avian's promise for 17–18 October. Since the evening of 19 October,
-  `egui_plot`'s newest release is 0.38.0, on egui 0.37: the table's row (0.37.0, egui
-  0.36) and the sentence that `egui_plot` works with `bevy_egui` 0.43's egui hold for
-  0.37 only. Refresh it at Avian's 0.8 release, and at Volume 2's cutoff.
+  `moonshine-save` (Appendix A.2). **Refreshed again on 20 October**, at Avian's 0.8
+  release: a snapshot of that day, 15 of 23 entries on 0.20 (`bevy-inspector-egui`
+  0.38.0, `bevy_mod_debugdump` 0.17.0 and Avian 0.8.0 added), 3 of the 6 still on 0.19
+  or older with a port PR (lightyear, `bevy_framepace`, `bevy_mod_openxr`), and
+  `egui_plot` at 0.38.0 on egui 0.37, with the advice to use 0.37.0 and a sentence on
+  egui crates' version numbers. Chapter 23 (text, pitfall, the `egui-tools` manifest's
+  comment) warns that `cargo add egui_plot` now picks 0.38. Refresh it again at Volume
+  2's cutoff.
 - **Chapter 20:** the input plugin is mouse-only; touch is mentioned in a sentence,
   which now points to Volume 3. No change needed.
 - **Chapter 17, remote protocol** (from Volume 3, Chapter 6, on 19 October): a BRP
@@ -1592,7 +1603,9 @@ Decisions 1 to 3, 5 to 9 and 11 to 31 are made (Section 2). Still open:
   0.45), `bevy_renet` has a port PR (#206), lightyear's draft is unchanged apart from
   Dependabot bumps of its Bevy subcrates, and Avian, which lightyear waits for, is
   merged but not released. The same evening: three more Dependabot bumps in lightyear
-  (#1797 to #1799), its draft still in conflict; nothing else changed.
+  (#1797 to #1799), its draft still in conflict; nothing else changed. On 20 October
+  Avian 0.8 was released for Bevy 0.20, which removes one of the releases lightyear's
+  owner waits for; the draft is unchanged.
 - **10. Further scope** (from decision 6): XR (`bevy_mod_openxr`, PR #212, reported
   working on SteamVR) as a chapter of Volume 3, and agent behaviors with state
   machines or behavior trees (`bevior_tree`, on 0.20 since 15 October; `seldom_state`
@@ -1603,17 +1616,18 @@ Decisions 1 to 3, 5 to 9 and 11 to 31 are made (Section 2). Still open:
 
 ## Appendix A. Survey data
 
-Last surveyed on 19 October 2026 with Appendix B's method (Appendix C); A.3's download
-counts are from 15 October.
+Last surveyed on 19 October 2026 with Appendix B's method (Appendix C), with the rows of
+Avian, the egui crates and Volume 1's Appendix E checked again on 20 October; A.3's
+download counts are from 15 October.
 
 ### A.1 The crates in Volume 1's Appendix E, plus the camera crates
 
 | Crate | Newest release | Date | Targets | 0.20 work on GitHub |
 |---|---|---|---|---|
-| `bevy_egui` | 0.43.1 | 2026-10-10 | Bevy 0.20 | released; a Dependabot PR for egui 0.37 (#508, 2026-10-19) |
+| `bevy_egui` | 0.43.1 | 2026-10-10 | Bevy 0.20 | released; a Dependabot PR for egui 0.37 (#508, 2026-10-19), still open on 2026-10-20; main on egui 0.36 |
 | `bevy-inspector-egui` | 0.38.0 | 2026-10-17 | Bevy 0.20 | released (on `bevy_egui` 0.43, egui 0.36) |
 | `egui_plot` | 0.38.0 | 2026-10-19 | egui 0.37 | 0.37.0 (2026-08-05) is the one for egui 0.36, which matches `bevy_egui` 0.43 |
-| `avian2d` / `avian3d` | 0.7.0 | 2026-06-20 | Bevy 0.19 | port merged on main 2026-10-18 (#1084, commit `1070759b`, `0.8.0-dev`); six more PRs merged on 2026-10-19, the last (#1089) turning on contact clustering in 3D; 0.8 not released, four items open in its milestone; issue #1082 still open |
+| `avian2d` / `avian3d` | 0.8.0 | 2026-10-20 | Bevy 0.20 | released: the merged port (#1084, commit `1070759b`) plus seven PRs, contact clustering (#1089) reverted before the release (#1091); the 0.8 milestone keeps four open items, #958 and #817 among them; issue #1082 still open |
 | `bevy_rapier2d` / `bevy_rapier3d` | 0.37.0 | 2026-10-10 | Bevy 0.20 | released |
 | `big_space` | 0.14.0-rc.0 | 2026-10-08 | Bevy 0.20.0-rc.2 | draft PR #83 and branch `bevy-0.20` |
 | `bevy_rand` | 0.16.0 | 2026-10-09 | Bevy 0.20 | released |
@@ -1822,6 +1836,108 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 20 October 2026: Avian 0.8, and three egui releases
+
+Avian 0.8.0 was released for Bevy 0.20 (01:17 UTC), and on 19 October `egui_plot`
+0.38.0, `egui_tiles` 0.18.0 and `egui_table` 0.11.0 came out for egui 0.37. Volume 2's
+Chapters 7 to 11 and 19 and Volume 3's Chapters 6 and 7 moved from the pinned commit to
+the release. The egui releases change no manifest: `bevy_egui` is still on egui 0.36.
+
+- **What 0.8.0 adds to `1070759b`:** seven PRs and the release commit (#1090): #1085
+  (OBVHS 0.4, a new insertion algorithm for the collider trees), #1058 (swept CCD on
+  Parry's `sweep_toi`; CCD now respects collision layers, and a moving triangle mesh,
+  polyline, height field, segment, triangle or voxel shape is never swept), #1087,
+  #1086, #1040, and #1089 (contact clustering) reverted by #1091. No API the chapters
+  use changed; #958 and #817 are still open in the milestone (Section 7.3). Parry stays
+  at 0.31.1, as in Avian's own lockfile; obvhs goes from 0.3.3 to 0.4.0.
+- **Manifests:** Volume 2's workspace requires `avian3d = { version = "0.8.0",
+  default-features = false }`. Volume 3's workspace now defines Avian as well, since
+  two of its crates share it (its preface's rule); Chapters 6 and 7 take it from there
+  with the same features as before (checked with `cargo tree -e features`). Both
+  lockfiles change only in `avian3d`, its derive crate and `obvhs`.
+- **Method:** before the switch, every program whose output Volume 2's Chapters 7 to 11
+  and 19 quote was run at the pinned commit; it reproduced the text except for wall
+  times and the two items under "found" below. After the switch the same programs, and
+  Volume 3's `ch06_schedule_graphs` and `ch07_collider_costs`, were run again; every
+  change was repeated, to tell a deterministic change from run-to-run variance, and
+  timings were measured again on a quiet machine. Every crate builds without warnings
+  (all targets, `enhanced-determinism` and the release build of `ch10_neighbors`
+  included), and every test of both workspaces' Avian crates passes.
+- **The same to the last digit** (wall times aside): `ch07_clock_lab` (the pause delay
+  of issue #776 included), `ch07_twin_clock`, `ch08_barrier_lab`, `ch08_transit_times`,
+  `ch09_joint_lab`, `ch10_ray_lab`, `ch10_light_curtain`, `ch10_jam_watch`,
+  `ch10_neighbors`, the twin's physical hour with seed 42 with and without the
+  obstacle, `ch11_twice` with and without `enhanced-determinism` (every hash),
+  `ch11_physics_snapshot`, the saved and loaded scenario, the eight branches, the
+  node's fault suite and `ch19_serve_cell --node`; Volume 3's `ch06_schedule_graphs`
+  (same systems, sets, orderings and DOT sizes) and the first two parts of
+  `ch07_collider_costs`. The screenshots of Volume 2's `ch07_chute` (all but the
+  diagnostics panel's timings), `ch08_belt_sensors`, `ch09_pusher`, `ch09_scara_cell`,
+  `ch10_light_curtain`, `ch10_jam_watch` and `ch19_commissioning` are identical pixel
+  for pixel.
+- **Changed, deterministically:**
+  - Volume 2, Chapter 7: `ch07_chute_batch` at 16 and 32 Hz and at 64 Hz with one
+    substep (rest position, penetration; the deepest overlap at 64 Hz x 1 from 2.986 to
+    2.635 mm); the other three rows are the same. With a length unit of 1, the rest
+    positions at 16 and 32 Hz moved from 0.801 and 0.819 to 0.771 and 0.830 m. The
+    chapter has the new table, "2.6 mm", "within 8 mm" and the new positions. A probe
+    confirmed its 3 m drop: swept, the housing rests on the 1 cm sheet at 16 and at 64
+    Hz; with `CcdFilter::NONE` it falls through at both.
+  - Chapter 9: `ch09_joint_sag` with one and two substeps, and the light quill with a
+    120 mm stroke at six substeps (lifted: yes, now no); its prose still holds.
+  - Chapter 19: `ch19_in_position` (113 runs of `place`, now 117), and one line of the
+    twin's fault suite (3.7 s, now 3.8 s).
+  - Chapter 11: the calibration's extremes and `cycle_cv` (0.049, now 0.050); its means
+    over eight seeds are unchanged.
+  - Volume 3, Chapter 7: the triangle-mesh shaft dropped onto a triangle-mesh V-block
+    rests at 54.8 mm (65.9 mm before; exact 66.2 mm), with ten times the narrow phase:
+    0.8.0 never sweeps a moving triangle mesh. The section now presents it as the
+    tunneling the documentation warns of, with a new pitfall and summary line.
+  - All of these are cases in which bodies move far in one step, which is what #1058
+    reworked; no run isolated the cause.
+- **Found while rerunning, not caused by the release:**
+  - Chapter 11's calibration output (6190 parts, 4.39 s, 775 parts/h) did not match the
+    code at the pinned commit either: Chapter 19 changed `twin2-physics` after it. The
+    book's calibration command was run again with 0.8.0; its output, the text's "4.3
+    seconds" and `line1-fast-calibrated.line.toml` (cycle 4.382 s from 6184 parts) are
+    refreshed. The paragraph on the first full run (730 against 775 parts an hour) is
+    history and stays.
+  - `ch19_soft_plc` varies from run to run, as the chapter says of its rows without a
+    hold. But its last quoted row (250 ms, hold 0.5 s: stopped at 8.5 s, Release timed
+    out), which the chapter's finding "At 250 ms the cell stops" rests on, did not come
+    back in three runs, one of them at the pinned commit: each made 10 grips at 7.2 to
+    7.4 s and ran. Not changed; to decide.
+  - `cargo fmt --check` fails in Volume 2 on `twin2-protocols/src/node/hil.rs:311`,
+    from Chapter 19's commit. Not changed.
+- **egui:** `bevy_egui` 0.43.1 is still the newest, on egui 0.36, with Dependabot's
+  #508 for egui 0.37 open; `egui_dock` and `egui-snarl` have no egui 0.37 work. The
+  workspaces' requirements (`egui_plot` 0.37.0, `egui_tiles` 0.17.1, `egui_table`
+  0.10.0) already exclude the new releases. Volume 3's `egui_family` comment, which
+  Chapter 2 includes, notes each newer release, and Chapter 2's text says that four of
+  the workbench's five crates now have one on egui 0.37 and why `cargo update` cannot
+  pull them in; its docking comparison notes `egui_tiles` 0.18. Volume 1's Chapter 23,
+  its `egui-tools` manifest and Appendix E warn that `cargo add egui_plot` picks 0.38.
+- **Text changed:** Volume 2: README status (also: Chapter 19 is written), preface, the
+  notes at the top of Chapters 7 to 11, "the commit this volume builds" in Chapters 7,
+  8, 9, 11 and 19 and in three code comments (now "Avian 0.8", each behavior in a file
+  the release does not touch), Chapter 11's "Across versions" (the hashes did not
+  change), the outputs listed above, and the Avian status of the sketches of Chapters
+  12 (the character controller is in 0.8 as `MoveAndSlide`) and 20. Volume 3: README,
+  preface, Chapters 6 and 7 (text, manifest comments, figure caption, test doc
+  comment), Chapter 12's reference to Chapter 6, and the Avian status of the sketches
+  of Chapters 10 (its picking names checked in 0.8) and 14. Volume 1: Appendix E
+  refreshed (Section 12) and Chapter 23.
+- **Not done:** the OpenPLC runs (`ch19_serve_cell` with a PLC and the suites with
+  `--controller modbus`): the runtime's container is up but does not poll the twin, and
+  loading the program again is outside this refresh. The twin's screenshots of Chapters
+  8 to 10 (`ch08_twin_physical`, `ch09_twin_cell`, `ch10_twin_jam`) were not retaken:
+  their commands are not recorded, and the runs they show are unchanged. The review of
+  16 October's item 5, besides Appendix E and the plan: the layout statements in the
+  README, `OUTLINE.md`, `SKETCHES.md` and `AUTHORING.md`, and the other drift in the
+  sketches.
+- **Changed in the plan:** the header, Sections 1, 2.1, 5.1, 7.1, 7.3, 10 (rules, both
+  tables, the egui note), 10.1, 12, 13 (decision 4) and Appendix A.
 
 ### 19 October 2026: readiness checked in the evening
 

@@ -99,7 +99,7 @@ cheap, and it has consequences you meet in every section of this chapter:
 `bevy_hanabi`'s latest release, 0.19.0 of 27 June 2026, is for Bevy 0.19. Its port to
 0.20, "Migrate to Bevy 0.20 and WESL shaders" (#576), was merged on 15 October and moved
 its shaders from naga_oil's preprocessor to WESL, the language of Volume 1, Chapter 25.
-Like Chapter 6 with Avian, this chapter builds the merge commit:
+Until a release carries the port, this chapter builds the merge commit:
 
 ```toml
 # GPU particles. Hanabi's release for Bevy 0.20 is not out yet (its main says

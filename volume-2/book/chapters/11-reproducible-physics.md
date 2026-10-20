@@ -36,9 +36,8 @@ discrete mode from its slow physical one. The programs are in
 - how to calibrate the discrete mode from measurements in the physical one
 
 > [!NOTE]
-> **Avian for Bevy 0.20.** As in Chapters 7 to 10, the workspace builds the commit of
-> Avian's main branch that ported it to Bevy 0.20. Everything this chapter measures
-> about determinism holds for that commit and this machine (an Apple M4 Pro, macOS);
+> **Avian 0.8.** Everything this chapter measures about determinism holds for Avian
+> 0.8.0, the release this volume uses, and for this machine (an Apple M4 Pro, macOS);
 > the tests it adds are there to say when a release, or another machine, changes it.
 
 ## Three levels of reproducibility
@@ -175,8 +174,8 @@ enhanced-determinism: off; a minute in 894 ms (median of 4 runs)
   reads the fixed clock.
 - **The order of spawning did not matter here.** The belt, its guides and its stop
   spawned in reverse order get other entity ids, and the result was the same. That held
-  for this scene and this commit; it is not a promise, and the tests below keep checking
-  it.
+  for this scene and this release of Avian; it is not a promise, and the tests below
+  keep checking it.
 - **Threads did not matter.** The program starts itself again as a child process with a
   compute pool of one thread (the task pools are global, so a process cannot change them
   for one run of several):
@@ -515,9 +514,9 @@ pub fn save_state(world: &mut World, path: &Path, keep: Keep) {
     if keep != Keep::NoJoint {
         // The grip: which body holds which part, and where. Not Avian's
         // `FixedJoint`: a loaded world maps entities through the
-        // `Component` trait's `map_entities`, which the joints of the commit
-        // this volume builds leave empty, so a loaded joint would name the
-        // bodies of the process that saved it.
+        // `Component` trait's `map_entities`, which Avian 0.8's joints leave
+        // empty, so a loaded joint would name the bodies of the process that
+        // saved it.
         components = components.allow::<Grip>().allow::<GripOf>();
     }
     let mut save = SaveWorld::default_into_file(path);
@@ -552,11 +551,11 @@ The grip needs care of its own. A joint is an entity that names two bodies by `E
 and a loaded world has new entities, so the names must be mapped. Avian's `FixedJoint`
 implements Bevy's `MapEntities` trait and registers `ReflectMapEntities`. But Bevy 0.20
 maps a loaded component through the `Component` trait's own `map_entities`, which a
-component derive leaves empty unless its fields are marked, and Avian's joints in the
-commit this volume builds do not mark theirs. A loaded `FixedJoint` names the bodies of the
-process that saved it, and holds nothing. So the scene saves the grip as data of its own,
-with `#[entities]` on the field that names a body, and makes the joint again, as Chapter
-9's vacuum cup makes one whenever it grips:
+component derive leaves empty unless its fields are marked, and Avian 0.8's joints do
+not mark theirs. A loaded `FixedJoint` names the bodies of the process that saved it,
+and holds nothing. So the scene saves the grip as data of its own, with `#[entities]` on
+the field that names a body, and makes the joint again, as Chapter 9's vacuum cup makes
+one whenever it grips:
 
 ```rust
 /// On a joint's entity: the part it holds. Despawning the part despawns the
@@ -1168,20 +1167,20 @@ cargo run -p twin2-app --bin twin2-calibrate -- --plant line1-fast --out crates/
 
 ```text
 Plant line1-fast: Line 1 - small housings; 8 seeds of 1 h each
-The exit belt, 6190 parts: 4.88 s on a free belt, up to 10.61 s
-The robot cell, 6179 parts: service 4.39 s mean, sd 0.22 s, 3.61 to 5.34 s
+The exit belt, 6196 parts: 4.88 s on a free belt, up to 10.67 s
+The robot cell, 6184 parts: service 4.38 s mean, sd 0.22 s, 3.64 to 5.59 s
 
 mode, mean of 8 seeds    parts/h   lead time   WIP   last station   wall time
                                        [min]          blocked [%]    per run [s]
-physical                       775 +- 62     1.95   26.1         38.2         38.012
-discrete, no cell              877 +-113     0.98   14.9          0.0          4.172
-discrete, calibrated cell      774 +- 62     1.96   26.1         38.4          4.239
+physical                       776 +- 63     1.95   26.1         38.2         37.592
+discrete, no cell              877 +-113     0.98   14.9          0.0          4.288
+discrete, calibrated cell      775 +- 62     1.95   26.1         38.3          4.299
 
 # The robot cell after the line, measured in the physical mode by
-# twin2-calibrate: 6179 parts, 8 seeds of 1 h.
+# twin2-calibrate: 6184 parts, 8 seeds of 1 h.
 [cell]
 transit_s = 4.875
-cycle_s = 4.385
+cycle_s = 4.382
 cycle_cv = 0.050
 buffer = 3
 written to crates/twin2-app/assets/plant/line1-fast-calibrated.line.toml
@@ -1219,7 +1218,7 @@ percent, far inside the spread between seeds. The `line1-fast-calibrated` plant 
 line1-fast-calibrated` runs it in either mode.
 
 The step also costs the discrete mode most of its speed: an hour took 0.15 seconds at a
-half-second tick, and takes 4.2 seconds at 1/64 s, about thirty times as long; the
+half-second tick, and takes 4.3 seconds at 1/64 s, about thirty times as long; the
 physical mode takes 38. The discrete mode is still the one for studies of months and many
 seeds, because its runs are independent and can use every core at once (Chapter 3's
 branches), while physical runs share Avian's compute pool. But its speed comes from the
@@ -1242,8 +1241,13 @@ difference the table can show.
   and keep the tests that check what you rely on.
 - **Several users with one authority** (Volume 3, Chapter 14). Clients that display what
   the authority computed need no determinism of their own.
-- **Across versions.** Never promise it. When Avian 0.8 replaces the commit this volume
-  builds, every hash in this chapter will change; the KPIs over many seeds should not.
+- **Across versions.** Never promise it. This volume was written on the commit that
+  ported Avian to Bevy 0.20 and moved to the 0.8.0 release seven pull requests later.
+  Every hash in this chapter stayed the same, and so did the scenarios and the twin's
+  hour with seed 42; what changed was Chapter 7's chute at its coarsest steps, Chapter
+  9's arm with too few substeps, a tenth of a second in Chapter 19's fault suite, and
+  the extremes of the calibration, whose means over eight seeds did not move. The next
+  release may change every hash; the KPIs over many seeds should not.
 
 ## Common pitfalls
 
@@ -1259,8 +1263,7 @@ difference the table can show.
   stopped.
 - **A snapshot without transforms.** A loaded body keeps the default transform that
   `RigidBody` requires, and the next step moves it there.
-- **A loaded joint.** In the commit this volume builds, it names the bodies of the process
-  that saved it. Save what the joint stands for, and rebuild it.
+- **A loaded joint.** In Avian 0.8, it names the bodies of the process that saved it. Save what the joint stands for, and rebuild it.
 - **Colliders rebuilt in the first step.** Rebuild them before it, or the first step works
   with bodies that have no mass properties yet.
 - **A discrete tick long against the cycles.** Every cycle ends on the next tick, so a

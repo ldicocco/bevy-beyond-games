@@ -5,7 +5,7 @@
 > Chapter 27 (the twin and its code), and on every chapter of this volume except
 > Chapter 18 (robots, no piece). Crates: those of the volume, through the `twin2-*`
 > crates. Bevy 0.20 status: piece by piece (table below); `twin2-core` can start now,
-> the physical mode waits for Avian (promised for 17–18 October), and the vehicles
+> the physical mode has Avian 0.8 (released on 20 October), and the vehicles
 > wait for a navigation crate (Chapter 12, with a fallback); the other crates are
 > released for 0.20 or do not depend on Bevy. Plan: Sections 9, 2.1 (decision 7),
 > 7.2, 8.5 and 10.
@@ -59,13 +59,13 @@ crate. Each row is one chapter's piece, shown here only where it plugs in. If it
 crate misses the cutoff, Volume 1's version or the fallback of plan Section 10 stays
 in its place.
 
-| Volume 1's twin | Version 2 | Chapter | On 15 October |
+| Volume 1's twin | Version 2 | Chapter | Crate status |
 |---|---|---|---|
 | A `ChaCha8Rng` per station, seeded by hand | `bevy_rand` streams, seeded from the configuration | 2 | released |
 | The line built in code | TOML assets (decision 26), hot reloaded; loading states with `bevy_asset_loader` | 1 | released |
 | Batch runs that print a report | a terminal dashboard with `bevy_ratatui` | 15 | released |
-| Mesh picking on station boxes | Avian collider picking | 10 | Avian promised for 17–18 October |
-| Conveyors as FIFO queues | kept as the discrete mode, next to a physical one | 7, 8 | Avian promised for 17–18 October |
+| Mesh picking on station boxes | Avian collider picking | 10 | released (Avian 0.8, 20 October) |
+| Conveyors as FIFO queues | kept as the discrete mode, next to a physical one | 7, 8 | released (Avian 0.8, 20 October) |
 
 The interface is the exception. Version 2 keeps Volume 1's: the Feathers and BSN
 panels with the hand-built inspector and the KPI dashboard, the built-in

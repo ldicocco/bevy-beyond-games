@@ -39,10 +39,9 @@ they share with the twin are new modules of `twin2-physics`, `mechanisms` and `c
 - how to write a pick-and-place sequence that waits on sensors, not on timers
 
 > [!NOTE]
-> **Avian for Bevy 0.20.** As in Chapters 7 and 8, the workspace builds the commit of
-> Avian's main branch that ported it to Bevy 0.20. This chapter found several
-> behaviors of its joints and motors by measuring them; the release may change any of
-> them, and the lab program shows each one, so you can check.
+> **Avian 0.8.** This chapter found several behaviors of Avian's joints and motors by
+> measuring them, in 0.8.0, the release this volume uses. A later release may change
+> any of them, and the lab program shows each one, so you can check.
 
 ## Joints remove freedom
 
@@ -460,8 +459,8 @@ turn. The vacuum applies it just before the step:
 A held part must not collide with the cup that holds it: the cup presses on it, the
 contact pushes it out, the joint pulls it back, and the solver fights itself. The obvious
 tool, `JointCollisionDisabled` on the grip's joint, removes the contacts the two bodies
-already have when it is inserted, but in the commit this volume builds it removes them
-behind the back of the collision events: a sensor collider on the same body, such as the
+already have when it is inserted, but in Avian 0.8 it removes them behind the back of
+the collision events: a sensor collider on the same body, such as the
 cup's own sensor, keeps the part in its `CollidingEntities` forever. The first version of
 the cell's arm placed a part, came back to the pick spot, and gripped the part it had
 just placed, half a meter away on the packing belt. So a held part changes its collision
@@ -573,8 +572,8 @@ cargo run -p ch09-mechanisms --example ch09_joint_sag
 -- holding a 1.2 kg part straight out at 0.75 m, after 2 s (tilt: the part's)
 step rate   shoulder   elbow cup drop    tilt
             gap [mm]    [mm]     [mm]   [deg]
-  64 Hz x  1  268.16  427.81   235.94  124.31
-  64 Hz x  2  304.97  155.07  -828.57  125.79
+  64 Hz x  1  211.13  190.07   -71.06  116.18
+  64 Hz x  2  219.12  145.49  -443.45   65.48
   64 Hz x  6    0.55    0.26    12.63    2.56
   64 Hz x 12    0.34    0.16     3.94    0.52
   64 Hz x 24    0.07    0.10     1.53    0.16
@@ -584,8 +583,8 @@ step rate   shoulder   elbow cup drop    tilt
 quill   stroke  substeps  lifted   tilt  path error  in position
                                  [deg]    [deg]  after
 0.8 kg  110 mm   6        yes     12.0      2.1  1.75 s
-0.8 kg  120 mm   6        yes    170.1    296.9  never
-0.8 kg  120 mm  12        no     176.1    258.6  never
+0.8 kg  120 mm   6        no     167.0    264.8  never
+0.8 kg  120 mm  12        no     174.8    288.9  never
 2.0 kg  110 mm   6        yes      4.2      2.7  1.53 s
 2.0 kg  120 mm   6        yes      4.6      2.9  1.77 s
 2.0 kg  110 mm  12        yes      1.8      2.2  1.00 s
@@ -840,9 +839,9 @@ them some.
   limits if need be. Stream setpoints along a path.
 - **A light body between heavy ones.** The solver converges slowly; give bodies realistic
   masses, and measure before trusting a chain.
-- **`JointCollisionDisabled` next to a sensor on the same body.** In the commit this volume
-  builds, the sensor keeps the other body in its `CollidingEntities`. Change collision
-  layers instead.
+- **`JointCollisionDisabled` next to a sensor on the same body.** In Avian 0.8, the
+  sensor keeps the other body in its `CollidingEntities`. Change collision layers
+  instead.
 - **Forces from a simulation taken at face value.** A velocity motor pushes at most `m v / h`,
   and contacts are springs whose stiffness follows the bodies' masses.
 

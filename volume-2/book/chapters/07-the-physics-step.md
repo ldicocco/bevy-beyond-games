@@ -37,12 +37,10 @@ half second, and physics needs steps of about a sixtieth.
 - how a 0.5 s simulation tick and a 64 Hz physics step share one twin
 
 > [!NOTE]
-> **Avian for Bevy 0.20.** The port of Avian to Bevy 0.20 was merged on 18 October
-> 2026; the release that will carry it, 0.8, is not out yet. Until it is, Volume 2's
-> workspace builds that commit of Avian's main branch, pinned in `code/Cargo.toml`.
-> Older tutorials show Avian 0.7 or earlier: 0.8 changes continuous collision
-> detection and double precision, and some names; the API in this chapter was checked
-> against the pinned commit.
+> **Avian for Bevy 0.20.** Avian 0.8, released on 20 October 2026, is the release for
+> Bevy 0.20, and Volume 2's workspace requires it in `code/Cargo.toml`. Older tutorials
+> show Avian 0.7 or earlier: 0.8 changes continuous collision detection and double
+> precision, and some names; the API in this chapter was checked against 0.8.0.
 
 ## Bodies, colliders and mass
 
@@ -478,12 +476,12 @@ same time, until the script changes the physics clock.
 extension trait: `pause`, `unpause` and `set_relative_speed`. A paused physics clock
 stops the bodies while the fixed schedules go on, which suits an editor that lets you
 move parts by hand while the control logic keeps running. In frame 12 nothing moves.
-Frame 11 shows a quirk of the commit this chapter builds on: the first fixed step
-after the pause still runs a full physics step, because the clock's delta still holds
-the previous step's length, and only the clock's elapsed time ignores it. The part
-moved from 1.901 to 1.878 m while the physics clock stood at 0.141 s. That looks like
-an off-by-one that a release may fix; the twin never meets it, because it pauses the
-virtual clock, which stops the fixed steps themselves.
+Frame 11 shows a quirk of Avian 0.8: the first fixed step after the pause still runs
+a full physics step, because the clock's delta still holds the previous step's length,
+and only the clock's elapsed time ignores it. The part moved from 1.901 to 1.878 m
+while the physics clock stood at 0.141 s. It is a known off-by-one (issue #776 in
+Avian's tracker) that a later release may fix; the twin never meets it, because it
+pauses the virtual clock, which stops the fixed steps themselves.
 
 The relative speed is the more important lesson. At 0.5, frames 13 and 14 run the
 same number of steps as before, but each one is half as long: 7.8 ms, with substeps of
@@ -969,15 +967,15 @@ cargo run -p ch07-physics --example ch07_chute_batch
 ```text
 step  sub   us per  real-time  chute   rest x  penetration [mm]  lost  same
 [Hz]        step    factor     [s]     [m]     mean    max
-  16    6    27.2      2301x   1.492   0.827   0.500   0.660     0  yes
-  32    6    26.1      1196x   1.491   0.833   0.127   0.223     0  yes
-  64    1    18.4       847x   1.491   0.829   0.318   2.986     0  yes
-  64    6    25.7       608x   1.492   0.834   0.033   0.055     0  yes
-  64   12    33.6       466x   1.492   0.834   0.032   0.038     0  yes
- 128    6    25.8       303x   1.492   0.834   0.008   0.013     0  yes
+  16    6    27.4      2277x   1.492   0.827   0.495   0.599     0  yes
+  32    6    25.7      1214x   1.492   0.831   0.128   0.220     0  yes
+  64    1    17.8       879x   1.492   0.826   0.317   2.635     0  yes
+  64    6    25.3       618x   1.492   0.834   0.033   0.055     0  yes
+  64   12    34.6       452x   1.492   0.834   0.032   0.038     0  yes
+ 128    6    25.1       311x   1.492   0.834   0.008   0.013     0  yes
 301 parts per run, 10 simulated minutes
-one run at a time:   5.75 s
-14 worker threads:   2.94 s
+one run at a time:   5.70 s
+14 worker threads:   2.97 s
 ```
 
 ### What the table says
@@ -991,7 +989,7 @@ a constant force is exactly what the integrator does well.
 **Contacts are not.** The penetration columns fall steadily as the step or the substep
 shrinks: half a millimeter on average at 16 Hz, eight thousandths of a millimeter at
 128 Hz. The two knobs are not equivalent. At 64 Hz with a single substep, the deepest
-overlap is 3 mm, worse than at 16 Hz with six substeps, whose substeps are shorter
+overlap is 2.6 mm, worse than at 16 Hz with six substeps, whose substeps are shorter
 (10.4 ms against 15.6 ms); contact stiffness is a matter of the substep. But 64 Hz with twelve
 substeps and 128 Hz with six have the same substep of 1.3 ms, and the second one
 still overlaps a quarter as much: the contact points themselves are found once per
@@ -999,8 +997,8 @@ step.
 
 **The length unit matters.** Where the part comes to rest depends on how it tips off
 the end of the chute onto the rubber at 1.6 m/s, the most demanding moment of the
-run. With the length unit of 0.1, all six settings agree within 7 mm. At the
-default unit of one meter, the same six settings put the part at 0.801, 0.819, 0.772,
+run. With the length unit of 0.1, all six settings agree within 8 mm. At the
+default unit of one meter, the same six settings put the part at 0.771, 0.830, 0.772,
 0.833, 0.834 and 0.799 m: a scatter of six centimeters, with no trend in the step at
 all. The 2 cm contact tolerance of a one-meter unit, a quarter of the housing's
 height, is the likeliest culprit. Every part is released the same way, so the column
@@ -1008,8 +1006,8 @@ is essentially one landing per setting; moving the release point by a millimeter
 two moves it by a centimeter at most, so the scatter belongs to the settings, not to
 chaos.
 
-**The cost is mostly fixed.** One step costs 18 to 34 microseconds. Each substep adds
-about 1.3 µs here, and the rest is the same at every setting: running the fixed
+**The cost is mostly fixed.** One step costs 18 to 35 microseconds. Each substep adds
+about 1.5 µs here, and the rest is the same at every setting: running the fixed
 schedules, the broad and narrow phases, the bookkeeping around a handful of bodies.
 At 64 Hz with six substeps the chute runs 600 times faster than real time, so the step
 rate is what a long run pays for: twice the rate, half the speed. Every run agreed

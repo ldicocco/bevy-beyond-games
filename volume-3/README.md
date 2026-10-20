@@ -19,9 +19,9 @@ for Bevy 0.20 (`bevy_enhanced_input`, `leafwing-input-manager`), or, for Chapter
 touch input, on Bevy's built-in camera alone. Three crates the chapters compare with
 have no Bevy 0.20 release yet: Chapter 4's `bevy_panorbit_camera`, and Chapter 7's
 `bevy_obj` and `bevy_stl`, so Chapter 7 writes its own STL and OBJ loaders. Chapters 6
-and 7 build Avian from the commit Volume 2 pins, until Avian's release for Bevy 0.20,
-and Chapter 12 builds `bevy_hanabi` from the commit that merged its port to Bevy 0.20,
-until its release. The other chapters wait for crates without a Bevy 0.20 release, are written next, or come
+and 7 use Avian 0.8, its release for Bevy 0.20, as Volume 2 does, and Chapter 12 builds
+`bevy_hanabi` from the commit that merged its port to Bevy 0.20, until its release. The
+other chapters wait for crates without a Bevy 0.20 release, are written next, or come
 last (the capstone); until then the book prints their **sketches**, which fix their
 scope. The plan behind the volume, with the order in which its chapters are written, is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).

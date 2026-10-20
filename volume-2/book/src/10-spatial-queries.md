@@ -38,9 +38,8 @@ the twin's piece is another, `watch`.
   coexist
 
 > [!NOTE]
-> **Avian for Bevy 0.20.** As in Chapters 7 to 9, the workspace builds the commit of
-> Avian's main branch that ported it to Bevy 0.20. Spatial queries need no cargo
-> feature of their own: `SpatialQueryPlugin` is always part of `PhysicsPlugins`, and the
+> **No feature to enable.** Spatial queries need no cargo feature of their own in
+> Avian 0.8: `SpatialQueryPlugin` is always part of `PhysicsPlugins`, and the
 > queries need a collider backend (`parry-f32`, a default feature). Collider picking
 > needs the `bevy_picking` feature, also a default one.
 

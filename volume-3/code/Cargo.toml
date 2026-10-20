@@ -38,15 +38,22 @@ bevy = { version = "0.20.0", features = [
 # The egui family. bevy_egui 0.43 is the release line for Bevy 0.20; every crate
 # below must use the same egui version (0.36), or the build would contain two
 # incompatible copies of egui. A crate's version says nothing about its egui:
-# egui_plot 0.37 is on egui 0.36, egui_extras 0.37 on egui 0.37.
+# egui_plot 0.37 is on egui 0.36, egui_extras 0.37 on egui 0.37. The newer
+# releases noted below are on egui 0.37 and wait until bevy_egui moves.
 bevy_egui = "0.43.1"
-egui_plot = "0.37.0"
+egui_plot = "0.37.0"            # 0.38 needs egui 0.37
 egui_dock = "0.21.1"            # Chapter 2
-egui_tiles = "0.17.1"           # Chapter 2
-egui_table = "0.10.0"           # Chapter 2
+egui_tiles = "0.17.1"           # Chapter 2; 0.18 needs egui 0.37
+egui_table = "0.10.0"           # Chapter 2; 0.11 needs egui 0.37
 egui_extras = "0.36.2"          # Chapter 2; 0.37 needs egui 0.37
 egui-snarl = "0.12.0"           # Chapter 3
 # ANCHOR_END: egui_family
+
+# Physics (Chapters 6 and 7): Avian 0.8, its release for Bevy 0.20, as in
+# Volume 2. Without default features here, so that each crate picks its own
+# (Cargo ignores `default-features = false` in a member unless the workspace
+# says it).
+avian3d = { version = "0.8.0", default-features = false }
 
 # Crates without a Bevy dependency.
 rand = "0.10.3"

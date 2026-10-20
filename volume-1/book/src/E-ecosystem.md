@@ -25,21 +25,21 @@ Before adding a plugin, check which Bevy version its latest release depends on:
 Popular crates usually catch up within days to a few weeks of a Bevy release; many
 publish release candidates during Bevy's own release-candidate phase.
 
-The table below is a snapshot taken on **15 October 2026, one week after Bevy 0.20 was
-released**, with the releases of `leafwing-input-manager` 0.22.0 and `bevy_replicon`
-0.45.2 added a day later. By then, 12 of its 23 entries had a release for Bevy 0.20,
-and `egui_plot` works with the egui version that `bevy_egui` 0.43 uses. `big_space`
-had only a release candidate, built against Bevy's own release candidate, and Avian's
-maintainer had promised a 0.20 release for 17–18 October. Of the 9 entries still on
-0.19 or older, 6 had a port under way in a pull request or on their main branch.
-Expect several of them to have moved on by the time you read this.
+The table below is a snapshot taken on **20 October 2026, twelve days after Bevy 0.20
+was released**. By then, 15 of its 23 entries had a release for Bevy 0.20, Avian's
+among them, published that day. `big_space` had only a release candidate, built
+against Bevy's own release candidate. Of the 6 entries still on 0.19 or older, 3 had a
+port under way in a pull request. `egui_plot` depends on egui, not on Bevy, and its
+newest release is one egui version ahead of `bevy_egui` 0.43: use its 0.37.0, which
+is on egui 0.36 like `bevy_egui` (see "Panels, inspectors and plots" below). Expect
+several of these entries to have moved on by the time you read this.
 
 | Crate | Purpose | Latest release | Targets Bevy |
 |---|---|---|---|
 | `bevy_egui` | egui immediate-mode UI | 0.43.1 | 0.20 |
-| `bevy-inspector-egui` | runtime entity/resource inspector | 0.37.0 | 0.19 |
-| `egui_plot` | plots inside egui (egui 0.36) | 0.37.0 | — (egui crate) |
-| `avian2d` / `avian3d` | ECS-native physics | 0.7.0 | 0.19 |
+| `bevy-inspector-egui` | runtime entity/resource inspector | 0.38.0 | 0.20 |
+| `egui_plot` | plots inside egui | 0.38.0 | — (egui 0.37) |
+| `avian2d` / `avian3d` | ECS-native physics | 0.8.0 | 0.20 |
 | `bevy_rapier3d` | Rapier physics integration | 0.37.0 | 0.20 |
 | `big_space` | floating origin for huge worlds | 0.14.0-rc.0 | 0.20.0-rc.2 |
 | `bevy_rand` | ECS-friendly random number generators | 0.16.0 | 0.20 |
@@ -57,7 +57,7 @@ Expect several of them to have moved on by the time you read this.
 | `bevy_ratatui` | terminal user interfaces | 0.13.0 | 0.20 |
 | `bevy_mod_scripting` | Lua/Rhai scripting | 0.23.0 | 0.20 |
 | `bevy_framepace` | frame pacing and limiting | 0.22.0 | 0.19 |
-| `bevy_mod_debugdump` | schedule and render graphs as Graphviz | 0.16.0 | 0.19 |
+| `bevy_mod_debugdump` | schedule and render graphs as Graphviz | 0.17.0 | 0.20 |
 | `bevy_mod_openxr` | OpenXR (VR/AR) | 0.6.0 | 0.19 |
 
 ## Things you no longer need a crate for
@@ -101,7 +101,9 @@ almost no code, which is invaluable during development. **`egui_plot`** adds lin
 scatter and bar plots to egui. It depends on egui, not on Bevy, so it works whenever
 its egui version matches the one used by your `bevy_egui`. The same holds for
 **`egui_dock`** and **`egui_tiles`** (docked panel layouts) and **`egui-snarl`**
-(node graphs). Volume 3 starts from the hand-built inspector of Chapter 23 and builds
+(node graphs). Their version numbers do not tell you which egui they use: `egui_plot`
+0.37 is on egui 0.36 and 0.38 on egui 0.37, and `cargo add` picks the newest. Check
+the `egui` requirement of the release you add, and give its version in `Cargo.toml`. Volume 3 starts from the hand-built inspector of Chapter 23 and builds
 a tool workbench with these crates.
 
 ### Physics

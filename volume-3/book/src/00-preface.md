@@ -89,16 +89,15 @@ whole volume.
 ## The status of this edition
 
 This is a preliminary edition. Chapters 1 to 7 and 12 are written. Chapters 6 and 7
-build Avian from the commit Volume 2 pins, because Avian's release for Bevy 0.20 is not
-out yet, and Chapter 12 builds `bevy_hanabi` from the commit that merged its port to
-Bevy 0.20, for the same reason. Chapter 7 writes its own loaders for STL and OBJ files,
+use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds `bevy_hanabi` from the
+commit that merged its port to Bevy 0.20, because its release for Bevy 0.20 was not out
+when the chapter was written. Chapter 7 writes its own loaders for STL and OBJ files,
 because the crates that load them had no Bevy 0.20 release.
 The other chapters appear as **sketches**: a short plan of the chapter, with draft prose where the content was
 already defined, the programs it will build, and the open questions to settle before
 writing. Each sketch says so on its first lines. Several chapters wait for crates that
 had no Bevy 0.20 release when this edition was produced (the vector-graphics crates,
-outlines, maps, Gaussian splatting, and Avian for the chapters that use physics); each of
-their sketches names a fallback. The
+outlines, maps, Gaussian splatting); each of their sketches names a fallback. The
 pieces of the twin are built once Volume 2's twin is released, and the capstone is
 written last.
 

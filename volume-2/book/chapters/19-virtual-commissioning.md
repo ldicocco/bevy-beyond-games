@@ -741,9 +741,9 @@ lasts, the feedback reads `place` only at the turning points. Measured over five
 minutes of the twin's own sequence on this line (`ch19_in_position`):
 
 ```text
-300 s: 65 moves to the place spot, 113 runs of `place`
-  102 runs of 1 step(s), 15.6 ms
-    9 runs of 2 step(s), 31.2 ms
+300 s: 65 moves to the place spot, 117 runs of `place`
+  108 runs of 1 step(s), 15.6 ms
+    7 runs of 2 step(s), 31.2 ms
     2 runs of 3 step(s), 46.9 ms
 ```
 
@@ -1742,7 +1742,7 @@ the quill's down switch is dead    pass
 the quill's up switch is dead      pass
     stood still from 0.0 s after the fault; gripped again 4.0 s after the reset
 the place spot reads occupied      pass
-    held its part and went on by itself; gripped again 3.7 s after the spot cleared
+    held its part and went on by itself; gripped again 3.8 s after the spot cleared
 the controller falls silent        pass
     not applicable: the twin's own sequence cannot fall silent
 5 of 5 cases passed
@@ -1946,18 +1946,16 @@ waited for a part that sat under its cup.
 
 The cause is in Avian. A part in the cup changes its collision layers, so that cup and
 part stop pushing each other apart (Chapter 9), and the cup's release gives them back.
-At the commit this volume builds, inserting new layers updates the collider's entry in
-the broad phase's tree, but the broad phase looks for new pairs only among the
-colliders that moved since the last step, and a part released where it rests has not
-moved. No new pair, no contact, and the barrier, a sensor, sees nothing until the part
-moves. The workaround marks every collider whose layers changed as moved:
+In Avian 0.8, inserting new layers updates the collider's entry in the broad phase's
+tree, but the broad phase looks for new pairs only among the colliders that moved since
+the last step, and a part released where it rests has not moved. No new pair, no
+contact, and the barrier, a sensor, sees nothing until the part moves. The workaround marks every collider whose layers changed as moved:
 
 ```rust
 /// Makes the broad phase pair the colliders whose layers just changed. In
-/// the commit this volume builds, it looks for new pairs only among
-/// proxies that moved: a part that the cup lets go of where it rests gets
-/// its layers back but no contacts, and a barrier under it never sees it
-/// (Chapter 19).
+/// Avian 0.8, it looks for new pairs only among proxies that moved: a part
+/// that the cup lets go of where it rests gets its layers back but no
+/// contacts, and a barrier under it never sees it (Chapter 19).
 fn pair_relayered(
     changed: Query<&ColliderTreeProxyKey, Changed<CollisionLayers>>,
     mut moved: ResMut<MovedProxies>,
@@ -2089,8 +2087,8 @@ Chapters 9 to 11.
   runtime's compiler refuses them; use an enumerated type.
 - **A board that could drive a real cell.** Build firmware for the loop without pins,
   and have the twin refuse a board whose inputs are wired.
-- **Layers changed on a resting body** (at the Avian commit this volume builds): it gets
-  no new contacts until it moves. Mark it moved, as `pair_relayered` does.
+- **Layers changed on a resting body** (in Avian 0.8): it gets no new contacts until it
+  moves. Mark it moved, as `pair_relayered` does.
 
 ## Summary
 

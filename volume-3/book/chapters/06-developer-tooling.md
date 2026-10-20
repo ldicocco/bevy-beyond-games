@@ -979,18 +979,16 @@ default query filter of Volume 1, Chapter 5.
 
 Avian's step, introduced in Volume 2, Chapter 7, is a good schedule to learn from,
 because it is built the way Volume 1, Chapter 6 recommends: named sets, chained, with
-room for yours. Like Volume 2, Chapter 7, this chapter builds Avian from the commit
-that merged its port to Bevy 0.20, because Avian 0.8 is not released yet:
+room for yours. The chapter's crate takes Avian 0.8 from the workspace, as Volume 2's
+crates do, with only the features it needs:
 
 ```toml
-# Physics, for the example schedule (Avian's step). Avian's release for Bevy
-# 0.20 (0.8) is not out yet: until it is, this crate builds the commit that
-# merged the port to Bevy 0.20 (avianphysics/avian#1084), the one Volume 2's
-# workspace pins, and it moves to the 0.8 release together with Volume 2.
-# Without the default features, which bring rendering, picking, scenes and
-# colliders from meshes along: the cell's physics runs headless.
-# `bevy_diagnostic` writes Avian's timers to Bevy's `DiagnosticsStore`.
-avian3d = { git = "https://github.com/avianphysics/avian", rev = "1070759b2145dc078abedace91dc7fe78013a45c", default-features = false, features = [
+# Physics, for the example schedule (Avian's step): Avian 0.8, from the
+# workspace, which turns the default features off. They bring rendering,
+# picking, scenes and colliders from meshes along, and the cell's physics runs
+# headless. `bevy_diagnostic` writes Avian's timers to Bevy's
+# `DiagnosticsStore`.
+avian3d = { workspace = true, features = [
     "3d",
     "parry-f32",
     "parallel",
@@ -1013,7 +1011,7 @@ back; the set `Substep` has one system, `run_substep_schedule`, which runs
 `SubstepSchedule` `SubstepCount` times, six by default. A nested schedule appears as a
 single system in its parent's graph, which is why the program dumps all three.
 
-![Avian's step at the pinned commit: three nested schedules. In FixedPostUpdate, run_physics_schedule runs PhysicsSchedule; in its Solver set, run_substep_schedule runs SubstepSchedule six times per step. The outfeed's drive is in First. Drawn by hand from the schedule.graph data; only the main sets are shown.](../images/ch06-physics-step.svg)
+![Avian 0.8's step: three nested schedules. In FixedPostUpdate, run_physics_schedule runs PhysicsSchedule; in its Solver set, run_substep_schedule runs SubstepSchedule six times per step. The outfeed's drive is in First. Drawn by hand from the schedule.graph data; only the main sets are shown.](../images/ch06-physics-step.svg)
 
 ### FixedPostUpdate, and where your systems go
 
