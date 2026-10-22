@@ -1,0 +1,158 @@
+//! Interpolation by hand, for Replicon clients.
+//!
+//! Replicon has no interpolation of its own; it lets a client decide how a
+//! received value is written. Here a received `Transform` is not written
+//! to the entity at all: it goes into a short buffer of snapshots, keyed by
+//! the replication tick it belongs to. Every frame, the client plays the
+//! buffers back a little behind the newest tick it has seen, blending the
+//! two snapshots around that moment, the way Volume 1, Chapter 27 drew
+//! parts between two simulation steps.
+
+use std::collections::VecDeque;
+
+use bevy::prelude::*;
+use bevy_replicon::bytes::Bytes;
+use bevy_replicon::prelude::*;
+use bevy_replicon::shared::replication::deferred_entity::DeferredEntity;
+use bevy_replicon::shared::replication::registry::ctx::WriteCtx;
+use bevy_replicon::shared::replication::registry::receive_fns;
+use bevy_replicon::shared::replication::registry::rule_fns::RuleFns;
+
+// ANCHOR: snapshots
+/// The transforms received for one entity, oldest first, by tick.
+#[derive(Component, Default, Debug)]
+pub struct Snapshots(VecDeque<(u32, Transform)>);
+
+impl Snapshots {
+    /// The newest transform received: where a client without interpolation
+    /// would draw the entity.
+    pub fn newest(&self) -> Option<&Transform> {
+        self.0.back().map(|(_, transform)| transform)
+    }
+}
+
+/// Writes a received transform into the entity's snapshots instead of its
+/// `Transform`. The first one also becomes the `Transform`, so the entity
+/// appears where it is.
+fn write_snapshot(
+    ctx: &mut WriteCtx,
+    rule_fns: &RuleFns<Transform>,
+    entity: &mut DeferredEntity,
+    message: &mut Bytes,
+) -> Result<()> {
+    let transform: Transform = rule_fns.deserialize(ctx, message)?;
+    let tick = ctx.message_tick.get();
+    match entity.get_mut::<Snapshots>() {
+        Some(mut snapshots) => {
+            // A resent update can arrive after a newer one: keep the order.
+            if snapshots.0.back().is_none_or(|(last, _)| *last < tick) {
+                snapshots.0.push_back((tick, transform));
+            }
+        }
+        None => {
+            entity
+                .insert(transform)
+                .insert(Snapshots([(tick, transform)].into()));
+        }
+    }
+    Ok(())
+}
+// ANCHOR_END: snapshots
+
+// ANCHOR: playback
+/// The client's estimate of the server's replication clock, in ticks.
+#[derive(Resource, Debug)]
+pub struct Playback {
+    /// Seconds between two replication ticks, as the server sends them.
+    pub period: f64,
+    /// How far behind the server's clock to play, in ticks.
+    pub delay: f64,
+    clock: Option<f64>,
+    newest: u32,
+}
+
+impl Playback {
+    pub fn new(rate_hz: f64, delay: f64) -> Self {
+        Self {
+            period: 1.0 / rate_hz,
+            delay,
+            clock: None,
+            newest: 0,
+        }
+    }
+}
+
+pub struct SmoothPlugin {
+    pub rate_hz: f64,
+    /// Ticks of delay: one tick plus a margin for jitter.
+    pub delay: f64,
+}
+
+impl Plugin for SmoothPlugin {
+    fn build(&self, app: &mut App) {
+        app.set_receive_fns::<Transform>(
+            write_snapshot,
+            receive_fns::default_remove::<Transform>,
+        )
+        .insert_resource(Playback::new(self.rate_hz, self.delay))
+        .add_systems(PreUpdate, play_back.after(ClientSystems::Receive));
+    }
+}
+
+fn play_back(
+    time: Res<Time<Real>>,
+    mut playback: ResMut<Playback>,
+    mut parts: Query<(&mut Snapshots, &mut Transform)>,
+) {
+    // The newest tick any entity has received.
+    let newest = parts
+        .iter()
+        .filter_map(|(snapshots, _)| snapshots.0.back().map(|(tick, _)| *tick))
+        .max();
+    // The clock runs on in real time between updates. A new update says
+    // where the server was when it sent it; the clock moves a tenth of the
+    // way there, so that one update arriving late or early does not jerk
+    // the picture. Far off (the first update), it jumps.
+    let mut clock = match playback.clock {
+        Some(clock) => clock + time.delta_secs_f64() / playback.period,
+        None => match newest {
+            Some(tick) => tick as f64,
+            None => return,
+        },
+    };
+    if let Some(tick) = newest
+        && tick > playback.newest
+    {
+        let error = tick as f64 - clock;
+        clock += if error.abs() > 2.0 {
+            error
+        } else {
+            error * 0.1
+        };
+        playback.newest = tick;
+    }
+    playback.clock = Some(clock);
+    let render = clock - playback.delay;
+    for (mut snapshots, mut transform) in &mut parts {
+        // Drop snapshots that playback has passed, keeping one before.
+        while snapshots.0.len() > 2 && (snapshots.0[1].0 as f64) <= render {
+            snapshots.0.pop_front();
+        }
+        let blended = match (snapshots.0.front(), snapshots.0.get(1)) {
+            (Some((t0, a)), Some((t1, b))) if (*t0 as f64) <= render => {
+                let s = ((render - *t0 as f64) / (*t1 - *t0) as f64).clamp(0.0, 1.0);
+                Transform {
+                    translation: a.translation.lerp(b.translation, s as f32),
+                    rotation: a.rotation.slerp(b.rotation, s as f32),
+                    scale: a.scale,
+                }
+            }
+            // Nothing newer: hold the last value (a resting part sends no
+            // updates).
+            (Some((_, a)), _) => *a,
+            _ => continue,
+        };
+        transform.set_if_neq(blended);
+    }
+}
+// ANCHOR_END: playback

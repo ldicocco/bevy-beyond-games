@@ -1,0 +1,28 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.5, ranksep=0.3, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06", width=2.9];
+  edge  [color="#475569", arrowsize=0.6];
+
+  subgraph cluster_a {
+    label="bevy_replicon + bevy_replicon_renet2"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
+    a_app   [label="the twin's protocol\nreplication_rules, two messages", fillcolor="#dbeafe", color="#1d4ed8"];
+    a_rep   [label="bevy_replicon\nrules, entity map, messages,\nvisibility, tick", fillcolor="#dcfce7", color="#15803d"];
+    a_back  [label="bevy_replicon_renet2\nreplicon's channels <-> renet's"];
+    a_renet [label="renet2\nchannels, reliability"];
+    a_net   [label="netcode\ntokens, encryption"];
+    a_udp   [label="UDP"];
+    a_app -> a_rep -> a_back -> a_renet -> a_net -> a_udp;
+  }
+
+  subgraph cluster_b {
+    label="lightyear"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
+    b_app   [label="the twin's protocol\nthe same rules, lightyear messages", fillcolor="#dbeafe", color="#1d4ed8"];
+    b_ly    [label="lightyear\nlinks as entities, messages,\nsync, interpolation, prediction", fillcolor="#fee2e2", color="#b91c1c"];
+    b_rep   [label="bevy_replicon\nreplication only (3 channels)", fillcolor="#dcfce7", color="#15803d"];
+    b_tr    [label="lightyear_transport\nchannels, reliability"];
+    b_net   [label="lightyear_netcode\ntokens, encryption"];
+    b_udp   [label="UDP (or WebTransport,\nWebSocket, Steam)"];
+    b_app -> b_ly -> b_rep -> b_tr -> b_net -> b_udp;
+  }
+}

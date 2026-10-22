@@ -25,11 +25,11 @@ Before adding a plugin, check which Bevy version its latest release depends on:
 Popular crates usually catch up within days to a few weeks of a Bevy release; many
 publish release candidates during Bevy's own release-candidate phase.
 
-The table below is a snapshot taken on **20 October 2026, twelve days after Bevy 0.20
-was released**. By then, 15 of its 23 entries had a release for Bevy 0.20, Avian's
-among them, published that day. `big_space` had only a release candidate, built
-against Bevy's own release candidate. Of the 6 entries still on 0.19 or older, 3 had a
-port under way in a pull request. `egui_plot` depends on egui, not on Bevy, and its
+The table below is a snapshot taken on **22 October 2026, fourteen days after Bevy 0.20
+was released**. By then, 16 of its 23 entries had a release for Bevy 0.20, Avian's
+(20 October) and lightyear's (21 October) among them. `big_space` had only a release
+candidate, built against Bevy's own release candidate. Of the 5 entries still on 0.19
+or older, 2 had a port under way in a pull request. `egui_plot` depends on egui, not on Bevy, and its
 newest release is one egui version ahead of `bevy_egui` 0.43: use its 0.37.0, which
 is on egui 0.36 like `bevy_egui` (see "Panels, inspectors and plots" below). Expect
 several of these entries to have moved on by the time you read this.
@@ -53,7 +53,7 @@ several of these entries to have moved on by the time you read this.
 | `moonshine-save` | save and load selected entities | 0.8.0 | 0.20 |
 | `bevy-tokio-tasks` | run a Tokio runtime alongside Bevy | 0.20.0 | 0.20 |
 | `bevy_replicon` | server-authoritative replication | 0.45.2 | 0.20 |
-| `lightyear` | client/server networking | 0.30.1 | 0.19 |
+| `lightyear` | client/server networking | 0.31.0 | 0.20 |
 | `bevy_ratatui` | terminal user interfaces | 0.13.0 | 0.20 |
 | `bevy_mod_scripting` | Lua/Rhai scripting | 0.23.0 | 0.20 |
 | `bevy_framepace` | frame pacing and limiting | 0.22.0 | 0.19 |
@@ -197,10 +197,12 @@ covers them, and the sensors and actuators they connect.
 ### Networking and multi-user tools
 
 For several users looking at or controlling the same simulation, consider
-**`bevy_replicon`** (server-authoritative replication of components) or
-**`lightyear`** (a full client/server networking stack). For inspection and control by
-external programs, Bevy's own Remote Protocol (Chapter 17) is often all you need.
-Volume 3 brings several operators into the twin.
+**`bevy_replicon`** (server-authoritative replication of components, with a separate
+transport crate such as `bevy_replicon_renet2`) or **`lightyear`** (a full
+client/server networking stack, which since its 0.30 release replicates through
+Replicon). For inspection and control by external programs, Bevy's own Remote Protocol
+(Chapter 17) is often all you need. Volume 3 brings several operators into the twin,
+compares the two, and chooses Replicon with renet2.
 
 ### Terminal interfaces
 

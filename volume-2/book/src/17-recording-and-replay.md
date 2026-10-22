@@ -84,7 +84,7 @@ of the numbers is written first, before the first sample. The summary is written
 by `Writer::finish`, which is where the trouble with crashes comes from (the section
 "What a crash leaves" returns to it).
 
-The Rust crate is `mcap` 0.25 (`mcap = "0.25.0"` in the workspace). It has no Bevy
+The Rust crate is `mcap` 0.26 (`mcap = "0.26.0"` in the workspace). It has no Bevy
 dependency and no runtime of its own: a `Writer` over any `Write + Seek`, and readers
 that either take the whole file as a byte slice or, in its `sans_io` module, ask *you*
 for the bytes they need next, so that you choose how to do the I/O.
@@ -153,8 +153,8 @@ text of a sample to the last digit.
 What was verified, and how: Foxglove is a desktop application that cannot run here,
 so its side rests on its documentation. The files themselves were checked with three
 independent readers: the MCAP project's command-line tool (`mcap doctor` finds no
-problem, and `mcap cat --json` decodes the messages through their schemas), the
-`mcap` Python library (a time-range read of one topic), and Rerun's MCAP importer (the
+problem, and `mcap cat --format=ndjson` decodes the messages through their schemas),
+the `mcap` Python library (a time-range read of one topic), and Rerun's MCAP importer (the
 section on Rerun shows what it makes of them).
 
 ## Writing a recording
@@ -374,14 +374,14 @@ mcap info cell.mcap
 ```
 
 ```text
-library:     twin2-recording/1 mcap-rust/0.25.0
+library:     twin2-recording/1 mcap-rust/0.26.0
 profile:     
 messages:    14822
 duration:    9m59.95s
 start:       0.050000000
 end:         600.000000000
 compression:
-	zstd: [61/61 chunks] [1.42 MB/206.80 kB (85.39%)] [344.00 B/s]
+	zstd: [61/61 chunks] [1.42 MB/206.79 kB (85.39%)] [344.00 B/s]
 ...
 ```
 
@@ -389,23 +389,26 @@ It goes on with the chunks and the nine channels, each with its message count an
 schema, and `mcap cat` decodes the messages through those schemas:
 
 ```sh
-mcap cat cell.mcap --topics /signals/cell/oven_temp --json
+mcap cat cell.mcap --topics /signals/cell/oven_temp --format=ndjson \
+    --time-format=seconds
 ```
 
 ```text
-{"topic":"/signals/cell/oven_temp","sequence":27,"log_time":0.550000000,"publish_time":0.050000000,"data":{"value":20.1,"at_s":0.05,"arrived_s":0.55,"quality":"good"}}
+{"topic":"/signals/cell/oven_temp","sequence":27,"log_time":"0.550000000","publish_time":"0.050000000","data":{"value":20.1,"at_s":0.05,"arrived_s":0.55,"quality":"good"}}
 ...
 ```
 
-Note the transmitter's half second between publish and log time. The surprise is in
+Note the transmitter's half second between publish and log time. Without
+`--time-format=seconds`, the tool prints the times as dates, and ours, counted from the
+start of the run, would all fall on 1 January 1970. The surprise is in
 `mcap du cell.mcap`, which counts the bytes by record type:
 
 ```text
 record          	sum bytes	% of total file bytes
 ------          	---------	---------------------
-message index   	243257   	52.107816
-chunk           	210035   	44.991367
-chunk index     	8767     	1.877969
+message index   	243257   	52.109490
+chunk           	210020   	44.989600
+chunk index     	8767     	1.878030
 ...
 ```
 
@@ -514,8 +517,10 @@ matter of options:
 {{#include ../../code/crates/twin2-recording/src/reader.rs:time_range}}
 ```
 
-The range is half-open, `log_time_on_or_after` inclusive and `log_time_before`
-exclusive, and `ReadOrder::LogTime` yields messages in log-time order, which is the
+The range is half-open, `starting_at` inclusive and `ending_before` exclusive (the
+crate also has `starting_after` and `ending_at`, and a range that ends before it starts
+is an error, `McapError::EndBeforeStart`, not an empty read), and
+`ReadOrder::LogTime` yields messages in log-time order, which is the
 order in which the application received them. The reader does no I/O itself. It
 returns events: either a message, or a request for the bytes of the next chunk it
 needs, which the caller reads from wherever the file is:
@@ -873,9 +878,12 @@ open it in Rerun's viewer: rerun cell.rrd
 ```
 
 The size changes by about a kilobyte from run to run (418 or 419 KiB here): Rerun
-stamps what it stores with ids and times of its own. Rerun's own command line (`rerun rrd verify`) accepts the file. Does Rerun read MCAP
+stamps what it stores with ids and times of its own. The viewer is the `rerun` binary,
+from `cargo install rerun-cli --locked` or Python's `rerun-sdk` package; take the
+release that matches the SDK, 0.40 here. Its command line (`rerun rrd verify`) accepts
+the file. Does Rerun read MCAP
 directly? Yes: its viewer loads `.mcap` files, and the `rerun` binary has a `rerun mcap
-convert` command. What it makes of a file depends on the message encoding. Rerun 0.38's
+convert` command. What it makes of a file depends on the message encoding. Rerun 0.40's
 importer decodes ROS 2 and protobuf messages into its own types (with special support
 for Foxglove's message types); other channels, our JSON ones among them, are imported
 as raw message blobs, with `message_log_time` and `message_publish_time` timelines, but
@@ -889,7 +897,7 @@ The other side of the comparison is weight. The manifest asks for the SDK only:
 {{#include ../../code/crates/ch17-rerun/Cargo.toml:crates}}
 ```
 
-Even so, `cargo tree` counts 680 crates for `ch17-rerun` against 490 for
+Even so, `cargo tree` counts 682 crates for `ch17-rerun` against 488 for
 `ch17-recording`, among them a gRPC client, TLS and Arrow 58, an older Arrow than the
 `parquet` crate's 60. That is why Rerun has a crate of its own: in `ch17-recording` it
 would have put two Arrows and a network stack into every program of the chapter. Its

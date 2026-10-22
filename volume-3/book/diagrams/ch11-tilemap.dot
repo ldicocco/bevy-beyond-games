@@ -1,0 +1,28 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_main {
+    label="main world"; fontname="Helvetica"; fontsize=11; color="#cbd5e1"; style="rounded";
+    map [label="map entity\nTileStorage, TilemapSize,\nTilemapTileSize, TilemapType,\nTilemapTexture, Transform", fillcolor="#dbeafe", color="#1d4ed8"];
+    tile [label="tile entities, one per cell\nTilePos, TileColor,\nTileTextureIndex, TilemapId\n+ your components", fillcolor="#dbeafe", color="#1d4ed8"];
+    writer [label="your systems\nwrite TileColor", fillcolor="#ffedd5", color="#c2410c"];
+  }
+
+  subgraph cluster_render {
+    label="render world"; fontname="Helvetica"; fontsize=11; color="#cbd5e1"; style="rounded";
+    extract [label="extract\nchanged tiles only", fillcolor="#ffedd5", color="#c2410c"];
+    chunk [label="chunks of 64 x 64 tiles\none mesh each", fillcolor="#f3e8ff", color="#7e22ce"];
+    prepare [label="prepare\nrebuild dirty chunks", fillcolor="#ffedd5", color="#c2410c"];
+    { rank=same; extract; chunk; prepare; }
+  }
+
+  writer -> tile;
+  map -> tile [label="TileStorage:\ncell -> Entity"];
+  tile -> map [label="TilemapId", style=dashed];
+  tile -> extract [label="Changed<TileColor>, ..."];
+  extract -> chunk [label="marks dirty"];
+  chunk -> prepare;
+}

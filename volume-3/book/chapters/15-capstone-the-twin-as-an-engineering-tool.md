@@ -145,7 +145,9 @@ Plan:
 - On a client, the inspector would edit a replica that the next update overwrites, so
   it is read-only there, and an engineer's edit becomes a command (check how).
 - Selection, camera and layout stay local; only the model travels. A tablet beside
-  the line is a client with touch input, native or a web build (decision 4).
+  the line is a client with touch input, native or a web build: decision 4 chose
+  Replicon with renet2 (Chapter 14), whose WebTransport and WebSocket sockets keep a
+  web build possible (not yet tried).
 
 ## Hand-built or crate: the balance
 
@@ -221,8 +223,8 @@ Plan:
 > **Open questions.** Write this chapter last, after Volume 3's cutoff. Check early that
 > `twin2-viz`'s plugin group lets `twin2-viz-extras` replace the mouse mapping and the
 > station boxes; if not, `twin2-viz` is the one crate to copy (decision 30). Decision
-> 4 decides `twin2-net` and whether
-> a tablet client can be a web build; decision 5 chose `bevy_enhanced_input`. Which crates
+> 4 chose Replicon with renet2 for `twin2-net` (Chapter 14's trial); whether a tablet
+> client can be a web build is still to try; decision 5 chose `bevy_enhanced_input`. Which crates
 > make the cutoff decides the replacement table: on 15 October the inspector and
 > `bevy_mod_debugdump` were the weakest, and lyon, Vello, `bevy_mod_outline`, the mesh
 > loaders and a replicon transport had no 0.20 release. Check a read-only inspector on

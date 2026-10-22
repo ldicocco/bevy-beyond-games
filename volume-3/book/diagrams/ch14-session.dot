@@ -1,0 +1,28 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.4, ranksep=0.7, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  desk     [label="operator's desk\npending commands", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  subgraph cluster_server {
+    label="the authority"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
+    who     [label="client entity\nOperator { name, role }", fillcolor="#dcfce7", color="#15803d"];
+    check   [label="AuthorityPlugin\ncheck(role, control)", fillcolor="#ffedd5", color="#c2410c"];
+    sim     [label="LineSimPlugin\nthe tick", fillcolor="#ffedd5", color="#c2410c"];
+    model   [label="the model\n(Replicated)", fillcolor="#dbeafe", color="#1d4ed8"];
+    who -> check [style=dashed, arrowhead=none];
+    check -> model [label=" applies"];
+    sim -> model;
+    {rank=same; who; check; sim;}
+  }
+
+  operator [label="operator's mirror\nno tick", fillcolor="#dbeafe", color="#1d4ed8"];
+  viewer   [label="viewer's mirror\nno tick", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  desk -> check [label=" CommandRequest", color="#b91c1c", fontcolor="#b91c1c"];
+  check -> desk [label=" CommandReply", color="#b91c1c", fontcolor="#b91c1c"];
+  model -> operator [label=" changes,\n 10 per s"];
+  model -> viewer   [label=" changes,\n 10 per s"];
+}

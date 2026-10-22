@@ -294,10 +294,10 @@ impl McapRecording {
             .with_order(order)
             .include_topics(topics);
         if let Some(from) = selection.from_s {
-            options = options.log_time_on_or_after(to_nanos(from));
+            options = options.starting_at(to_nanos(from));
         }
         if let Some(to) = selection.to_s {
-            options = options.log_time_before(to_nanos(to));
+            options = options.ending_before(to_nanos(to));
         }
         let reader = IndexedReader::new_with_options(&self.summary, options)?;
         // ANCHOR_END: time_range

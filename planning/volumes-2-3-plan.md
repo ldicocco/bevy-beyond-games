@@ -7,7 +7,7 @@ until 15 October 2026. Not part of the book build
 (`tools/build_book.py` reads only the volumes' `book/src/`).
 
 **Snapshot: 12 October 2026**, four days after the Bevy 0.20.0 release, **refreshed
-on 15, 16, 19 and 20 October 2026**. Crate versions and Bevy support change weekly at this
+on 15, 16, 19, 20 and 22 October 2026**. Crate versions and Bevy support change weekly at this
 point in the release cycle; Appendix B explains how the data was collected so it can be
 refreshed before any decision, and Appendix C lists what each refresh changed. **Decisions
 registered on 15 October 2026** are in Section 2; the rest of the document follows
@@ -76,7 +76,7 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   external control and, later, several users, and runs in a discrete and a physical
   mode; it keeps Volume 1's interface. Volume 3's capstone, "the twin as an
   engineering tool", gives it a workbench, a schematic view and several operators.
-- **Readiness on 20 October:** Avian 0.8, its release for Bevy 0.20, came out on 20
+- **Readiness on 22 October:** Avian 0.8, its release for Bevy 0.20, came out on 20
   October. Volume 2's physics chapters, its Chapter 19 and Volume 3's Chapters 6 and 7,
   written on the merge commit of its port, build the release since that day, rerun
   against it (Section 7.3, Appendix C). Volume 2 waits for a navigation crate (Chapter
@@ -86,10 +86,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   its fallback loaders over `stl_io` and `tobj` since the CAD-format crates have no
   0.20 work, and Chapter 12, on `bevy_hanabi`'s merged but unreleased port.
   `bevy_panorbit_camera` 0.36.0 was released for 0.20 on 20 October, and Chapter 4's
-  comparison now runs on it (Appendix C). Still without a release: vector graphics
-  (lyon and Vello, with no 0.20 work at all), outlines, `bevy_obj` and `bevy_stl` and
-  splats (no work either), particles (ported on main), and the crates of the maps and
-  grids chapter.
+  comparison now runs on it. On 21 October lightyear 0.31.0 and `bevy_ecs_tilemap`
+  0.20.0 followed; Chapter 14 and Chapter 11's tilemap section were written on 22
+  October (Appendix C). Still without a release: vector graphics (lyon and Vello, with
+  no 0.20 work at all), outlines, `bevy_obj` and `bevy_stl`, splats (a contributor's
+  port PR since 20 October), particles (ported on main), `big_space` and
+  `bevy_slippy_tiles`.
   Each waiting chapter has a fallback (Section 10).
 - **Volume 2's preliminary edition (16 October):** Chapters 1–6 and 13–17 are written,
   with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
@@ -108,7 +110,9 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   chose `bevy_enhanced_input` for input actions (decision 5); Chapter 4 gives the
   built-in camera touch input and, since 20 October, puts the same bench and scripted
   gestures under `bevy_panorbit_camera` 0.36.0 (`ch04_turntable`,
-  `ch04_turntable_trace`).
+  `ch04_turntable_trace`). On 22 October Chapter 14 followed, whose trial chose
+  `bevy_replicon` with renet2 for the twin (decision 4), and Chapter 11 up to its crates
+  without a release.
 - **The pan-orbit camera:** Bevy 0.20's built-in `PanOrbitCamera` is an upstreamed
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
@@ -125,7 +129,8 @@ settle questions those directions raised. 8, 9 and 18 to 27 accept the suggestio
 the plan made for them on 15 October (Appendix C). 28 splits the plan into two
 volumes; 29 and 30 accept the suggestions made the same day for Volume 3's version and
 code; 31 settles a conflict between two refactorings. 5 was settled on 16 October by
-the trial in Volume 3, Chapter 5. The remaining questions are in Section 13. Chapter
+the trial in Volume 3, Chapter 5, and 4 on 22 October by the trial in Volume 3,
+Chapter 14. The remaining questions are in Section 13. Chapter
 numbers below are the current ones, per volume.
 
 | # | Decision |
@@ -133,6 +138,7 @@ numbers below are the current ones, per volume.
 | 1 | The first version of Volume 2 targets **Bevy 0.20**. |
 | 2 | Physics uses **Avian**, and Avian gets a larger role across the volume. |
 | 3 | Vector graphics use **both lyon and Vello**, unless there is a reason to do otherwise. |
+| 4 | Multi-user tools and the twin's `twin2-net` use **`bevy_replicon` with `bevy_replicon_renet2`** (netcode connect tokens carry the user's role), chosen by a trial in Volume 3, Chapter 14 (22 October); lightyear stays in the chapter as the comparison, quinnet as the alternative transport where TLS is required. |
 | 5 | Input actions use **`bevy_enhanced_input`**, chosen by a trial in Volume 3, Chapter 5 (16 October); `leafwing-input-manager` stays in the chapter as the comparison. |
 | 6 | The scope is **expanded**: every candidate chapter, plus the ones decisions 2 and 3 add. |
 | 7 | Volume 2's capstone builds **a new version of Volume 1's twin** that actively uses the ecosystem crates Volume 1 does not use, refactoring existing parts on the way. Volume 2 refers to Volume 1's twin; Volume 1's code stays unchanged. |
@@ -483,7 +489,7 @@ means no 0.20 work was found in the repository.
 | Selection outlines | `bevy_mod_outline` | Ch. 22 | not yet |
 | Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | 0.20 (0.36.0, 20 Oct, from a contributor's PR #148; on `bevy_egui` 0.43) (Section 11) |
 | Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | 0.20 (0.8.0, 20 Oct) |
-| Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` waits on `bevy_renet` (PR #206); lightyear draft PR #1779 |
+| Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` waits on `bevy_renet` (PR #206); lightyear 0.31.0 released for 0.20 on 21 October, replicating through replicon 0.45; decision 4 chose replicon with renet2 (Volume 3, Chapter 14, written on 22 October) |
 | Mesh formats | `bevy_obj`, `bevy_stl` | Ch. 16, 20 | not yet (`bevy_stl` still on 0.18) |
 | Scripting | `bevy_mod_scripting` (Lua, Rhai) | Ch. 15 | 0.20 |
 | Terminal dashboards | `bevy_ratatui` | Ch. 11 | 0.20 |
@@ -498,7 +504,7 @@ means no 0.20 work was found in the repository.
 | Flow visualization with GPU particles | `bevy_hanabi` | 0.19; main on 0.20 (PR #576, merged 15 Oct), not released |
 | Routing for automated vehicles (material flow) | `vleue_navigator`, `bevy_landmass` | 0.19; landmass has a `bevy-0.20` branch, with draft PR #195 on Bevy's rc |
 | Keyboard shortcuts, action mapping | `leafwing-input-manager`, `bevy_enhanced_input` | both 0.20; `bevy_enhanced_input` chosen (decision 5) |
-| Grid-based visualization (cellular models, floor plans) | `bevy_ecs_tilemap` | 0.19; PR #646 (#642 closed on 18 Oct) |
+| Grid-based visualization (cellular models, floor plans) | `bevy_ecs_tilemap` | 0.20.0, released on 21 Oct (the maintainer's #647; #646 and #643 closed) |
 | Localization of tools | `bevy_fluent` | 0.19; PR #61, in review |
 | VR and AR | `bevy_mod_openxr` | PR #212 |
 | Frame pacing | `bevy_framepace` | PR #81 |
@@ -712,9 +718,16 @@ confirm the others when their chapters are written.
   pays off most, on detailed CAD meshes, compared with mesh picking (Volume 1,
   Chapter 22).
 - **Volume 3, Chapter 11, Large worlds:** Avian's `f64` feature next to `big_space`
-  (whether the two work together is still to check).
+  (whether the two work together is still to check). On 22 October Avian 0.8's manifest
+  has `f64` and `parry-f64`; the section waits for `big_space`'s release.
 - **Volume 3, Chapter 14, Multi-user:** one authority runs the physics; clients
-  receive transforms and interpolate. What to replicate and what to predict.
+  receive transforms and interpolate. What to replicate and what to predict. Written on
+  22 October: a chute (`ch14-multi-user/src/chute.rs`) runs Avian 0.8 with the
+  features `3d`, `parry-f32` and `parallel` on the server only; clients get
+  `Transform`s at 10 Hz and interpolate them, by hand over Replicon or with lightyear's
+  `interpolate_with` (Bevy 0.20 has no `Ease` for `Transform`). Avian writes
+  `Transform` only when `Position` or `Rotation` changed, so a resting body costs
+  nothing on the wire.
 
 What a physics scenario must store (positions, velocities, transforms) and what it
 rebuilds (colliders, joints) is Volume 2, Chapter 11's, written on 19 October.
@@ -1249,7 +1262,7 @@ pieces.
 |---|---|---|
 | `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions with `bevy_enhanced_input` | 1, 2, 5 |
 | `twin2-schematic` | the 2D schematic with lyon and Vello | 8, 9 |
-| `twin2-net` | replication, several operators with roles | 14 |
+| `twin2-net` | replication with `bevy_replicon` and renet2 (decision 4), several operators with roles | 14 |
 | `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, outlines; the view configuration | 4, 7, 10 |
 | `twin2-studio` | the engineering tool's binaries, with console commands, `bevy_brp_extras` and `bevy_brp_mcp` | 6, 15 |
 | optional | a node-graph editor for the simulated sensor chain or the dispatch rules; a site map; particles (in `twin2-viz-extras`); a scanned hall | 3, 11, 12, 13 |
@@ -1275,6 +1288,19 @@ pieces.
   `bevy_hanabi` with its `3d` feature, one effect per station, switched by the
   `<station>.busy` signals and scaled by `<station>.spindle_speed` (Volume 2's tag
   names), and labeled illustrative.
+- **From Chapter 14** (written on 22 October): `twin2-net` registers Volume 2's model
+  types with one `replication_rules` function on both sides, keeps the replication
+  tick off the schedule (`ServerPlugin { tick_schedule: None }`, `increment_tick` on a
+  real-time timer, 10 Hz) because the twin speeds up virtual time, takes identities from
+  netcode connect tokens (`AuthMethod::Custom`; `AuthorizedClient` once the user data
+  is decoded), checks commands with roles and a control token released on disconnect,
+  and logs them for Volume 2, Chapter 17's recording. Server messages leave with their
+  tick's replication (ordered with spawns, inserts, removals and despawns; a changed
+  value goes in the same send), so in the trial no reply arrived before its change. Clients add the model plugin,
+  never `TwinSimPlugin`, a view clock, and the snapshot buffer of `smooth.rs` for the
+  physical mode. Discrete part positions come from conveyor loads and the clock
+  (decision 20), so only loads travel. Every `Entity` field needs `#[entities]`
+  (`WorkSlot`, the `Carried` queue: Bevy maps `VecDeque<T: MapEntities>`).
 - **Volume 2's crates stay as released** (decision 30). Volume 3's own settings
   (station models, symbols, a map reference, a scanned hall) go in a view
   configuration next to the line configuration. Check early that `twin2-viz`'s plugin
@@ -1308,8 +1334,10 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   crates (table below), and Chapter 20 comes last.
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
   Chapters 1, 6, 7 and 12 (Appendix C). **On 20 October** Chapter 4's turntable section
-  and its two programs, at `bevy_panorbit_camera` 0.36.0 (Appendix C). **Ready next in Volume 3:** Chapter 14 once
-  decision 4 is settled, and Chapter 10 with its fallback; the order is Section 10.1.
+  and its two programs, at `bevy_panorbit_camera` 0.36.0 (Appendix C). **On 22 October**
+  Chapter 14, whose trial settled decision 4, and Chapter 11 up to its crates without a
+  release, with `bevy_ecs_tilemap` 0.20.0 (Appendix C). **Ready next in Volume 3:**
+  Chapter 10 with its fallback; the order is Section 10.1.
   Checked again on 19 October with the rule below, and once more that evening, with
   the same result (Appendix C).
 - **A merged port is enough to start a chapter** (19 October). A chapter is ready to
@@ -1337,24 +1365,24 @@ Volume 2's chapters waiting for crates, on 19 October (Avian's rows on 20 Octobe
 | 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit, moved to Avian 0.8.0 on 20 Oct; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
-Volume 3's chapters waiting for crates, on 19 October (Avian's and the camera's rows on 20 October). Chapter 1's
+Volume 3's chapters waiting for crates, on 19 October (Avian's and the camera's rows on 20 October, the rows of Chapters 2, 7, 9, 11, 12, 13 and 14 on 22 October). Chapter 1's
 `bevy-inspector-egui` (0.38.0) and Chapter 6's `bevy_mod_debugdump` (0.17.0) left the
 table on 17 October, when both were released for 0.20.
 
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
-| 2 Workbench, localization section | `bevy_fluent` | PR #61 open, in review by a collaborator (18–19 Oct); the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
+| 2 Workbench, localization section | `bevy_fluent` | PR #61 open; a collaborator called it ready on 20 Oct, not merged on 22 Oct; the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
 | 4 Cameras | `bevy_panorbit_camera` | released on 20 Oct (0.36.0, a contributor's PR #148 merged by the maintainer; Bevy 0.20, `bevy_egui` 0.43); the turntable section and its programs `ch04_turntable` and `ch04_turntable_trace` run on it | none needed |
 | 6 Developer tooling | Avian, for its schedule as the example graph | released on 20 Oct (0.8.0); written on the port's merge commit, moved to the release | none needed |
-| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, `bevy_stl` on Bevy's git main since January); the chapter is written with its fallback, on Avian 0.8.0 since 20 Oct; the two crates are described from their last releases | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written |
+| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, its maintainer offering on 20 Oct to merge and release a port; `bevy_stl` on Bevy's git main since January); the chapter is written with its fallback, on Avian 0.8.0 since 20 Oct; the two crates are described from their last releases | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written |
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
-| 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19) |
+| 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19; a contributor's port, #63, opened on 20 Oct) |
 | 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
 | 10 Selection | `bevy_mod_outline` | no 0.20 work (main on 0.19, last push 9 Jul); the chapter is ready with its fallback | highlighting with materials, on top of Volume 2's collider picking |
-| 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | no port merged: rc built against Bevy's rc, draft PR #83; no work; PR #646 open | drop the missing crate's section |
-| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter is written on the merge commit `77630ff1`; the bug reports #577 and #578 (fixes #579 and #580 open) do not affect it | next edition |
-| 13 Reality capture | `bevy_gaussian_splatting` | no 0.20 work; default features need nightly Rust | next edition |
-| 14 Multi-user | `lightyear`, if decision 4 picks it | replicon's transports `bevy_replicon_renet2` (1.0.0, 16 Oct) and `bevy_replicon_quinnet` (0.21.0, 13 Oct) are released; lightyear's PR is a draft (unchanged since 9 Oct), so only replicon is ready | `bevy_replicon` with renet2 or quinnet |
+| 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | `bevy_ecs_tilemap` 0.20.0 released on 21 Oct, and the chapter written on 22 Oct up to the other two: `big_space` still a release candidate on Bevy's rc with draft PR #83, `bevy_slippy_tiles` with no work | drop the missing crate's section |
+| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter is written on the merge commit `77630ff1`; the bug reports #577 and #578 (fixes #579 and #580 open) and the follow-ups of #581 (open since 20 Oct) do not affect it | next edition |
+| 13 Reality capture | `bevy_gaussian_splatting` | a contributor's port with new features, #240 (20 Oct), open and blocked; default features need nightly Rust | next edition |
+| 14 Multi-user | nothing: decision 4 chose `bevy_replicon` with `bevy_replicon_renet2` | written on 22 Oct on replicon 0.45.2 with renet2 1.0.0 and quinnet 0.21.0, and lightyear 0.31.0 (released 21 Oct) as the comparison | none needed |
 
 Other rules:
 
@@ -1390,8 +1418,8 @@ Other rules:
 
 ### 10.1 The order of writing Volume 3
 
-From the surveys of 16 and 19 October (Appendix C). Chapters 1 to 7 and 12 are written; for
-the others, three things decide when they can be written: a crate release or a merged
+From the surveys of 16, 19 and 22 October (Appendix C). Chapters 1 to 7, 12 and 14 are
+written, and Chapter 11 up to its crates without a release; for the others, three things decide when they can be written: a crate release or a merged
 port (Section 10), Avian's merged port and Volume 2's physics chapters (Chapters 7 to
 11, written on 19 October), and the tagged release of Volume 2's twin, which every
 piece of the twin in Volume 3 depends on (decision 30).
@@ -1404,10 +1432,10 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example (0.8.0, 20 October) | written on 19 October on Avian's merge commit; on 0.8.0 since 20 October |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October |
 | 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | now, with the material fallback |
-| 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 or `bevy_replicon_quinnet` 0.21; `lightyear`: draft PR only | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | now, once decision 4 is settled; only replicon is ready |
+| 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and `bevy_replicon_quinnet` 0.21; `lightyear` 0.31.0 (21 October) | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | written on 22 October; its trial settled decision 4 |
 | 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; bug reports #577 and #578 open against main, with fixes #579 and #580 open | — | written on 19 October, on the merge commit `77630ff1`, pinned |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
-| 11 Maps, grids | no port merged: `big_space` rc on Bevy's rc, draft PR #83; tilemap PR #646; slippy tiles: no work | Avian `f64` (to check) | section by section, as ports merge |
+| 11 Maps, grids | `bevy_ecs_tilemap` 0.20.0 (21 October); `big_space` rc on Bevy's rc, draft PR #83; slippy tiles: no work | Avian `f64` (to check) | section by section: written on 22 October up to `big_space` and the slippy-tiles half of the map tiles |
 | 13 Reality capture | no work; nightly Rust by default | — | probably the next edition |
 | 15 Capstone | all of the above | the twin's tagged release | last |
 
@@ -1441,11 +1469,14 @@ Suggested order:
 7. **Chapter 10, selection**, now that Volume 2, Chapter 10 is written: it builds on
    `PhysicsPickingPlugin` (closest hit only in 3D, `Pickable::IGNORE` respected); with
    `bevy_mod_outline` if it has released, with the material fallback otherwise.
-8. **Chapter 14, multi-user tools**, now that Volume 2's physics chapters are written,
-   since physics replication is half of it. Two replicon transports are released, so
-   the example-only backend is no longer the fallback; settle decision 4 first. Only
-   replicon is ready under the merged-port rule: lightyear's port is a draft.
-9. **The waiting chapters, as their ports merge:** Chapter 11 section by section,
+8. **Chapter 14, multi-user tools.** Done on 22 October, the day after lightyear's
+   release: the same line and commands over replicon with renet2, replicon with
+   quinnet and lightyear, measured by a counting relay, and a chute replicated from
+   Avian with interpolation by hand and lightyear's. The trial chose replicon with
+   renet2 (decision 4; Appendix C). Its twin piece, `twin2-net`, waits for the tagged
+   twin (step 10).
+9. **The waiting chapters, as their ports merge:** Chapter 11 section by section (the
+   tilemap section and the crate-free ones written on 22 October),
    Chapters 8 and 9 (reviewed at Volume 2's cutoff in mid-January, decision 29), and
    Chapter 13 last, most likely in the next edition.
 10. **Chapter 15, the capstone, and the twin pieces of the earlier chapters**, after
@@ -1588,8 +1619,11 @@ Still open:
   or older with a port PR (lightyear, `bevy_framepace`, `bevy_mod_openxr`), and
   `egui_plot` at 0.38.0 on egui 0.37, with the advice to use 0.37.0 and a sentence on
   egui crates' version numbers. Chapter 23 (text, pitfall, the `egui-tools` manifest's
-  comment) warns that `cargo add egui_plot` now picks 0.38. Refresh it again at Volume
-  2's cutoff.
+  comment) warns that `cargo add egui_plot` now picks 0.38. **Refreshed on 22
+  October**: lightyear 0.31.0 on 0.20, so 16 of 23 entries, and 2 of the 5 still behind
+  with a port PR (`bevy_framepace`, `bevy_mod_openxr`); the networking paragraph says
+  that lightyear replicates through Replicon and that Volume 3 chose Replicon with
+  renet2. Refresh it again at Volume 2's cutoff.
 - **Chapter 20:** the input plugin is mouse-only; touch is mentioned in a sentence,
   which now points to Volume 3. No change needed.
 - **Chapter 17, remote protocol** (from Volume 3, Chapter 6, on 19 October): a BRP
@@ -1603,24 +1637,8 @@ Still open:
 
 ## 13. Open decisions
 
-Decisions 1 to 3, 5 to 9 and 11 to 31 are made (Section 2). Still open:
+Decisions 1 to 9 and 11 to 31 are made (Section 2). Still open:
 
-- **4. `bevy_replicon` or `lightyear`** for multi-user tools (Volume 3, Chapter 14),
-  and which transport. On 16 October `bevy_replicon` 0.45.2 has two released
-  transports for Bevy 0.20, `bevy_replicon_renet2` 0.21 and `bevy_replicon_quinnet`
-  0.21 (both 13 October); `bevy_replicon_renet` is ported on its main branch but waits
-  on a `bevy_renet` release; `aeronet_replicon` still requires `bevy_replicon` 0.44;
-  `bevy_replicon_matchbox` is on Bevy 0.16. `lightyear`'s 0.20 PR is a draft with merge
-  conflicts, and its owner waits for Avian, `bevy_enhanced_input`, replicon and egui
-  releases. Physics replication matters for the choice. Replicon has no maintained
-  interpolation crate (`bevy_replicon_snap` is marked unmaintained; `bevy_rewind` does
-  rollback). On 19 October: `bevy_replicon_renet2` reached 1.0.0 (16 October, replicon
-  0.45), `bevy_renet` has a port PR (#206), lightyear's draft is unchanged apart from
-  Dependabot bumps of its Bevy subcrates, and Avian, which lightyear waits for, is
-  merged but not released. The same evening: three more Dependabot bumps in lightyear
-  (#1797 to #1799), its draft still in conflict; nothing else changed. On 20 October
-  Avian 0.8 was released for Bevy 0.20, which removes one of the releases lightyear's
-  owner waits for; the draft is unchanged.
 - **10. Further scope** (from decision 6): XR (`bevy_mod_openxr`, PR #212, reported
   working on SteamVR) as a chapter of Volume 3, and agent behaviors with state
   machines or behavior trees (`bevior_tree`, on 0.20 since 15 October; `seldom_state`
@@ -1631,10 +1649,9 @@ Decisions 1 to 3, 5 to 9 and 11 to 31 are made (Section 2). Still open:
 
 ## Appendix A. Survey data
 
-Last surveyed on 19 October 2026 with Appendix B's method (Appendix C), with the rows of
-Avian, the egui crates, `bevy_panorbit_camera` and Volume 1's Appendix E checked again
-on 20 October; A.3's
-download counts are from 15 October.
+Last surveyed on 22 October 2026 with Appendix B's method (Appendix C): every crate's
+release on crates.io, and GitHub for the crates without a 0.20 release. A.3's download
+counts are from 15 October.
 
 ### A.1 The crates in Volume 1's Appendix E, plus the camera crates
 
@@ -1651,11 +1668,11 @@ download counts are from 15 October.
 | `bevy_prototype_lyon` | 0.17.0 | 2026-06-22 | Bevy 0.19 | none found |
 | `bevy_vector_shapes` | 0.14.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_outline` | 0.13.0 | 2026-07-09 | Bevy 0.19 | none found |
-| `bevy_obj` | 0.19.0 | 2026-06-19 | Bevy 0.19 | none found |
+| `bevy_obj` | 0.19.0 | 2026-06-19 | Bevy 0.19 | no PR; on issue #39 (2026-10-20) the maintainer offered to merge a port and release it if someone opened a PR |
 | `bevy_stl` | 0.18.0 | 2026-01-16 | Bevy 0.18 | main tracks Bevy's git main from January |
 | `bevy_tokio_tasks` | 0.20.0 | 2026-10-09 | Bevy 0.20 | released |
 | `bevy_replicon` | 0.45.2 | 2026-10-15 | Bevy 0.20 | released (transports in A.2; `bevy_replicon_renet`: main on 0.20, not released) |
-| `lightyear` | 0.30.1 | 2026-09-16 | Bevy 0.19 | draft PR #1779 "Bump Bevy to 0.20.0" (not updated since 2026-10-09, merge conflicts); Dependabot PRs for Bevy subcrates (three more on 2026-10-19) |
+| `lightyear` | 0.31.0 | 2026-10-21 | Bevy 0.20 | released: the owner's #1804 (merged 2026-10-21 04:18 UTC, release #1805 at 04:35); the draft #1779 was closed. Replicates through `bevy_replicon` 0.45.2 (since 0.30, which used 0.44.1); Avian 0.8 through `lightyear_avian3d`; depends on `aeronet_io` 0.22.0-rc.1 |
 | `bevy_ratatui` | 0.13.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_scripting` | 0.23.0 | 2026-10-14 | Bevy 0.20 | released |
 | `bevy_framepace` | 0.22.0 | 2026-07-16 | Bevy 0.19 | PR #81 |
@@ -1678,6 +1695,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_common_assets` | 0.18.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_console` | 0.19.0 | 2026-10-10 | Bevy 0.20 |
 | `bevy_defer` | 0.19.0 | 2026-10-09 | Bevy 0.20 |
+| `bevy_ecs_tilemap` | 0.20.0 | 2026-10-21 | Bevy 0.20 |
 | `bevy_enhanced_input` | 0.27.0 | 2026-10-14 | Bevy 0.20 |
 | `bevy_flair` | 0.9.0 | 2026-10-14 | Bevy 0.20 |
 | `bevy_http_client` | 0.12.0 | 2026-10-09 | Bevy 0.20 |
@@ -1697,7 +1715,6 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `egui_table` | 0.11.0 | 2026-10-19 | egui 0.37 (0.10.0, from 2026-08-05, is the one for egui 0.36) |
 | `egui_tiles` | 0.18.0 | 2026-10-19 | egui 0.37 (0.17.1, from 2026-08-18, is the one for egui 0.36) |
 | `transform-gizmo-egui` | 0.11.0 | 2026-08-17 | egui 0.36 |
-| `bevy_ecs_tilemap` | 0.19.0 | 2026-07-04 | Bevy 0.19 |
 | `bevy_embedded_assets` | 0.16.0 | 2026-06-24 | Bevy 0.19 |
 | `bevy_fluent` | 0.15.0 | 2026-06-22 | Bevy 0.19 |
 | `bevy_gaussian_splatting` | 8.0.2 | 2026-08-31 | Bevy 0.19 |
@@ -1744,24 +1761,28 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_plot` | 0.1.5 | 2022-02-19 | Bevy 0.6 |
 | `rfd` | 0.17.2 | 2026-01-12 | no Bevy dependency |
 
-Unreleased 0.20 work on GitHub for crates in this table, as of 19 October:
+Unreleased 0.20 work on GitHub for crates in this table, as of 22 October:
 
-- **Open PRs:** `bevy_ecs_tilemap` #646 (#642 was closed on 18 October), `bevy_fluent`
-  #61 (in review by a collaborator), `bevy_persistent` #55, `bevy_pkv` #80 and #81, `bevy_renet` #206.
+- **Open PRs:** `bevy_fluent` #61 (a collaborator called it ready on 20 October and gave
+  the owner a day; not merged on 22 October), `bevy_svg` #63 (a contributor's port,
+  20 October), `bevy_gaussian_splatting` #240 (a contributor's port with new features,
+  20 October, blocked), `bevy_persistent` #55 (#56, a duplicate, closed on 22 October),
+  `bevy_pkv` #80 and #81, `bevy_renet` #206.
 - **Merged, not released:** `bevy_hanabi` #576 (15 October, merge commit `77630ff1`;
   two bug reports against main on 16 October, #577 and #578, with fixes open since the
-  same day, #579 and #580; Volume 3, Chapter 12 is written on the merge commit).
+  same day, #579 and #580; #581, five follow-ups to the port, open since 20 October;
+  Volume 3, Chapter 12 is written on the merge commit and uses none of what #581
+  changes).
 - **Branches:** `bevy_landmass` has `bevy-0.20` (on 0.20.0-rc.1, from 20 September),
   with draft PR #195 from it, opened the same day;
   `bevy_lunex`'s main depends on 0.20; `bevy_replicon_renet`'s main depends on 0.20
   and on `bevy_renet` from a git branch (`bevy_renet` on crates.io is 5.0.0, from June).
 - **Dependabot bumps only, not ports:** `vleue_navigator` #149.
-- **Nothing:** `bevy_vello`, `bevy_svg`, `bevy_slippy_tiles`, `bevy_gaussian_splatting`,
-  `seldom_state`, `bevy_behave`.
+- **Nothing:** `bevy_vello`, `bevy_slippy_tiles`, `seldom_state`, `bevy_behave`.
 
 ### A.3 Sensor and actuator crates
 
-Surveyed on 15 October 2026 (Section 8.7); versions checked again on 19 October.
+Surveyed on 15 October 2026 (Section 8.7); versions checked again on 22 October.
 "Downloads" is crates.io's count for the last 90 days, on 15 October; "Bevy" is the Bevy
 version the newest release depends on, or "—" for crates without a Bevy dependency.
 
@@ -1774,7 +1795,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `bevy_event_bus` | 1.2.0 | 2026-07-05 | 39 | 0.19 |
 | `bevy-sensor` | 0.8.2 | 2026-06-23 | 144 | 0.18 |
 | `bevy-hid` | 0.1.3 | 2026-01-16 | 18 | 0.18 |
-| `cu29` (Copper) | 1.3.0 | 2026-10-15 | 12,615 | 0.19 (`bevy_reflect`) |
+| `cu29` (Copper) | 1.3.1 | 2026-10-21 | 12,615 | 0.19 (`bevy_reflect`) |
 | `cu-bevymon` | 1.3.0 | 2026-10-15 | 278 | 0.19 |
 | `serialport` | 4.10.1 | 2026-09-08 | 3,502,750 | — |
 | `tokio-serial` | 5.5.0 | 2026-06-15 | 1,801,603 | — |
@@ -1817,11 +1838,11 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `r2r` | 0.9.7 | 2026-09-13 | 68,198 | — |
 | `rclrs` | 0.8.0 | 2026-09-23 | 38,419 | — |
 | `ros2-client` | 0.11.1 | 2026-10-16 | 80,831 | — |
-| `mcap` | 0.25.0 | 2026-06-11 | 2,140,765 | — |
+| `mcap` | 0.26.0 | 2026-10-19 | 2,140,765 | — |
 | `parquet` | 60.0.0 | 2026-09-15 | 20,298,514 | — |
-| `rerun` | 0.38.1 | 2026-09-16 | 551,529 | — |
+| `rerun` | 0.40.0 | 2026-10-21 | 551,529 | — |
 | `uom` | 0.38.0 | 2026-02-14 | 2,817,417 | — |
-| `cargo-zigbuild` | 0.23.4 | 2026-09-02 | 1,702,605 | — |
+| `cargo-zigbuild` | 0.24.0 | 2026-10-21 | 1,702,605 | — |
 | `cross` | 0.2.5 | 2023-02-04 | 341,322 | — |
 
 ## Appendix B. Method
@@ -1852,6 +1873,260 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 22 October 2026: Volume 3, Chapter 11, up to its unreleased crates
+
+`bevy_ecs_tilemap` 0.20.0 made the tilemap section ready, and the sections that need no
+crate were written with it; the chapter is partly written, under Section 10's rule.
+
+- **Written:**
+  - "How f32 runs out".
+  - "Three remedies": a local origin (`SiteOrigin`, an `f64` reference, east/north/up
+    to Bevy's axes), double precision in the model, and the floating origin as an idea,
+    with a hand-built integer cell and `f32` offset.
+  - The Web Mercator arithmetic of map tiles (tile indices, meters per pixel, the
+    1/cos φ stretch: 1.50 in Munich, 1.56 at 50° N, 1.68 in Hamburg).
+  - "Grids as tile entities", in six subsections.
+  - Putting it together, when not to use the crates, pitfalls, summary and five
+    exercises.
+
+  The top note says what waits for which crate and that a missing crate's section is
+  dropped at the cutoff. About 5,900 words of written prose.
+- **Still planned:**
+  - `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83 unchanged since 8 October).
+  - Avian's `f64` next to it.
+  - The `bevy_slippy_tiles` half of map tiles, with the program `ch11_site_map`.
+  - The twin's piece.
+- **Code:** the crate `ch11-maps-and-grids`, with `bevy_ecs_tilemap = "0.20.0"` in its
+  own manifest (one Bevy, no duplicate egui or wgpu).
+  - `ch11_precision` (headless): a vehicle at a UTM northing takes 5 distinct positions
+    in 121 frames, 121 with a local origin. A gripper seen through `GlobalTransform` is
+    53.254 mm off with UTM coordinates in transforms, 0 with a local origin, 12.210 µm
+    with cells and offsets.
+  - `ch11_cell_grid` (window): a 100 × 100 SIR epidemic (30,000 agents) and a warehouse
+    floor of 675 tiles, 176 of them rack locations, both clickable, with an egui panel.
+  - `ch11_tile_budget` (headless, offscreen, the method of Chapter 12's budget).
+  - 11 tests, one diagram, one screenshot.
+- **Findings on `bevy_ecs_tilemap` 0.20:**
+  - `TilemapId` is a plain `Entity`, not a relationship. A tile that outlives its map and
+    changes panics in the crate's extraction (`extract.rs`, `NotSpawned`; probed); make
+    tiles children of the map.
+  - `TilePos::from_world_pos` expects map space. The crate's `mouse_to_tile` example
+    undoes `Transform` only, which is wrong under a parent; use the inverse of
+    `GlobalTransform`.
+  - Only changed tiles are extracted, and one changed tile rebuilds its chunk's mesh
+    (64 × 64 tiles by default).
+  - `TileColor` has no `PartialEq`, so `set_if_neq` does not apply.
+  - The crate sets `COPY_SRC` on every map image in `Update`, every frame.
+  - Tiles are not pickable by Bevy's picking.
+  - The neighbor helpers stop at the map's edge.
+  - `TilemapBundle` is a bundle, not required components.
+- **Measured** (median of 60 frames, dev profile, Apple M4 Pro):
+  - About 0.37 µs per changed tile per frame: a million changing tiles take 377 ms.
+  - 1 % of a million tiles take 75.5 ms spread out and 17.3 ms in a band (chunk
+    rebuilds).
+  - A million static tiles take 7.8 ms.
+  - A texture rewritten every frame takes 5.3 ms.
+  - The epidemic changes 8,518 of 10,000 tiles on day 60.
+- **Not done:**
+  - Hexagonal maps are described from the source, not run.
+  - Whether a saved map keeps its links (`TilemapId` may share the
+    `Component::map_entities` gap of Avian's joints) was left out of the text.
+  - The benchmark's other runs were disturbed by parallel builds; a rerun on a quiet
+    machine the same afternoon reproduced the table within 2 %.
+- **Changed in the plan:** Sections 7.2, 10 and 10.1.
+
+### 22 October 2026: Volume 3, Chapter 14, and decision 4
+
+Chapter 14 is written, on `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and
+`bevy_replicon_quinnet` 0.21.0, and on lightyear 0.31.0, released the day before; its
+trial settled decision 4 (Section 2).
+
+- **What was built:** the crate `ch14-multi-user`:
+  - the line's model (`model.rs`) and its simulation, for the server only (`sim.rs`);
+  - commands, roles, the pure `check` and the `AuthorityPlugin` (`commands.rs`), and the
+    client's desk (`desk.rs`);
+  - identities in netcode user data (`identity.rs`);
+  - an adapter per stack (`net_replicon.rs` for both Replicon transports,
+    `net_lightyear.rs`);
+  - the client's view and operator panel (`view.rs`);
+  - the chute, Avian on the server only (`chute.rs`), and the hand-written
+    interpolation (`smooth.rs`);
+  - the trials (`trial.rs`, `chute_trial.rs`), with a counting UDP relay (`relay.rs`).
+
+  Six programs: `ch14_mirror`, `ch14_line_server` (`--demo`), `ch14_line_client`
+  (window), `ch14_stack_trial`, `ch14_chute_trial` and `ch14_chute_view` (window). Two
+  test files with seven tests, one of them a whole session over each netcode stack. Two
+  diagrams and two screenshots. The prose is about 5,900 words.
+- **The trial** (a viewer through the relay and an operator, the line at speed 1 and 10,
+  five-second windows):
+  - Updates per second at speed 10: Replicon 10, lightyear 52 to 57 over four runs.
+    Lightyear's send interval is a timer in virtual time, and the line speeds up
+    virtual time. Its payload was three to four times Replicon's (1,674 to 2,178 against
+    506 to 546 bytes a second), the wire 1.6 to 1.9 times as much (5.8 to 6.6 against
+    3.4 to 3.8 kB/s down).
+  - Replies that arrived before the client's world showed their effect: Replicon 0 of
+    10, lightyear 8 to 10 of 10 in every run. Replicon sends a server message with the
+    replication of its tick (unless `make_message_independent`), and the client holds it
+    until that tick's spawns, inserts, removals and despawns are applied; value changes
+    are outside that guarantee but leave in the same send. Median round trip 38 to 53
+    against 35 to 36 ms (a Replicon reply waits for the next 10 Hz tick).
+  - Replicon's payload at speed 1 is about 180 bytes a second for the line in every
+    stack. On the wire, down: renet2 3.1 kB/s (57 packets/s, about one per server frame),
+    quinnet 1.4 kB/s (20 packets/s), lightyear 2.9 kB/s. Up: lightyear 2.0 kB/s, about
+    three times renet2's (a ping every 100 ms for its time sync).
+  - Entity mapping held in all three; the viewer's pause was rejected by both netcode
+    stacks.
+- **The chute** (Avian at 64 Hz, 10 Hz replication; fidelity measured at the delay that
+  fits best):
+  - Snapping: 83 % of moving frames frozen, 19 to 23 mm mean error.
+  - Hand-written buffer at 1.2 ticks: 4 to 7.5 mm, 1 to 2 % of frames held.
+  - Lightyear: 4.5 to 6 mm, none held, 135 to 145 ms behind.
+
+  The buffer's first version set its clock from each new tick and swung between 4 and
+  18 mm from run to run; a clock that runs in real time and moves a tenth of the way to
+  each tick fixed that. At 1.5 ticks the held frames halved.
+- **The choice (decision 4):** `bevy_replicon` with `bevy_replicon_renet2`.
+  - The twin drives the replication tick.
+  - Replies stay ordered with replication.
+  - netcode tokens carry the role.
+  - Interpolation is a buffer of about a hundred lines.
+  - It adds fewer crates.
+
+  Lightyear stays the comparison: prediction, input networking, a shared timeline.
+  Quinnet stays the alternative where TLS is required, with an application login.
+- **Findings:**
+  - Lightyear 0.31 replicates through Replicon (since 0.30). The Replicon adapter's
+    `replication_rules` function works unchanged under lightyear. Lightyear forwards only
+    Replicon's three replication channels, so commands are lightyear messages.
+  - Lightyear owns `Time<Fixed>` (`tick_duration`) and increments its tick in
+    `FixedFirst`.
+  - A lightyear `MessageReceiver` is cleared in `Last`, read or not. Systems must run
+    after `MessageSystems::Receive` (and before `::Send`); the first, unordered version
+    lost every message silently.
+  - Replicon ticks in `FixedPostUpdate` by default. `tick_schedule: None` with
+    `increment_tick.run_if(on_real_timer(...))` decouples replication from the line's
+    speed.
+  - `ClientReplicationStats` counts only if the resource is inserted.
+  - `AuthMethod::Custom`: replication starts only when the server inserts
+    `AuthorizedClient`. renet2 exposes user data through
+    `NetcodeServerTransport::user_data(client_id)`; lightyear puts `TokenUserData` on the
+    `ClientOf` entity. Both accept tokens with several server addresses (the trial's
+    relay, then the server).
+  - A direct `bevy_quinnet` dependency with default features switches on
+    `recv_channels` for `bevy_replicon_quinnet`, whose client then drops every message
+    with no error. The crate now matches the backend's features.
+  - `bevy_replicon_renet2` needs `native_transport` for `NativeSocket`. renet2 also has
+    WebTransport and WebSocket transports behind features (not tried).
+  - Bevy 0.20 has no `Ease` for `Transform`, so lightyear's `linear_interpolate` does not
+    apply.
+  - Avian syncs `Transform` only for changed `Position` or `Rotation`.
+  - Crates beyond Bevy (`cargo tree -e normal`): Replicon 7, with renet2 33, with
+    quinnet 42, lightyear 58 with the chapter's features (no prediction), among them
+    `aeronet_io` 0.22.0-rc.1.
+  - Releases: Replicon 0.45.0 came 3 days after Bevy 0.20 (0.41.0, 5 days after 0.19).
+    Lightyear 0.31.0 came 13 days after (0.27.0, 3 days after 0.19).
+- **The screenshot tool and networked demos:** with `bevy_ci_testing` on, `MinimalPlugins`
+  also contains `CiTestingPlugin`. A server running in the same process, or as a child
+  that inherits `CI_TESTING_CONFIG`, read the screenshot script, sent itself `AppExit`
+  at the configured frame, and renet2 disconnected every client on exit. Both demos now
+  start their server as a child process without the variable (`local::ChildServer`);
+  `tools/AUTHORING.md` notes it.
+- **Text changed:**
+  - Volume 3: Chapter 14 (written), Chapter 15's sketch (decision 4), the preface and
+    the README.
+  - Volume 1: Appendix E (lightyear's row, the snapshot date and counts, the networking
+    paragraph).
+- **Not done:**
+  - `twin2-net` itself, which waits for the twin's tagged release like the other pieces.
+  - An application login for quinnet.
+  - Lightyear's interpolation with the line faster than real time.
+  - A browser client over renet2's WebTransport or WebSocket sockets.
+  - Per-client visibility (an exercise).
+- **Changed in the plan:** the header, Sections 1, 2, 5.1, 7.2, 9.7, 10, 10.1, 12 and 13.
+
+### 22 October 2026: Volume 2 on Rerun 0.40 and mcap 0.26
+
+Crates without a Bevy dependency are used at their current releases (Section 10), and
+both had a new one.
+
+- **Versions:** the workspace's `mcap` 0.25.0 → 0.26.0; `ch17-rerun`'s `rerun` 0.38.1 →
+  0.40.0 (0.39 was never published on crates.io).
+- **Lockfile:**
+  - mcap 0.26 moved to zstd 0.14, the version `parquet` uses, which removed a
+    duplicate.
+  - Every `re_*` crate is now 0.40.0.
+  - One small new duplicate, `emath` 0.37 beside bevy_egui's 0.36.
+  - Arrow stays at 58 for Rerun and 60 for `parquet`.
+  - `ch17-rerun` 682 crates (680), `ch17-recording` 488 (490).
+- **Code:** `twin2-recording/src/reader.rs` uses `starting_at` and `ending_before`, the
+  new names of the time-range methods (the old ones are deprecated in 0.26, which also
+  makes a crossed range an error, `McapError::EndBeforeStart`).
+- **Outputs:** `mcap info` shows `mcap-rust/0.26.0` and 206.79 kB, and `mcap du`'s chunk
+  bytes changed slightly (deterministic, zstd 0.14). The `mcap` command-line tool, 0.4.0
+  of 16 October, deprecates `cat --json`: the chapter now uses `--format=ndjson
+  --time-format=seconds` and says why. Every other output was unchanged, wall times
+  aside. Volume 2, Chapter 14's `shadow.mcap` varied within the quoted values.
+- **The Rerun 0.40 command line** (in a scratch environment) accepts the `.rrd` file,
+  loads the `.mcap` file, and converts its 14,822 messages to `McapMessage` blobs on the
+  two timelines, as the chapter says. The chapter now names `rerun-cli` and the matching
+  version. The viewer window itself was not run.
+- **Checks:**
+  - `run_examples.py --volume 2 --only ch17 --tests`: 37 passed.
+  - No warnings in the touched crates.
+  - `cargo fmt --check` still fails only at `twin2-protocols/src/node/hil.rs:311`.
+  - `build_book.py all --volume 2` regenerated the chapter and the PDF.
+- **Not done:** the `ch17_replay_panel` screenshot (its data is unchanged), and the build
+  time quoted in the chapter (this build ran under parallel load).
+
+### 22 October 2026: readiness checked, two crates released
+
+The crates of every chapter not yet written, and of the written chapters that wait for a
+release, were checked again with Appendix B's method: all of Appendix A on crates.io,
+and for crates without a 0.20 release, commits, pull requests and issues since 20
+October.
+
+- **Released for Bevy 0.20:**
+  - **`lightyear` 0.31.0** (21 October 05:10 UTC). The owner's #1804, merged at 04:18;
+    the draft #1779 was closed. It depends on `bevy_replicon` ^0.45.2 (since 0.30, then
+    ^0.44.1), on Avian ^0.8 through `lightyear_avian3d`, `bevy_enhanced_input` ^0.27,
+    `leafwing-input-manager` ^0.22 and `aeronet_io` 0.22.0-rc.1.
+  - **`bevy_ecs_tilemap` 0.20.0** (21 October 14:05 UTC). The maintainer's #647; #646 and
+    #643 were closed.
+- **Released, not for 0.20:**
+  - `cu29` 1.3.1 (21 October), a backport, still on `bevy_reflect_derive` 0.19.
+    `cu-bevymon` 1.2.5 is a backport on 0.19. Copper's master is still on Bevy 0.19.1 and
+    Avian 0.7, with no 0.20 PR or issue.
+  - Without a Bevy dependency: `mcap` 0.26.0 (19 October), `rerun` 0.40.0 (21 October)
+    and `cargo-zigbuild` 0.24.0 (21 October; Volume 2, Chapter 16 names no version).
+- **New 0.20 work, not merged:**
+  - `bevy_svg` #63, a contributor's port (20 October).
+  - `bevy_gaussian_splatting` #240, a contributor's port with new features (20 October,
+    blocked).
+  - `bevy_hanabi` #581, five follow-ups to the port (20 October). Volume 3, Chapter 12
+    uses none of what it changes: embedded shader paths, `.matched()`, `DebandDither` in
+    examples, the module path of custom shaders.
+  - `bevy_obj` issue #39: the maintainer offered to merge a port and release it if
+    someone opens a PR.
+- **Moved, not released:**
+  - `bevy_fluent` #61: a collaborator called it ready on 20 October; not merged.
+  - `bevy_egui`: still on egui 0.36 (#508 open).
+  - `egui_dock`: its first egui 0.37 PR (#353) was closed automatically, from an
+    unvouched contributor.
+  - `egui-snarl`: #106 for egui 0.37 opened on 22 October, with a report that it
+    fails to resolve.
+  - `bevy-persistent`: #56 closed as a duplicate of #55.
+- **Unchanged:** `vleue_navigator`, `bevy_landmass` (#195 draft), `big_space` (#83
+  draft), lyon, Vello, `bevy_mod_outline`, `bevy_stl`, `bevy_slippy_tiles`, `bevy_renet`,
+  `bevy_replicon_renet`, `aeronet`, `bevy_mod_openxr`, `bevy_framepace`, `bevy_pkv`.
+  Avian has had no commits since 0.8.0, and Bevy is still 0.20.0.
+- **Result:**
+  - Ready: Volume 3, Chapter 14 (both candidates released; decision 4 could be
+    settled by a trial) and Chapter 11's tilemap section.
+  - Not ready: Volume 2, Chapters 12 and 18; Volume 3, Chapters 8, 9 and 13, and
+    Chapter 11's `big_space` and map tile sections.
+- **Changed in the plan:** the header, Sections 1, 2, 5.1, 5.2, 10, 10.1 and 13, and
+  Appendix A.
 
 ### 20 October 2026: `bevy_panorbit_camera` 0.36
 
