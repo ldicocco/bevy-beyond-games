@@ -2047,6 +2047,9 @@ vehicles.
   - In the twin's window at eight times real time, the jam watch reports jams at the
     infeed belts of `line1-fast` ("held by nothing ahead"), with or without vehicles:
     not from this chapter, not looked into.
+- **Checks:** `run_examples.py --volume 2 --tests`: 108 passed, 0 failed (every
+  program, windows included, and every crate's tests); no warnings; `cargo fmt --check`
+  for the workspace; `build_book.py check` and `all --volume 2`.
 - **Not done:** a screenshot of the twin with its vehicles (its views do not frame the
   track); the vehicles in the signal layer and VDA 5050; a scripted dispatch rule (an
   exercise).
