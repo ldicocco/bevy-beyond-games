@@ -20,6 +20,7 @@ use bevy::prelude::*;
 
 use crate::config::LineConfig;
 use crate::control::SimClock;
+use crate::delivery::ToteDock;
 use crate::events::PartCompleted;
 use crate::model::{LineExit, ProductionLine};
 use crate::random::ChaCha8Rng;
@@ -69,25 +70,39 @@ pub struct CellRng(pub ChaCha8Rng);
 /// exit belt; the cell finishes its part when its time is up, and starts on
 /// the first one waiting once it has reached the belt's end; the last
 /// station is blocked while `buffer` parts wait, as `LineExit` blocks it in
-/// front of the physical cell's exit belt.
+/// front of the physical cell's exit belt. With totes (Chapter 12), the
+/// cell packs into the tote at the dock, and holds its part while there is
+/// no room.
 pub(crate) fn run_discrete_cells(
     config: Res<LineConfig>,
     line: Single<&SimClock, With<ProductionLine>>,
     mut completed: MessageReader<PartCompleted>,
-    mut cells: Query<(&mut DiscreteCell, &mut CellRng, &mut LineExit)>,
+    mut cells: Query<(
+        &mut DiscreteCell,
+        &mut CellRng,
+        &mut LineExit,
+        Option<&mut ToteDock>,
+    )>,
 ) {
     let arrived = completed.read().count();
     let Some(params) = config.cell else {
         return;
     };
     let now = line.now_s;
-    for (mut cell, mut rng, mut exit) in &mut cells {
+    for (mut cell, mut rng, mut exit, mut dock) in &mut cells {
         for _ in 0..arrived {
             cell.waiting.push_back(now + f64::from(params.transit_s));
         }
-        if cell.busy_until_s.is_some_and(|done| now >= done) {
+        let room = match (&dock, &config.vehicles) {
+            (Some(dock), Some(vehicles)) => dock.has_room(vehicles),
+            _ => true,
+        };
+        if room && cell.busy_until_s.is_some_and(|done| now >= done) {
             cell.busy_until_s = None;
             cell.packed += 1;
+            if let (Some(dock), Some(vehicles)) = (dock.as_mut(), &config.vehicles) {
+                dock.pack(vehicles, now);
+            }
         }
         let ready = cell.waiting.front().is_some_and(|at| *at <= now);
         if cell.busy_until_s.is_none() && ready {

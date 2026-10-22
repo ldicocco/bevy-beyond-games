@@ -23,6 +23,9 @@ pub use bevy_rand::prelude::ChaCha8Rng;
 /// The seed of one named stream: a function of the run seed, the owner's name
 /// and the purpose of the stream, and of nothing else.
 pub fn stream_seed(run_seed: u64, owner: &str, purpose: &str) -> u64 {
+    // The separator below keeps ("Mill/a", "b") and ("Mill", "a/b") apart
+    // only if owners' names never contain it.
+    debug_assert!(!owner.contains('/'), "a stream owner's name contains '/'");
     // FNV-1a, 64 bit: a fixed, documented hash. `std`'s `DefaultHasher` is
     // not guaranteed to produce the same values in the next Rust release.
     const OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
@@ -130,5 +133,12 @@ mod tests {
             stream_seed(42, "Mill", purpose::CYCLE_TIME),
             stream_seed(42, "Mill", purpose::FAILURE)
         );
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "contains '/'")]
+    fn an_owner_name_with_the_separator_is_refused() {
+        stream_seed(42, "Mill/a", "b");
     }
 }

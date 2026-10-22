@@ -4,7 +4,8 @@
 //! Chapter 9, the robot cell after the line: its arm, and the finished
 //! parts it packs. Since Chapter 10, stations are picked by their bodies'
 //! colliders, the belts' entry lasers and jammed parts are drawn, and `J`
-//! lays an obstacle across the first belt (and clears it again).
+//! lays an obstacle across the first belt (and clears it again). Since
+//! Chapter 12, the vehicles after the line, their track and their fields.
 //!
 //! Required: `TwinScenePlugin` and `TwinSelectionPlugin` (both in
 //! `TwinVizPlugins`), and `twin2_physics::TwinPhysicsPlugin` and
@@ -69,6 +70,9 @@ impl Plugin for TwinPhysicsViewPlugin {
                     pick_station_bodies,
                     draw_watch,
                     toggle_obstacle,
+                    crate::vehicles::decorate_vehicles,
+                    crate::vehicles::show_totes,
+                    crate::vehicles::draw_vehicles,
                 ),
             );
     }

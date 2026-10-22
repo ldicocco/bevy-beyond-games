@@ -33,6 +33,7 @@ pub mod cell;
 pub mod config;
 pub mod control;
 pub mod decisions;
+pub mod delivery;
 pub mod events;
 pub mod kpi;
 pub mod model;
@@ -58,6 +59,7 @@ pub mod prelude {
         RuleVersion, RuleVersions, Service, ServiceDecision, StationRules, WaitingPart,
         ask,
     };
+    pub use crate::delivery::{DiscreteDelivery, ToteDock, VehiclesConfig};
     pub use crate::events::{
         Alarm, AlarmLog, PartCompleted, PartScrapped, StationFailed, StationRepaired,
         StationServiced,
@@ -194,6 +196,7 @@ impl Plugin for TwinModelPlugin {
             .register_type::<model::Transport>()
             .register_type::<model::LineExit>()
             .register_type::<(cell::DiscreteCell, cell::CellRng)>()
+            .register_type::<(delivery::ToteDock, delivery::DiscreteDelivery)>()
             // Nobody decides until a controller is registered (Chapter 4).
             .init_resource::<decisions::Controllers>()
             .add_message::<PartCompleted>()
@@ -287,8 +290,10 @@ impl Plugin for TwinSimPlugin {
                 (update_kpis, record_history)
                     .chain()
                     .in_set(SimSystems::Measure),
-                // The cell after the line, in the discrete mode (Chapter 11).
-                cell::run_discrete_cells
+                // The cell after the line, in the discrete mode (Chapter 11),
+                // and the vehicles that take the totes away (Chapter 12).
+                (cell::run_discrete_cells, delivery::run_discrete_delivery)
+                    .chain()
                     .after(SimSystems::Transfer)
                     .before(SimSystems::Measure)
                     .run_if(in_state(SimState::Running)),

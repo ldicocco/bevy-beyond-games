@@ -117,7 +117,8 @@ Plan:
 
 Plan:
 - Optional piece of the capstone (Chapter 15; plan, Section 9.5): a scanned hall as
-  the backdrop of `twin2-viz`.
+  the backdrop of the 3D view, added by `twin2-viz-extras` beside `twin2-viz`, which
+  stays as released (decision 30).
 - The view configuration (Chapter 7) names the cloud file and its registration;
   without them, the view shows the plain floor as before.
 

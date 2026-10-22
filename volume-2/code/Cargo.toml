@@ -50,6 +50,7 @@ bevy_ratatui = "0.13.0"         # Chapter 15
 # rendering along (Cargo ignores `default-features = false` in a member unless
 # the workspace says it); the chapter crates ask for "default".
 avian3d = { version = "0.8.0", default-features = false }
+avian2d = { version = "0.8.0", default-features = false }   # Chapter 12
 # bevy_egui 0.43 is the release line for Bevy 0.20. egui_plot must use the same
 # egui version (0.36) as bevy_egui: that is egui_plot 0.37, not the newer 0.38,
 # which is on egui 0.37.
@@ -81,6 +82,7 @@ postcard = { version = "1.1.3", features = ["use-std"] }
 heapless = { version = "0.9.3", features = ["serde"] }
 serialport = "4.10.1"
 mcap = "0.26.0"
+petgraph = "0.8.3"   # Chapter 12
 
 # Bevy is slow in a fully unoptimized build. These settings keep our own code
 # quick to compile (opt-level 1) while optimizing all dependencies, including

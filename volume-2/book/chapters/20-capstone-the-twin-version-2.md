@@ -4,10 +4,12 @@
 > **Sketch, 15 October 2026.** Part IV, second and last chapter. Builds on Volume 1,
 > Chapter 27 (the twin and its code), and on every chapter of this volume except
 > Chapter 18 (robots, no piece). Crates: those of the volume, through the `twin2-*`
-> crates. Bevy 0.20 status: piece by piece (table below); `twin2-core` can start now,
-> the physical mode has Avian 0.8 (released on 20 October), and the vehicles
-> wait for a navigation crate (Chapter 12, with a fallback); the other crates are
-> released for 0.20 or do not depend on Bevy. Plan: Sections 9, 2.1 (decision 7),
+> crates. Bevy 0.20 status: piece by piece (table below); `twin2-core` and the other
+> crates are written, with all twelve refactorings (22 October), the physical mode
+> has Avian 0.8 (released on 20 October), and the vehicles are written as
+> track-guided tote carriers in both modes (Chapter 12, 22 October); only free
+> navigation waits for a navigation crate, and the twin needs none. The other crates
+> are released for 0.20 or do not depend on Bevy. Plan: Sections 9, 2.1 (decision 7),
 > 7.2, 8.5 and 10.
 
 Volume 1 ended with a twin of a five-step machining line: a simulation core with no
@@ -233,7 +235,8 @@ them.
 
 Plan:
 - No `twin2-*` crate depends on Volume 1's. The copy starts from a tag of Volume 1's
-  twin (to create, plan Section 12), so the text can cite the code it diverges from.
+  twin (`volume-1-twin`, plan Section 12), so the text can cite the code it diverges
+  from.
 - `twin2-core` comes first; most chapters build their piece on it. The code lives in
   its own Cargo workspace, `volume-2/code/` (decision 9), so Volume 1's build stays as
   it is.
@@ -292,7 +295,8 @@ Plan:
 - Most questions need one piece: a capacity study needs `twin2-core` in the discrete
   mode; an operator panel needs the signal layer and a protocol, not physics.
 - Physics only where geometry decides the answer (jams, reach, collisions).
-- Every crate moves with each Bevy release (plan Section 10): ten crates are a real cost.
+- Every crate moves with each Bevy release (plan Section 10): twelve crates and the
+  firmware's are a real cost.
 
 ## What Volume 3 adds
 

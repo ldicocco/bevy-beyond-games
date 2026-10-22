@@ -630,8 +630,9 @@ pub fn compile(graph: &Snarl<SignalNode>) -> Result<Program, Vec<CompileError>> 
         }
     }
 
-    // 3. Every input is connected, and every moving average has a sample to
-    //    average: the mean of none would be 0 / 0.
+    // 3. Every input is connected, every moving average has a sample to
+    //    average (the mean of none would be 0 / 0), and every sensor's period
+    //    is positive (a period of zero makes the phase t / 0).
     for (id, node) in graph.node_ids() {
         for input in 0..node.inputs().len() {
             if !feeds.contains_key(&InPinId { node: id, input }) {
@@ -640,6 +641,11 @@ pub fn compile(graph: &Snarl<SignalNode>) -> Result<Program, Vec<CompileError>> 
         }
         if let SignalNode::MovingAverage { window: 0 } = node {
             errors.push(error(id, "the window must hold at least one sample"));
+        }
+        if let SignalNode::Sensor { period_s, .. } = node
+            && (period_s.is_nan() || *period_s <= 0.0)
+        {
+            errors.push(error(id, "the period must be greater than zero"));
         }
     }
 
@@ -672,9 +678,10 @@ does not even check that a wire's nodes exist. Indexing the snarl with a missing
 panics, so the first check reports such a wire and drops it before anything looks its
 nodes up. The third check makes sure that every input has a wire, and that every moving
 average has at least one sample to average: the editor's drag value goes down to zero,
-and the mean of no samples is 0/0, a NaN that every node downstream would inherit. The
-fourth looks for an order in which to evaluate the nodes, and finds the cycles if there
-is none.
+and the mean of no samples is 0/0, a NaN that every node downstream would inherit. A
+sensor's period must be positive for the same reason: the editor has no field for it,
+but a file can set it to zero, and the sine of `t / 0` is NaN too. The fourth looks for
+an order in which to evaluate the nodes, and finds the cycles if there is none.
 
 Errors are collected, not returned at the first one. A user who fixes one problem and
 applies, only to be told about the next one, will not enjoy the tool. Each error names

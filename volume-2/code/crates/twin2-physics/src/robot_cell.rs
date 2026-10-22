@@ -365,26 +365,39 @@ fn finish_parts(
 }
 // ANCHOR_END: finish_parts
 
-/// The packers take a part that has rested at the packing belt's end.
+// ANCHOR: pack_parts
+/// The packers take a part that has rested at the packing belt's end. With
+/// vehicles (Chapter 12), they pack it into the tote at the dock, and leave
+/// it on the belt while there is no room.
 fn pack_parts(
     mut commands: Commands,
     clock: Single<&SimClock>,
-    mut stations: Query<&mut RobotCell>,
+    config: Res<LineConfig>,
+    mut stations: Query<(&mut RobotCell, Option<&mut ToteDock>)>,
     ends: Query<&CollidingEntities>,
     waiting: Query<&WaitingForPacker>,
 ) {
     let now = clock.now_s;
-    for mut robot in &mut stations {
+    for (mut robot, mut dock) in &mut stations {
         let Ok(inside) = ends.get(robot.packing_end) else {
             continue;
         };
         for &part in inside.iter() {
+            let room = match (&dock, &config.vehicles) {
+                (Some(dock), Some(vehicles)) => dock.has_room(vehicles),
+                _ => true,
+            };
             match waiting.get(part) {
                 Err(_) => {
                     commands.entity(part).insert(WaitingForPacker(now));
                 }
-                Ok(since) if now - since.0 >= PACK_AFTER_S => {
+                Ok(since) if room && now - since.0 >= PACK_AFTER_S => {
                     robot.packed += 1;
+                    if let (Some(dock), Some(vehicles)) =
+                        (dock.as_mut(), &config.vehicles)
+                    {
+                        dock.pack(vehicles, now);
+                    }
                     commands.entity(part).despawn();
                 }
                 Ok(_) => {}
@@ -392,6 +405,7 @@ fn pack_parts(
         }
     }
 }
+// ANCHOR_END: pack_parts
 
 // ANCHOR: alarm_on_fault
 /// A step of the cell's sequence timed out: an alarm, at the cell. The

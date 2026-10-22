@@ -1,0 +1,21 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.55, rankdir=LR];
+  node  [shape=circle, style="filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, width=0.45, fixedsize=true];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.6, dir=both];
+
+  L1 [fillcolor="#dcfce7", color="#15803d"];
+  L2 [fillcolor="#dcfce7", color="#15803d"];
+  R1 [fillcolor="#dcfce7", color="#15803d"];
+  R2 [fillcolor="#dcfce7", color="#15803d"];
+  V1 [shape=box, style="rounded,filled", fixedsize=false, fillcolor="#dbeafe", color="#1d4ed8", label="V1: L1 to R1"];
+  V2 [shape=box, style="rounded,filled", fixedsize=false, fillcolor="#dbeafe", color="#1d4ed8", label="V2: R2 to L2"];
+
+  L1 -> A; L2 -> A;
+  A -> M -> B;
+  B -> R1; B -> R2;
+  V1 -> L1 [dir=forward, style=dashed, arrowhead=none];
+  V2 -> R2 [dir=forward, style=dashed, arrowhead=none];
+  {rank=same; L1; L2; V1}
+  {rank=same; R1; R2; V2}
+}

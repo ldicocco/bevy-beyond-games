@@ -121,7 +121,15 @@ naga 29 added by itself and naga 30 no longer does (fix: #579). None of Hanabi's
 neither does this chapter. #578: a child effect, spawned from another effect's
 particles through GPU events, that reads an attribute its parent does not store gets an
 init shader that does not compile, and draws nothing (fix: #580). This chapter uses no
-child effects. Neither bug touches its programs, so the crate pins the merge commit and
+child effects. A third report followed on 22 October, #582, with no fix yet: an effect
+whose material image is not on the GPU when the effect is first drawn, because its file
+is missing or still loading, makes Bevy quit with a validation error ("Number of bindings
+in bind group descriptor (3) does not match the number of bindings defined in the bind
+group layout (5)"), where 0.19 skipped the draw. This chapter's images are made in
+memory with `images.add`, and are on the GPU in the frame they are added. Run at the
+pinned commit, an image made in memory and a PNG loaded in time both draw; a missing
+file, and an image that arrives two seconds after its effect, quit the app. None of
+the three bugs touches the chapter's programs, so the crate pins the merge commit and
 no pull-request branch.
 
 > [!NOTE]
@@ -1433,6 +1441,10 @@ If the view is the only place a number exists, it is in the wrong place.
   `Rgba16Float` is filterable everywhere, `Rgba32Float` is not.
 - **Replacing the velocity image.** Hanabi keeps the bind group; rewrite the pixels of
   the same image, at the same size.
+- **A texture that is not there yet.** At the pinned commit, an effect whose material
+  image is missing or still loading when it is first drawn quits the app (#582), with
+  exit status 0. Make the image in memory, or spawn the effect once
+  `AssetServer::is_loaded_with_dependencies` says its image is loaded.
 - **Euler steps around obstacles.** Explicit Euler drifts outward on curved paths and
   draws a wake that is not there. Pass the midpoint velocity.
 - **A capacity that is too small.** The init pass silently spawns nothing once the

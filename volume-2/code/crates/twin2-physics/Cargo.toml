@@ -32,6 +32,8 @@ avian3d = { workspace = true, features = [
 twin2-core = { path = "../twin2-core" }
 # The robot cell's sensors and actuators (Volume 2, Chapter 9).
 twin2-signals = { path = "../twin2-signals" }
+# Routing on the vehicles' track network (Volume 2, Chapter 12).
+petgraph = { workspace = true }
 
 [dev-dependencies]
 bevy = { version = "0.20.0", default-features = false, features = ["debug"] }

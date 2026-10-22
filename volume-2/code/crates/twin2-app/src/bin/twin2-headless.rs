@@ -82,7 +82,7 @@ use twin2_app::shadow::{ShadowPlugin, shadow_report};
 use twin2_app::signal_files::{add_signal_files, finish_signal_files};
 use twin2_app::{
     Args, add_obstacle, add_physics, describe_scenario, history_csv, jam_alarms,
-    kpi_report, load_plant, run_until_exit, start_from_scenario, summary,
+    kpi_report, load_plant, run_until_exit, start_from_scenario, summary, tote_report,
 };
 use twin2_control::prelude::*;
 use twin2_core::prelude::*;
@@ -273,6 +273,9 @@ fn batch(args: &Args) -> AppExit {
         sim_s / wall.as_secs_f64()
     );
     print!("{}", kpi_report(app.world_mut()));
+    if let Some(totes) = tote_report(app.world_mut()) {
+        print!("\n{totes}");
+    }
     if args.obstacle_at_min.is_some() {
         println!("\nThe line's watch:");
         for alarm in jam_alarms(app.world()) {

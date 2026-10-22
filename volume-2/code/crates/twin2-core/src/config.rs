@@ -16,6 +16,7 @@ use bevy_rand::prelude::{GlobalRng, RngSeed, SeedSource};
 use crate::cell::{CellConfig, CellRng, DiscreteCell};
 use crate::control::{LineRun, RunState, SimClock, SimSpeed, StartSpeed};
 use crate::decisions::{RuleVersions, StationRules};
+use crate::delivery::{DiscreteDelivery, ToteDock, VehiclesConfig};
 use crate::model::*;
 use crate::random::{
     ChaCha8Rng, OrdersRng, StationStreams, global_seed, purpose, stream_rng,
@@ -59,6 +60,9 @@ pub struct LineConfig {
     /// Who runs the sequence of the physical mode's robot cell (Volume 2,
     /// Chapter 19): the twin, or a controller outside it.
     pub cell_control: CellControl,
+    /// Totes and the vehicles that carry them to a warehouse (Volume 2,
+    /// Chapter 12); `None`: packed parts leave the line.
+    pub vehicles: Option<VehiclesConfig>,
 }
 
 /// The program that drives the actuators of `external` stations over their
@@ -193,6 +197,7 @@ impl Default for LineConfig {
             signal_program: SignalProgram::None,
             cell: None,
             cell_control: CellControl::Twin,
+            vehicles: None,
         }
     }
 }
@@ -324,6 +329,13 @@ fn spawn_line_as(world: &mut World, run_state: RunState, speed: SimSpeed, now: f
             .entity_mut(last)
             .insert((DiscreteCell::default(), CellRng(rng)));
     }
+    // The totes and the vehicles' model (Volume 2, Chapter 12): on the last
+    // station too. The physical mode replaces the model with vehicles.
+    if let (Some(last), Some(_)) = (upstream, config.vehicles) {
+        world
+            .entity_mut(last)
+            .insert((ToteDock::default(), DiscreteDelivery::default()));
+    }
     world.insert_resource(BuiltLine { config, run });
 }
 
@@ -355,7 +367,8 @@ pub enum LineChange {
     Parameters,
     /// The stations, their order, or values read only when the line is
     /// built (seed, step, initial parts, whether there is a cell after the
-    /// line) changed: the line is rebuilt, and a new run starts.
+    /// line, whether there are vehicles) changed: the line is rebuilt, and a
+    /// new run starts.
     Structure,
 }
 
@@ -374,7 +387,8 @@ impl LineConfig {
             || self.seed != built.seed
             || self.step_s != built.step_s
             || self.initial_parts_per_conveyor != built.initial_parts_per_conveyor
-            || self.cell.is_some() != built.cell.is_some();
+            || self.cell.is_some() != built.cell.is_some()
+            || self.vehicles.is_some() != built.vehicles.is_some();
         Some(if structure {
             LineChange::Structure
         } else {

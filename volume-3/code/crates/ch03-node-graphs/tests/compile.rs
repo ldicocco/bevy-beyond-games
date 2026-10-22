@@ -122,6 +122,29 @@ fn a_moving_average_needs_at_least_one_sample() {
 }
 
 #[test]
+fn a_sensor_needs_a_period() {
+    // The editor has no field for the period; only a file can set it.
+    let mut graph = Snarl::new();
+    let probe = graph.insert_node(pos2(0.0, 0.0), sensor());
+    let plot =
+        graph.insert_node(pos2(0.0, 0.0), SignalNode::Plot { label: "p".into() });
+    wire(&mut graph, probe, plot);
+    for bad in [0.0, -20.0, f64::NAN] {
+        let SignalNode::Sensor { period_s, .. } = &mut graph[probe] else {
+            unreachable!()
+        };
+        *period_s = bad;
+        let errors = compile(&graph).unwrap_err();
+        assert_eq!(errors.len(), 1, "period {bad}");
+        assert_eq!(errors[0].node, probe);
+        assert_eq!(errors[0].message, "the period must be greater than zero");
+    }
+
+    graph[probe] = sensor();
+    assert!(compile(&graph).is_ok());
+}
+
+#[test]
 fn an_older_file_reads_a_renamed_kind() {
     let graph = load("lab_v1.ron");
     assert!(matches!(

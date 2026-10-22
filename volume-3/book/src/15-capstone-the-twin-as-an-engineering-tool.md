@@ -2,14 +2,15 @@
 
 > [!NOTE]
 > **Sketch, 15 October 2026.** Part III, second chapter. Builds on Volume 1, Chapter 27
-> (the twin), on every chapter of this volume (11 to 13 only for optional pieces), and
+> (the twin), on every chapter of this volume (3 and 11 to 13 only for optional pieces,
+> decision 27 for Chapter 3's editor), and
 > on Volume 2, Chapter 20 (the twin, version 2). Crates: those of the volume. Bevy 0.20
 > status: as ready as the slowest crate. The egui crates, `rfd`, `egui-snarl`,
 > `bevy_enhanced_input`, `bevy_console`, the BRP tools, the inspector (17 October) and
 > the replication crates (decision 4, 22 October) are released; the mesh loaders, lyon,
 > Vello and outlines are not, and each has a fallback inside this volume (table
 > below). Volume 3 stays on Bevy 0.20, with a
-> cutoff in spring 2027 (decision 29). Plan: Sections 6.2, 9.2, 9.5, 9.6 and 10.
+> cutoff in spring 2027 (decision 29). Plan: Sections 6.2, 9.2, 9.5, 9.6, 9.7 and 10.
 
 Volume 2 ended with a twin that does far more than Volume 1's. Its core runs as a
 queueing model or as an Avian simulation, its signal layer takes readings from the
@@ -42,7 +43,8 @@ and what they cost.
 
 ## Where Volume 2 left off
 
-Volume 2's twin is ten crates (Volume 2, Chapter 20): a model with a discrete and a
+Volume 2's twin is twelve crates and its ESP32 firmware (Volume 2, Chapter 20): a
+model with a discrete and a
 physical transport, a signal layer with recordings, protocols and controllers, TOML
 configuration, saved scenarios, a 3D view with Volume 1's panels, and binaries with a
 terminal dashboard and a BRP server. Four of its twelve refactorings were made partly
@@ -197,11 +199,11 @@ Plan:
 
 ## The example
 
-Plan (binary names and flags to settle):
-- `twin2-app` (window): the workbench with every tab; `--mode discrete` or `physical`
+Plan (`twin2-studio`'s binaries; names and flags to settle):
+- A window binary, like Volume 2's `twin2-app`: the workbench with every tab; `--mode discrete` or `physical`
   and a line asset, as in Volume 2; `--lang de`; `--connect` with `--role viewer`,
   `operator` or `engineer` to join a server.
-- `twin2-headless`: `--serve` makes it the authority for operators (Chapter 14), with
+- A headless binary, like Volume 2's `twin2-headless`: `--serve` makes it the authority for operators (Chapter 14), with
   Volume 2's terminal dashboard, BRP on localhost and, in development builds, the
   extras of Chapter 6.
 - A walkthrough: an engineer opens a line configuration and arranges the workbench;
@@ -221,9 +223,10 @@ Plan:
 - Every crate added here must follow Bevy's releases or hold the twin back.
 
 > [!IMPORTANT]
-> **Open questions.** Write this chapter last, after Volume 3's cutoff. Check early that
-> `twin2-viz`'s plugin group lets `twin2-viz-extras` replace the mouse mapping and the
-> station boxes; if not, `twin2-viz` is the one crate to copy (decision 30). Decision
+> **Open questions.** Write this chapter last, after Volume 3's cutoff. Checked on 22
+> October: `twin2-viz`'s plugin group, `TwinVizPlugins`, lets `twin2-viz-extras` leave
+> out the mouse mapping (`TwinCameraPlugin`) and the station boxes
+> (`TwinStationBoxesPlugin`), so no crate needs copying (decision 30). Decision
 > 4 chose Replicon with renet2 for `twin2-net` (Chapter 14's trial); whether a tablet
 > client can be a web build is still to try; decision 5 chose `bevy_enhanced_input`. Which crates
 > make the cutoff decides the replacement table: on 15 October the inspector and

@@ -194,8 +194,10 @@ ignores device events, so the app sleeps while the mouse moves over *other* wind
 
 With `desktop_app()`, the viewer uses almost no CPU while you look at the plot: it
 updates once every five seconds while focused and once a minute otherwise. The frame
-counter in its status bar makes this visible: it stands still until you move the mouse
-over the window or press a key.
+counter in its status bar makes this visible: it stands still until you press a key or
+move the mouse. While the viewer has focus, a move anywhere on screen counts, since
+`reactive` wakes for device events (winit delivers them only to the focused app); once
+it loses focus, only a move over its window does.
 
 Reactive mode changes how you write a few things:
 

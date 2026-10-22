@@ -120,12 +120,13 @@ assumes the whole volume.
 ## The status of this edition
 
 This is a preliminary edition. Chapters 1–11, 13–17 and 19 are written: their crates
-support Bevy 0.20 or do not depend on Bevy at all. The other chapters wait for crates
-that had no Bevy 0.20 release when this edition was produced (a navigation crate for
-Chapter 12, Copper for Chapter 18), and the capstone is written last. Until they are written, those chapters appear as
-**sketches**: a short plan of the chapter, with draft prose where the content was
-already defined, the programs it will build, and the open questions to settle before
-writing. Each sketch says so on its first lines.
+support Bevy 0.20 or do not depend on Bevy at all. Chapter 12 is written but for one
+section, free navigation, which waits for a navigation crate with a Bevy 0.20 release.
+Chapter 18 waits for Copper, and the capstone is written last. Until they are written,
+those chapters appear as **sketches**: a short plan of the chapter, with draft prose
+where the content was already defined, the programs it will build, and the open
+questions to settle before writing. Each sketch says so on its first lines, and so does
+Chapter 12's planned section.
 
 Where a written chapter shows a result that can only come from real hardware (an
 ESP32 on the bench, a Raspberry Pi next to the line), and that result has not been

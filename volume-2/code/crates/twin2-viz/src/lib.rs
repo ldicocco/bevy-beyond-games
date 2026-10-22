@@ -26,6 +26,8 @@ mod physics;
 mod scene3d;
 mod selection;
 mod signal_panel;
+#[cfg(feature = "physics")]
+mod vehicles;
 
 pub use camera::TwinCameraPlugin;
 pub use keys::TwinKeysPlugin;

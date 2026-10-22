@@ -13,10 +13,10 @@ production-line twin.
 
 **Status:** preliminary edition, being written. Chapters 1–11, 13–17 and 19 are
 written; their crates support Bevy 0.20 or do not depend on Bevy, and the physics
-chapters use Avian 0.8, its release for Bevy 0.20. The other chapters wait for crates
-without a Bevy 0.20 release (a navigation crate for Chapter 12, Copper for Chapter 18),
-or come last (the capstone); until then the book prints their **sketches**, which fix
-their scope. The plan behind the volume is
+chapters use Avian 0.8, its release for Bevy 0.20. Chapter 12 is written but for its
+free-navigation section, which waits for a navigation crate. Chapter 18 waits for
+Copper, and the capstone comes last; until then the book prints their **sketches**,
+which fix their scope. The plan behind the volume is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter

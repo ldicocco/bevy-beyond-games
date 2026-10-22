@@ -216,7 +216,8 @@ impl Args {
 /// `--physical` (Volume 2, Chapter 8): the physical mode, in builds that
 /// have it. The line's step becomes the physics step (Chapter 7), conveyors
 /// become belts and parts bodies, a robot cell packs the finished parts
-/// (Chapter 9), and a watch with lasers looks after the belts (Chapter 10).
+/// (Chapter 9), a watch with lasers looks after the belts (Chapter 10), and
+/// vehicles carry the totes away if the line has them (Chapter 12).
 pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
     if !physical {
         return Ok(());
@@ -224,7 +225,7 @@ pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
     #[cfg(feature = "physics")]
     {
         use twin2_physics::{
-            LineWatchPlugin, PhysicalTransportPlugin, RobotCellPlugin,
+            DeliveryPlugin, LineWatchPlugin, PhysicalTransportPlugin, RobotCellPlugin,
             TwinPhysicsPlugin,
         };
         app.add_plugins((
@@ -232,6 +233,7 @@ pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
             PhysicalTransportPlugin,
             RobotCellPlugin,
             LineWatchPlugin,
+            DeliveryPlugin,
         ));
         Ok(())
     }
@@ -373,6 +375,36 @@ fn parse<T: std::str::FromStr>(flag: &str, value: &str) -> T {
         .parse()
         .unwrap_or_else(|_| panic!("invalid value for {flag}: {value}"))
 }
+
+// ANCHOR: tote_report
+/// The totes after the line and the vehicles that take them away, if the
+/// line has them (Volume 2, Chapter 12). The physical mode also reports the
+/// trips that the discrete mode's `pickup_s` and `round_trip_s` model.
+pub fn tote_report(world: &mut World) -> Option<String> {
+    let dock = world.query::<&ToteDock>().iter(world).next()?.clone();
+    let average = |sum: f64, n: u32| if n > 0 { sum / f64::from(n) } else { 0.0 };
+    let mut out = String::new();
+    let _ = writeln!(
+        out,
+        "Totes: {} filled, {} taken, {} delivered; a full tote waited {:.1} s \
+         for a vehicle (average)",
+        dock.totes,
+        dock.taken,
+        dock.delivered,
+        average(dock.waited_s, dock.taken)
+    );
+    if dock.trips > 0 {
+        let _ = writeln!(
+            out,
+            "Trips measured: pickup_s = {:.1}, round_trip_s = {:.1} (averages of {})",
+            average(dock.pickup_s, dock.taken),
+            average(dock.round_trip_s, dock.trips),
+            dock.trips
+        );
+    }
+    Some(out)
+}
+// ANCHOR_END: tote_report
 
 // ANCHOR: report
 /// A plain-text KPI report of the current state of the twin.

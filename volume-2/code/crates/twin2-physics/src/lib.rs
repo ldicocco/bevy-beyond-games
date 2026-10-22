@@ -25,13 +25,16 @@
 //! ([`sensing`]: rays as barriers, distance sensors, light curtains and
 //! scanners; free spots and what lies ahead), and the line's watch
 //! ([`watch`]): stations as bodies, a laser at every belt's entry, and a
-//! watch for jams.
+//! watch for jams. Chapter 12 adds vehicles ([`vehicles`]: a drive, a track
+//! network with routing, traffic by reservations, scanner fields and tote
+//! jobs, on Avian bodies) and the twin's tote carriers ([`delivery`]).
 //!
 //! Required: `TwinCorePlugin` (or the model and simulation plugins).
 //! `TwinPhysicsPlugin` alone steps Avian at the twin's tick, with the
 //! discrete transport; `PhysicalTransportPlugin` next to it moves the
-//! parts physically, `RobotCellPlugin` packs what the line finishes, and
-//! `LineWatchPlugin` watches the belts.
+//! parts physically, `RobotCellPlugin` packs what the line finishes,
+//! `LineWatchPlugin` watches the belts, and `DeliveryPlugin` carries the
+//! totes away for a line with `[vehicles]`.
 
 use avian3d::prelude::*;
 use bevy::ecs::schedule::{ScheduleLabel, SingleThreadedExecutor};
@@ -44,13 +47,16 @@ pub use avian3d;
 
 pub mod cell;
 pub mod cell_io;
+pub mod delivery;
 pub mod flow;
 pub mod mechanisms;
 pub mod robot_cell;
 pub mod sensing;
 pub mod transport;
+pub mod vehicles;
 pub mod watch;
 
+pub use delivery::DeliveryPlugin;
 use flow::{BeltHooks, FlowPlugin};
 pub use robot_cell::RobotCellPlugin;
 pub use transport::PhysicalTransportPlugin;

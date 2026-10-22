@@ -172,8 +172,10 @@ Plan:
 Plan:
 - `twin2-schematic`, new in this volume (plan, Sections 9.5 and 9.6): lyon draws
   stations, conveyors, buffers and sensors as pickable entities. Like `twin2-viz` in
-  3D, it adds its components to the model's entities with lifecycle observers instead
-  of spawning copies. Chapter 15 assembles it.
+  3D, it adds its components to the model's entities instead of spawning copies: with
+  `Added` systems for stations and conveyors, since a loaded scenario's components
+  arrive one at a time and an observer would meet a station without its placement,
+  and with lifecycle observers for parts. Chapter 15 assembles it.
 - Positions come from the layout in the configuration (plan, Section 9.3, item 3;
   Volume 2, Chapter 1). Parts are placed from the `Transform` the transport writes in
   both modes (item 4), so the schematic is a top view of the same positions.

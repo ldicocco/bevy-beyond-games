@@ -175,8 +175,8 @@ bevy-beyond-games/
 │   └── code/          a Cargo workspace with every program in this volume
 │       ├── examples/  package with one runnable example per file (chNN_*.rs)
 │       └── crates/    larger programs split into several crates (capstone, ...)
-├── volume-2/          Volume 2, laid out the same way
-├── volume-3/          Volume 3, laid out the same way
+├── volume-2/          Volume 2: the same, with a crate per chapter, no examples/
+├── volume-3/          Volume 3: the same, with a crate per chapter, no examples/
 └── tools/             scripts that build the books and verify the examples
 ```
 

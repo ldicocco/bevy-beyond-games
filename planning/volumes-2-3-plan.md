@@ -79,8 +79,10 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
 - **Readiness on 22 October:** Avian 0.8, its release for Bevy 0.20, came out on 20
   October. Volume 2's physics chapters, its Chapter 19 and Volume 3's Chapters 6 and 7,
   written on the merge commit of its port, build the release since that day, rerun
-  against it (Section 7.3, Appendix C). Volume 2 waits for a navigation crate (Chapter
-  12) and Copper (Chapter 18); its other crates are released or do not depend on Bevy. In
+  against it (Section 7.3, Appendix C). Volume 2 waits for Copper (Chapter 18) and, for
+  Chapter 12's free-navigation section only, a navigation crate: Chapter 12 was written
+  on 22 October up to that section, with track-guided vehicles and the twin's tote
+  carriers (Appendix C). Its other crates are released or do not depend on Bevy. In
   Volume 3, `bevy-inspector-egui` and `bevy_mod_debugdump` were released on 17
   October, and Chapters 1 and 6 were written on 19 October; so were Chapter 7, with
   its fallback loaders over `stl_io` and `tobj` since the CAD-format crates have no
@@ -695,12 +697,12 @@ confirm the others when their chapters are written.
 | Ray casts, shape casts, point and shape intersections | no feature: `SpatialQueryPlugin` is always in `PhysicsPlugins`, the queries need a collider backend (`parry-f32`); `RayCaster`s cast in `SpatialQuerySystems`, after the step | Vol. 2: 10, 11, 12 |
 | Collider picking backend | `bevy_picking` (default); `PhysicsPickingPlugin` is added on its own | Vol. 2: 10; Vol. 3: 10 |
 | Colliders from meshes: hulls, V-HACD decompositions, triangle meshes; `ColliderCachePlugin` is part of `PhysicsPlugins` | `collider-from-mesh` (default) | Vol. 3: 7 |
-| Character controller utilities (move and slide) | module `character_controller`, no feature; `MoveAndSlide` in 0.8 | Vol. 2: 12 |
+| Character controller utilities (move and slide) | module `character_controller`, no feature; `MoveAndSlide` in 0.8 | Vol. 2: 12 explains it and does not use it: it slides along what it meets, and a vehicle must stop (22 October) |
 | Cross-platform determinism | `enhanced-determinism` (`libm` in Avian, `bevy_math`, parry and `bevy_heavy`); Avian's CI checks a 2D scene only | Vol. 2: 11 |
 | Double precision | `f64`, `parry-f64` | Vol. 3: 11 |
 | Serializable physics components | `serialize` (serde); not needed to save them with `moonshine-save`, which uses reflection | Vol. 3: 14 |
 | Colliders for loaded scenes | `bevy_scene` (enables `bevy/bevy_world_serialization`; not a serialization feature) | none yet: Vol. 3, Chapter 7's models are assets of its own, not scenes |
-| 2D physics | `avian2d` | Vol. 2: 12 (2D floor plans) |
+| 2D physics | `avian2d` | Vol. 2: 12 (2D floor plans; next to `avian3d` in one app only with one of their `PhysicsInterpolationPlugin`s disabled, 22 October) |
 
 ### 7.2 Avian outside Volume 2's Part II
 
@@ -1223,7 +1225,7 @@ Settled by Volume 2, Chapter 11 (19 October; Appendix C):
 |---|---|---|
 | A robot cell that moves finished parts from the end of the line onto a short packing line (decision 21), with joints and motors; built on 19 October as a SCARA arm with a pneumatic quill and a vacuum cup | Avian | 9 |
 | Light curtains and distance sensors as ray casts; jam detection with shape queries | Avian | 10 |
-| Automated guided vehicles carrying finished parts to a warehouse | Avian, `vleue_navigator` or `bevy_landmass` | 12 |
+| Automated guided vehicles carrying finished parts to a warehouse: track-guided tote carriers in the physical mode, servers with measured trip times in the discrete mode (written on 22 October); free navigation planned | Avian, `petgraph`; planned: `vleue_navigator` or `bevy_landmass` | 12 |
 | The signal layer: every sensor and actuator as a tag, fed by the model, a recording or a device | `mcap` | 6, 17 |
 | The twin as an OPC UA and Modbus server, and as an MQTT client | `async-opcua`, `tokio-modbus`, `rumqttc` | 13 |
 | ESP32 nodes measuring a real station, feeding the twin in shadow mode | `esp-hal`, Embassy, `postcard`, MQTT | 14 |
@@ -1247,14 +1249,14 @@ Settled by Volume 2, Chapter 11 (19 October; Appendix C):
 
   | Crate | Contents | Built in Volume 2, chapters |
   |---|---|---|
-  | `twin2-core` | the refactored model, the transport seam and the discrete transport, the decisions the plant asks, the twin's signals, the discrete model of the robot cell (`[cell]`), who runs the cell (`cell_control`) | 1–4, 6, 8, 9, 11, 19, 20 |
+  | `twin2-core` | the refactored model, the transport seam and the discrete transport, the decisions the plant asks, the twin's signals, the discrete model of the robot cell (`[cell]`), who runs the cell (`cell_control`), the tote dock and the discrete model of the vehicles (`[vehicles]`, `delivery`) | 1–4, 6, 8, 9, 11, 12, 19, 20 |
   | `twin2-control` | the built-in rules, the scripting host, routing to external controllers (decision 25) | 4 |
   | `twin2-scenarios` | configuration assets (TOML, CSV), the loading state, saving, with the extras other plugins add (`SavedExtras`) | 1, 3, 11 |
   | `twin2-signals` | the signal layer: sensors, actuators, quality, the tag map, simulation, replay and device sources; stuck sensors on purpose (`StuckAt`) | 6, 19 |
   | `twin2-io` | the tokio runtime, the driver shape, link state | 5 |
   | `twin2-protocols` | MQTT, OPC UA and Modbus clients and servers over the signal layer; the ESP32 node driver; the process image's hold, watchdogs that hold chosen actuators, a controller in the loop (`node::hil`, `node::sim_cell`) | 13, 14, 19 |
   | `twin2-recording` | MCAP recording and replay of signals | 17 |
-  | `twin2-physics` | the physics step (`TwinPhysicsPlugin`), belts and barriers, the physical transport, mechanisms (cylinders, encoders, a vacuum cup, a SCARA arm), the robot cell and packing line, sensors from spatial queries and the line's watch (stations as bodies, entry lasers, jams), physics state in scenarios; the cell as remote I/O (`cell_io`); later vehicles | 7 to 12, 19 |
+  | `twin2-physics` | the physics step (`TwinPhysicsPlugin`), belts and barriers, the physical transport, mechanisms (cylinders, encoders, a vacuum cup, a SCARA arm), the robot cell and packing line, sensors from spatial queries and the line's watch (stations as bodies, entry lasers, jams), physics state in scenarios; the cell as remote I/O (`cell_io`); vehicles on a track network (`vehicles`) and the twin's tote carriers (`delivery`) | 7 to 12, 19 |
   | `twin2-messages` | `no_std` message types shared with the firmware | 14 |
   | `twin2-node` | the station node's ESP32 firmware, in its own workspace (`code/firmware/`) | 14 |
   | `twin2-cell` | the ESP32 firmware that controls the robot cell, on its pins or in the loop (with `twin2-cell-logic`, in `code/firmware/`) | 19 |
@@ -1376,8 +1378,12 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   **Done for Volume 2 on 16 October:** Chapters 1–6 and 13–17 are written; **on 19
   October:** Chapters 7 to 11, against Avian's merged but unreleased port (Appendix C).
   **Also on 19 October:** Chapter 19, on the same commit, with OpenPLC Runtime 4
-  (Appendix C). **On 20 October** all of them moved to Avian 0.8.0 (Appendix C). **Ready next in Volume 2:** none; Chapters 12 and 18 wait for their
-  crates (table below), and Chapter 20 comes last.
+  (Appendix C). **On 20 October** all of them moved to Avian 0.8.0 (Appendix C). **On 22
+  October** Chapter 12 up to its navigation section, with its fallback, track-guided
+  vehicles, and the twin's tote carriers (Appendix C). **Ready next in Volume 2:** none
+  but the capstone; Chapter 18 waits for Copper (table below), and Chapter 20, which
+  needs no crate of Chapter 18's, comes last (decision 8 places it after the January
+  cutoff).
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
   Chapters 1, 6, 7 and 12 (Appendix C). **On 20 October** Chapter 4's turntable section
   and its two programs, at `bevy_panorbit_camera` 0.36.0 (Appendix C). **On 22 October**
@@ -1408,7 +1414,7 @@ Volume 2's chapters waiting for crates, on 19 October (Avian's rows on 20 Octobe
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
 | 7–11 Physics | Avian | released on 20 Oct (0.8.0); Chapters 7–11, written on the port's merge commit, moved to it and were rerun (Section 7.3) | none needed |
-| 12 Vehicles | `vleue_navigator` or `bevy_landmass` | no merged port: landmass has a `bevy-0.20` branch on rc.1 with draft PR #195 (both unchanged since 20 Sep); vleue only an open Dependabot bump (#149), main on 0.19.1 | track-guided vehicles following a graph (Volume 1, Chapter 8); only the free-navigation half of the chapter is lost |
+| 12 Vehicles | `vleue_navigator` or `bevy_landmass` | no merged port: landmass has a `bevy-0.20` branch on rc.1 with draft PR #195 (both unchanged since 20 Sep); vleue only an open Dependabot bump (#149), main on 0.19.1. The chapter is written on 22 Oct with its fallback, up to the navigation section | track-guided vehicles following a graph (Volume 1, Chapter 8), written; only the free-navigation section is lost |
 | 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit, moved to Avian 0.8.0 on 20 Oct; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
@@ -1427,7 +1433,7 @@ table on 17 October, when both were released for 0.20.
 | 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
 | 10 Selection | `bevy_mod_outline` | no 0.20 work (0.13.0 of 9 Jul on 0.19; no branch, PR or commit since); the chapter is written on 22 Oct up to its outline section, highlighting with gizmos and materials | drop the outline section; the highlighting written stays |
 | 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | `bevy_ecs_tilemap` 0.20.0 released on 21 Oct, and the chapter written on 22 Oct up to the other two: `big_space` still a release candidate on Bevy's rc with draft PR #83, `bevy_slippy_tiles` with no work | drop the missing crate's section |
-| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter is written on the merge commit `77630ff1`; the bug reports #577 and #578 (fixes #579 and #580 open) and the follow-ups of #581 (open since 20 Oct) do not affect it | next edition |
+| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter is written on the merge commit `77630ff1`; the bug reports #577 and #578 (fixes #579 and #580 open), #582 (22 Oct, no fix; an effect whose material image is missing or still loading quits the app) and the follow-ups of #581 (open since 20 Oct) do not affect it | next edition |
 | 13 Reality capture | `bevy_gaussian_splatting` | a contributor's port with new features, #240 (20 Oct), open and blocked; default features need nightly Rust | next edition |
 | 14 Multi-user | nothing: decision 4 chose `bevy_replicon` with `bevy_replicon_renet2` | written on 22 Oct on replicon 0.45.2 with renet2 1.0.0 and quinnet 0.21.0, and lightyear 0.31.0 (released 21 Oct) as the comparison | none needed |
 
@@ -1480,7 +1486,7 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October |
 | 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | written on 22 October up to its outline section |
 | 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and `bevy_replicon_quinnet` 0.21; `lightyear` 0.31.0 (21 October) | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | written on 22 October; its trial settled decision 4 |
-| 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; bug reports #577 and #578 open against main, with fixes #579 and #580 open | — | written on 19 October, on the merge commit `77630ff1`, pinned |
+| 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; bug reports #577 and #578 open against main, with fixes #579 and #580 open, and #582 (22 October) with no fix | — | written on 19 October, on the merge commit `77630ff1`, pinned |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
 | 11 Maps, grids | `bevy_ecs_tilemap` 0.20.0 (21 October); `big_space` rc on Bevy's rc, draft PR #83; slippy tiles: no work | Avian `f64` (to check) | section by section: written on 22 October up to `big_space` and the slippy-tiles half of the map tiles |
 | 13 Reality capture | no work; nightly Rust by default | — | probably the next edition |
@@ -1511,8 +1517,9 @@ Suggested order:
    into a program if they release for 0.20 (Appendix C).
 6. **Chapter 12, particles.** Done on 19 October under the merged-port rule (Section
    10), with the crate pinned to `bevy_hanabi`'s merge commit `77630ff1` until the
-   release. Neither #577 (custom render modifiers that need the particle in the fragment
-   shader) nor #578 (child effects) affects the chapter's effects (Appendix C).
+   release. None of #577 (custom render modifiers that need the particle in the fragment
+   shader), #578 (child effects) and #582 (material images missing or still loading;
+   the chapter makes its images in memory) affects the chapter's effects (Appendix C).
 7. **Chapter 10, selection.** Done on 22 October up to its outline section: hover,
    selection, status and alarm in channels of their own (gizmo boxes with hidden edges,
    a pulsing marker, status colors on each machine's own material), derived into one
@@ -1543,22 +1550,22 @@ is **missing** when its file is still the sketch of 15 October and it has no cod
 **partly written** when its text and code exist but a section or a pinned crate still
 waits. Sections 10 and 10.1 have the details.
 
-**Missing: seven chapters.**
+**Missing: six chapters.**
 
 | Chapter | Waiting for | Fallback, and when |
 |---|---|---|
-| Vol. 2: 12 Vehicles and routing | a navigation crate: `bevy_landmass` (draft #195 on a `bevy-0.20` branch built on rc.1, unchanged since 20 September) or `vleue_navigator` (main on 0.19.1, only Dependabot's #149). Avian 0.8's half (vehicles as bodies, `MoveAndSlide`) is ready | track-guided vehicles on a graph (Volume 1, Chapter 8), at Volume 2's cutoff in mid-January 2027 |
 | Vol. 2: 18 Robots | Copper (`cu29`): master on Bevy 0.19.1 and Avian 0.7, 1.3.1 a backport, no 0.20 PR. `zenoh` and `ros2-client` do not depend on Bevy | Zenoh and the ROS 2 section without Copper's simulation, at the January cutoff |
-| Vol. 2: 20 Capstone | Chapter 12, or its fallback. Chapter 18 adds no piece; refactorings 7 and 10, the last open ones, were finished on 22 October | last in Volume 2; its tagged release of the `twin2-*` crates unblocks Volume 3's twin pieces |
+| Vol. 2: 20 Capstone | nothing: Chapter 12's piece, the tote carriers, was written on 22 October; Chapter 18 adds no piece; refactorings 7 and 10, the last open ones, were finished on 22 October | last in Volume 2, after the January cutoff (decision 8); its tagged release of the `twin2-*` crates unblocks Volume 3's twin pieces |
 | Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
 | Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, open) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
 | Vol. 3: 13 Reality capture | `bevy_gaussian_splatting`: a contributor's port with new features (#240, 20 October), open and blocked; default features need nightly Rust | most likely the next edition |
 | Vol. 3: 15 Capstone | the chapters above (11 to 13 only for optional pieces) and the tagged twin of Volume 2, Chapter 20 | last in Volume 3, cutoff in spring 2027 |
 
-**Partly written, or written with a fallback: five chapters.**
+**Partly written, or written with a fallback: six chapters.**
 
 | Chapter | Written | Still waiting for |
 |---|---|---|
+| Vol. 2: 12 Vehicles | everything but navigation meshes: vehicles as kinematic bodies with a differential drive, a track network with a `petgraph` cache, reservations and the deadlock they avoid, scanner fields, the hall on `avian2d` and a fleet study, and the twin's tote carriers in both modes | `bevy_landmass` (draft #195 on rc.1) or `vleue_navigator` (main on 0.19.1) for the navigation-mesh section and `ch12_mobile_robots`. Dropped at Volume 2's cutoff in mid-January 2027 if neither is ready; the chapter stands without it |
 | Vol. 3: 10 Selection | everything but outlines: the highlight derived from hover, selection, alarm and status, drawn with gizmos and materials; click, toggle and box selection; mesh against collider picking, measured; colliders with physics paused | `bevy_mod_outline` (no 0.20 work: no branch, PR or commit since 0.13.0 of 9 July) for the outline section and `ch10_outline_modes`. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
 | Vol. 3: 11 Maps, grids | how `f32` runs out, the three remedies, the Web Mercator arithmetic, grids as tile entities with `bevy_ecs_tilemap` 0.20.0, and the closing sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83), with Avian's `f64` next to it; `bevy_slippy_tiles` (no 0.20 work) for the other half of the map tiles and the program `ch11_site_map`. A section whose crate is still missing at the spring 2027 cutoff is dropped |
 | Vol. 3: 12 Particles | in full, on `bevy_hanabi`'s merge commit `77630ff1`, pinned through git | a `bevy_hanabi` release for 0.20, to move to it and rerun every program and test. A pinned commit is not publishable (Section 10) |
@@ -1573,9 +1580,10 @@ pass on it (Section 10.1, step 10): `twin2-workbench` (Chapters 1, 2 and 5),
 only.
 
 **Complete:** Volume 2, Chapters 1 to 11, 13 to 17 and 19, all on released crates;
-Volume 3, Chapters 1, 3 to 6 and 14. One leftover: Volume 2, Chapter 17's
-`ch17_replay_panel` screenshot and its quoted build time were not refreshed after the
-move to Rerun 0.40 and mcap 0.26 (Appendix C).
+Volume 3, Chapters 1, 3 to 6 and 14. One leftover: Volume 2, Chapter 17's quoted first
+build of `ch17-rerun` (four and a half minutes) was not measured again after the move
+to Rerun 0.40; its `ch17_replay_panel` screenshot was retaken on 22 October and is
+unchanged (Appendix C).
 
 ## 11. The pan-orbit camera
 
@@ -1861,8 +1869,8 @@ Unreleased 0.20 work on GitHub for crates in this table, as of 22 October:
 - **Merged, not released:** `bevy_hanabi` #576 (15 October, merge commit `77630ff1`;
   two bug reports against main on 16 October, #577 and #578, with fixes open since the
   same day, #579 and #580; #581, five follow-ups to the port, open since 20 October;
-  Volume 3, Chapter 12 is written on the merge commit and uses none of what #581
-  changes).
+  #582, a third bug report, on 22 October, with no fix; Volume 3, Chapter 12 is written
+  on the merge commit, uses none of what #581 changes, and does not hit #582).
 - **Branches:** `bevy_landmass` has `bevy-0.20` (on 0.20.0-rc.1, from 20 September),
   with draft PR #195 from it, opened the same day;
   `bevy_lunex`'s main depends on 0.20; `bevy_replicon_renet`'s main depends on 0.20
@@ -1963,6 +1971,209 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 22 October 2026: Volume 2, Chapter 12, up to its navigation crate
+
+Chapter 12 was ready to write with its fallback (Section 10): track-guided vehicles need
+Avian 0.8 and `petgraph` 0.8.3, both released, and no navigation crate. It is written but
+for its navigation-mesh section, under Section 10's rule; `vleue_navigator` and
+`bevy_landmass` have no merged port. Written before the January cutoff, rather than at
+it, so that Chapter 20 and the tagged twin need not wait for the cutoff to have their
+vehicles.
+
+- **Written:** two kinds of vehicle; the vehicle as a kinematic body (a differential
+  drive with the limits of a data sheet, the body and its pose on the floor plan, line
+  following with turns on the spot); routing on a graph (track nodes and segments as
+  edge entities, a `petgraph` cache, A* on travel times, a closed aisle); traffic (zones,
+  reserving a segment at a time or a block to the next waiting point, release, a
+  deadlock in a corridor and a wait-for graph); seeing obstacles (Chapter 10's scanner on
+  the vehicle, protective and warning fields); flat floors with `avian2d` and a fleet
+  study; the windowed hall; the twin's tote carriers; when not to use vehicles as bodies,
+  pitfalls, summary and five exercises. The navigation-mesh section stays in sketch
+  form, with a note. About 5,700 words of prose, two diagrams, one screenshot.
+- **Code:**
+  - `twin2-physics::vehicles`: `drive`, `track`, `traffic`, `follow`, `fields`, `jobs`,
+    and `body`, the Avian 3D adapter; everything but `body` works on the floor plan
+    and knows nothing of Avian. A new collision layer, `FlowLayer::Vehicle`.
+  - The twin's piece: `twin2-core::delivery` (`VehiclesConfig`, `ToteDock`,
+    `DiscreteDelivery` and the discrete model), `twin2-physics::delivery`
+    (`DeliveryPlugin`: a track laid from the packing belt's end, the fleet, jobs for full
+    totes), the packers in `robot_cell` and the discrete cell packing into totes, the
+    line file's `[vehicles]` table (`twin2-scenarios`), `tote_report` in the headless
+    report, and the vehicles in the view (`twin2-viz::vehicles`). A new plant,
+    `line1-agv`: the calibrated fast line with two vehicles.
+  - The crate `ch12-vehicles`: the hall (`hall`), the corridor (`corridor`), the 2D
+    adapter (`floor2d`); `ch12_drive`, `ch12_routes` and `ch12_fleet` (headless),
+    `ch12_track_agvs` (window); 8 tests. `twin2-physics` has 6 unit tests in
+    `tests/vehicles.rs` and 3 in `tests/delivery.rs`, `twin2-core` 3 in
+    `tests/delivery.rs`.
+- **Measured** (dev profile, Apple M4 Pro):
+  - A blind kinematic vehicle pushed a 25 kg pallet 4.9 m and drove through a static
+    wall; with its scanner it stopped 0.229 m before the pallet.
+  - A route with a corner: stopped at the corner to the millimeter, turned 90° in 1.8 s,
+    arrived after 18.2 s against 12.0 s at the speed limit. K1 to P1 in the hall: 67.9
+    s against 47.0 s, 9.0 s of it turning.
+  - The corridor: one segment at a time deadlocked after 8.1 s; blocks to the next
+    waiting point let both arrive after 37.6 s, V2 waiting 17.2 s.
+  - The fleet study, an hour at 72 totes: two vehicles delivered 46 (mean wait 674 s),
+    three 68 (104 s), four 69 (53 s), five 70 (46 s). The hour with four in 2D and 3D:
+    the same deliveries and waits, moving 74.27% against 74.29%, 93 against 101 µs per
+    step.
+  - The twin, `line1-agv`, seed 42, one hour: physical 757 good parts (756 without
+    vehicles), Inspect blocked 36.5% (36.6%), a full tote waited 76.8 s, trips
+    measured at 76.8 and 151.4 s; discrete with those trips 758 good, 36.6%, eight and a
+    half times faster. With one vehicle: physical 623, Inspect blocked 46.2%, trips 72.3
+    and 143.7 s; discrete with the two-vehicle trips 580.
+- **Findings:**
+  - Avian moves a kinematic body as told: it stops for nothing static or kinematic and
+    pushes dynamic bodies. A kinematic body needs no `LockedAxes`.
+  - Avian 0.8's `MoveAndSlide` slides along what it meets; a vehicle must stop. Its
+    `cast_move` would serve as a bumper; the chapter uses the scanner.
+  - `avian2d` and `avian3d` both add `bevy_transform_interpolation`'s plugins: in one
+    app, the second panics ("plugin was already added in application") unless one
+    `PhysicsInterpolationPlugin` is disabled; then both step their bodies (a test).
+  - A controller that plans its stops with the whole service brake overshoots them by
+    millimeters, because $\sqrt{2ad}$ falls faster near the stop than the drive can
+    brake in a step; it plans with 80%.
+  - A line follower's corrections of rounding errors rotate a standing vehicle (in 3D
+    only: quaternions); only a turn on the spot rotates it now.
+  - With Bevy's multithreaded executors, an empty headless hall cost about 220 µs a step;
+    with the single-threaded one, 50 to 65 µs. The chapter's headless apps set it for
+    every schedule.
+  - A dispatcher that waits for idle vehicles to park sends them to the parking places
+    and back; it now redirects them from the end of their reserved track.
+  - Rust sums an empty list of `f64` to -0.0: the window's panel printed "-0 s".
+  - The discrete mode's trip times depend on the fleet they were measured with.
+  - In the twin's window at eight times real time, the jam watch reports jams at the
+    infeed belts of `line1-fast` ("held by nothing ahead"), with or without vehicles:
+    not from this chapter, not looked into.
+- **Not done:** a screenshot of the twin with its vehicles (its views do not frame the
+  track); the vehicles in the signal layer and VDA 5050; a scripted dispatch rule (an
+  exercise).
+- **Text changed:** Volume 2, Chapter 12 (partly written), the preface's status, and
+  Chapter 20's sketch (its top note).
+- **Changed in the plan:** Sections 1, 7.1, 9.5, 9.6, 10 and 10.2.
+
+### 22 October 2026: the review's leftovers
+
+The parts of the review of 16 October (`planning/review-2026-10-16.md`) that waited
+for Avian's release or were found while fixing, and the leftovers of the Rerun refresh.
+Each item of the review's section "Sketches, plan and repository" was checked against
+the files of that day; those its line numbers point to in chapters written since, and
+those already fixed in the plan, were left alone.
+
+- **Layout statements:**
+  - The README's tree gives `OUTLINE.md` and `examples/` to Volume 1 only, chapter crates
+    to Volumes 2 and 3, and says no volume has sketches now. Its sketch example for a
+    one-chapter PDF named Volume 3, Chapter 6, written on 19 October; it now names
+    Chapter 13.
+  - `tools/AUTHORING.md`: the layout block marks Volume 1's examples package; the
+    builds section gives each workspace's `default-members` and covers Volume 3; the
+    sentence on the tagged release is in the future tense, since no Volume 3 crate
+    depends on Volume 2 yet.
+  - `volume-1/book/OUTLINE.md` no longer points to `volume-3/sketches/`;
+    `tools/SKETCHES.md` says Chapters 2, 4 and 5 of Volume 3 were written later on 16
+    October, and spells out "Part II (Chapters 7–12) and Chapters 18–20"; Volume 1's
+    preface no longer says Volumes 2 and 3 are laid out like it.
+- **Sketches:**
+  - "Ten crates" (Volume 2, Chapter 20; Volume 3, Chapter 15) is now twelve crates and
+    the firmware's, the count of `twin2-*` crates in Volume 2's workspace.
+  - Volume 2, Chapter 20: Volume 1's tag exists (`volume-1-twin`), and the top note no
+    longer says `twin2-core` "can start now".
+  - Volume 2, Chapter 12: VDA 5050 is a question for this chapter only; Chapter 13 is
+    written without it.
+  - Volume 3, Chapter 8: `twin2-viz` places stations and conveyors with `Added`
+    systems, not observers (a loaded scenario's components arrive one at a time), and
+    decorates parts with an observer; the sketch said observers for all.
+  - Volume 3, Chapter 9: `bevy_svg` is no safe fallback while its port (#63) is open.
+  - Volume 3, Chapter 13: the scanned hall goes in `twin2-viz-extras`, not
+    `twin2-viz` (decision 30).
+  - Volume 3, Chapter 15: the card names Chapter 3 as optional (decision 27) and
+    Section 9.7; the binaries are `twin2-studio`'s, like Volume 2's `twin2-app` and
+    `twin2-headless`; the open question on `TwinVizPlugins` is answered, as Section 9.7
+    recorded on 22 October.
+  - Reference forms: "Volume 1, Appendix E" in Volume 2, Chapter 5 and Volume 3,
+    Chapter 7.
+- **Found while fixing:**
+  - Volume 3, Chapter 3: `compile` refuses a sensor whose period is not positive
+    (zero, negative or NaN), which only a file can set, with "the period must be
+    greater than zero"; a new test, `a_sensor_needs_a_period`. The chapter's sentence on
+    the third check says so; the listing is included from the code.
+  - `twin2-core`'s and `twin2-signals`' `stream_seed` assert in debug builds that an
+    owner's name has no `/`, as Chapter 2's does, each with a test. No station name or
+    tag in Volume 2's configurations has one (tags use `.`).
+  - Volume 1, Chapter 26: with `desktop_app()`, mouse motion anywhere on screen wakes the
+    focused viewer, since `reactive` reacts to device events and winit 0.30 delivers
+    them to the focused app only (`DeviceEvents::WhenFocused`, its default; Bevy does not
+    change it). The sentence on the frame counter said only a move over the window did.
+- **Volume 2, Chapter 17:** `ch17_replay_panel`'s screenshot, retaken with
+  `run_examples.py --screens`, is byte for byte the committed one.
+- **Checks:** `ch03-node-graphs` 9 tests, `twin2-signals` and `twin2-core` all tests,
+  no warnings, `cargo fmt --check` on the three crates; `run_examples.py --volume 3
+  --only ch03` (2 passed) and `--volume 2 --only twin2` (4 passed); `build_book.py
+  check` (73 files, no errors) and `build_book.py all` for the three volumes.
+- **Disk:** the disk had 6 GB free, and 2 GB after these runs: Volume 2's
+  `target/debug` was 560 GB (443 GB in `deps`, stale artifacts of earlier versions and
+  feature sets), Volume 3's `target/` 217 GB. The two `incremental` folders (67 GB) were
+  deleted; `deps` was left alone.
+- **Not done:**
+  - The first build of `ch17-rerun` was not timed again: it needs a clean target
+    directory, and an idle machine.
+  - The twin's screenshots of Volume 2, Chapters 8 to 10 (20 October, not done), and the
+    review's editorial items (cross-cutting issues 2, 3, 6, 9 and 10).
+- **Changed in the plan:** Section 10.2.
+
+### 22 October 2026: readiness checked in the evening
+
+The crates of the chapters not yet written, and of the written chapters that wait for a
+release or run on a fallback or a pinned commit, were checked again in the evening
+(about 17:30 UTC), with Appendix B's method: crates.io for all of them, and for those
+without a 0.20 release, commits, pull requests and issues since the evening of 21
+October.
+
+- **Result: no change.** No crate a chapter waits for released anything, and no port
+  was merged. Ready next: none in either volume. No written chapter can leave its
+  fallback or its pinned commit yet.
+- **Releases:** none. `bevy_fluent` (0.15.0), `bevy_obj` (0.19.0), `bevy_stl`
+  (0.18.0), `bevy_hanabi` (0.19.0), `big_space` (0.14.0-rc.0), `bevy_slippy_tiles`,
+  `bevy_mod_outline`, lyon, Vello, `bevy_svg`, `bevy_gaussian_splatting`,
+  `vleue_navigator`, `bevy_landmass`, `cu29` (1.3.1, on `bevy_reflect_derive` 0.19),
+  `bevy_mod_openxr`, `bevy_egui` (0.43.1, egui 0.36), `egui_dock`, `egui-snarl`,
+  `bevy-persistent`, `bevy_pkv`, `bevy_framepace`, `bevy_renet`,
+  `bevy_replicon_renet`, `aeronet` (0.22.0-rc.1), `seldom_state` and `bevy_behave` are
+  where this morning's entry left them. Bevy is still 0.20.0, Avian 0.8.0.
+- **`bevy_hanabi` #582**, a bug report against main at `77630ff1` (22 October, 16:45
+  UTC, no fix yet): since #560, an effect's material textures are in its `spawner@2`
+  bind group, and when a material image is not in `RenderAssets<GpuImage>`, the bind
+  group is still created against the full layout. Bevy reports a validation error and
+  quits, where 0.19 logged and skipped the draw. The report shows a missing file and
+  guesses that an image still loading does the same. Checked on the pinned commit with
+  a throwaway example in Chapter 12's crate (deleted after the run), the crate's
+  `cylinder_effect` and its color map:
+  - an image made with `images.add` (what the chapter does): drawn, ready at 5 s;
+  - a PNG of 827 kB loaded through the asset server: drawn, three runs out of three;
+  - a missing file: "Path not found", five validation errors ("Number of bindings in
+    bind group descriptor (3) does not match the number of bindings defined in the
+    bind group layout (5)"), then "Quitting the application due to Validation
+    RenderError", with exit status 0;
+  - an image whose handle is reserved at startup and filled 2 s later: the same, the
+    app quitting about 1 s after start.
+
+  Chapter 12's programs make both of their images in memory, so the bug does not touch
+  them. The chapter now names #582 next to #577 and #578 and has a pitfall for it.
+  #579, #580 and #581 are still open; Hanabi's main has no commit since `77630ff1`.
+- **Other activity, not for 0.20:** `bevy_hanabi` #567 (a camera fix) closed as already
+  merged; `bevy_svg` #64 (gradients) closed; Copper's master moved (#1526, #1539,
+  #1540, #1542, #1544) but is still on Bevy 0.19.1 and Avian 0.7, with no 0.20 PR;
+  `egui-snarl` #106 for egui 0.37 fails to resolve because it depends on two unmerged
+  PRs of its own dependencies (`egui-probe` #34, `egui-scale` #8).
+- **Unchanged:** `bevy_fluent` (#61 not merged), `bevy_obj` (no PR after the
+  maintainer's offer in #39), `big_space` (draft #83), `bevy_landmass` (draft #195),
+  `vleue_navigator`, `bevy_stl`, `bevy_slippy_tiles`, `bevy_mod_outline`, lyon, Vello,
+  `bevy_gaussian_splatting` (#240), `bevy_mod_openxr`, `bevy_egui`, `egui_dock`. Avian
+  has had no commit since 0.8.0.
+- **Text changed:** Volume 3, Chapter 12 ("Hanabi at the pinned commit", and a pitfall).
+- **Changed in the plan:** Sections 10 and 10.1, and Appendix A.
 
 ### 22 October 2026: Volume 2's refactorings 7 and 10
 

@@ -1196,7 +1196,7 @@ drawing. Pick one per project and write it down; the twin converts in the loader
 On 19 October 2026, `bevy_obj`'s last release was 0.19.0, of 19 June 2026, for Bevy 0.19,
 and nothing on its main branch had moved toward 0.20. `bevy_stl`'s was 0.18.0, of 16
 January 2026, for Bevy 0.18; it skipped Bevy 0.19, and its one open pull request dates
-from June 2025. By Appendix E's rule of Volume 1, `bevy_obj`, which followed Bevy 0.18 and
+from June 2025. By the rule of Volume 1, Appendix E, `bevy_obj`, which followed Bevy 0.18 and
 0.19 within days, is likely to follow 0.20; `bevy_stl` is not. This section describes both
 from the source of those releases.
 

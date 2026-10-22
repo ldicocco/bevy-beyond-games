@@ -11,7 +11,7 @@ use std::fmt;
 use bevy::prelude::*;
 use twin2_core::prelude::{
     CellConfig, CellControl, ConveyorConfig, LineConfig, RuleRef, SignalProgram,
-    StationConfig, twin_tag_map,
+    StationConfig, VehiclesConfig, twin_tag_map,
 };
 /// The plant's tag map, as the signal layer checks and uses it: the twin's
 /// standard signals with the plant's rows merged in (Volume 2, Chapter 6).
@@ -100,6 +100,30 @@ pub fn check_plant(
              positive, buffer at least 1",
         );
     }
+    let vehicles = line.vehicles.map(|v| VehiclesConfig {
+        fleet: v.fleet,
+        tote_capacity: v.tote_capacity,
+        dock_places: v.dock_places,
+        distance_m: v.distance_m,
+        transfer_s: v.transfer_s,
+        pickup_s: v.pickup_s,
+        round_trip_s: v.round_trip_s,
+    });
+    if let Some(v) = vehicles
+        && (!(1..=3).contains(&v.fleet)
+            || v.tote_capacity == 0
+            || v.dock_places < 2
+            || v.distance_m < 12.0
+            || v.transfer_s < 0.0
+            || v.pickup_s < 0.0
+            || v.round_trip_s < v.pickup_s)
+    {
+        problems.push(
+            "vehicles: fleet from 1 to 3, tote_capacity at least 1, dock_places at \
+             least 2, distance_m at least 12, no negative times, round_trip_s at \
+             least pickup_s",
+        );
+    }
     if !problems.is_empty() {
         return Err(problems);
     }
@@ -131,6 +155,7 @@ pub fn check_plant(
         signal_program,
         cell,
         cell_control,
+        vehicles,
     };
     // The twin's standard signals, with the plant's rows merged in.
     let tags = twin_tag_map(&line, tags).map_err(|signals| {

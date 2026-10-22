@@ -77,14 +77,15 @@ volume-N/
     chapters/     generated: one .md per chapter, code inlined
     diagrams/     Graphviz sources of the diagrams
     images/       rendered diagrams and screenshots
-    OUTLINE.md    the volume's outline (scope of every chapter)
+    OUTLINE.md    Volume 1 only: the volume's outline (scope of every chapter)
     Bevy-Beyond-Games-Volume-N.pdf   generated: the whole volume
   code/           the volume's Cargo workspace (Bevy 0.20 defined once)
-    examples/     package with the runnable examples (examples/chNN_*.rs) and assets
-    crates/       multi-crate programs, such as the capstone's; in Volume 2, also one
-                  crate per chapter (crates/chNN-*/examples/chNN_*.rs)
+    examples/     Volume 1 only: package with the runnable examples
+                  (examples/chNN_*.rs) and assets
+    crates/       multi-crate programs, such as the capstone's; in Volumes 2 and 3,
+                  also one crate per chapter (crates/chNN-*/examples/chNN_*.rs)
     firmware/     Volume 2 only: the ESP32 firmware, a workspace of its own
-  sketches/       chapter sketches, while the volume is planned
+  sketches/       chapter sketches, while a volume is planned (no volume has them now)
 tools/
   build_book.py      check / md / diagrams / pdf / readme / all, per volume
   build_sketches.py  the sketches as PDFs
@@ -122,7 +123,7 @@ check its layout while writing or to send it to a reviewer, build it on demand:
 python3 tools/build_book.py pdf --volume 1 --only 05     # Volume 1, Chapter 5
 python3 tools/build_book.py pdf --volume 1 --only 00     # Volume 1, the preface
 python3 tools/build_book.py pdf --volume 1 --only E-     # Volume 1, Appendix E
-python3 tools/build_book.py pdf --volume 3 --only 06     # Volume 3, Chapter 6 (sketch)
+python3 tools/build_book.py pdf --volume 3 --only 13     # Volume 3, Chapter 13 (sketch)
 ```
 
 For the books, `--only` matches the beginning of the chapter's file name in `book/src/`,

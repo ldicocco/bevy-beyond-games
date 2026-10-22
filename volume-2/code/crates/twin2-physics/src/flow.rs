@@ -36,6 +36,9 @@ pub enum FlowLayer {
     /// The twin's stations as bodies (Chapter 10): queries and picking see
     /// them, nothing collides with them.
     Station,
+    /// Vehicles (Chapter 12): kinematic bodies that push parts they meet,
+    /// and that scanners see.
+    Vehicle,
 }
 
 impl FlowLayer {

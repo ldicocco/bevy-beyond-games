@@ -1,0 +1,21 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#ffedd5", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_fixed_update {
+    label="FixedUpdate"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
+    sense [label="Sense\nread_pose\nread_fields"];
+    jobs  [label="jobs\nrun_tasks\ndispatch"];
+    plan  [label="Plan\nrelease, reserve\nfollow, run_drives"];
+    act   [label="Act\napply_drive"];
+  }
+  subgraph cluster_fixed_post_update {
+    label="FixedPostUpdate"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
+    step  [label="Avian's step:\nposition += velocity", fillcolor="#f1f5f9"];
+    sweep [label="sweep_scanners\n(Chapter 10)"];
+  }
+  sense -> jobs -> plan -> act -> step -> sweep;
+  sweep -> sense [label=" next step", style=dashed, constraint=false];
+}

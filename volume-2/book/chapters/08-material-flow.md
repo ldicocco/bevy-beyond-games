@@ -340,6 +340,9 @@ pub enum FlowLayer {
     /// The twin's stations as bodies (Chapter 10): queries and picking see
     /// them, nothing collides with them.
     Station,
+    /// Vehicles (Chapter 12): kinematic bodies that push parts they meet,
+    /// and that scanners see.
+    Vehicle,
 }
 
 impl FlowLayer {
@@ -1325,7 +1328,8 @@ cell is Chapter 9's, the line's watch Chapter 10's):
 /// `--physical` (Volume 2, Chapter 8): the physical mode, in builds that
 /// have it. The line's step becomes the physics step (Chapter 7), conveyors
 /// become belts and parts bodies, a robot cell packs the finished parts
-/// (Chapter 9), and a watch with lasers looks after the belts (Chapter 10).
+/// (Chapter 9), a watch with lasers looks after the belts (Chapter 10), and
+/// vehicles carry the totes away if the line has them (Chapter 12).
 pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
     if !physical {
         return Ok(());
@@ -1333,7 +1337,7 @@ pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
     #[cfg(feature = "physics")]
     {
         use twin2_physics::{
-            LineWatchPlugin, PhysicalTransportPlugin, RobotCellPlugin,
+            DeliveryPlugin, LineWatchPlugin, PhysicalTransportPlugin, RobotCellPlugin,
             TwinPhysicsPlugin,
         };
         app.add_plugins((
@@ -1341,6 +1345,7 @@ pub fn add_physics(app: &mut App, physical: bool) -> Result<(), String> {
             PhysicalTransportPlugin,
             RobotCellPlugin,
             LineWatchPlugin,
+            DeliveryPlugin,
         ));
         Ok(())
     }

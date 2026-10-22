@@ -350,9 +350,10 @@ does not even check that a wire's nodes exist. Indexing the snarl with a missing
 panics, so the first check reports such a wire and drops it before anything looks its
 nodes up. The third check makes sure that every input has a wire, and that every moving
 average has at least one sample to average: the editor's drag value goes down to zero,
-and the mean of no samples is 0/0, a NaN that every node downstream would inherit. The
-fourth looks for an order in which to evaluate the nodes, and finds the cycles if there
-is none.
+and the mean of no samples is 0/0, a NaN that every node downstream would inherit. A
+sensor's period must be positive for the same reason: the editor has no field for it,
+but a file can set it to zero, and the sine of `t / 0` is NaN too. The fourth looks for
+an order in which to evaluate the nodes, and finds the cycles if there is none.
 
 Errors are collected, not returned at the first one. A user who fixes one problem and
 applies, only to be told about the next one, will not enjoy the tool. Each error names

@@ -1957,7 +1957,7 @@ wins:
   thread with its timeouts set (Volume 1, Chapter 17), or `reqwest` on the tokio
   runtime.
 
-Appendix E of Volume 1 suggested looking at a crate's release history before
+Volume 1, Appendix E suggested looking at a crate's release history before
 depending on it. All three crates have followed every Bevy release of 2026 within
 about two weeks, and each has a single maintainer:
 
@@ -1969,7 +1969,7 @@ about two weeks, and each has a single maintainer:
 
 The figures are from crates.io on 15 October 2026. Two observations temper the table.
 `bevy_tokio_tasks` is a single file of about 250 lines, small enough to vendor
-(Appendix E's advice for small crates) if it ever falls behind. And
+(Volume 1, Appendix E's advice for small crates) if it ever falls behind. And
 `bevy_http_client` requires `ehttp` 0.5, two minor versions behind `ehttp`'s current
 release, which keeps it on `ureq` 2: a crate that lags its own dependencies is worth
 watching.

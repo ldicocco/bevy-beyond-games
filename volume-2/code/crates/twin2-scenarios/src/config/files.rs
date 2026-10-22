@@ -46,6 +46,10 @@ pub struct LineFile {
     /// `external`, a controller outside the twin (Volume 2, Chapter 19).
     #[serde(default)]
     pub cell_control: Option<String>,
+    /// Totes and the vehicles that carry them to a warehouse (Volume 2,
+    /// Chapter 12). Optional: packed parts leave the line if absent.
+    #[serde(default)]
+    pub vehicles: Option<VehiclesFile>,
 }
 
 fn default_step_s() -> f64 {
@@ -116,6 +120,29 @@ pub struct CellFile {
     /// Finished parts that may wait for the cell.
     pub buffer: u32,
 }
+
+// ANCHOR: vehicles_file
+/// The vehicles after the line. The discrete mode's trip times come from
+/// the physical mode, which reports them (`twin2-headless --physical`).
+#[derive(Reflect, Deserialize, Debug, Clone, Copy, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct VehiclesFile {
+    /// Vehicles in the fleet.
+    pub fleet: u32,
+    /// Parts a tote holds.
+    pub tote_capacity: u32,
+    /// Places for totes at the dock, the one being filled included.
+    pub dock_places: u32,
+    /// From the dock to the warehouse, in meters.
+    pub distance_m: f32,
+    /// Seconds to move a tote onto or off a vehicle.
+    pub transfer_s: f32,
+    /// The discrete mode's trip: seconds from sending a vehicle until it
+    /// takes the tote, and until it is free again.
+    pub pickup_s: f32,
+    pub round_trip_s: f32,
+}
+// ANCHOR_END: vehicles_file
 
 /// Where the stations of a line stand in the hall, in meters: `x` runs
 /// along the hall, `z` across it.

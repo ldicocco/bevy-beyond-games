@@ -14,10 +14,11 @@ file name. Once a volume's first edition is being produced, the sketches of the
 chapters not yet written move to `book/src/` too, as placeholder chapters, so the
 volume's PDF has every chapter; each says on its first lines that it is a sketch. The
 volume's `sketches/` folder is then removed. Volume 2 went this way on 16 October 2026:
-Chapters 1–6 and 13–17 were written, and Part II, Chapters 18–20 kept their sketches
-in `volume-2/book/src/`. Volume 3 followed the same day, with Chapter 3 written and the
-other 14 chapters as sketches in `volume-3/book/src/`; its front matter
-(`00-about.md`) became the book's preface.
+Chapters 1–6 and 13–17 were written, and Part II (Chapters 7–12) and Chapters 18–20
+kept their sketches in `volume-2/book/src/`. Volume 3 followed the same day, with
+Chapter 3 written and the other 14 chapters as sketches in `volume-3/book/src/`
+(Chapters 2, 4 and 5 were written later that day); its front matter (`00-about.md`)
+became the book's preface.
 
 ## Layout
 

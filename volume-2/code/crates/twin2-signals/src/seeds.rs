@@ -11,6 +11,9 @@ use rand::SeedableRng;
 /// The seed of one named stream: FNV-1a over the run seed, the owner's name
 /// and the purpose. A fixed, documented hash, unlike `DefaultHasher`.
 pub fn stream_seed(run_seed: u64, owner: &str, purpose: &str) -> u64 {
+    // The separator below keeps ("Mill/a", "b") and ("Mill", "a/b") apart
+    // only if owners' names never contain it.
+    debug_assert!(!owner.contains('/'), "a stream owner's name contains '/'");
     const OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
     const PRIME: u64 = 0x0000_0100_0000_01b3;
     run_seed
@@ -36,5 +39,12 @@ mod tests {
     #[test]
     fn the_hash_is_chapter_2s() {
         assert_eq!(stream_seed(0, "", ""), 0xe604_a73a_2490_689e);
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "contains '/'")]
+    fn an_owner_name_with_the_separator_is_refused() {
+        stream_seed(0, "line1/mill.spindle_temp", "noise");
     }
 }
