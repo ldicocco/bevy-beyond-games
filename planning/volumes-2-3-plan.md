@@ -1433,7 +1433,7 @@ table on 17 October, when both were released for 0.20.
 | 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
 | 10 Selection | `bevy_mod_outline` | no 0.20 work (0.13.0 of 9 Jul on 0.19; no branch, PR or commit since); the chapter is written on 22 Oct up to its outline section, highlighting with gizmos and materials | drop the outline section; the highlighting written stays |
 | 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | `bevy_ecs_tilemap` 0.20.0 released on 21 Oct, and the chapter written on 22 Oct up to the other two: `big_space` still a release candidate on Bevy's rc with draft PR #83, `bevy_slippy_tiles` with no work | drop the missing crate's section |
-| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter is written on the merge commit `77630ff1`; the bug reports #577 and #578 (fixes #579 and #580 open), #582 (22 Oct, no fix; an effect whose material image is missing or still loading quits the app) and the follow-ups of #581 (open since 20 Oct) do not affect it | next edition |
+| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter is written on the merge commit `77630ff1`; the bug reports #577 and #578 (fixes #579 and #580 open), #582 (22 Oct, no fix; an effect whose material image is missing or still loading quits the app) and the follow-ups of #581 (open since 20 Oct) do not affect it; nor do two bugs of the chapter's own, not yet reported (a component of an arithmetic expression, and effects with the same texture slots sharing their images) | next edition |
 | 13 Reality capture | `bevy_gaussian_splatting` | a contributor's port with new features, #240 (20 Oct), open and blocked; default features need nightly Rust | next edition |
 | 14 Multi-user | nothing: decision 4 chose `bevy_replicon` with `bevy_replicon_renet2` | written on 22 Oct on replicon 0.45.2 with renet2 1.0.0 and quinnet 0.21.0, and lightyear 0.31.0 (released 21 Oct) as the comparison | none needed |
 
@@ -1580,10 +1580,10 @@ pass on it (Section 10.1, step 10): `twin2-workbench` (Chapters 1, 2 and 5),
 only.
 
 **Complete:** Volume 2, Chapters 1 to 11, 13 to 17 and 19, all on released crates;
-Volume 3, Chapters 1, 3 to 6 and 14. One leftover: Volume 2, Chapter 17's quoted first
-build of `ch17-rerun` (four and a half minutes) was not measured again after the move
-to Rerun 0.40; its `ch17_replay_panel` screenshot was retaken on 22 October and is
-unchanged (Appendix C).
+Volume 3, Chapters 1, 3 to 6 and 14. Volume 2, Chapter 17's first build of `ch17-rerun`
+was timed again on 22 October, after the move to Rerun 0.40, into an empty target
+directory: six minutes, where the chapter said four and a half; its `ch17_replay_panel`
+screenshot was retaken the same day and is unchanged (Appendix C).
 
 ## 11. The pan-orbit camera
 
@@ -1971,6 +1971,46 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 22 October 2026: a clean build, Hanabi's material bind groups
+
+With the target directories deleted (the disk had 776 GB free), the leftovers that needed
+a clean build or a run were done, and the crates were checked once more.
+
+- **Volume 2, Chapter 17's build time:** `cargo build -p ch17-rerun --examples` into an
+  empty target directory, with `--timings`, took 5 min 58 s (4,212 s of CPU on 14 cores,
+  Apple M4 Pro; VS Code held one core). The chapter now says six minutes, not four and a
+  half. Bevy's crates were 45% of the CPU time (`bevy_pbr`, `bevy_ui` and
+  `bevy_feathers` come with the twin's crates), the two Arrows 13%, Rerun's `re_*` crates
+  8%. The target directory came to 12 GB. `cargo tree -e normal` still counts 682 crates
+  for `ch17-rerun` and 488 for `ch17-recording`.
+- **`bevy_hanabi` at `77630ff1`**, the two findings of Volume 3, Chapter 12 that were
+  read in the source but not run, tried in a test program in a scratch clone (Hanabi's
+  example setup, two effects of 8 x 8 images, one 2D texture slot):
+  - two effects with the same texture slots and different images, a disc and a white
+    square: both draw discs. The square alone draws squares. Since #560 the material's
+    textures are in the `spawner@2` bind group, cached by `PropertyBindGroupKey` (property
+    buffer, binding size, texture layout) without the images; 0.19.0 cached them by
+    layout and image IDs. The same symptom as Hanabi's #167 of 2023;
+  - the effect's image replaced at frame 60, same handle, by a 32 x 32 disc: still squares
+    at frame 300. By an 8 x 8 disc: discs, as the chapter says. The image-change handling
+    removes entries from a map that nothing fills since #560.
+
+  None of the chapter's programs gives two effects different images, so none is
+  affected. Reports for this and for the swizzle bug (`src/graph/expr.rs:1180`, an
+  operand written without parentheses) are drafted, with the test program, and not filed.
+- **Readiness:** no change since the evening's check. No release of any crate a chapter
+  waits for; Hanabi's main still at `77630ff1`. `bevy_gaussian_splatting` #240 got a
+  clippy fix (19:21 UTC) and is still blocked, with no review; `big_space` #84 fixes a
+  `CellCoord` subtraction, not the port; Copper's new PRs (#1549, #1550) are not for
+  0.20.
+- **Checks:** `build_book.py check` (73 files, no errors) and `all` for Volumes 2 and 3.
+- **Not done:** the programs and tests of the two volumes were not rerun from the empty
+  target directories; nothing in the code changed, and every one passed earlier today.
+  The twin's screenshots of Volume 2, Chapters 8 to 10, whose commands are not recorded.
+- **Text changed:** Volume 2, Chapter 17 (the build time); Volume 3, Chapter 12 (the
+  cached bind group, as run, the shared images, and a pitfall).
+- **Changed in the plan:** Sections 10 and 10.2.
 
 ### 22 October 2026: Volume 2, Chapter 12, up to its navigation crate
 

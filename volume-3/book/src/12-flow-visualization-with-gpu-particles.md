@@ -466,8 +466,17 @@ the same, writes the new pixels into the existing GPU texture and keeps its view
 cached bind group sees the new field. `ch12_cleanroom -- --switch-off 4` checks it: it
 switches FFU 4 off five seconds into the run, long after the bind group was made, and the
 particles turn into the new field, the air of FFU 3 now feeding the right return. An
-image of another size gets a new texture, and by the source the effect would go on
-reading the old one; that was not tried.
+image of another size gets a new texture, and the effect goes on reading the old one: in
+a small test program, an effect whose 8 x 8 texture was replaced at frame 60 by a 32 x 32
+one still drew the old texture at frame 300, while a replacement of the same size was
+drawn.
+
+The cache has a second consequence. Its key is the property buffer and the texture
+layout, not the images bound: two effects with the same texture slots and different
+images share one bind group, and both draw the images of one of them. In the same test
+program, an effect given a white square drew the disc of the effect next to it. Every
+program of this chapter gives its effects the same images, so none is affected; two
+effects with color maps of their own would be.
 
 The particles read the field with `textureLoad`, which takes integer texel coordinates
 and does no filtering. WGSL allows filtered sampling, `textureSample`, only in fragment
@@ -758,6 +767,9 @@ If the view is the only place a number exists, it is in the wrong place.
   `Rgba16Float` is filterable everywhere, `Rgba32Float` is not.
 - **Replacing the velocity image.** Hanabi keeps the bind group; rewrite the pixels of
   the same image, at the same size.
+- **Two effects, two images.** At the pinned commit, effects with the same texture slots
+  share one bind group, and with it the images of one of them. Until that is fixed, give
+  effects that run together the same images.
 - **A texture that is not there yet.** At the pinned commit, an effect whose material
   image is missing or still loading when it is first drawn quits the app (#582), with
   exit status 0. Make the image in memory, or spawn the effect once

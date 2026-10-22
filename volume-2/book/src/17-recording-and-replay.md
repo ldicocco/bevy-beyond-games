@@ -901,7 +901,7 @@ Even so, `cargo tree` counts 682 crates for `ch17-rerun` against 488 for
 `ch17-recording`, among them a gRPC client, TLS and Arrow 58, an older Arrow than the
 `parquet` crate's 60. That is why Rerun has a crate of its own: in `ch17-recording` it
 would have put two Arrows and a network stack into every program of the chapter. Its
-first build took four and a half minutes here.
+first build, into an empty target directory, took six minutes here.
 
 | Need | Bevy application | Rerun |
 |---|---|---|
