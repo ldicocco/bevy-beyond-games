@@ -3078,6 +3078,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ch10-selection"
+version = "0.1.0"
+dependencies = [
+ "avian3d",
+ "bevy",
+ "ch04-cameras",
+ "ch07-engineering-geometry",
+]
+
+[[package]]
 name = "ch11-maps-and-grids"
 version = "0.1.0"
 dependencies = [

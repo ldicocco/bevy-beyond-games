@@ -88,7 +88,7 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   `bevy_panorbit_camera` 0.36.0 was released for 0.20 on 20 October, and Chapter 4's
   comparison now runs on it. On 21 October lightyear 0.31.0 and `bevy_ecs_tilemap`
   0.20.0 followed; Chapter 14 and Chapter 11's tilemap section were written on 22
-  October (Appendix C). Still without a release: vector graphics (lyon and Vello, with
+  October, and so was Chapter 10 up to its outlines (Appendix C). Still without a release: vector graphics (lyon and Vello, with
   no 0.20 work at all), outlines, `bevy_obj` and `bevy_stl`, splats (a contributor's
   port PR since 20 October), particles (ported on main), `big_space` and
   `bevy_slippy_tiles`.
@@ -111,12 +111,13 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   built-in camera touch input and, since 20 October, puts the same bench and scripted
   gestures under `bevy_panorbit_camera` 0.36.0 (`ch04_turntable`,
   `ch04_turntable_trace`). On 22 October Chapter 14 followed, whose trial chose
-  `bevy_replicon` with renet2 for the twin (decision 4), and Chapter 11 up to its crates
-  without a release.
-- **What is left** (Section 10.2): eight chapters are still sketches, Volume 2's 12, 18
-  and 20 and Volume 3's 8, 9, 10, 13 and 15. Volume 3's Chapter 11 is partly written,
-  and its Chapter 12 is pinned to an unreleased commit. Volume 3's twin pieces wait for
-  the tagged twin of Volume 2, Chapter 20.
+  `bevy_replicon` with renet2 for the twin (decision 4), Chapter 11 up to its crates
+  without a release, and Chapter 10 up to its outline section, highlighting with gizmos
+  and materials and measuring mesh against collider picking on Chapter 7's models.
+- **What is left** (Section 10.2): seven chapters are still sketches, Volume 2's 12, 18
+  and 20 and Volume 3's 8, 9, 13 and 15. Volume 3's Chapters 10 and 11 are partly
+  written, and its Chapter 12 is pinned to an unreleased commit. Volume 3's twin pieces
+  wait for the tagged twin of Volume 2, Chapter 20.
 - **The pan-orbit camera:** Bevy 0.20's built-in `PanOrbitCamera` is an upstreamed
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
@@ -490,7 +491,7 @@ means no 0.20 work was found in the repository.
 | Schedule graphs | `bevy_mod_debugdump` | Ch. 6 | 0.20 (0.17.0, 17 Oct) |
 | Vector graphics | `bevy_vector_shapes` | Ch. 18, 19 | 0.20 |
 | Paths, diagrams, SVG | `bevy_prototype_lyon` and `bevy_vello` (both, decision 3); `bevy_svg` only as a fallback | Ch. 18, 19, 22 | not yet (all on 0.19) |
-| Selection outlines | `bevy_mod_outline` | Ch. 22 | not yet |
+| Selection outlines | `bevy_mod_outline` | Ch. 22 | not yet (no 0.20 work on 22 Oct); Volume 3, Chapter 10 written without it on 22 October |
 | Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | 0.20 (0.36.0, 20 Oct, from a contributor's PR #148; on `bevy_egui` 0.43) (Section 11) |
 | Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | 0.20 (0.8.0, 20 Oct) |
 | Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` waits on `bevy_renet` (PR #206); lightyear 0.31.0 released for 0.20 on 21 October, replicating through replicon 0.45; decision 4 chose replicon with renet2 (Volume 3, Chapter 14, written on 22 October) |
@@ -720,7 +721,17 @@ confirm the others when their chapters are written.
   hands out stale colliders after a mesh changes.
 - **Volume 3, Chapter 10, Selection:** builds on Volume 2's collider picking where it
   pays off most, on detailed CAD meshes, compared with mesh picking (Volume 1,
-  Chapter 22).
+  Chapter 22). Written on 22 October with the features `3d`, `parry-f32`, `parallel`,
+  `collider-from-mesh` and `bevy_picking`. Per ray, a triangle-mesh collider costs 0.15
+  to 0.23 µs at any detail (parry keeps a BVH over the triangles), against about 1 ns per
+  triangle through the mesh (498 µs at 508,364 triangles), and its hits are the visible
+  surface; hulls and decompositions stop up to 418 mm short in the housing's open front.
+  With physics paused, a static collider spawned is picked at once; one moved while
+  paused is found nowhere until a physics step, because `transform_to_position` runs in
+  `FixedPostUpdate` but the tree's boxes are refreshed only in `PhysicsSchedule`. An idle
+  step with 100 static colliders costs about 15 µs, so the twin's discrete mode can run
+  `PhysicsPlugins` for picking. `PhysicsPickingDiagnostics` is reset in the physics step:
+  read it in `PreUpdate`.
 - **Volume 3, Chapter 11, Large worlds:** Avian's `f64` feature next to `big_space`
   (whether the two work together is still to check). On 22 October Avian 0.8's manifest
   has `f64` and `parry-f64`; the section waits for `big_space`'s release.
@@ -1305,6 +1316,19 @@ pieces.
   physical mode. Discrete part positions come from conveyor loads and the clock
   (decision 20), so only loads travel. Every `Entity` field needs `#[entities]`
   (`WorkSlot`, the `Carried` queue: Bevy maps `VecDeque<T: MapEntities>`).
+- **From Chapter 10** (written on 22 October): in `twin2-viz-extras`, each station
+  entity becomes a `Machine` (with `Hovered`, which covers its model's parts), and one
+  system derives its `Highlight` from hover, selection, alarm and status every frame,
+  written with `set_if_neq` so that removals are not missed. Status is the surface color
+  of the station's own material (the models' materials are shared by every station that
+  loads the file); hover and selection are gizmo boxes around the union of the parts'
+  `Aabb`s, the selection's hidden edges dashed (a second group, depth bias -1); alarms
+  are a marker that pulses until acknowledged. Selection by click (acting at the
+  machine, ignoring drags), toggle and box, with Chapter 4's `PointerGate` closed while
+  Shift drags. Stations are picked by the triangle-mesh colliders Chapter 7's loader
+  builds, in both modes: the discrete mode runs `PhysicsPlugins` with static colliders
+  only (an idle step costs about 15 µs), since a collider moved while physics is paused
+  is found nowhere. Outlines replace the boxes when `bevy_mod_outline` is released.
 - **Volume 2's crates stay as released** (decision 30). Volume 3's own settings
   (station models, symbols, a map reference, a scanned hall) go in a view
   configuration next to the line configuration. Check early that `twin2-viz`'s plugin
@@ -1339,9 +1363,10 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
   Chapters 1, 6, 7 and 12 (Appendix C). **On 20 October** Chapter 4's turntable section
   and its two programs, at `bevy_panorbit_camera` 0.36.0 (Appendix C). **On 22 October**
-  Chapter 14, whose trial settled decision 4, and Chapter 11 up to its crates without a
-  release, with `bevy_ecs_tilemap` 0.20.0 (Appendix C). **Ready next in Volume 3:**
-  Chapter 10 with its fallback; the order is Section 10.1.
+  Chapter 14, whose trial settled decision 4, Chapter 11 up to its crates without a
+  release, with `bevy_ecs_tilemap` 0.20.0, and Chapter 10 up to its outline section
+  (Appendix C). **Ready next in Volume 3:** none; the other chapters wait for their
+  crates or come last (Section 10.1).
   Checked again on 19 October with the rule below, and once more that evening, with
   the same result (Appendix C).
 - **A merged port is enough to start a chapter** (19 October). A chapter is ready to
@@ -1369,7 +1394,7 @@ Volume 2's chapters waiting for crates, on 19 October (Avian's rows on 20 Octobe
 | 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit, moved to Avian 0.8.0 on 20 Oct; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
-Volume 3's chapters waiting for crates, on 19 October (Avian's and the camera's rows on 20 October, the rows of Chapters 2, 7, 9, 11, 12, 13 and 14 on 22 October). Chapter 1's
+Volume 3's chapters waiting for crates, on 19 October (Avian's and the camera's rows on 20 October, the rows of Chapters 2, 7, 9, 10, 11, 12, 13 and 14 on 22 October). Chapter 1's
 `bevy-inspector-egui` (0.38.0) and Chapter 6's `bevy_mod_debugdump` (0.17.0) left the
 table on 17 October, when both were released for 0.20.
 
@@ -1382,7 +1407,7 @@ table on 17 October, when both were released for 0.20.
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
 | 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19; a contributor's port, #63, opened on 20 Oct) |
 | 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
-| 10 Selection | `bevy_mod_outline` | no 0.20 work (main on 0.19, last push 9 Jul); the chapter is ready with its fallback | highlighting with materials, on top of Volume 2's collider picking |
+| 10 Selection | `bevy_mod_outline` | no 0.20 work (0.13.0 of 9 Jul on 0.19; no branch, PR or commit since); the chapter is written on 22 Oct up to its outline section, highlighting with gizmos and materials | drop the outline section; the highlighting written stays |
 | 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | `bevy_ecs_tilemap` 0.20.0 released on 21 Oct, and the chapter written on 22 Oct up to the other two: `big_space` still a release candidate on Bevy's rc with draft PR #83, `bevy_slippy_tiles` with no work | drop the missing crate's section |
 | 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter is written on the merge commit `77630ff1`; the bug reports #577 and #578 (fixes #579 and #580 open) and the follow-ups of #581 (open since 20 Oct) do not affect it | next edition |
 | 13 Reality capture | `bevy_gaussian_splatting` | a contributor's port with new features, #240 (20 Oct), open and blocked; default features need nightly Rust | next edition |
@@ -1423,7 +1448,7 @@ Other rules:
 ### 10.1 The order of writing Volume 3
 
 From the surveys of 16, 19 and 22 October (Appendix C). Chapters 1 to 7, 12 and 14 are
-written, and Chapter 11 up to its crates without a release; for the others, three things decide when they can be written: a crate release or a merged
+written, and Chapters 10 and 11 up to their crates without a release; for the others, three things decide when they can be written: a crate release or a merged
 port (Section 10), Avian's merged port and Volume 2's physics chapters (Chapters 7 to
 11, written on 19 October), and the tagged release of Volume 2's twin, which every
 piece of the twin in Volume 3 depends on (decision 30).
@@ -1435,7 +1460,7 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example (0.8.0, 20 October) | written on 19 October on Avian's merge commit; on 0.8.0 since 20 October |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October |
-| 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | now, with the material fallback |
+| 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | written on 22 October up to its outline section |
 | 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and `bevy_replicon_quinnet` 0.21; `lightyear` 0.31.0 (21 October) | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | written on 22 October; its trial settled decision 4 |
 | 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; bug reports #577 and #578 open against main, with fixes #579 and #580 open | — | written on 19 October, on the merge commit `77630ff1`, pinned |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
@@ -1470,9 +1495,12 @@ Suggested order:
    10), with the crate pinned to `bevy_hanabi`'s merge commit `77630ff1` until the
    release. Neither #577 (custom render modifiers that need the particle in the fragment
    shader) nor #578 (child effects) affects the chapter's effects (Appendix C).
-7. **Chapter 10, selection**, now that Volume 2, Chapter 10 is written: it builds on
-   `PhysicsPickingPlugin` (closest hit only in 3D, `Pickable::IGNORE` respected); with
-   `bevy_mod_outline` if it has released, with the material fallback otherwise.
+7. **Chapter 10, selection.** Done on 22 October up to its outline section: hover,
+   selection, status and alarm in channels of their own (gizmo boxes with hidden edges,
+   a pulsing marker, status colors on each machine's own material), derived into one
+   `Highlight`; click, toggle and box selection; and mesh against collider picking on
+   Chapter 7's models, measured headless and in the window (Appendix C). The outline
+   section and `ch10_outline_modes` wait for `bevy_mod_outline` (step 9).
 8. **Chapter 14, multi-user tools.** Done on 22 October, the day after lightyear's
    release: the same line and commands over replicon with renet2, replicon with
    quinnet and lightyear, measured by a counting relay, and a chute replicated from
@@ -1480,7 +1508,8 @@ Suggested order:
    renet2 (decision 4; Appendix C). Its twin piece, `twin2-net`, waits for the tagged
    twin (step 10).
 9. **The waiting chapters, as their ports merge:** Chapter 11 section by section (the
-   tilemap section and the crate-free ones written on 22 October),
+   tilemap section and the crate-free ones written on 22 October), Chapter 10's outline
+   section,
    Chapters 8 and 9 (reviewed at Volume 2's cutoff in mid-January, decision 29), and
    Chapter 13 last, most likely in the next edition.
 10. **Chapter 15, the capstone, and the twin pieces of the earlier chapters**, after
@@ -1498,7 +1527,7 @@ is **missing** when its file is still the sketch of 15 October and it has no cod
 **partly written** when its text and code exist but a section or a pinned crate still
 waits. Sections 10 and 10.1 have the details.
 
-**Missing: eight chapters.**
+**Missing: seven chapters.**
 
 | Chapter | Waiting for | Fallback, and when |
 |---|---|---|
@@ -1507,14 +1536,14 @@ waits. Sections 10 and 10.1 have the details.
 | Vol. 2: 20 Capstone | Chapter 12, or its fallback; refactorings 7 and 10 (Section 9.3), still partly done: `TwinVizPlugin` adds the 3D scene and the Feathers panels together, and `LineKpis`, `AlarmLog` and `SimSpeed` are still resources. Chapter 18 adds no piece | last in Volume 2; its tagged release of the `twin2-*` crates unblocks Volume 3's twin pieces |
 | Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
 | Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, open) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
-| Vol. 3: 10 Selection | nothing: ready now, with the material fallback on Volume 2, Chapter 10's collider picking. `bevy_mod_outline` has no 0.20 work (main on 0.19, last push 9 July) | highlighting with materials; the outline section if the crate releases |
 | Vol. 3: 13 Reality capture | `bevy_gaussian_splatting`: a contributor's port with new features (#240, 20 October), open and blocked; default features need nightly Rust | most likely the next edition |
 | Vol. 3: 15 Capstone | the chapters above (11 to 13 only for optional pieces) and the tagged twin of Volume 2, Chapter 20 | last in Volume 3, cutoff in spring 2027 |
 
-**Partly written, or written with a fallback: four chapters.**
+**Partly written, or written with a fallback: five chapters.**
 
 | Chapter | Written | Still waiting for |
 |---|---|---|
+| Vol. 3: 10 Selection | everything but outlines: the highlight derived from hover, selection, alarm and status, drawn with gizmos and materials; click, toggle and box selection; mesh against collider picking, measured; colliders with physics paused | `bevy_mod_outline` (no 0.20 work: no branch, PR or commit since 0.13.0 of 9 July) for the outline section and `ch10_outline_modes`. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
 | Vol. 3: 11 Maps, grids | how `f32` runs out, the three remedies, the Web Mercator arithmetic, grids as tile entities with `bevy_ecs_tilemap` 0.20.0, and the closing sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83), with Avian's `f64` next to it; `bevy_slippy_tiles` (no 0.20 work) for the other half of the map tiles and the program `ch11_site_map`. A section whose crate is still missing at the spring 2027 cutoff is dropped |
 | Vol. 3: 12 Particles | in full, on `bevy_hanabi`'s merge commit `77630ff1`, pinned through git | a `bevy_hanabi` release for 0.20, to move to it and rerun every program and test. A pinned commit is not publishable (Section 10) |
 | Vol. 3: 7 Engineering geometry | in full, with fallback loaders over `tobj` and `stl_io`, on Avian 0.8.0 | nothing to publish it. `bevy_obj` and `bevy_stl` are described from their 0.19 releases, and their section becomes a program if they release (`bevy_obj`'s maintainer offered on 20 October to merge and release a port) |
@@ -1919,6 +1948,78 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 22 October 2026: Volume 3, Chapter 10, up to its outlines
+
+Chapter 10 was ready to write with its fallback (Section 10), and it is written except
+for its outline section, under Section 10's rule: `bevy_mod_outline` has no 0.20 work
+(0.13.0 of 9 July is for Bevy 0.19; no 0.20 branch or pull request, no commit since).
+
+- **Written:**
+  - "What a highlight must do": four states, a channel each.
+  - "A machine made of parts": the machine above its two models, `Hovered` for
+    descendants, bubbling.
+  - "Deriving the highlight": `Highlight` with its precedence (`strongest`), derived
+    every frame with `set_if_neq`.
+  - "Highlighting without outlines": status colors on each machine's own material, gizmo
+    boxes with dashed hidden edges, a pulsing alarm marker, a tint.
+  - "Selecting": click, toggle, window and crossing rectangles, one selection for
+    several views.
+  - "Mesh picking or collider picking", in six subsections, and the walkthrough, the
+    twin's piece, when not to use them, pitfalls, summary and five exercises.
+
+  The top note says what waits for `bevy_mod_outline` and that the outline section is
+  dropped at the cutoff if the crate is still missing. About 6,000 words of prose.
+- **Still planned:** "Outlines with bevy_mod_outline" (vertex extrusion and jump flood,
+  outline normals on Chapter 7's split vertices, occlusion, composite objects, outlines
+  as the shared channel) and `ch10_outline_modes`.
+- **Code:** the crate `ch10-selection`, on Avian 0.8 (`3d`, `parry-f32`, `parallel`,
+  `collider-from-mesh`, `bevy_picking`) and Chapter 7's crate; Chapter 4's for the
+  camera (dev-dependency).
+  - `ch10_select_cell` (window): six machines, each Chapter 7's housing and fixture,
+    loaded from Chapter 7's assets; P switches the backend, T the hover style;
+    `--detail K`, `--colliders`, and `--demo`, which drives the mouse's pointer with
+    `PointerInput` messages and prints the backend's median cost on exit.
+  - `ch10_pick_cost` (headless): 400 pointer rays by detail, by hall size, where hits
+    land, and colliders with physics paused.
+  - `TimedMeshPickingPlugin`: `MeshPickingPlugin`'s resource and system, with a clock
+    around `update_hits`.
+  - 6 tests, one diagram, one screenshot.
+- **Measured** (dev profile, Apple M4 Pro):
+  - Per ray, one housing: 3.5 µs through 560 triangles to 498 µs through 508,364
+    (about 1 ns each); hull 0.66 to 4.7 µs; triangle-mesh collider 0.15 to 0.23 µs
+    (built in 0.3 to 168 ms).
+  - Halls of 1 to 1,000 light housings: 3.0 to 13.3 µs per mesh ray, 0.14 to 0.42 µs per
+    collider ray.
+  - Where hits land: on the housing, the hull is off by more than 1 mm on 165 of 199
+    hits (median 387 mm, up to 418, the open front), with 12 false hits; the
+    decomposition on 147 (median 390 mm); on the fixture, the hull up to 85 mm (filled
+    V-grooves), the decomposition up to 6 mm. Triangle meshes are exact.
+  - In the window, per frame: 35 to 42 µs by triangles (six runs), 3.8 and 4.3 µs by
+    colliders; with `--detail 34`, 1,277 against 5.3 µs. A one-off probe: a `par_iter`
+    over the cell's 43 mesh boxes took a median 47.5 µs, an `iter` 0.5 µs.
+  - An update with 100 static colliders: about 15 µs more with physics running than
+    paused (25 under load).
+- **Findings:**
+  - Avian adds a collider to its trees in an observer when it is inserted, so static
+    colliders spawned while physics is paused are found. `transform_to_position` runs in
+    `FixedPostUpdate` even while paused, but `update_moved_collider_aabbs` only in
+    `PhysicsSchedule`: a collider moved while paused is found neither where it is nor
+    where it was, until a step (a test pins it).
+  - `PhysicsPickingDiagnostics::update_hits` is reset at the start of every physics
+    step, which runs before `Update`; read it in `PreUpdate`, after the backend.
+  - `Hovered` covers descendants and follows only the mouse pointer; it is immutable and
+    inserted on change. `PointerClick` fires after a drag that ends where it began.
+  - Changed in 0.20: `Aabb3d` and the other bounding volumes moved to `bevy_shape`
+    (`bevy::shape`, also in the prelude).
+  - `run_system_cached` refuses capturing closures; the measuring program uses
+    `run_system_once_with`.
+- **Not done:** an occlusion-aware box selection; hover for touch pointers (an exercise);
+  the probe of the parallel pass is not part of the program (an exercise).
+- **Text changed:** Volume 3: Chapter 10 (partly written), Chapter 15's sketch (its
+  Chapter 10 row and selection bullet, and its top note, which still listed the
+  inspector and a replication transport as unreleased), the preface and the README.
+- **Changed in the plan:** Sections 1, 5.1, 7.2, 9.7, 10, 10.1 and 10.2.
+
 ### 22 October 2026: chapter status
 
 A summary of what is missing, partly written and waiting, from the chapters' files and
@@ -1928,7 +2029,8 @@ of the readiness check below. In the code, refactorings 7 and 10 are still partl
 repository has no tag for the twin's release yet.
 
 - **Found:** the top note of Volume 3, Chapter 15's sketch still lists the inspector and
-  a replication transport as not released; both are (17 and 21 October).
+  a replication transport as not released; both are (17 and 21 October). Corrected with
+  Chapter 10, the entry above.
 - **Changed in the plan:** Sections 1 and 10.2.
 
 ### 22 October 2026: Volume 3, Chapter 11, up to its unreleased crates

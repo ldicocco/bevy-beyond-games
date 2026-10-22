@@ -1,0 +1,34 @@
+[package]
+name = "ch10-selection"
+description = "Selection and highlighting: hover, selection and alarm as separate channels, mesh and collider picking on CAD models (Chapter 10)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# Collider picking, with Avian 0.8 from the workspace (default features
+# off): `bevy_picking` adds its picking backend, `collider-from-mesh` the
+# colliders Chapter 7's loader builds. `bevy_mod_outline`, the crate this
+# chapter is planned around, has no release for Bevy 0.20 yet.
+avian3d = { workspace = true, features = [
+    "3d",
+    "parry-f32",
+    "parallel",
+    "collider-from-mesh",
+    "bevy_picking",
+] }
+# Chapter 7's loaders, sample models and heavy meshes.
+ch07-engineering-geometry = { path = "../ch07-engineering-geometry" }
+# ANCHOR_END: crates
+
+[dev-dependencies]
+# The view's camera input: Chapter 4's mouse, touch and trackpad input for
+# Bevy's built-in pan-orbit camera.
+ch04-cameras = { path = "../ch04-cameras" }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

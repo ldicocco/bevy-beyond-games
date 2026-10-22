@@ -1,0 +1,36 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  picking  [label="picking backends\nand the hover map", fillcolor="#ffedd5", color="#c2410c"];
+  clicks   [label="click and box\nselection", fillcolor="#ffedd5", color="#c2410c"];
+  model    [label="the model,\nthe signal layer", fillcolor="#ffedd5", color="#c2410c"];
+
+  hovered  [label="Hovered\n(the machine or\nany descendant)", fillcolor="#dcfce7", color="#15803d"];
+  selected [label="Selected", fillcolor="#dcfce7", color="#15803d"];
+  alarm    [label="Alarm", fillcolor="#dcfce7", color="#15803d"];
+  status   [label="Status", fillcolor="#dcfce7", color="#15803d"];
+
+  derive   [label="derive_highlights\nevery frame,\nset_if_neq", fillcolor="#ffedd5", color="#c2410c"];
+  highlight [label="Highlight\nhovered, selected,\nalarm mark", fillcolor="#dcfce7", color="#15803d"];
+
+  color    [label="surface color"];
+  boxes    [label="boxes: thin dashed,\nthick, hidden edges"];
+  marker   [label="alarm marker\npulsing or steady"];
+  tint     [label="tint, or later an\noutline: strongest()"];
+
+  picking -> hovered;
+  clicks -> selected;
+  model -> alarm;
+  model -> status;
+  hovered -> derive;
+  selected -> derive;
+  alarm -> derive;
+  derive -> highlight;
+  status -> color;
+  highlight -> boxes;
+  highlight -> marker;
+  highlight -> tint;
+}

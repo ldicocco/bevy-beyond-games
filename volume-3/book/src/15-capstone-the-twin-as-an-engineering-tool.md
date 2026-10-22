@@ -5,9 +5,10 @@
 > (the twin), on every chapter of this volume (11 to 13 only for optional pieces), and
 > on Volume 2, Chapter 20 (the twin, version 2). Crates: those of the volume. Bevy 0.20
 > status: as ready as the slowest crate. The egui crates, `rfd`, `egui-snarl`,
-> `bevy_enhanced_input`, `bevy_console` and the BRP tools are released; the inspector,
-> the mesh loaders, lyon, Vello, outlines and a replication transport are not, and each
-> has a fallback inside this volume (table below). Volume 3 stays on Bevy 0.20, with a
+> `bevy_enhanced_input`, `bevy_console`, the BRP tools, the inspector (17 October) and
+> the replication crates (decision 4, 22 October) are released; the mesh loaders, lyon,
+> Vello and outlines are not, and each has a fallback inside this volume (table
+> below). Volume 3 stays on Bevy 0.20, with a
 > cutoff in spring 2027 (decision 29). Plan: Sections 6.2, 9.2, 9.5, 9.6 and 10.
 
 Volume 2 ended with a twin that does far more than Volume 1's. Its core runs as a
@@ -83,7 +84,7 @@ inside this volume: Volume 2 is published first, so nothing can fall back into i
 | A BRP server with a custom method | console commands, `bevy_brp_extras`, `bevy_brp_mcp` | 6 | released |
 | Boxes with hand-placed colliders | CAD station models with colliders | 7 | not ready; else custom loaders |
 | No 2D view | a schematic: lyon shapes, Vello symbols | 8, 9 | not ready; else one alone, or `bevy_vector_shapes` |
-| Emissive hover, a gizmo box for selection | outlines for hover, selection and alarms | 10 | not ready; else materials |
+| Emissive hover, a gizmo box for selection | outlines for hover, selection and alarms | 10 | not ready; else Chapter 10's boxes, markers and status colors (22 October) |
 | BRP for every other program | several operators with roles | 14 | no transport; else the example backend |
 
 ## The workbench
@@ -133,8 +134,8 @@ Plan:
   buffers and sensors as pickable shapes on the model's entities; Vello draws the
   symbols and the annotation layer.
 - Selection is a marker on the model's entity. The 3D view outlines it (Chapter 10),
-  the schematic swaps its stroke, the inspector shows it. Status stays in the surface
-  colors; alarms pulse.
+  or draws Chapter 10's boxes until the outlines are released; the schematic swaps its
+  stroke, the inspector shows it. Status stays in the surface colors; alarms pulse.
 
 ## Several operators
 
