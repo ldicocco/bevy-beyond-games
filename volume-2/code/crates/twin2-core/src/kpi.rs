@@ -6,7 +6,7 @@ use bevy::prelude::*;
 
 use crate::control::{LineRun, SimClock};
 use crate::events::{PartCompleted, PartScrapped};
-use crate::model::{Part, StationParams, StationStats};
+use crate::model::{Part, ProductionLine, StationParams, StationStats};
 
 // ANCHOR: oee
 /// Overall Equipment Effectiveness, split into its three classic factors.
@@ -59,10 +59,11 @@ fn ratio(numerator: f64, denominator: f64) -> f64 {
 }
 
 // ANCHOR: line_kpis
-/// Line-level KPIs. Raw counters plus derived values, all public and
-/// reflectable so dashboards and remote clients can read them directly.
-#[derive(Resource, Reflect, Debug, Default, Clone)]
-#[reflect(Resource)]
+/// On the line entity: line-level KPIs. Raw counters plus derived values,
+/// all public and reflectable so dashboards and remote clients can read
+/// them directly.
+#[derive(Component, Reflect, Debug, Default, Clone)]
+#[reflect(Component, Default)]
 #[type_path = "twin"]
 pub struct LineKpis {
     /// Simulated time since the current run started.
@@ -91,6 +92,16 @@ pub struct LineKpis {
 }
 // ANCHOR_END: line_kpis
 
+/// The simulated time since the current run started, from the line's
+/// `LineKpis`; zero while there is no line yet (before the first update).
+/// For code that runs a twin for a while: tests, batch runners.
+pub fn run_time_s(world: &World) -> f64 {
+    world
+        .try_query_filtered::<&LineKpis, With<ProductionLine>>()
+        .and_then(|mut lines| lines.single(world).ok().map(|kpis| kpis.sim_seconds))
+        .unwrap_or(0.0)
+}
+
 /// One row per simulated hour, for reports and CSV export: what happened
 /// during that hour, plus the cumulative KPIs at its end.
 #[derive(Reflect, Debug, Clone)]
@@ -105,8 +116,9 @@ pub struct HourlyKpis {
     pub line_oee: f64,
 }
 
-#[derive(Resource, Reflect, Debug, Default, Clone)]
-#[reflect(Resource)]
+/// On the line entity: the run's hourly rows.
+#[derive(Component, Reflect, Debug, Default, Clone)]
+#[reflect(Component, Default)]
 #[type_path = "twin"]
 pub struct KpiHistory {
     pub hours: Vec<HourlyKpis>,
@@ -115,13 +127,13 @@ pub struct KpiHistory {
 // ANCHOR: update_kpis
 pub(crate) fn update_kpis(
     time: Res<Time>,
-    line: Single<(&LineRun, &SimClock)>,
+    line: Single<(&LineRun, &SimClock, &mut LineKpis)>,
     mut completed: MessageReader<PartCompleted>,
     mut scrapped: MessageReader<PartScrapped>,
     parts: Query<(), With<Part>>,
     stations: Query<&StationParams>,
-    mut kpis: ResMut<LineKpis>,
 ) {
+    let (run, clock, mut kpis) = line.into_inner();
     for done in completed.read() {
         kpis.completed += 1;
         kpis.lead_time_sum_s += done.lead_time_s;
@@ -141,7 +153,6 @@ pub(crate) fn update_kpis(
     kpis.wip_area += kpis.wip as f64 * time.delta_secs_f64();
     // The model's clock, counted from the start of the run: a rebuilt line
     // starts at 0, and a paused line's time stands still.
-    let (run, clock) = *line;
     kpis.sim_seconds = clock.now_s - run.started_at_s;
 
     let hours = kpis.sim_seconds / 3600.0;
@@ -157,9 +168,10 @@ pub(crate) fn update_kpis(
 // ANCHOR_END: update_kpis
 
 /// Appends a row to the history whenever a full simulated hour has passed.
-/// Everything it needs is in the resources, so a new run, which resets them,
-/// starts a new history.
-pub(crate) fn record_history(kpis: Res<LineKpis>, mut history: ResMut<KpiHistory>) {
+/// Everything it needs is on the line, so a new run, a new line, starts a
+/// new history.
+pub(crate) fn record_history(line: Single<(&LineKpis, &mut KpiHistory)>) {
+    let (kpis, mut history) = line.into_inner();
     let hour = (kpis.sim_seconds / 3600.0).floor() as u32;
     if hour as usize > history.hours.len() {
         let good_before: u64 = history.hours.iter().map(|row| row.good_in_hour).sum();

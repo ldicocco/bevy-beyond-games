@@ -1,18 +1,14 @@
-//! Picking and inspection: click a station to see its live statistics.
-//! Also floating name labels above the stations.
+//! Inspection: the selected station's live statistics in a panel, and
+//! floating name labels above the stations. Selecting is `selection.rs`'s.
 
 use bevy::feathers::constants::fonts;
 use bevy::feathers::display::label_dim;
-use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 use bevy::text::FontSourceTemplate;
 use twin2_core::prelude::*;
 
 use crate::scene3d::status_color;
-
-/// The station shown in the inspector panel, if any.
-#[derive(Resource, Default)]
-pub struct SelectedStation(pub Option<Entity>);
+use crate::selection::SelectedStation;
 
 #[derive(Component, Default, Clone)]
 pub(crate) struct InspectorText;
@@ -20,43 +16,6 @@ pub(crate) struct InspectorText;
 /// A UI label that follows a station on screen.
 #[derive(Component)]
 pub(crate) struct StationLabel(Entity);
-
-// ANCHOR: picking
-/// Lifecycle observer: give every new station an entity observer that
-/// selects it when it is clicked with the primary button.
-pub(crate) fn make_station_pickable(add: On<Add<Station>>, mut commands: Commands) {
-    commands.entity(add.entity).observe(
-        |click: On<PointerClick>, mut selected: ResMut<SelectedStation>| {
-            if click.button == PointerButton::Primary {
-                selected.0 = Some(click.entity);
-            }
-        },
-    );
-}
-
-pub(crate) fn deselect_on_escape(
-    keys: Res<ButtonInput<KeyCode>>,
-    mut selected: ResMut<SelectedStation>,
-) {
-    if keys.just_pressed(KeyCode::Escape) {
-        selected.0 = None;
-    }
-}
-
-/// Draws a white wireframe box around the selected station.
-pub(crate) fn highlight_selection(
-    selected: Res<SelectedStation>,
-    stations: Query<&Transform, With<Station>>,
-    mut gizmos: Gizmos,
-) {
-    if let Some(transform) = selected.0.and_then(|entity| stations.get(entity).ok()) {
-        // A station's transform is scaled to its size (`Placement::size`).
-        let outline = Transform::from_translation(transform.translation)
-            .with_scale(transform.scale * 1.12);
-        gizmos.cube(outline, Color::WHITE);
-    }
-}
-// ANCHOR_END: picking
 
 pub(crate) fn inspector_panel() -> impl Scene {
     bsn! {
@@ -166,10 +125,11 @@ pub(crate) fn remove_station_label(
 }
 
 // ANCHOR: labels
-/// Projects each station's top into screen space and moves its label there.
+/// Projects a point above each station into screen space and moves its
+/// label there.
 pub(crate) fn position_labels(
     camera: Single<(&Camera, &Transform)>,
-    stations: Query<(&Transform, &Name, &StationStatus), With<Station>>,
+    stations: Query<(&Placement, &Name, &StationStatus), With<Station>>,
     mut labels: Query<(
         &StationLabel,
         &mut Node,
@@ -183,10 +143,10 @@ pub(crate) fn position_labels(
     // one; using it avoids a one-frame lag while the camera moves.
     let camera_global = GlobalTransform::from(*camera_transform);
     for (label, mut node, mut text, mut color, computed) in &mut labels {
-        let Ok((transform, name, status)) = stations.get(label.0) else {
+        let Ok((placement, name, status)) = stations.get(label.0) else {
             continue;
         };
-        let top = transform.translation + Vec3::Y * (transform.scale.y / 2.0 + 0.9);
+        let top = placement.floor + Vec3::Y * (placement.size.y + 0.9);
         let Ok(screen) = camera.world_to_viewport(&camera_global, top) else {
             // Behind the camera: the label has no place on the screen.
             node.display = Display::None;

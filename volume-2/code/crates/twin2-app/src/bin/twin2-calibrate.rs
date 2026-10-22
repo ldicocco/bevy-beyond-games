@@ -153,6 +153,7 @@ fn run(config: &LineConfig, seed: u64, hours: f64, physical: bool) -> Run {
                 seed,
                 ..config.clone()
             }),
+            ..default()
         },
         TwinControlPlugin,
     ))
@@ -170,12 +171,12 @@ fn run(config: &LineConfig, seed: u64, hours: f64, physical: bool) -> Run {
     app.cleanup();
     let started = Instant::now();
     let target_s = hours * 3600.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target_s {
+    while run_time_s(app.world()) < target_s {
         app.update();
     }
     let wall = started.elapsed();
     let world = app.world_mut();
-    let kpis = world.resource::<LineKpis>().clone();
+    let kpis = line_state::<LineKpis>(world).clone();
     let mut stations = world.query::<(&Station, &StationStats)>();
     let last = stations
         .iter(world)

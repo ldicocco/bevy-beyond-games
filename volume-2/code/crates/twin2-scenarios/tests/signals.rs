@@ -22,6 +22,7 @@ fn twin() -> App {
         },
         TwinCorePlugin {
             config: Some(LineConfig::default()),
+            ..default()
         },
         ScenarioPlugin,
     ))
@@ -37,8 +38,8 @@ fn twin() -> App {
 }
 
 fn run_hours(app: &mut App, hours: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + hours * 3600.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target - 1e-6 {
+    let target = run_time_s(app.world()) + hours * 3600.0;
+    while run_time_s(app.world()) < target - 1e-6 {
         app.update();
     }
 }

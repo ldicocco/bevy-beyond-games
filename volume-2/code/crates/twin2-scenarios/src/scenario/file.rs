@@ -8,6 +8,7 @@ use std::fs::File;
 use std::path::Path;
 
 use bevy::prelude::*;
+use bevy::world_serialization::WorldFilter;
 use bevy::world_serialization::serde::WorldDeserializer;
 use moonshine_save::SceneMapper;
 use moonshine_save::load::DefaultUnloadFilter;
@@ -20,7 +21,9 @@ use twin2_core::prelude::*;
 // ANCHOR: header
 /// The format this program writes. Raise it with every change to a saved
 /// type that old files do not survive, and add a migration to `MIGRATIONS`.
-pub const FORMAT: u32 = 1;
+/// Format 2 keeps the line's measurements on the line entity (refactoring
+/// 10 of the plan of this series).
+pub const FORMAT: u32 = 2;
 
 /// The oldest format this program can still upgrade.
 pub const OLDEST_FORMAT: u32 = 1;
@@ -118,8 +121,8 @@ impl fmt::Display for ScenarioError {
 
 // ANCHOR: save
 /// Saves the twin's state into `path`: the entities of the model with the
-/// components on the model's allow-list, the line-wide resources, and the
-/// header. Call it between two updates, at a tick boundary.
+/// components on the model's allow-list, and the header. Call it between
+/// two updates, at a tick boundary.
 pub fn save_scenario(
     world: &mut World,
     path: &Path,
@@ -152,7 +155,8 @@ pub fn save_scenario(
     let mut save = SaveWorld::default_into_stream(file);
     // The model's components, and what other plugins add (Chapter 11).
     save.components = saved_components_with(world.get_resource::<SavedExtras>());
-    save.resources = saved_resources().allow::<ScenarioInfo>();
+    // Since format 2, the header is the only resource.
+    save.resources = WorldFilter::deny_all().allow::<ScenarioInfo>();
     world.trigger_save(save);
     // The observer queued the save as a command: apply it now.
     world.flush();
@@ -184,10 +188,37 @@ impl Document {
 }
 
 /// Upgrades a document by one format: `MIGRATIONS[0]` turns format 1 into
-/// format 2, and so on. Format 1 is the first: nothing to upgrade yet.
+/// format 2, and so on.
 type Migration = fn(&mut Document) -> Result<(), String>;
 
-const MIGRATIONS: [Migration; (FORMAT - OLDEST_FORMAT) as usize] = [];
+// ANCHOR: migrations
+const MIGRATIONS: [Migration; (FORMAT - OLDEST_FORMAT) as usize] =
+    [line_state_onto_the_line];
+
+/// Format 1 to 2: the KPIs, their history, the alarm log and the part
+/// serials were resources; since refactoring 10 they are components of the
+/// line entity. Their values do not change, only where they are.
+fn line_state_onto_the_line(document: &mut Document) -> Result<(), String> {
+    let line = document
+        .entities
+        .values_mut()
+        .find(|entity| entity.components.contains_key("twin::ProductionLine"))
+        .ok_or("the file has no line entity")?;
+    for path in [
+        "twin::LineKpis",
+        "twin::KpiHistory",
+        "twin::AlarmLog",
+        "twin::PartSerials",
+    ] {
+        let value = document
+            .resources
+            .remove(path)
+            .ok_or_else(|| format!("a format 1 file without `{path}`"))?;
+        line.components.insert(path.to_string(), value);
+    }
+    Ok(())
+}
+// ANCHOR_END: migrations
 
 // ANCHOR: read
 /// Reads a scenario file, checks its header against this program and its
@@ -254,6 +285,11 @@ pub fn load_scenario(
     path: &Path,
 ) -> Result<ScenarioInfo, ScenarioError> {
     let (info, state) = read_scenario(world, path)?;
+    // The speed is this process's, not the scenario's: the loaded line keeps
+    // the speed of the line it replaces.
+    let speed = world
+        .try_query_filtered::<&SimSpeed, With<ProductionLine>>()
+        .and_then(|mut lines| lines.single(world).ok().copied());
     world.trigger_load(LoadWorld::<DefaultUnloadFilter>::new(
         LoadInput::World(state),
         SceneMapper::default(),
@@ -267,9 +303,13 @@ pub fn load_scenario(
     let run = world
         .get_resource::<BuiltLine>()
         .map_or(1, |built| built.run + 1);
-    let mut runs = world.query_filtered::<&mut LineRun, With<ProductionLine>>();
-    for mut line_run in runs.iter_mut(world) {
+    let mut lines =
+        world.query_filtered::<(&mut LineRun, &mut SimSpeed), With<ProductionLine>>();
+    for (mut line_run, mut line_speed) in lines.iter_mut(world) {
         line_run.number = run;
+        if let Some(speed) = speed {
+            *line_speed = speed;
+        }
     }
     let config = loaded_config(world);
     world.insert_resource(BuiltLine { config, run });

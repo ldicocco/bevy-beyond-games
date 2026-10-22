@@ -43,7 +43,7 @@ use twin2_core::prelude::*;
 use twin2_physics::cell::{PickPlaceCell, Sequence, position};
 use twin2_scenarios::prelude::*;
 use twin2_signals::prelude::{SignalIndex, StuckAt};
-use twin2_viz::{PhysicalViewStart, TwinPhysicsViewPlugin, TwinVizPlugin};
+use twin2_viz::{PhysicalViewStart, TwinPhysicsViewPlugin, TwinVizPlugins};
 
 /// The faults on the keys 1 to 5, with the panel's names.
 const FAULTS: [(KeyCode, &str, Fault); 5] = [
@@ -133,18 +133,17 @@ fn main() -> AppExit {
     twin2_app::add_physics(&mut app, true).expect("the physical mode");
     app.add_plugins((
         TwinPhysicsViewPlugin,
-        TwinCorePlugin::default(),
+        TwinCorePlugin::default().with_speed(1.0),
         TwinScenariosPlugin {
             plant: PLANT.to_string(),
             seed: Some(42),
         },
         TwinControlPlugin,
-        TwinVizPlugin,
+        TwinVizPlugins,
         CellMonitorPlugin,
         FaultSuitePlugin,
     ))
     .insert_resource(PhysicalViewStart::RobotCell)
-    .insert_resource(SimSpeed(1.0))
     .insert_resource(Controller(controller.clone()))
     .insert_resource(Faults {
         scripted,

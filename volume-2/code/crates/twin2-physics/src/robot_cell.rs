@@ -399,10 +399,9 @@ fn pack_parts(
 /// belt fills up and blocks the line.
 fn alarm_on_fault(
     fault: On<CellFault>,
-    line: Single<(&SimClock, &LineRun)>,
-    mut alarms: ResMut<AlarmLog>,
+    line: Single<(&SimClock, &LineRun, &mut AlarmLog)>,
 ) {
-    let (clock, run) = *line;
+    let (clock, run, mut alarms) = line.into_inner();
     alarms.notice(
         clock.now_s - run.started_at_s,
         "robot cell",
@@ -417,8 +416,7 @@ fn finished_part_fell(
     hit: On<CollisionStart>,
     floors: Query<(), With<Floor>>,
     parts: Query<&Finished>,
-    line: Single<(&SimClock, &LineRun)>,
-    mut alarms: ResMut<AlarmLog>,
+    line: Single<(&SimClock, &LineRun, &mut AlarmLog)>,
     mut commands: Commands,
 ) {
     if !floors.contains(hit.collider1) {
@@ -427,7 +425,7 @@ fn finished_part_fell(
     let Ok(part) = parts.get(hit.collider2) else {
         return;
     };
-    let (clock, run) = *line;
+    let (clock, run, mut alarms) = line.into_inner();
     alarms.notice(
         clock.now_s - run.started_at_s,
         "robot cell",

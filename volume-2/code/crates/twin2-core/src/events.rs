@@ -71,9 +71,10 @@ pub struct Alarm {
     pub text: String,
 }
 
-/// The most recent alarms (newest first) plus running counters.
-#[derive(Resource, Reflect, Debug, Default, Clone)]
-#[reflect(Resource)]
+/// On the line entity: the most recent alarms (newest first) plus running
+/// counters.
+#[derive(Component, Reflect, Debug, Default, Clone)]
+#[reflect(Component, Default)]
 #[type_path = "twin"]
 pub struct AlarmLog {
     pub recent: VecDeque<Alarm>,
@@ -108,14 +109,13 @@ impl AlarmLog {
 /// Global observer: runs for every `StationFailed`, whichever station.
 pub(crate) fn log_failure(
     failed: On<StationFailed>,
-    line: Single<(&LineRun, &SimClock)>,
+    line: Single<(&LineRun, &SimClock, &mut AlarmLog)>,
     names: Query<&Name>,
-    mut log: ResMut<AlarmLog>,
 ) {
     let station = names
         .get(failed.entity)
         .map_or("?".to_string(), |name| name.to_string());
-    let (run, clock) = *line;
+    let (run, clock, mut log) = line.into_inner();
     log.failures += 1;
     log.push(Alarm {
         at_s: clock.now_s - run.started_at_s,
@@ -131,14 +131,13 @@ pub(crate) fn log_failure(
 
 pub(crate) fn log_repair(
     repaired: On<StationRepaired>,
-    line: Single<(&LineRun, &SimClock)>,
+    line: Single<(&LineRun, &SimClock, &mut AlarmLog)>,
     names: Query<&Name>,
-    mut log: ResMut<AlarmLog>,
 ) {
     let station = names
         .get(repaired.entity)
         .map_or("?".to_string(), |name| name.to_string());
-    let (run, clock) = *line;
+    let (run, clock, mut log) = line.into_inner();
     log.repairs += 1;
     log.push(Alarm {
         at_s: clock.now_s - run.started_at_s,
@@ -149,14 +148,13 @@ pub(crate) fn log_repair(
 
 pub(crate) fn log_service(
     serviced: On<StationServiced>,
-    line: Single<(&LineRun, &SimClock)>,
+    line: Single<(&LineRun, &SimClock, &mut AlarmLog)>,
     names: Query<&Name>,
-    mut log: ResMut<AlarmLog>,
 ) {
     let station = names
         .get(serviced.entity)
         .map_or("?".to_string(), |name| name.to_string());
-    let (run, clock) = *line;
+    let (run, clock, mut log) = line.into_inner();
     log.push(Alarm {
         at_s: clock.now_s - run.started_at_s,
         text: format!("SERVICE, ~{:.0} min", serviced.service_s / 60.0),

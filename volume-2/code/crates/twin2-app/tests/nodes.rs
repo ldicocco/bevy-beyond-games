@@ -24,15 +24,14 @@ fn a_node_feeds_the_mill_and_shadow_mode_compares_it() {
         MinimalPlugins,
         AssetPlugin::default(),
         StatesPlugin,
-        TwinCorePlugin::default(),
+        TwinCorePlugin::default().with_speed(speed),
         TwinScenariosPlugin {
             plant: "line1-node".to_string(),
             seed: Some(42),
         },
         TwinControlPlugin,
         ShadowPlugin,
-    ))
-    .insert_resource(SimSpeed(speed));
+    ));
     let node: NodeOption = "line1-mill@sim".parse().unwrap();
     add_nodes(&mut app, &[node], speed, "line1-node").unwrap();
     app.finish();

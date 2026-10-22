@@ -1,18 +1,66 @@
 //! The 3D view: decorates the simulation's entities with meshes.
 //!
 //! The pattern is "view components on model entities": the core spawns a
-//! station, and a system here adds `Mesh3d`, a material and a `Transform` to
-//! *the same entity*. The core never knows it is being drawn, and a saved
+//! station, and a system here adds a `Transform` to *the same entity*, and a
+//! box below it. The core never knows it is being drawn, and a saved
 //! scenario contains none of it (the model's allow-list, `twin2_core::saved`).
 //!
 //! Where things stand comes from the model's `Placement` (the layout of the
 //! line's configuration), not from the view: version 2 removed Volume 1's
 //! `station_position` and `STATION_SPACING` from this file.
+//!
+//! Two plugins (refactoring 7): `TwinScenePlugin` draws the hall, the belts
+//! and the parts, and places every station at its footprint, unscaled;
+//! `TwinStationBoxesPlugin` puts a box on every station, as a child, so that
+//! a view with models of its own (Volume 3) leaves it out and keeps the rest.
 
 use bevy::color::palettes::tailwind;
 use bevy::light::light_consts::lux;
 use bevy::prelude::*;
 use twin2_core::prelude::*;
+
+// ANCHOR: scene_plugins
+/// The hall, the belts and the parts, and every station's place: the 3D
+/// view without anything that stands for a station.
+pub struct TwinScenePlugin;
+
+impl Plugin for TwinScenePlugin {
+    fn build(&self, app: &mut App) {
+        // The shared meshes and materials are created now, so they exist
+        // whenever the core spawns, rebuilds or loads the line: the systems
+        // below decorate stations and conveyors as they appear.
+        app.insert_resource(ClearColor(Color::srgb(0.09, 0.10, 0.12)))
+            .init_resource::<VizAssets>()
+            .add_systems(Startup, setup_scene)
+            .add_observer(decorate_part)
+            .add_systems(
+                Update,
+                (
+                    (place_stations, decorate_conveyors).chain(),
+                    follow_placements,
+                    place_parts,
+                )
+                    .chain()
+                    .run_if(in_state(AppState::Ready)),
+            );
+    }
+}
+
+/// A box on every station, in the color of its status. A view that draws
+/// stations its own way leaves this plugin out.
+pub struct TwinStationBoxesPlugin;
+
+impl Plugin for TwinStationBoxesPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<VizAssets>().add_systems(
+            Update,
+            (add_station_boxes, follow_stations, recolor_stations)
+                .chain()
+                .run_if(in_state(AppState::Ready)),
+        );
+    }
+}
+// ANCHOR_END: scene_plugins
 
 /// The belt mesh's thickness; its top is the model's belt surface.
 const BELT_THICKNESS: f32 = 0.12;
@@ -20,7 +68,7 @@ const BELT_THICKNESS: f32 = 0.12;
 /// The size of the boxes that stand for parts. The discrete mode draws
 /// half-meter cubes, which read well across the hall; the physical mode
 /// draws parts at the size of their bodies (Volume 2, Chapter 8). Insert
-/// it before `TwinVizPlugin` to change it.
+/// it before `TwinScenePlugin` (or `TwinVizPlugins`) to change it.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct PartLook {
     pub size: Vec3,
@@ -101,11 +149,21 @@ impl FromWorld for VizAssets {
     }
 }
 
-/// The transform of a station's box: centered above its footprint.
+/// A station's transform: at its footprint on the floor, unscaled. What
+/// stands for the station, its box or a model, is a child placed from here.
 fn station_transform(placement: &Placement) -> Transform {
-    Transform::from_translation(placement.floor + Vec3::Y * placement.size.y / 2.0)
-        .with_scale(placement.size)
+    Transform::from_translation(placement.floor)
 }
+
+/// The box's transform below its station: the unit cube, scaled to the
+/// station's size and standing on the floor.
+fn box_transform(size: Vec3) -> Transform {
+    Transform::from_translation(Vec3::Y * size.y / 2.0).with_scale(size)
+}
+
+/// The box that stands for a station, a child of the station entity.
+#[derive(Component, Debug)]
+pub struct StationBox;
 
 /// The transform of a belt between two stations, along the model's belt
 /// path. The belt mesh is 1 m long along its local `z`; the transform turns
@@ -145,26 +203,69 @@ pub(crate) fn setup_scene(
     });
 }
 
+/// Places every new station at its footprint. A system with `Added`, not an
+/// observer of `Add<Station>`: when a scenario is loaded (Volume 2, Chapter
+/// 3), components arrive one at a time, and an observer would meet a
+/// station without its placement yet. This system runs after the load, on
+/// complete entities.
+pub(crate) fn place_stations(
+    stations: Query<(Entity, &Placement), Added<Station>>,
+    mut commands: Commands,
+) {
+    for (entity, placement) in &stations {
+        commands
+            .entity(entity)
+            .insert((station_transform(placement), Visibility::default()));
+    }
+}
+
 // ANCHOR: decorate_station
-/// Decorates every new station: a box in the color of its status. A system
-/// with `Added`, not an observer of `Add<Station>`: when a scenario is
-/// loaded (Volume 2, Chapter 3), components arrive one at a time, and an
-/// observer would meet a station without its status or placement yet. This
-/// system runs after the load, on complete entities.
-pub(crate) fn decorate_stations(
-    stations: Query<(Entity, &StationStatus, &Placement), Added<Station>>,
+/// Gives every new station its box, in the color of its status. The box
+/// takes over the station's `Pickable`: the physical mode, whose stations
+/// are picked by their bodies, sets `Pickable::IGNORE` on the station
+/// (Volume 2, Chapter 10), and `follow_stations` keeps the two in step.
+pub(crate) fn add_station_boxes(
+    stations: Query<
+        (Entity, &StationStatus, &Placement, Option<&Pickable>),
+        Added<Station>,
+    >,
     assets: Res<VizAssets>,
     mut commands: Commands,
 ) {
-    for (entity, status, placement) in &stations {
-        commands.entity(entity).insert((
+    for (station, status, placement, pickable) in &stations {
+        commands.spawn((
+            StationBox,
             Mesh3d(assets.station_mesh.clone()),
             MeshMaterial3d(assets.status_material(*status)),
-            station_transform(placement),
+            box_transform(placement.size),
+            pickable.copied().unwrap_or_default(),
+            ChildOf(station),
         ));
     }
 }
 // ANCHOR_END: decorate_station
+
+/// A patched layout may change a station's size, and a view may change
+/// whether it is picked: its box follows both.
+pub(crate) fn follow_stations(
+    stations: Query<
+        (&Placement, Option<&Pickable>, &Children),
+        (With<Station>, Or<(Changed<Placement>, Changed<Pickable>)>),
+    >,
+    mut boxes: Query<
+        (&mut Transform, &mut Pickable),
+        (With<StationBox>, Without<Station>),
+    >,
+) {
+    for (placement, pickable, children) in &stations {
+        for child in children {
+            if let Ok((mut transform, mut box_pickable)) = boxes.get_mut(*child) {
+                transform.set_if_neq(box_transform(placement.size));
+                box_pickable.set_if_neq(pickable.copied().unwrap_or_default());
+            }
+        }
+    }
+}
 
 /// Decorates every new conveyor of the discrete transport: a belt between
 /// its two stations. The physical mode's belts are bodies with views of
@@ -191,7 +292,8 @@ pub(crate) fn decorate_conveyors(
 }
 
 // ANCHOR: follow_placement
-/// A patched layout moves stations in place: their boxes, and every belt.
+/// A patched layout moves stations in place, with what stands for them,
+/// and every belt.
 pub(crate) fn follow_placements(
     moved: Query<(), Changed<Placement>>,
     mut stations: Query<(&Placement, &mut Transform), With<Station>>,
@@ -230,16 +332,18 @@ pub(crate) fn decorate_part(
 
 // ANCHOR: recolor
 /// Change detection keeps this cheap: only stations whose status changed
-/// since the last frame are visited.
+/// since the last frame are visited, and their boxes recolored.
 pub(crate) fn recolor_stations(
     assets: Res<VizAssets>,
-    mut stations: Query<
-        (&StationStatus, &mut MeshMaterial3d<StandardMaterial>),
-        Changed<StationStatus>,
-    >,
+    stations: Query<(&StationStatus, &Children), Changed<StationStatus>>,
+    mut boxes: Query<&mut MeshMaterial3d<StandardMaterial>, With<StationBox>>,
 ) {
-    for (status, mut material) in &mut stations {
-        material.0 = assets.status_material(*status);
+    for (status, children) in &stations {
+        for child in children {
+            if let Ok(mut material) = boxes.get_mut(*child) {
+                material.0 = assets.status_material(*status);
+            }
+        }
     }
 }
 // ANCHOR_END: recolor
@@ -257,7 +361,7 @@ pub(crate) fn place_parts(
     look: Res<PartLook>,
     conveyors: Query<(&Conveyor, &Transport, &FromStation, &ToStation)>,
     placements: Query<&Placement>,
-    stations: Query<(&WorkSlot, &Transform), (With<Station>, Without<Part>)>,
+    stations: Query<(&WorkSlot, &Placement), With<Station>>,
     mut parts: Query<&mut Transform, With<Part>>,
 ) {
     // The model's clock, plus the part of a step that has already elapsed
@@ -277,12 +381,13 @@ pub(crate) fn place_parts(
             }
         }
     }
-    for (slot, station) in &stations {
+    for (slot, placement) in &stations {
         if let Some(part) = slot.part
             && let Ok(mut transform) = parts.get_mut(part)
         {
+            // On top of the station.
             transform.translation =
-                station.translation + Vec3::Y * (station.scale.y + look.size.y) / 2.0;
+                placement.floor + Vec3::Y * (placement.size.y + look.size.y / 2.0);
         }
     }
 }

@@ -20,6 +20,7 @@ fn twin(seed: u64, steps_per_update: u32) -> App {
             step_s: PHYSICS_STEP_S,
             ..default()
         }),
+        ..default()
     };
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin, core))
@@ -66,7 +67,7 @@ fn state_hash(world: &mut World) -> u64 {
         rows.push((key, values));
     }
     rows.sort_by(|a, b| a.0.cmp(&b.0));
-    let kpis = world.resource::<LineKpis>();
+    let kpis = line_state::<LineKpis>(world);
     let summary = format!("{} {} {}", kpis.completed, kpis.scrapped, kpis.avg_wip);
     let bytes = rows
         .iter()

@@ -867,10 +867,11 @@ mirrors its old shape and write it back with `RawValue::from_rust` in the new on
 The chapter's line went through such a change while this chapter was written. Its
 counters (parts released, completed and scrapped, and the integral of the work in
 progress) started as a resource, as Volume 1's twin keeps its KPIs, and then moved onto
-the line entity, the twin's refactoring 10 in miniature. (The twin itself still keeps
-its KPIs, their history, the alarm log and the part serials in resources, and its
-scenarios save them as resources.) A scenario saved before the move, by the code of
-that time, is committed as `assets/scenarios/demo-line-format1.scn.ron`. Apart from
+the line entity, the twin's refactoring 10 in miniature. (The twin made the same move
+later, in its own format 2: its KPIs, their history, the alarm log and the part serials,
+resources until then, are components of its line entity, and its first migration moves
+them there; Chapter 20 describes the refactoring.) A scenario saved before the move, by
+the code of that time, is committed as `assets/scenarios/demo-line-format1.scn.ron`. Apart from
 its header and its entity ids, it differs from a file of today in one place:
 
 ```ron
@@ -1256,21 +1257,29 @@ in `twin2-core/tests/line.rs` checks it, and the eight-hour report is unchanged.
 
 ### What a twin scenario contains
 
-The model owns the list of what a scenario saves, as allow-lists that `twin2-scenarios`
-hands to `moonshine-save`:
+The model owns the list of what a scenario saves, as an allow-list that
+`twin2-scenarios` hands to `moonshine-save`. Everything the twin saves is a component of
+one of its entities, the line-wide measurements included: they are on the line entity
+(refactoring 10), so a file holds no resource but its header.
 
 ```rust
-/// The components of the model's entities that a scenario saves: the line,
-/// its stations with their random streams, the conveyors and the parts.
+/// The components of the model's entities that a scenario saves: the line
+/// with its measurements, its stations with their random streams, the
+/// conveyors and the parts.
 pub fn saved_components() -> WorldFilter {
     WorldFilter::deny_all()
         .allow::<Name>()
-        // The line entity.
+        // The line entity: its run, its clock, and since refactoring 10 the
+        // run's measurements and the serial numbers handed out so far.
         .allow::<ProductionLine>()
         .allow::<RunState>()
         .allow::<SimClock>()
         .allow::<LineRun>()
         .allow::<LineStations>()
+        .allow::<LineKpis>()
+        .allow::<KpiHistory>()
+        .allow::<AlarmLog>()
+        .allow::<PartSerials>()
         // Which rule files the run used, in which versions (Chapter 4).
         .allow::<RuleVersions>()
         // Stations, with their four streams.
@@ -1301,19 +1310,9 @@ pub fn saved_components() -> WorldFilter {
         .allow::<ToStation>()
         .allow::<Part>()
 }
-
-/// The line-wide resources a scenario saves: the run's measurements and the
-/// serial numbers handed out so far.
-pub fn saved_resources() -> WorldFilter {
-    WorldFilter::deny_all()
-        .allow::<LineKpis>()
-        .allow::<KpiHistory>()
-        .allow::<AlarmLog>()
-        .allow::<PartSerials>()
-}
 ```
 
-Later chapters extend the lists: Chapter 4 adds the rules each station decides by
+Later chapters extend the list: Chapter 4 adds the rules each station decides by
 (`StationRules`), the versions of the rule files a run used (`RuleVersions`) and the
 stream of due dates (`OrdersRng`); Chapter 11 adds the discrete mode's model of the
 robot cell after the line, and lets the physical mode add where its parts are and how
@@ -1350,8 +1349,8 @@ impl Plugin for ScenarioPlugin {
 ```
 
 The file format is the chapter's: Bevy's world format with a `twin::ScenarioInfo` header
-(format 1, the line's name, a hash, the run and its time), read as a document, checked,
-and refused before anything changes. One thing differs, and it is Exercise 2 built in.
+(the format, the line's name, a hash, the run and its time), read as a document,
+checked, upgraded if it is older, and refused before anything changes. One thing differs, and it is Exercise 2 built in.
 The twin hashes the line's *structure*, not its whole configuration:
 
 ```rust
@@ -1386,7 +1385,7 @@ numbers the line as a new run, and marks `LineConfig` changed, so that the core 
 today's parameters in by the path of Chapter 1 (refactoring 6). A different set of
 stations is refused. A field added to the configuration leaves old files loadable; one
 added to a *saved* type still needs `#[reflect(default)]` or a new format, and the
-committed `twin2-scenarios/tests/scenarios/line1-format1.scn.ron` makes sure nobody
+committed files in `twin2-scenarios/tests/scenarios/`, one per format, make sure nobody
 forgets.
 
 ### Save and load, like the run controls
@@ -1438,9 +1437,9 @@ work with `world.trigger_event` too. Against `twin2-headless --serve`:
 
 ```text
 -> {"jsonrpc":"2.0","id":1,"method":"twin/save","params":{"name":"remote","note":"saved over BRP"}}
-<- {"jsonrpc":"2.0","id":1,"result":{"file":"scenarios/remote.scn.ron","format":1,"run":1,"run_hours":0.5955555555555555}}
+<- {"jsonrpc":"2.0","id":1,"result":{"file":"scenarios/remote.scn.ron","format":2,"run":1,"run_hours":0.3363888888888889}}
 -> {"jsonrpc":"2.0","id":2,"method":"twin/load","params":{"name":"remote"}}
-<- {"jsonrpc":"2.0","id":2,"result":{"file":"scenarios/remote.scn.ron","format":1,"name":"remote","run_hours":0.5955555555555555}}
+<- {"jsonrpc":"2.0","id":2,"result":{"file":"scenarios/remote.scn.ron","format":2,"name":"remote","run_hours":0.3363888888888889}}
 -> {"jsonrpc":"2.0","id":3,"method":"twin/load","params":{"name":"nothing"}}
 <- {"jsonrpc":"2.0","id":3,"error":{"code":-23501,"message":"cannot read the file: No such file or directory (os error 2)"}}
 ```
@@ -1462,19 +1461,19 @@ cargo run -p twin2-app --bin twin2-headless -- --scenario after-2h.scn.ron --bra
 ```text
 ...
 Hourly KPIs written to twin2_kpis.csv
-Scenario saved to after-2h.scn.ron: run 1 at 2.0 h, format 1
+Scenario saved to after-2h.scn.ron: run 1 at 2.0 h, format 2
 
-Plant line1: Line 1 - pump housings, 5 stations, loaded in 0.02 s
-Scenario after-2h.scn.ron: "after-2h", run 1 at 2.0 h, format 1
-Simulated 1 h (seed 42) in 0.40 s of wall time: 8963x real time
+Plant line1: Line 1 - pump housings, 5 stations, loaded in 0.01 s
+Scenario after-2h.scn.ron: "after-2h", run 1 at 2.0 h, format 2
+Simulated 1 h (seed 42) in 0.12 s of wall time: 28952x real time
 
 Line KPIs after 3.0 h
   output        179 good, 8 scrapped, 5 failures
 ...
 
 Plant line1: Line 1 - pump housings, 5 stations
-Scenario after-2h.scn.ron: "after-2h", run 1 at 2.0 h, format 1
-20 branches of 1 h, branch seeds 1 to 20, in 1.0 s of wall time
+Scenario after-2h.scn.ron: "after-2h", run 1 at 2.0 h, format 2
+20 branches of 1 h, branch seeds 1 to 20, in 0.6 s of wall time
   good parts      mean   56.1, sd  10.9, min   26.0, max   67.0
   failures        mean    1.2, sd   0.8, min    0.0, max    3.0
   lead time, min  mean    9.8, sd   3.4, min    7.9, max   23.7

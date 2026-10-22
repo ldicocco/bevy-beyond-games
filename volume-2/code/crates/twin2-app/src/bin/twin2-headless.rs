@@ -265,7 +265,7 @@ fn batch(args: &Args) -> AppExit {
     }
 
     // The time this process simulated (a scenario started further on).
-    let sim_s = app.world().resource::<LineKpis>().sim_seconds - start_s;
+    let sim_s = run_time_s(app.world()) - start_s;
     println!(
         "Simulated {} h (seed {seed}) in {:.2} s of wall time: {:.0}x real time\n",
         sim_s / 3600.0,
@@ -279,7 +279,7 @@ fn batch(args: &Args) -> AppExit {
             println!("{alarm}");
         }
     }
-    let csv = history_csv(app.world().resource::<KpiHistory>());
+    let csv = history_csv(line_state::<KpiHistory>(app.world()));
     match std::fs::write(&args.csv, csv) {
         Ok(()) => println!("\nHourly KPIs written to {}", args.csv.display()),
         Err(error) => {
@@ -333,7 +333,7 @@ fn save_paused(world: &mut World, path: &Path) -> Result<(), ScenarioError> {
 
 /// The plain batch run: an hour per update until the target, or a signal.
 fn run_flat_out(app: &mut App, target_s: f64) -> AppExit {
-    while app.world().resource::<LineKpis>().sim_seconds < target_s {
+    while run_time_s(app.world()) < target_s {
         app.update();
         if let Some(exit) = app.should_exit() {
             return exit;
@@ -377,7 +377,7 @@ fn print_frames(
     let mut pending: Vec<f64> = hours.to_vec();
     pending.sort_by(f64::total_cmp);
     loop {
-        let sim_s = app.world().resource::<LineKpis>().sim_seconds;
+        let sim_s = run_time_s(app.world());
         while let Some(&hour) = pending.first()
             && sim_s >= hour * 3600.0
         {
@@ -412,12 +412,11 @@ fn serve(args: &Args) -> AppExit {
         TerminalCtrlCHandlerPlugin,
         AssetPlugin::default(),
         StatesPlugin,
-        TwinCorePlugin::default(),
+        TwinCorePlugin::default().with_speed(args.speed),
         args.scenarios(),
         TwinControlPlugin,
         RemoteTwinPlugin,
     ))
-    .insert_resource(SimSpeed(args.speed))
     .add_systems(
         OnEnter(AppState::Failed),
         |mut exit: MessageWriter<AppExit>| {
@@ -426,7 +425,7 @@ fn serve(args: &Args) -> AppExit {
     )
     .add_systems(
         Last,
-        move |kpis: Res<LineKpis>, mut exit: MessageWriter<AppExit>| {
+        move |kpis: Single<&LineKpis>, mut exit: MessageWriter<AppExit>| {
             if kpis.sim_seconds >= target_s {
                 exit.write(AppExit::Success);
             }
@@ -581,15 +580,17 @@ impl Plugin for RemoteTwinPlugin {
 // ANCHOR_END: remote_twin
 
 /// A custom BRP method: a compact JSON summary for external dashboards.
-/// `SimState` exists only once the plant is loaded.
+/// `SimState` and the line, with its KPIs, exist only once the plant is
+/// loaded; until then the KPIs are zeros.
 #[cfg(feature = "brp")]
 fn kpis_method(
     In(_params): In<Option<Value>>,
-    kpis: Res<LineKpis>,
+    lines: Query<&LineKpis>,
     app_state: Res<State<AppState>>,
     state: Option<Res<State<SimState>>>,
     stations: Query<(&Name, &StationStatus)>,
 ) -> BrpResult {
+    let kpis = lines.single().cloned().unwrap_or_default();
     let statuses: serde_json::Map<String, Value> = stations
         .iter()
         .map(|(name, status)| (name.to_string(), json!(format!("{status:?}"))))
@@ -779,6 +780,7 @@ fn run_branch(
         StatesPlugin,
         TwinCorePlugin {
             config: Some(config.clone()),
+            ..default()
         },
         ScenarioPlugin,
         TwinControlPlugin,
@@ -796,19 +798,19 @@ fn run_branch(
     settle_rules(&mut app);
     let info = start_from_scenario(app.world_mut(), path).expect("checked before");
     branch(app.world_mut(), seed);
-    let before = app.world().resource::<LineKpis>().clone();
-    let failures_before = app.world().resource::<AlarmLog>().failures;
+    let before = line_state::<LineKpis>(app.world()).clone();
+    let failures_before = line_state::<AlarmLog>(app.world()).failures;
     let target_s = info.run_time_s + args.hours * 3600.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target_s {
+    while run_time_s(app.world()) < target_s {
         app.update();
     }
-    let after = app.world().resource::<LineKpis>();
+    let after = line_state::<LineKpis>(app.world());
     let good = after.completed - before.completed;
     let lead_s = after.lead_time_sum_s - before.lead_time_sum_s;
     BranchResult {
         good: good as f64,
         failures: f64::from(
-            app.world().resource::<AlarmLog>().failures - failures_before,
+            line_state::<AlarmLog>(app.world()).failures - failures_before,
         ),
         lead_time_min: lead_s / good.max(1) as f64 / 60.0,
     }

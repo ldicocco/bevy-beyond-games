@@ -23,7 +23,7 @@ use bevy::prelude::*;
 use twin2_control::prelude::*;
 use twin2_core::prelude::*;
 use twin2_scenarios::prelude::*;
-use twin2_viz::TwinVizPlugin;
+use twin2_viz::TwinVizPlugins;
 
 const RULE: &str = "rules/edd.rhai";
 
@@ -49,15 +49,14 @@ fn main() -> AppExit {
                 }),
         )
         .add_plugins((
-            TwinCorePlugin::default(),
+            TwinCorePlugin::default().with_speed(600.0),
             TwinScenariosPlugin {
                 plant: "line1-rules".to_string(),
                 seed: None,
             },
             TwinControlPlugin,
-            TwinVizPlugin,
+            TwinVizPlugins,
         ))
-        .insert_resource(SimSpeed(600.0))
         .insert_resource(Operator {
             folder,
             step: Step::Watch,

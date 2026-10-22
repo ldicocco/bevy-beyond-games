@@ -142,10 +142,17 @@ pub struct ScenarioStatus {
 }
 // ANCHOR_END: scenario_requests
 
-/// Simulated seconds per real second (1.0 = real time).
-#[derive(Resource, Reflect, Debug, Clone, Copy, PartialEq)]
-#[reflect(Resource)]
+// ANCHOR: sim_speed
+/// On the line entity: simulated seconds per real second (1.0 = real
+/// time). Like `RunState`, a button, a key, a script or a remote client
+/// writes it. Unlike `RunState`, it is how fast this process runs the twin,
+/// not part of the twin's state: a scenario does not save it, and a rebuilt
+/// or loaded line keeps the speed of the line it replaces.
+#[derive(Component, Reflect, Debug, Clone, Copy, PartialEq)]
+#[reflect(Component, Default)]
+#[type_path = "twin"]
 pub struct SimSpeed(pub f64);
+// ANCHOR_END: sim_speed
 
 impl Default for SimSpeed {
     fn default() -> Self {
@@ -165,10 +172,15 @@ pub(crate) fn resume_clock(mut time: ResMut<Time<Virtual>>) {
     time.unpause();
 }
 
+/// The speed the first line starts at (`TwinCorePlugin::speed`).
+#[derive(Resource, Debug, Clone, Copy)]
+pub(crate) struct StartSpeed(pub f64);
+
 // ANCHOR: apply_speed
-/// Applies `SimSpeed` to the virtual clock whenever it changes.
+/// Applies the line's `SimSpeed` to the virtual clock whenever it changes,
+/// and when a new line appears (an added component counts as changed).
 pub(crate) fn apply_speed(
-    speed: Res<SimSpeed>,
+    speed: Single<&SimSpeed, (With<ProductionLine>, Changed<SimSpeed>)>,
     strategy: Res<TimeUpdateStrategy>,
     mut time: ResMut<Time<Virtual>>,
 ) {

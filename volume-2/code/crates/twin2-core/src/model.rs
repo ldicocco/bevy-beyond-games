@@ -10,16 +10,48 @@
 
 use std::collections::VecDeque;
 
+use bevy::ecs::component::Mutable;
 use bevy::ecs::entity::MapEntities;
 use bevy::prelude::*;
+
+use crate::control::SimSpeed;
+use crate::events::AlarmLog;
+use crate::kpi::{KpiHistory, LineKpis};
+use crate::sim::PartSerials;
 
 // ANCHOR: line_relationship
 /// Marker for the entity that represents a whole production line.
 /// Its human-readable name is stored in Bevy's `Name` component.
+///
+/// Since refactoring 10, the line-wide state lives on this entity too: the
+/// KPIs and their history, the alarm log, the part serials and the speed,
+/// next to the run state and the clock. A new line starts with fresh
+/// values of all of them.
 #[derive(Component, Reflect, Debug, Default, Clone)]
 #[reflect(Component)]
 #[type_path = "twin"]
+#[require(LineKpis, KpiHistory, AlarmLog, PartSerials, SimSpeed)]
 pub struct ProductionLine;
+
+/// The component `T` of the line entity, for code that holds the world:
+/// tests, batch runners, commands. Panics if there is no line, as
+/// `World::resource` panics without its resource.
+pub fn line_state<T: Component>(world: &World) -> &T {
+    world
+        .try_query_filtered::<&T, With<ProductionLine>>()
+        .and_then(|mut lines| lines.single(world).ok())
+        .unwrap_or_else(|| panic!("no line with a {}", std::any::type_name::<T>()))
+}
+
+/// The same, to change it.
+pub fn line_state_mut<T: Component<Mutability = Mutable>>(
+    world: &mut World,
+) -> Mut<'_, T> {
+    let mut lines = world.query_filtered::<&mut T, With<ProductionLine>>();
+    lines
+        .single_mut(world)
+        .unwrap_or_else(|_| panic!("no line with a {}", std::any::type_name::<T>()))
+}
 
 /// Relationship (the "foreign key"): this station belongs to that line.
 #[derive(Component, Reflect, Debug)]

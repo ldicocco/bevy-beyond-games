@@ -29,6 +29,7 @@ fn twin(config: LineConfig) -> App {
         },
         TwinCorePlugin {
             config: Some(config),
+            ..default()
         },
         ScenarioPlugin,
     ))
@@ -46,9 +47,9 @@ fn twin(config: LineConfig) -> App {
 
 /// Runs the line for `hours` of simulated time; fails if it does not move.
 fn run_hours(app: &mut App, hours: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + hours * 3600.0;
+    let target = run_time_s(app.world()) + hours * 3600.0;
     for _ in 0..(hours.ceil() as usize + 3) {
-        if app.world().resource::<LineKpis>().sim_seconds >= target - 1e-6 {
+        if run_time_s(app.world()) >= target - 1e-6 {
             return;
         }
         app.update();
@@ -85,8 +86,8 @@ struct Snapshot {
 
 fn snapshot(app: &mut App) -> Snapshot {
     let world = app.world_mut();
-    let k = world.resource::<LineKpis>().clone();
-    let released = world.resource::<PartSerials>().released;
+    let k = line_state::<LineKpis>(world).clone();
+    let released = line_state::<PartSerials>(world).released;
     let serial =
         |world: &World, part: Entity| world.get::<Part>(part).map(|p| p.serial);
     let mut query = world.query::<(
@@ -232,11 +233,11 @@ fn a_loaded_scenario_is_a_new_run_that_is_not_rebuilt() {
     let loaded = line(&mut app);
     assert_eq!(app.world().resource::<BuiltLine>().run, 2);
     assert_eq!(app.world().get::<LineRun>(loaded).unwrap().number, 2);
-    let completed = app.world().resource::<LineKpis>().completed;
+    let completed = line_state::<LineKpis>(app.world()).completed;
 
     run_hours(&mut app, 1.0);
     assert_eq!(line(&mut app), loaded, "the core did not rebuild the line");
-    assert!(app.world().resource::<LineKpis>().completed > completed);
+    assert!(line_state::<LineKpis>(app.world()).completed > completed);
 }
 
 // ANCHOR: parameters_test
@@ -380,7 +381,7 @@ fn requests_save_into_the_folder_and_load_the_newest() {
     app.world_mut().flush();
     let status = app.world().resource::<ScenarioStatus>().clone();
     assert!(status.ok, "{}", status.message);
-    assert_eq!(app.world().resource::<LineKpis>().sim_seconds, 3600.0);
+    assert_eq!(run_time_s(app.world()), 3600.0);
 }
 
 // ANCHOR: golden_test
@@ -425,6 +426,26 @@ fn save_the_file_of_the_current_format() {
     save_scenario(app.world_mut(), &path, "line1 after 2 h", &note).unwrap();
 }
 // ANCHOR_END: golden_test
+
+// ANCHOR: migration_test
+/// A format 1 file kept the line's measurements in resources. Upgraded, its
+/// values arrive on the line entity, and no resource of that name is left.
+#[test]
+fn a_format_1_file_brings_its_measurements_onto_the_line() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/scenarios/line1-format1.scn.ron");
+    let mut app = twin(LineConfig::default());
+    run_hours(&mut app, 1.0);
+    load_scenario(app.world_mut(), &path).unwrap();
+    let world = app.world();
+    let kpis = line_state::<LineKpis>(world);
+    assert_eq!((kpis.completed, kpis.scrapped, kpis.wip), (117, 4, 9));
+    assert_eq!(kpis.sim_seconds, 7200.0);
+    assert_eq!(line_state::<PartSerials>(world).released, 130);
+    assert_eq!(line_state::<KpiHistory>(world).hours.len(), 2);
+    assert!(!line_state::<AlarmLog>(world).recent.is_empty());
+}
+// ANCHOR_END: migration_test
 
 // ANCHOR: rules_tests
 /// A file saved before Volume 2, Chapter 4 knows nothing of rules, wear or

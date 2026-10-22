@@ -101,7 +101,10 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   discrete model of the robot cell calibrated from the physical mode. Chapter 19
   followed the same day: OpenPLC Runtime 4 and the ESP32's control logic in the loop
   run the twin's robot cell, and a suite of faults on purpose checks them. Chapters 12,
-  18 and 20 print as their sketches until they are written (Appendix C).
+  18 and 20 print as their sketches until they are written (Appendix C). **On 22
+  October** the twin's last two refactorings were finished, the view split into a
+  plugin group (7) and the line-wide state on the line entity (10), with the scenario
+  format 2; all twelve are now done (Section 9.3).
 - **Volume 3's preliminary edition (16 October):** Chapters 2 to 5 are written,
   with their crates in `volume-3/code/`, and Chapters 1, 6, 7 and 12 followed on 19
   October;
@@ -1133,11 +1136,25 @@ refactorings happen in Volume 2 (decision 28); Volume 3 relies on them:
   on each conveyor, the set `SimSystems::Transport`, `discrete_positions` in
   `twin2-core`; Chapter 9 adds a second seam, `LineExit` on the last station), 3, 5, 6,
   8 (`twin2-control`, Chapter 4), 9, 11 and 12.
-- **Partly done:** 7, where the camera, the signal panel and the view of the physical
-  mode are plugins of their own, but `TwinVizPlugin` still adds the 3D scene and the
-  Feathers panels together; and 10, where the run state is on the line entity
-  (decision 31), but `LineKpis`, `AlarmLog` and `SimSpeed` are still resources. Both
-  are left for Chapter 20 at the latest, and Volume 3 needs both (Section 9.7).
+- **Partly done** on 19 October: 7, where the camera, the signal panel and the view of
+  the physical mode were plugins of their own, but `TwinVizPlugin` still added the 3D
+  scene and the Feathers panels together; and 10, where the run state was on the line
+  entity (decision 31), but `LineKpis`, `AlarmLog` and `SimSpeed` were still resources.
+
+**Status on 22 October:** all twelve done (Appendix C).
+
+- **7:** `TwinVizPlugins` is a plugin group of six: `TwinScenePlugin` (the hall, belts,
+  parts, and each station's transform at its footprint, unscaled),
+  `TwinStationBoxesPlugin` (a box per station, as a child that follows the station's
+  `Pickable`), `TwinCameraPlugin`, `TwinSelectionPlugin`, `TwinPanelsPlugin` (Feathers:
+  dashboard, inspector, labels) and `TwinKeysPlugin`. Any can be disabled.
+- **10:** `LineKpis`, `KpiHistory`, `AlarmLog`, `PartSerials` and `SimSpeed` are
+  components that `ProductionLine` requires. A rebuild needs no resets, and keeps the
+  old line's run state and speed. Scenarios save the first four on the line (format 2;
+  the migration from format 1 moves the resources onto the line entity); the speed is
+  not saved, and a loaded line keeps the speed of the line it replaces.
+  `TwinCorePlugin::speed` sets the first line's speed. `line_state` and `run_time_s`
+  read the line's state from a `World`.
 
 ### 9.4 Two modes: discrete and physical
 
@@ -1241,7 +1258,7 @@ Settled by Volume 2, Chapter 11 (19 October; Appendix C):
   | `twin2-messages` | `no_std` message types shared with the firmware | 14 |
   | `twin2-node` | the station node's ESP32 firmware, in its own workspace (`code/firmware/`) | 14 |
   | `twin2-cell` | the ESP32 firmware that controls the robot cell, on its pins or in the loop (with `twin2-cell-logic`, in `code/firmware/`) | 19 |
-  | `twin2-viz` | the 3D scene and panels of Volume 1's twin, with a signal panel, a view of the physical mode (feature `physics`) and collider picking | 6, 8, 9, 10 |
+  | `twin2-viz` | the 3D scene and panels of Volume 1's twin as a plugin group (`TwinVizPlugins`, refactoring 7), with a signal panel, a view of the physical mode (feature `physics`) and collider picking | 6, 8, 9, 10, 20 |
   | `twin2-app` | the binaries (`--physical` with the feature `physics`, `--obstacle-at`, `--cell-node`, `--hold`, `--watchdog-hold`), a terminal dashboard for headless runs, BRP, `twin2-calibrate` | 1, 3, 4, 8 to 11, 13 to 17, 19, 20 |
   | `twin2-edge` | the slim headless twin for the Raspberry Pi: `twin2-app`'s headless binary without rendering, windows, audio or physics, and a simulated station node | 16 |
 
@@ -1284,7 +1301,7 @@ pieces.
 
 - **Volume 2's refactorings prepare it:** the model split from the simulation (1),
   entity mapping (5), the view split into plugins (7) and line-wide state on the line
-  entity (10). On 19 October 7 and 10 were only partly done (Section 9.3).
+  entity (10). All four are done since 22 October (Section 9.3).
 - **From the chapters written on 19 October** (Volume 3, Chapters 1 and 6): the
   inspector tab of `twin2-workbench` is Chapter 1's `machine_panel` with the model's
   crate name `twin` (the core's `#[type_path = "twin"]`), registered after
@@ -1331,9 +1348,10 @@ pieces.
   is found nowhere. Outlines replace the boxes when `bevy_mod_outline` is released.
 - **Volume 2's crates stay as released** (decision 30). Volume 3's own settings
   (station models, symbols, a map reference, a scanned hall) go in a view
-  configuration next to the line configuration. Check early that `twin2-viz`'s plugin
-  group lets Volume 3 replace the mouse mapping and the station boxes; if not,
-  `twin2-viz` is the one crate to copy.
+  configuration next to the line configuration. Checked on 22 October: `TwinVizPlugins`
+  lets Volume 3 leave out the mouse mapping (`TwinCameraPlugin`), the station boxes
+  (`TwinStationBoxesPlugin`), the panels and the keys, and keep the scene; a station's
+  transform stands at its footprint, unscaled, so models go below it as children.
 - **The comparison closes the circle:** every piece of interface Volume 1 built by
   hand (inspector, dashboard, node editor, camera input, keys) next to the crate that
   replaced it, with what each cost in dependencies and in waiting for releases.
@@ -1515,10 +1533,8 @@ Suggested order:
 10. **Chapter 15, the capstone, and the twin pieces of the earlier chapters**, after
     Volume 2's Chapter 20 and the tagged release of the `twin2-*` crates. Each written
     chapter describes its piece (`twin2-workbench` in Chapter 2); the pieces are built
-    in one pass on the tagged twin, which also needs Volume 2's refactorings 7 and 10:
-    on 19 October `twin2-viz`'s `TwinVizPlugin` still adds the 3D scene and the
-    Feathers panels together, and KPIs, alarms and speed are still resources (Sections
-    9.3 and 9.7).
+    in one pass on the tagged twin. Volume 2's refactorings, which the pieces rely on,
+    are all done since 22 October (Sections 9.3 and 9.7).
 
 ### 10.2 Chapter status on 22 October
 
@@ -1533,7 +1549,7 @@ waits. Sections 10 and 10.1 have the details.
 |---|---|---|
 | Vol. 2: 12 Vehicles and routing | a navigation crate: `bevy_landmass` (draft #195 on a `bevy-0.20` branch built on rc.1, unchanged since 20 September) or `vleue_navigator` (main on 0.19.1, only Dependabot's #149). Avian 0.8's half (vehicles as bodies, `MoveAndSlide`) is ready | track-guided vehicles on a graph (Volume 1, Chapter 8), at Volume 2's cutoff in mid-January 2027 |
 | Vol. 2: 18 Robots | Copper (`cu29`): master on Bevy 0.19.1 and Avian 0.7, 1.3.1 a backport, no 0.20 PR. `zenoh` and `ros2-client` do not depend on Bevy | Zenoh and the ROS 2 section without Copper's simulation, at the January cutoff |
-| Vol. 2: 20 Capstone | Chapter 12, or its fallback; refactorings 7 and 10 (Section 9.3), still partly done: `TwinVizPlugin` adds the 3D scene and the Feathers panels together, and `LineKpis`, `AlarmLog` and `SimSpeed` are still resources. Chapter 18 adds no piece | last in Volume 2; its tagged release of the `twin2-*` crates unblocks Volume 3's twin pieces |
+| Vol. 2: 20 Capstone | Chapter 12, or its fallback. Chapter 18 adds no piece; refactorings 7 and 10, the last open ones, were finished on 22 October | last in Volume 2; its tagged release of the `twin2-*` crates unblocks Volume 3's twin pieces |
 | Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
 | Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, open) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
 | Vol. 3: 13 Reality capture | `bevy_gaussian_splatting`: a contributor's port with new features (#240, 20 October), open and blocked; default features need nightly Rust | most likely the next edition |
@@ -1947,6 +1963,57 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 22 October 2026: Volume 2's refactorings 7 and 10
+
+The last two of the twin's twelve refactorings (Section 9.3), which Chapter 20 needs and
+every twin piece of Volume 3 relies on, were finished in the code.
+
+- **Refactoring 10, line-wide state on the line entity:**
+  - `LineKpis`, `KpiHistory`, `AlarmLog`, `PartSerials` and `SimSpeed` are components
+    (`type_path = "twin"`), required by `ProductionLine`. `KpiHistory` and
+    `PartSerials` went with the three the plan names, since the rebuild reset all four
+    together and Volume 2, Chapter 3 had already named them.
+  - A rebuild needs no resets: the new line brings fresh values, and keeps the old
+    line's run state and speed. The core's systems read the line through `Single`; an
+    observer or a system without a line is skipped.
+  - `SimSpeed` is not saved. `TwinCorePlugin::speed` (`with_speed`) sets the first
+    line's speed, where six programs inserted the resource before; a loaded line keeps
+    the speed of the line it replaces.
+  - Scenario format 2 (`twin2-scenarios`): the four are saved on the line, the header
+    is the only resource; `line_state_onto_the_line`, the first migration, moves a
+    format 1 file's resources onto the line entity. `line1-format2.scn.ron` is
+    committed, saved by the ignored test, and a new test checks the migrated values.
+  - Helpers for code that holds a `World`: `line_state`, `line_state_mut`, and
+    `run_time_s`, which is zero before the first update, when there is no line yet;
+    tests and batch loops that read the KPI resource before their first update use it.
+- **Refactoring 7, the view split:** `TwinVizPlugins`, a plugin group of six:
+  `TwinScenePlugin`, `TwinStationBoxesPlugin`, `TwinCameraPlugin`,
+  `TwinSelectionPlugin`, `TwinPanelsPlugin` (the only one with UI, Feathers) and
+  `TwinKeysPlugin`. A station's transform now stands at its footprint, unscaled; its
+  box is a child (`StationBox`) that follows the station's size and `Pickable`, so
+  that the physical view's `Pickable::IGNORE` on stations (Volume 2, Chapter 10)
+  still takes the box out of mesh picking. Parts, labels and the selection box are
+  placed from `Placement`.
+- **Results unchanged:** `twin2-core`'s determinism and rebuild tests, the physical
+  mode's determinism test, and Volume 2, Chapter 3's runs (179 good parts after a
+  resumed third hour, the same 20 branches) give the same numbers.
+- **Checks:** `run_examples.py --volume 2 --tests`: 102 passed, 1 failed, the window of
+  `ch04_live_rules`, which caught a query conflict in the new `follow_stations` (two
+  queries touching `Pickable`; `Without<Station>` on the boxes). After the fix the
+  program and the other windows with the twin's view (`twin2-app`,
+  `ch19_commissioning`) pass, and their screenshots match the book's, pixel for pixel
+  but for one alarm's time stamp, which depends on when the file watcher sees a rule
+  file. Every crate's tests pass, and nothing builds with warnings; `cargo fmt --check`
+  still fails only at `twin2-protocols/src/node/hil.rs:311`, as before.
+- **Reruns for the text:** Chapter 3's save, resume and branch runs and its BRP session
+  against `twin2-headless --serve`, now reporting format 2.
+- **Text changed:** Volume 2, Chapters 1 (the rebuild), 3 (the twin's saved list, its
+  format, the outputs of its runs, and the parenthesis on the twin's own move), 6 and 7
+  (`TwinVizPlugins`, the line's `SimSpeed`), and the sketch of Chapter 20; Volume 3,
+  Chapter 2 (the view split it relies on).
+- **Not done:** a tag for the twin's release; it follows Chapter 20 (decision 30).
+- **Changed in the plan:** Sections 1, 9.3, 9.6, 9.7, 10.1 and 10.2.
 
 ### 22 October 2026: Volume 3, Chapter 10, up to its outlines
 

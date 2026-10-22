@@ -105,7 +105,7 @@ impl Plugin for TwinPhysicsPlugin {
                     in_state(AppState::Ready).and_then(resource_changed::<LineConfig>),
                 ),
             )
-            .add_systems(First, cap_speed.run_if(resource_changed::<SimSpeed>));
+            .add_systems(First, cap_speed);
 
         // Every fixed schedule on the single-threaded executor, as the core
         // does for `FixedUpdate`. Avian's own schedules already use it, and
@@ -143,10 +143,13 @@ fn keep_physics_step(mut config: ResMut<LineConfig>) {
 
 // ANCHOR: cap_speed
 /// Caps the speed in the physical mode. Runs in `First`, before the core
-/// applies `SimSpeed` to the virtual clock in `PreUpdate`.
-fn cap_speed(mut speed: ResMut<SimSpeed>) {
-    if speed.0 > MAX_SPEED {
-        speed.0 = MAX_SPEED;
+/// applies the line's `SimSpeed` to the virtual clock in `PreUpdate`, and
+/// only looks at a speed that changed.
+fn cap_speed(mut speeds: Query<&mut SimSpeed, Changed<SimSpeed>>) {
+    for mut speed in &mut speeds {
+        if speed.0 > MAX_SPEED {
+            speed.0 = MAX_SPEED;
+        }
     }
 }
 // ANCHOR_END: cap_speed

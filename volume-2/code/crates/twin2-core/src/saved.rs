@@ -10,6 +10,10 @@
 //! stream) and the global generator (it has no place on the line), the
 //! application state (it belongs to the process) and `SimSpeed` (how fast
 //! this process runs the twin, not part of the twin's state).
+//!
+//! Since refactoring 10 (the scenario format 2 of `twin2-scenarios`), the
+//! line-wide state is on the line entity, so there are no resources to save:
+//! a file holds entities and its header.
 
 use std::any::TypeId;
 
@@ -26,17 +30,23 @@ use crate::random::{CycleTimeRng, FailureRng, OrdersRng, QualityRng, RepairRng};
 use crate::sim::PartSerials;
 
 // ANCHOR: saved_components
-/// The components of the model's entities that a scenario saves: the line,
-/// its stations with their random streams, the conveyors and the parts.
+/// The components of the model's entities that a scenario saves: the line
+/// with its measurements, its stations with their random streams, the
+/// conveyors and the parts.
 pub fn saved_components() -> WorldFilter {
     WorldFilter::deny_all()
         .allow::<Name>()
-        // The line entity.
+        // The line entity: its run, its clock, and since refactoring 10 the
+        // run's measurements and the serial numbers handed out so far.
         .allow::<ProductionLine>()
         .allow::<RunState>()
         .allow::<SimClock>()
         .allow::<LineRun>()
         .allow::<LineStations>()
+        .allow::<LineKpis>()
+        .allow::<KpiHistory>()
+        .allow::<AlarmLog>()
+        .allow::<PartSerials>()
         // Which rule files the run used, in which versions (Chapter 4).
         .allow::<RuleVersions>()
         // Stations, with their four streams.
@@ -66,16 +76,6 @@ pub fn saved_components() -> WorldFilter {
         .allow::<FromStation>()
         .allow::<ToStation>()
         .allow::<Part>()
-}
-
-/// The line-wide resources a scenario saves: the run's measurements and the
-/// serial numbers handed out so far.
-pub fn saved_resources() -> WorldFilter {
-    WorldFilter::deny_all()
-        .allow::<LineKpis>()
-        .allow::<KpiHistory>()
-        .allow::<AlarmLog>()
-        .allow::<PartSerials>()
 }
 // ANCHOR_END: saved_components
 

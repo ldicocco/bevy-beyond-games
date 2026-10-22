@@ -28,6 +28,7 @@ fn twin(config: LineConfig, control: bool) -> App {
         },
         TwinCorePlugin {
             config: Some(config),
+            ..default()
         },
     ));
     if control {
@@ -45,15 +46,15 @@ fn twin(config: LineConfig, control: bool) -> App {
 }
 
 fn run_hours(app: &mut App, hours: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + hours * 3600.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target - 1e-6 {
+    let target = run_time_s(app.world()) + hours * 3600.0;
+    while run_time_s(app.world()) < target - 1e-6 {
         app.update();
     }
 }
 
 /// What a run produced, compared bit for bit.
 fn outcome(app: &mut App) -> (u64, u64, u64, u64, u32, u32) {
-    let kpis = app.world().resource::<LineKpis>().clone();
+    let kpis = line_state::<LineKpis>(app.world()).clone();
     let mut stations = app.world_mut().query::<&StationStats>();
     let (failures, services) =
         stations.iter(app.world()).fold((0, 0), |(f, s), stats| {
@@ -107,8 +108,8 @@ fn the_built_in_controller_keeps_volume_1s_behavior() {
 fn volume_1s_properties_hold_with_the_controllers() {
     let mut app = twin(LineConfig::default(), true);
     run_hours(&mut app, 50.0);
-    let kpis = app.world().resource::<LineKpis>().clone();
-    let released = app.world().resource::<PartSerials>().released;
+    let kpis = line_state::<LineKpis>(app.world()).clone();
+    let released = line_state::<PartSerials>(app.world()).released;
     assert_eq!(released, kpis.completed + kpis.scrapped + kpis.wip as u64);
     let lambda_w = kpis.departed_time_sum_s / kpis.sim_seconds;
     assert!((kpis.avg_wip - lambda_w).abs() / kpis.avg_wip < 0.02);
@@ -165,7 +166,7 @@ fn a_failing_rule_falls_back_and_raises_one_alarm() {
     config.stations[1].rules.dispatch = "rules/broken.rhai".to_string();
     let mut app = twin(config, true);
     run_hours(&mut app, 0.5);
-    let alarms = app.world().resource::<AlarmLog>();
+    let alarms = line_state::<AlarmLog>(app.world());
     let alarm = alarms
         .recent
         .iter()
@@ -181,7 +182,7 @@ fn a_failing_rule_falls_back_and_raises_one_alarm() {
     assert!(rule.calls > 0);
     assert_eq!(rule.failures, rule.calls);
     // One alarm for the rule's version, not one per call.
-    assert_eq!(app.world().resource::<AlarmLog>().notices, 1);
+    assert_eq!(line_state::<AlarmLog>(app.world()).notices, 1);
 }
 // ANCHOR_END: failure_test
 

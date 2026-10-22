@@ -261,7 +261,7 @@ pub fn add_obstacle(app: &mut App, args: &Args) -> Result<(), String> {
 
 /// The alarms of the line's watch (Volume 2, Chapter 10), oldest first.
 pub fn jam_alarms(world: &World) -> Vec<String> {
-    let alarms = world.resource::<AlarmLog>();
+    let alarms = line_state::<AlarmLog>(world);
     alarms
         .recent
         .iter()
@@ -377,8 +377,8 @@ fn parse<T: std::str::FromStr>(flag: &str, value: &str) -> T {
 // ANCHOR: report
 /// A plain-text KPI report of the current state of the twin.
 pub fn kpi_report(world: &mut World) -> String {
-    let kpis = world.resource::<LineKpis>().clone();
-    let alarms = world.resource::<AlarmLog>().failures;
+    let kpis = line_state::<LineKpis>(world).clone();
+    let alarms = line_state::<AlarmLog>(world).failures;
     let mut out = String::new();
     let _ = writeln!(out, "Line KPIs after {:.1} h", kpis.sim_seconds / 3600.0);
     let _ = writeln!(
@@ -506,7 +506,7 @@ fn rules_report(world: &mut World, out: &mut String) {
         }
     }
     if due_dates {
-        let kpis = world.resource::<LineKpis>();
+        let kpis = line_state::<LineKpis>(world);
         let _ = writeln!(
             out,
             "  due dates: {} of {} parts late, {:.1} min late on average",

@@ -149,8 +149,7 @@ fn read_keys(
 /// Applies the actions. The model data they change is the line's `RunState`.
 fn apply_actions(
     mut actions: MessageReader<DashboardAction>,
-    mut lines: Query<&mut RunState, With<ProductionLine>>,
-    kpis: Res<LineKpis>,
+    mut lines: Query<(&mut RunState, &LineKpis), With<ProductionLine>>,
     mut run: ResMut<DashboardRun>,
     mut pane: ResMut<Pane>,
     mut exit: MessageWriter<AppExit>,
@@ -168,7 +167,7 @@ fn apply_actions(
                 };
             }
             DashboardAction::TogglePause if !finished => {
-                if let Ok(mut state) = lines.single_mut() {
+                if let Ok((mut state, _)) = lines.single_mut() {
                     *state = match *state {
                         RunState::Running => RunState::Paused,
                         RunState::Paused => RunState::Running,
@@ -177,7 +176,7 @@ fn apply_actions(
                 }
             }
             DashboardAction::NextHour if !finished && run.chunk_s.is_some() => {
-                if let Ok(mut state) = lines.single_mut()
+                if let Ok((mut state, kpis)) = lines.single_mut()
                     && *state == RunState::Paused
                 {
                     let next_hour = (kpis.sim_seconds / 3600.0).floor() + 1.0;
@@ -193,31 +192,27 @@ fn apply_actions(
 
 /// Pauses the line again once a step has reached its hour.
 fn end_step(
-    kpis: Res<LineKpis>,
     mut run: ResMut<DashboardRun>,
-    mut lines: Query<&mut RunState, With<ProductionLine>>,
+    line: Single<(&mut RunState, &LineKpis), With<ProductionLine>>,
 ) {
+    let (mut state, kpis) = line.into_inner();
     if let Some(until) = run.step_until_s
         && kpis.sim_seconds >= until
     {
         run.step_until_s = None;
-        if let Ok(mut state) = lines.single_mut() {
-            *state = RunState::Paused;
-        }
+        *state = RunState::Paused;
     }
 }
 
 /// Pauses the line when the run reaches its target, and notes the time.
 fn pause_at_target(
-    kpis: Res<LineKpis>,
     mut run: ResMut<DashboardRun>,
-    mut lines: Query<&mut RunState, With<ProductionLine>>,
+    line: Single<(&mut RunState, &LineKpis), With<ProductionLine>>,
 ) {
+    let (mut state, kpis) = line.into_inner();
     if run.reached_at.is_none() && run.target_s.is_some_and(|t| kpis.sim_seconds >= t) {
         run.reached_at = Some(run.started.elapsed());
-        if let Ok(mut state) = lines.single_mut() {
-            *state = RunState::Paused;
-        }
+        *state = RunState::Paused;
     }
 }
 
@@ -254,14 +249,16 @@ pub fn release_terminal(world: &mut World) {
 }
 
 // ANCHOR: twin_dashboard_view
-/// Everything the dashboard shows, borrowed from the World.
+/// Everything the dashboard shows, borrowed from the World. The KPIs, their
+/// history and the alarm log are the line entity's: without a line, there
+/// is nothing to draw, and the drawing system is skipped.
 #[derive(SystemParam)]
 pub struct TwinDashboardView<'w, 's> {
     run: Res<'w, DashboardRun>,
     pane: Res<'w, Pane>,
-    kpis: Res<'w, LineKpis>,
-    history: Res<'w, KpiHistory>,
-    alarms: Res<'w, AlarmLog>,
+    kpis: Single<'w, 's, &'static LineKpis>,
+    history: Single<'w, 's, &'static KpiHistory>,
+    alarms: Single<'w, 's, &'static AlarmLog>,
     config: Option<Res<'w, LineConfig>>,
     lines: Query<'w, 's, &'static RunState, With<ProductionLine>>,
     stations: Query<

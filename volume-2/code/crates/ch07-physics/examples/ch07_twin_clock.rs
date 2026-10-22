@@ -47,6 +47,7 @@ fn twin_app(mode: Mode) -> App {
             step_s,
             ..default()
         }),
+        ..default()
     };
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin, core));
@@ -99,13 +100,13 @@ fn main() {
     ] {
         let mut app = twin_app(mode);
         let started = Instant::now();
-        while app.world().resource::<LineKpis>().sim_seconds < RUN.as_secs_f64() {
+        while run_time_s(app.world()) < RUN.as_secs_f64() {
             app.update();
         }
         let wall = started.elapsed().as_secs_f64();
         let fixed = app.world().resource::<Time<Fixed>>();
         let ticks = (fixed.elapsed_secs_f64() / fixed.timestep().as_secs_f64()).round();
-        let kpis = app.world().resource::<LineKpis>();
+        let kpis = line_state::<LineKpis>(app.world());
         let physics = app.world().get_resource::<Time<Physics>>();
         assert!(physics.is_none_or(|p| p.elapsed() == fixed.elapsed()));
         println!(

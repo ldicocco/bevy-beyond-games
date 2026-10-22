@@ -22,9 +22,10 @@ use crate::events::*;
 use crate::model::*;
 use crate::random::{CycleTimeRng, FailureRng, OrdersRng, QualityRng, RepairRng};
 
-/// Hands out serial numbers and counts every part ever released.
-#[derive(Resource, Reflect, Debug, Default, Clone)]
-#[reflect(Resource)]
+/// On the line entity: hands out serial numbers and counts every part the
+/// line released.
+#[derive(Component, Reflect, Debug, Default, Clone)]
+#[reflect(Component, Default)]
 #[type_path = "twin"]
 pub struct PartSerials {
     pub released: u64,
@@ -429,7 +430,11 @@ fn pick_up(
 /// A new part at the head of the line, with a due date if the line gives
 /// its parts due dates.
 fn release_part(world: &mut World, station: Entity, now: f64) -> Entity {
-    let (name, mut part) = world.resource_mut::<PartSerials>().new_part(now);
+    let mut serials = world.query_filtered::<&mut PartSerials, With<ProductionLine>>();
+    let (name, mut part) = serials
+        .single_mut(world)
+        .expect("parts are released on a line")
+        .new_part(now);
     let window = world
         .get_resource::<LineConfig>()
         .and_then(|config| config.due_window_min);

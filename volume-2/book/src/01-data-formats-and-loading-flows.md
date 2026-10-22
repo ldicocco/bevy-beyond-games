@@ -1021,7 +1021,9 @@ the configuration in `BuiltLine` so that no rebuild follows.
 
 The new run starts at the line's current simulated time: `line_clock` reads the
 `SimClock` that Chapter 3 put on the line entity, and the new line's `LineRun` records
-it, so that its KPIs count from zero.
+it, so that its KPIs count from zero. The KPIs themselves, their history, the alarm log
+and the part serials are on the line entity too (refactoring 10, Chapter 20): the new
+line brings fresh ones, and only its run state and its speed are the old line's.
 
 The tests exercise the path end to end. `twin2-scenarios` edits the loaded files in
 memory, which writes the same `AssetEvent::Modified` as a reload from disk, and checks

@@ -85,14 +85,13 @@ pub fn commissioning_twin(options: &TwinOptions) -> Result<App, String> {
             ..default()
         },
         StatesPlugin,
-        TwinCorePlugin::default(),
+        TwinCorePlugin::default().with_speed(options.speed),
         TwinScenariosPlugin {
             plant: options.plant.clone(),
             seed: options.seed,
         },
         TwinControlPlugin,
-    ))
-    .insert_resource(SimSpeed(options.speed));
+    ));
     twin2_app::add_physics(&mut app, true)?;
     let protocols = ProtocolOptions {
         modbus: options.modbus,

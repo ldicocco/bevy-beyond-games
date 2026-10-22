@@ -40,6 +40,7 @@ fn record_run(path: &Path) {
     };
     let core = TwinCorePlugin {
         config: Some(config),
+        ..default()
     };
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin, core, McapRecorderPlugin))
@@ -57,7 +58,7 @@ fn record_run(path: &Path) {
         .set_max_delta(step * STEPS_PER_UPDATE);
     app.finish();
     app.cleanup();
-    while app.world().resource::<LineKpis>().sim_seconds < HOURS * 3600.0 - 1e-6 {
+    while run_time_s(app.world()) < HOURS * 3600.0 - 1e-6 {
         app.update();
     }
     stop_recording(app.world_mut()).unwrap();

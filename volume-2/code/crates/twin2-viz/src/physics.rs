@@ -6,9 +6,11 @@
 //! colliders, the belts' entry lasers and jammed parts are drawn, and `J`
 //! lays an obstacle across the first belt (and clears it again).
 //!
-//! Required: `TwinVizPlugin`, and `twin2_physics::TwinPhysicsPlugin` and
-//! `PhysicalTransportPlugin` in the app. Insert `PartLook` with the physical parts' size before
-//! `TwinVizPlugin`, so the view draws parts at the size of their bodies.
+//! Required: `TwinScenePlugin` and `TwinSelectionPlugin` (both in
+//! `TwinVizPlugins`), and `twin2_physics::TwinPhysicsPlugin` and
+//! `PhysicalTransportPlugin` in the app. It inserts `PartLook` with the
+//! physical parts' size: add it before `TwinScenePlugin`, so the view draws
+//! parts at the size of their bodies.
 
 use avian3d::prelude::*;
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
@@ -23,8 +25,8 @@ use twin2_physics::watch::{
     BodyOf, Jammed, Obstacle, QueueLaser, StationBody, drop_obstacle, first_belt,
 };
 
-use crate::inspector::SelectedStation;
 use crate::scene3d::PartLook;
+use crate::selection::SelectedStation;
 
 /// Where the physical mode's view starts.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]

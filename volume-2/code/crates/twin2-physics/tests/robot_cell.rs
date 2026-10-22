@@ -23,6 +23,7 @@ fn twin(seed: u64) -> App {
             step_s: PHYSICS_STEP_S,
             ..default()
         }),
+        ..default()
     };
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin, core))
@@ -36,8 +37,8 @@ fn twin(seed: u64) -> App {
 }
 
 fn run_minutes(app: &mut App, minutes: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + minutes * 60.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target - 1e-6 {
+    let target = run_time_s(app.world()) + minutes * 60.0;
+    while run_time_s(app.world()) < target - 1e-6 {
         app.update();
     }
 }
@@ -67,7 +68,7 @@ fn inspect_blocked_s(app: &mut App) -> f64 {
 fn the_cell_packs_every_finished_part() {
     let mut app = twin(42);
     run_minutes(&mut app, 30.0);
-    let completed = app.world().resource::<LineKpis>().completed;
+    let completed = line_state::<LineKpis>(app.world()).completed;
     let (robot, sequence) = robot(&mut app);
     let world = app.world_mut();
     let in_cell = world.query::<&Finished>().iter(world).count() as u32;
@@ -78,7 +79,7 @@ fn the_cell_packs_every_finished_part() {
     assert!(in_cell <= 3, "{in_cell} parts in the cell");
     assert!(sequence.placed + 1 >= sequence.picked);
     assert_ne!(sequence.step, Step::Fault);
-    let alarms = app.world().resource::<AlarmLog>();
+    let alarms = line_state::<AlarmLog>(app.world());
     assert!(
         alarms
             .recent
@@ -110,7 +111,7 @@ fn a_cell_in_a_fault_blocks_the_line() {
     let (robot, sequence) = robot(&mut app);
     assert_eq!(sequence.step, Step::Fault);
     assert_eq!(sequence.fault, Some(Step::Grip));
-    let alarms = app.world().resource::<AlarmLog>();
+    let alarms = line_state::<AlarmLog>(app.world());
     assert!(
         alarms
             .recent

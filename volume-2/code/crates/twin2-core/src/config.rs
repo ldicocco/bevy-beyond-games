@@ -14,10 +14,8 @@ use bevy::prelude::*;
 use bevy_rand::prelude::{GlobalRng, RngSeed, SeedSource};
 
 use crate::cell::{CellConfig, CellRng, DiscreteCell};
-use crate::control::{LineRun, RunState, SimClock};
+use crate::control::{LineRun, RunState, SimClock, SimSpeed, StartSpeed};
 use crate::decisions::{RuleVersions, StationRules};
-use crate::events::AlarmLog;
-use crate::kpi::{KpiHistory, LineKpis};
 use crate::model::*;
 use crate::random::{
     ChaCha8Rng, OrdersRng, StationStreams, global_seed, purpose, stream_rng,
@@ -222,12 +220,15 @@ pub struct LineReconfigured {
 /// `LineConfig`, and places the initial work in progress. Runs in
 /// `OnEnter(AppState::Ready)`, and from `RebuildLine`.
 pub fn spawn_line(world: &mut World) {
-    spawn_line_as(world, RunState::Running, 0.0);
+    let speed = world
+        .get_resource::<StartSpeed>()
+        .map_or_else(SimSpeed::default, |start| SimSpeed(start.0));
+    spawn_line_as(world, RunState::Running, speed, 0.0);
 }
 
-/// Spawns the line in `run_state`, with its clock at `now` (the clock of
-/// the line it replaces, or zero).
-fn spawn_line_as(world: &mut World, run_state: RunState, now: f64) {
+/// Spawns the line in `run_state` at `speed`, with its clock at `now` (the
+/// clock of the line it replaces, or zero).
+fn spawn_line_as(world: &mut World, run_state: RunState, speed: SimSpeed, now: f64) {
     let config = world.resource::<LineConfig>().clone();
     world
         .resource_mut::<Time<Fixed>>()
@@ -241,6 +242,7 @@ fn spawn_line_as(world: &mut World, run_state: RunState, now: f64) {
             Name::new(config.name.clone()),
             ProductionLine,
             run_state,
+            speed,
             // A run starts at the twin's current time; KPIs count from here.
             SimClock { now_s: now },
             LineRun {
@@ -292,7 +294,8 @@ fn spawn_line_as(world: &mut World, run_state: RunState, now: f64) {
             // conveyor (they got on one transit time before the run).
             let mut load = VecDeque::new();
             for _ in 0..config.initial_parts_per_conveyor {
-                let part = world.resource_mut::<PartSerials>().new_part(now);
+                let mut serials = world.get_mut::<PartSerials>(line).expect("a line");
+                let part = serials.new_part(now);
                 load.push_back(Carried {
                     part: world.spawn(part).id(),
                     entered_at: now - belt.transit_s as f64,
@@ -468,13 +471,15 @@ impl Command for RebuildLine {
 
     fn apply(self, world: &mut World) {
         let now = line_clock(world).unwrap_or_default();
+        let speed = world
+            .try_query_filtered::<&SimSpeed, With<ProductionLine>>()
+            .and_then(|mut lines| lines.single(world).ok().copied())
+            .unwrap_or_default();
         let run_state = despawn_line(world).unwrap_or_default();
-        // The new run's measurements describe only the new line.
-        world.insert_resource(LineKpis::default());
-        world.insert_resource(KpiHistory::default());
-        world.insert_resource(AlarmLog::default());
-        world.insert_resource(PartSerials::default());
-        spawn_line_as(world, run_state, now);
+        // The new line brings fresh KPIs, history, alarm log and serials of
+        // its own (refactoring 10): the new run's measurements describe only
+        // the new line. Its run state and speed are the old line's.
+        spawn_line_as(world, run_state, speed, now);
     }
 }
 

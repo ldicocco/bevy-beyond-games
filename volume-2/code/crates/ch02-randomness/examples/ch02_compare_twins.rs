@@ -80,6 +80,7 @@ fn run_version_2(seed: u64) -> Vec<HourRow> {
         StatesPlugin,
         TwinCorePlugin {
             config: Some(config),
+            ..default()
         },
     ));
     let steps_per_update = 7200;
@@ -104,13 +105,12 @@ fn run_version_2(seed: u64) -> Vec<HourRow> {
     app.finish();
     app.cleanup();
     let target_s = ((WARMUP_HOURS + HOURS) * 3600) as f64;
-    while app.world().resource::<LineKpis>().sim_seconds < target_s {
+    while run_time_s(app.world()) < target_s {
         app.update();
     }
     // The same two decimals as the CSV file of Volume 1's binary.
     let rounded = |value: f64| format!("{value:.2}").parse::<f64>().unwrap();
-    app.world()
-        .resource::<KpiHistory>()
+    line_state::<KpiHistory>(app.world())
         .hours
         .iter()
         .map(|row| HourRow {

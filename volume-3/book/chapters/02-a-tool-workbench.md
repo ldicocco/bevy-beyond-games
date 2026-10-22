@@ -2138,9 +2138,10 @@ The crate is built once Volume 2's twin has its tagged release, which Volume 3's
 depend on; the capstone (Chapter 15) assembles it with the other tools. What this
 chapter's crate establishes carries over unchanged: a view enum, view functions over a
 `ViewData` of the twin's queries, a versioned layout file, the scene tab, and the
-localization module. It relies on one of the refactorings planned for Volume 2's twin,
-the view split into plugins: today `TwinVizPlugin` adds the 3D scene and the Feathers
-panels together, and the workbench needs to take the scene and leave the panels.
+localization module. It relies on one of the refactorings of Volume 2's twin, the view
+split into plugins: `TwinVizPlugins` is a plugin group, and the workbench takes the
+scene and leaves the Feathers panels and the keys out
+(`TwinVizPlugins.build().disable::<TwinPanelsPlugin>()`).
 
 ## When not to build a workbench
 

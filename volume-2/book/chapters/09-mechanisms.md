@@ -1779,10 +1779,9 @@ A fault in the cell becomes an alarm at the cell:
 /// belt fills up and blocks the line.
 fn alarm_on_fault(
     fault: On<CellFault>,
-    line: Single<(&SimClock, &LineRun)>,
-    mut alarms: ResMut<AlarmLog>,
+    line: Single<(&SimClock, &LineRun, &mut AlarmLog)>,
 ) {
-    let (clock, run) = *line;
+    let (clock, run, mut alarms) = line.into_inner();
     alarms.notice(
         clock.now_s - run.started_at_s,
         "robot cell",
@@ -1800,7 +1799,7 @@ KPIs show why. Two tests in `tests/robot_cell.rs` say that both halves work:
 fn the_cell_packs_every_finished_part() {
     let mut app = twin(42);
     run_minutes(&mut app, 30.0);
-    let completed = app.world().resource::<LineKpis>().completed;
+    let completed = line_state::<LineKpis>(app.world()).completed;
     let (robot, sequence) = robot(&mut app);
     let world = app.world_mut();
     let in_cell = world.query::<&Finished>().iter(world).count() as u32;
@@ -1811,7 +1810,7 @@ fn the_cell_packs_every_finished_part() {
     assert!(in_cell <= 3, "{in_cell} parts in the cell");
     assert!(sequence.placed + 1 >= sequence.picked);
     assert_ne!(sequence.step, Step::Fault);
-    let alarms = app.world().resource::<AlarmLog>();
+    let alarms = line_state::<AlarmLog>(app.world());
     assert!(
         alarms
             .recent
@@ -1843,7 +1842,7 @@ fn a_cell_in_a_fault_blocks_the_line() {
     let (robot, sequence) = robot(&mut app);
     assert_eq!(sequence.step, Step::Fault);
     assert_eq!(sequence.fault, Some(Step::Grip));
-    let alarms = app.world().resource::<AlarmLog>();
+    let alarms = line_state::<AlarmLog>(app.world());
     assert!(
         alarms
             .recent

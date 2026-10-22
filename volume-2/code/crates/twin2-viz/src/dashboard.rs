@@ -1,6 +1,7 @@
 //! The KPI dashboard: a top bar with KPI cards and run controls, an alarm
 //! list and a color legend. Layout is declared with BSN (Volume 1, Chapter 15);
-//! values are written by small systems that read the core's resources.
+//! values are written by small systems that read the line entity's KPIs,
+//! alarm log and speed.
 
 use bevy::feathers::constants::fonts;
 use bevy::feathers::controls::{ButtonVariant, FeathersButton};
@@ -183,7 +184,7 @@ fn toggle_pause(_activate: On<Activate>, mut run_state: Single<&mut RunState>) {
     **run_state = toggled(**run_state);
 }
 
-fn toggled(run_state: RunState) -> RunState {
+pub(crate) fn toggled(run_state: RunState) -> RunState {
     match run_state {
         RunState::Running => RunState::Paused,
         RunState::Paused => RunState::Running,
@@ -195,7 +196,7 @@ fn toggled(run_state: RunState) -> RunState {
 fn set_speed(
     activate: On<Activate>,
     buttons: Query<&SpeedButton>,
-    mut speed: ResMut<SimSpeed>,
+    mut speed: Single<&mut SimSpeed>,
 ) {
     if let Ok(button) = buttons.get(activate.entity) {
         speed.0 = button.0;
@@ -280,19 +281,6 @@ fn scenario_controls() -> impl Scene {
     }
 }
 
-/// S saves and L loads the newest scenario, just like the buttons.
-pub(crate) fn keyboard_scenarios(
-    keys: Res<ButtonInput<KeyCode>>,
-    mut commands: Commands,
-) {
-    if keys.just_pressed(KeyCode::KeyS) {
-        commands.trigger(SaveScenario::default());
-    }
-    if keys.just_pressed(KeyCode::KeyL) {
-        commands.trigger(LoadScenario::default());
-    }
-}
-
 pub(crate) fn update_scenario_status(
     status: Res<ScenarioStatus>,
     mut text: Single<&mut Text, With<ScenarioText>>,
@@ -321,7 +309,7 @@ fn legend_chip(status: StationStatus, text: &'static str) -> impl Scene {
 // ANCHOR: update_kpis
 /// Writes the line KPIs into the cards. Runs only when the KPIs changed.
 pub(crate) fn update_kpi_cards(
-    kpis: Res<LineKpis>,
+    kpis: Single<&LineKpis>,
     mut texts: Query<(&KpiField, &mut Text)>,
 ) {
     for (field, mut text) in &mut texts {
@@ -337,10 +325,9 @@ pub(crate) fn update_kpi_cards(
 // ANCHOR_END: update_kpis
 
 pub(crate) fn update_header(
-    kpis: Res<LineKpis>,
+    line: Single<(&LineKpis, &SimSpeed)>,
     config: Res<LineConfig>,
     state: Res<State<SimState>>,
-    speed: Res<SimSpeed>,
     mut title: Single<&mut Text, (With<LineTitle>, Without<ClockText>)>,
     mut clock: Single<&mut Text, (With<ClockText>, Without<LineTitle>)>,
 ) {
@@ -349,6 +336,7 @@ pub(crate) fn update_header(
         SimState::Running => "RUNNING",
         SimState::Paused => "PAUSED",
     };
+    let (kpis, speed) = *line;
     clock.0 = format!("{}  {}  x{}", hms(kpis.sim_seconds), state, speed.0);
 }
 
@@ -356,7 +344,7 @@ pub(crate) fn update_header(
 /// (a button, the keyboard, a remote client).
 pub(crate) fn sync_controls(
     state: Res<State<SimState>>,
-    speed: Res<SimSpeed>,
+    speed: Single<&SimSpeed>,
     mut pause_caption: Single<&mut Text, With<PauseCaption>>,
     mut speed_buttons: Query<(&SpeedButton, &mut ButtonVariant)>,
 ) {
@@ -370,7 +358,7 @@ pub(crate) fn sync_controls(
 }
 
 pub(crate) fn update_alarms(
-    log: Res<AlarmLog>,
+    log: Single<&AlarmLog>,
     mut text: Single<&mut Text, With<AlarmText>>,
 ) {
     if log.recent.is_empty() {
@@ -385,16 +373,6 @@ pub(crate) fn update_alarms(
         .map(|alarm| format!("{}  {:<8}{}", hms(alarm.at_s), alarm.station, alarm.text))
         .collect();
     text.0 = lines.join("\n");
-}
-
-/// Space toggles pause, just like the button.
-pub(crate) fn keyboard_pause(
-    keys: Res<ButtonInput<KeyCode>>,
-    mut run_state: Single<&mut RunState>,
-) {
-    if keys.just_pressed(KeyCode::Space) {
-        **run_state = toggled(**run_state);
-    }
 }
 
 /// Formats simulated seconds as `hh:mm:ss`.

@@ -704,7 +704,7 @@ fn state_hash(world: &mut World) -> u64 {
         rows.push((key, values));
     }
     rows.sort_by(|a, b| a.0.cmp(&b.0));
-    let kpis = world.resource::<LineKpis>();
+    let kpis = line_state::<LineKpis>(world);
     let summary = format!("{} {} {}", kpis.completed, kpis.scrapped, kpis.avg_wip);
     let bytes = rows
         .iter()

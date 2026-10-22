@@ -15,6 +15,7 @@ fn test_app(config: LineConfig, tags: Option<TagMap>) -> App {
     let mut app = App::new();
     let core = TwinCorePlugin {
         config: Some(config),
+        ..default()
     };
     app.add_plugins((MinimalPlugins, StatesPlugin, core))
         .insert_resource(TimeUpdateStrategy::FixedTimesteps(STEPS_PER_UPDATE));
@@ -31,8 +32,8 @@ fn test_app(config: LineConfig, tags: Option<TagMap>) -> App {
 }
 
 fn run_hours(app: &mut App, hours: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + hours * 3600.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target - 1e-6 {
+    let target = run_time_s(app.world()) + hours * 3600.0;
+    while run_time_s(app.world()) < target - 1e-6 {
         app.update();
     }
 }
@@ -118,7 +119,7 @@ fn sensors_follow_the_plant_step_by_step() {
 
 /// What a run produced, compared bit for bit.
 fn outcome(app: &App) -> (u64, u64, u64, u64) {
-    let kpis = app.world().resource::<LineKpis>();
+    let kpis = line_state::<LineKpis>(app.world());
     (
         kpis.completed,
         kpis.scrapped,

@@ -20,6 +20,7 @@ fn test_app(config: LineConfig) -> App {
     // With a configuration, the twin is `Ready` from the first frame.
     let core = TwinCorePlugin {
         config: Some(config),
+        ..default()
     };
     app.add_plugins((MinimalPlugins, StatesPlugin, core))
         .insert_resource(TimeUpdateStrategy::FixedTimesteps(STEPS_PER_UPDATE));
@@ -34,15 +35,15 @@ fn test_app(config: LineConfig) -> App {
 
 /// Advances the app until at least `hours` of simulated time have passed.
 fn run_hours(app: &mut App, hours: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + hours * 3600.0;
+    let target = run_time_s(app.world()) + hours * 3600.0;
     // The first update only initializes the clocks, so loop on the result.
-    while app.world().resource::<LineKpis>().sim_seconds < target - 1e-6 {
+    while run_time_s(app.world()) < target - 1e-6 {
         app.update();
     }
 }
 
 fn kpis(app: &App) -> LineKpis {
-    app.world().resource::<LineKpis>().clone()
+    line_state::<LineKpis>(app.world()).clone()
 }
 // ANCHOR_END: test_app
 
@@ -72,7 +73,7 @@ fn parts_are_conserved() {
     let mut app = test_app(LineConfig::default());
     run_hours(&mut app, 10.0);
     let k = kpis(&app);
-    let released = app.world().resource::<PartSerials>().released;
+    let released = line_state::<PartSerials>(app.world()).released;
     assert!(k.completed > 0);
     assert_eq!(released, k.completed + k.scrapped + k.wip as u64);
     // The WIP counter agrees with the number of Part entities.
@@ -227,7 +228,7 @@ fn failures_reach_observers_and_statistics() {
     run_hours(&mut app, 24.0);
 
     let seen = app.world().resource::<SeenFailures>().0;
-    let logged = app.world().resource::<AlarmLog>().failures;
+    let logged = line_state::<AlarmLog>(app.world()).failures;
     let mut stats = app.world_mut().query::<&StationStats>();
     let counted: u32 = stats.iter(app.world()).map(|s| s.failures).sum();
     assert!(seen > 5, "expected several failures in 24 h, saw {seen}");
@@ -257,7 +258,7 @@ fn fast_forward_matches_the_frame_driven_clock() {
 fn history_has_one_row_per_hour() {
     let mut app = test_app(LineConfig::default());
     run_hours(&mut app, 5.0);
-    let history = app.world().resource::<KpiHistory>();
+    let history = line_state::<KpiHistory>(app.world());
     let hours: Vec<u32> = history.hours.iter().map(|row| row.hour).collect();
     assert_eq!(hours, [1, 2, 3, 4, 5]);
     let good: u64 = history.hours.iter().map(|row| row.good_in_hour).sum();
@@ -353,7 +354,7 @@ fn a_new_station_rebuilds_the_line_as_a_new_run() {
     run_hours(&mut app, 2.0);
     let k = kpis(&app);
     assert!(k.sim_seconds >= 2.0 * 3600.0 && k.sim_seconds < 2.1 * 3600.0);
-    assert_eq!(app.world().resource::<KpiHistory>().hours.len(), 2);
+    assert_eq!(line_state::<KpiHistory>(app.world()).hours.len(), 2);
 }
 // ANCHOR_END: reconfigure_tests
 

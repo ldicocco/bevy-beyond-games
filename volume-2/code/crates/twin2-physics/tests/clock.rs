@@ -26,6 +26,7 @@ fn physical_app(step_s: f64) -> App {
             step_s,
             ..default()
         }),
+        ..default()
     };
     app.add_plugins((MinimalPlugins, StatesPlugin, core, TwinPhysicsPlugin))
         .init_resource::<PhysicsSteps>()
@@ -56,10 +57,7 @@ fn physics_steps_once_per_tick() {
     assert_eq!(steps, ticks(&app));
     let physics = app.world().resource::<Time<Physics>>().elapsed();
     assert_eq!(physics, app.world().resource::<Time<Fixed>>().elapsed());
-    assert_eq!(
-        app.world().resource::<LineKpis>().sim_seconds,
-        physics.as_secs_f64()
-    );
+    assert_eq!(run_time_s(app.world()), physics.as_secs_f64());
 
     // A paused line stops the virtual clock: no ticks, and no physics.
     let line = app
@@ -91,9 +89,9 @@ fn a_discrete_step_is_replaced() {
 fn speed_is_capped() {
     let mut app = physical_app(PHYSICS_STEP_S);
     app.update();
-    app.insert_resource(SimSpeed(100.0));
+    *line_state_mut::<SimSpeed>(app.world_mut()) = SimSpeed(100.0);
     app.update();
-    assert_eq!(app.world().resource::<SimSpeed>().0, MAX_SPEED);
+    assert_eq!(line_state::<SimSpeed>(app.world()).0, MAX_SPEED);
     let virt = app.world().resource::<Time<Virtual>>();
     assert_eq!(virt.relative_speed_f64(), MAX_SPEED);
 }

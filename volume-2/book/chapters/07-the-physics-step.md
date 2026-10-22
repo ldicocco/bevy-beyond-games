@@ -1070,6 +1070,7 @@ fn twin_app(mode: Mode) -> App {
             step_s,
             ..default()
         }),
+        ..default()
     };
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin, core));
@@ -1195,7 +1196,7 @@ impl Plugin for TwinPhysicsPlugin {
                     in_state(AppState::Ready).and_then(resource_changed::<LineConfig>),
                 ),
             )
-            .add_systems(First, cap_speed.run_if(resource_changed::<SimSpeed>));
+            .add_systems(First, cap_speed);
 
         // Every fixed schedule on the single-threaded executor, as the core
         // does for `FixedUpdate`. Avian's own schedules already use it, and
@@ -1239,15 +1240,19 @@ fn keep_physics_step(mut config: ResMut<LineConfig>) {
 
 It runs when the twin becomes ready, before the set `TwinStartup` builds the line, and
 again whenever the configuration changes. The second guard caps the speed. The
-window's speed buttons write `SimSpeed`, and the core turns it into the virtual
-clock's relative speed in `PreUpdate`; the cap runs in `First`, before that:
+window's speed buttons write the line entity's `SimSpeed`, and the core turns it into
+the virtual clock's relative speed in `PreUpdate`; the cap runs in `First`, before
+that, on a speed that changed:
 
 ```rust
 /// Caps the speed in the physical mode. Runs in `First`, before the core
-/// applies `SimSpeed` to the virtual clock in `PreUpdate`.
-fn cap_speed(mut speed: ResMut<SimSpeed>) {
-    if speed.0 > MAX_SPEED {
-        speed.0 = MAX_SPEED;
+/// applies the line's `SimSpeed` to the virtual clock in `PreUpdate`, and
+/// only looks at a speed that changed.
+fn cap_speed(mut speeds: Query<&mut SimSpeed, Changed<SimSpeed>>) {
+    for mut speed in &mut speeds {
+        if speed.0 > MAX_SPEED {
+            speed.0 = MAX_SPEED;
+        }
     }
 }
 ```

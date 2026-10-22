@@ -2958,14 +2958,13 @@ fn start_twin(stop: Arc<AtomicBool>) -> (SocketAddr, std::thread::JoinHandle<()>
                 ..default()
             },
             StatesPlugin,
-            TwinCorePlugin::default(),
+            TwinCorePlugin::default().with_speed(SPEED),
             TwinScenariosPlugin {
                 plant: "line1-plc".to_string(),
                 seed: Some(42),
             },
             TwinControlPlugin,
-        ))
-        .insert_resource(SimSpeed(SPEED));
+        ));
         let options = ProtocolOptions {
             modbus: Some("127.0.0.1:0".parse().expect("an address")),
             modbus_watchdog_s: Some(30.0),

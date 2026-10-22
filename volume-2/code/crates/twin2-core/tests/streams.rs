@@ -22,6 +22,7 @@ fn test_app(config: LineConfig) -> App {
     let mut app = App::new();
     let core = TwinCorePlugin {
         config: Some(config),
+        ..default()
     };
     app.add_plugins((MinimalPlugins, StatesPlugin, core))
         .insert_resource(TimeUpdateStrategy::FixedTimesteps(STEPS_PER_UPDATE));
@@ -39,9 +40,9 @@ fn start(mut app: App) -> App {
 }
 
 fn run_hours(app: &mut App, hours: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + hours * 3600.0;
+    let target = run_time_s(app.world()) + hours * 3600.0;
     // The first update only initializes the clocks, so loop on the result.
-    while app.world().resource::<LineKpis>().sim_seconds < target - 1e-6 {
+    while run_time_s(app.world()) < target - 1e-6 {
         app.update();
     }
 }
@@ -116,7 +117,7 @@ fn repairs_with_scrap_rate(mill_scrap_rate: f32) -> (Vec<f32>, u64) {
         .filter(|(name, _)| name == "Mill")
         .map(|(_, repair_s)| *repair_s)
         .collect();
-    (mill, app.world().resource::<LineKpis>().completed)
+    (mill, line_state::<LineKpis>(app.world()).completed)
 }
 
 // ANCHOR: crn_test
@@ -169,7 +170,7 @@ fn same_results_under_shuffled_schedules() {
         }
         let mut app = start(app);
         run_hours(&mut app, 4.0);
-        let k = app.world().resource::<LineKpis>().clone();
+        let k = line_state::<LineKpis>(app.world()).clone();
         (k.completed, k.scrapped, k.lead_time_sum_s.to_bits())
     };
     let reference = run(None);

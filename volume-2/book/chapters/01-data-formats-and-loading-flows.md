@@ -2005,13 +2005,15 @@ impl Command for RebuildLine {
 
     fn apply(self, world: &mut World) {
         let now = line_clock(world).unwrap_or_default();
+        let speed = world
+            .try_query_filtered::<&SimSpeed, With<ProductionLine>>()
+            .and_then(|mut lines| lines.single(world).ok().copied())
+            .unwrap_or_default();
         let run_state = despawn_line(world).unwrap_or_default();
-        // The new run's measurements describe only the new line.
-        world.insert_resource(LineKpis::default());
-        world.insert_resource(KpiHistory::default());
-        world.insert_resource(AlarmLog::default());
-        world.insert_resource(PartSerials::default());
-        spawn_line_as(world, run_state, now);
+        // The new line brings fresh KPIs, history, alarm log and serials of
+        // its own (refactoring 10): the new run's measurements describe only
+        // the new line. Its run state and speed are the old line's.
+        spawn_line_as(world, run_state, speed, now);
     }
 }
 
@@ -2043,7 +2045,9 @@ pub fn despawn_line(world: &mut World) -> Option<RunState> {
 
 The new run starts at the line's current simulated time: `line_clock` reads the
 `SimClock` that Chapter 3 put on the line entity, and the new line's `LineRun` records
-it, so that its KPIs count from zero.
+it, so that its KPIs count from zero. The KPIs themselves, their history, the alarm log
+and the part serials are on the line entity too (refactoring 10, Chapter 20): the new
+line brings fresh ones, and only its run state and its speed are the old line's.
 
 The tests exercise the path end to end. `twin2-scenarios` edits the loaded files in
 memory, which writes the same `AssetEvent::Modified` as a reload from disk, and checks

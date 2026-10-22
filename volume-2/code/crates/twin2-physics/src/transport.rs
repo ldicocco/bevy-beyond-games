@@ -460,11 +460,10 @@ fn take_off_fallen_parts(
     fallen: Query<(Entity, &Part, &OnBelt), With<Fallen>>,
     mut conveyors: Query<(&mut Conveyor, &ToStation)>,
     names: Query<&Name>,
-    line: Single<(&SimClock, &LineRun)>,
-    mut alarms: ResMut<AlarmLog>,
+    line: Single<(&SimClock, &LineRun, &mut AlarmLog)>,
     mut stats: ResMut<TransportStats>,
 ) {
-    let (clock, run) = *line;
+    let (clock, run, mut alarms) = line.into_inner();
     for (entity, part, on_belt) in &fallen {
         let Ok((mut conveyor, to)) = conveyors.get_mut(on_belt.0) else {
             continue;

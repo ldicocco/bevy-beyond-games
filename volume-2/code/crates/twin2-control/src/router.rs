@@ -173,7 +173,7 @@ fn raise_alarm(world: &mut World, rule: &str, version: u64, station: &str, text:
         return;
     }
     let at_s = run_time_s(world);
-    world.resource_mut::<AlarmLog>().notice(at_s, station, text);
+    line_state_mut::<AlarmLog>(world).notice(at_s, station, text);
 }
 
 /// Simulated time since the start of the run, as alarms count it.
@@ -260,10 +260,9 @@ fn settled(
 /// since then raises an alarm.
 pub(crate) fn record_rule_versions(
     log: Res<RuleLog>,
-    mut lines: Query<&mut RuleVersions, With<ProductionLine>>,
+    mut lines: Query<(&mut RuleVersions, &mut AlarmLog), With<ProductionLine>>,
     unrecorded: Query<Entity, (With<ProductionLine>, Without<RuleVersions>)>,
     clocks: Query<(&SimClock, &LineRun), With<ProductionLine>>,
-    mut alarms: ResMut<AlarmLog>,
     mut commands: Commands,
 ) {
     // A line saved before Chapter 4 has no record yet.
@@ -274,7 +273,7 @@ pub(crate) fn record_rule_versions(
         .iter()
         .next()
         .map_or(0.0, |(clock, run)| clock.now_s - run.started_at_s);
-    for mut versions in &mut lines {
+    for (mut versions, mut alarms) in &mut lines {
         let loaded = versions.is_added() && !versions.entries.is_empty();
         for rule in &log.rules {
             let Some(current) = rule.versions.last() else {

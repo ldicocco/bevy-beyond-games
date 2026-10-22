@@ -21,6 +21,7 @@ fn twin(physical: bool, seed: u64) -> App {
             step_s,
             ..default()
         }),
+        ..default()
     };
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin, core));
@@ -36,14 +37,14 @@ fn twin(physical: bool, seed: u64) -> App {
 }
 
 fn run_minutes(app: &mut App, minutes: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + minutes * 60.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target - 1e-6 {
+    let target = run_time_s(app.world()) + minutes * 60.0;
+    while run_time_s(app.world()) < target - 1e-6 {
         app.update();
     }
 }
 
 fn kpis(app: &App) -> LineKpis {
-    app.world().resource::<LineKpis>().clone()
+    line_state::<LineKpis>(app.world()).clone()
 }
 
 fn lost(app: &App) -> u32 {
@@ -104,7 +105,7 @@ fn both_modes_make_the_same_line() {
     // take one that the tick of the discrete mode makes a little later.
     assert!(d.completed.abs_diff(p.completed) <= 2, "{d:?}\n{p:?}");
     assert_eq!(d.scrapped, p.scrapped);
-    let released = physical.world().resource::<PartSerials>().released;
+    let released = line_state::<PartSerials>(physical.world()).released;
     assert_eq!(released, p.completed + p.scrapped + p.wip as u64);
     assert_eq!(lost(&physical), 0);
 }
@@ -129,12 +130,12 @@ fn a_part_that_falls_off_raises_an_alarm() {
     run_minutes(&mut app, 1.0);
     assert_eq!(lost(&app), 1);
     assert!(app.world().get_entity(part).is_err(), "taken off the line");
-    let alarms = app.world().resource::<AlarmLog>();
+    let alarms = line_state::<AlarmLog>(app.world());
     let text = format!("part {serial} fell off");
     assert!(alarms.recent.iter().any(|alarm| alarm.text.contains(&text)));
     // The loss shows in the balance of parts.
     let k = kpis(&app);
-    let released = app.world().resource::<PartSerials>().released;
+    let released = line_state::<PartSerials>(app.world()).released;
     assert_eq!(released, k.completed + k.scrapped + k.wip as u64 + 1);
 }
 // ANCHOR_END: fallen_test

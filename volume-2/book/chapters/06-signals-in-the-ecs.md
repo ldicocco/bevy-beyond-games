@@ -2636,7 +2636,7 @@ actuators' feedback. The file's extension chooses the format
 (`twin2-app/src/signal_files.rs`), and Chapter 17 adds `.mcap`. Finally, the window
 shows the selected station's signals in an egui panel at the top right (`G` hides it),
 a plugin of its own, `TwinSignalPanelPlugin`, so that applications using
-`TwinVizPlugin` without signals on screen do not get it:
+`TwinVizPlugins` without signals on screen do not get it:
 
 ![The twin with the Mill selected: its thirteen signals with value, device time, quality, source and command (the program's load and service commands confirmed), and fifteen minutes of history, in which the Mill, the bottleneck, has been busy throughout.](../images/screens/ch06_twin_signals.png)
 

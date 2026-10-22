@@ -26,6 +26,7 @@ fn twin(seed: u64) -> App {
             step_s: PHYSICS_STEP_S,
             ..default()
         }),
+        ..default()
     };
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin, core))
@@ -39,15 +40,14 @@ fn twin(seed: u64) -> App {
 }
 
 fn run_minutes(app: &mut App, minutes: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + minutes * 60.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target - 1e-6 {
+    let target = run_time_s(app.world()) + minutes * 60.0;
+    while run_time_s(app.world()) < target - 1e-6 {
         app.update();
     }
 }
 
 fn jam_alarms(app: &App) -> Vec<String> {
-    app.world()
-        .resource::<AlarmLog>()
+    line_state::<AlarmLog>(app.world())
         .recent
         .iter()
         .filter(|alarm| alarm.text.contains("jammed"))

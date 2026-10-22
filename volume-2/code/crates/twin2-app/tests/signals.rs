@@ -42,15 +42,15 @@ fn plant_app(plant: &str, seed: u64) -> App {
 }
 
 fn run_hours(app: &mut App, hours: f64) {
-    let target = app.world().resource::<LineKpis>().sim_seconds + hours * 3600.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target - 1e-6 {
+    let target = run_time_s(app.world()) + hours * 3600.0;
+    while run_time_s(app.world()) < target - 1e-6 {
         app.update();
     }
 }
 
 /// What a run produced, compared bit for bit.
 fn outcome(app: &mut App) -> (u64, u64, u64, u64, Vec<(u32, u32)>) {
-    let kpis = app.world().resource::<LineKpis>().clone();
+    let kpis = line_state::<LineKpis>(app.world()).clone();
     let mut stations = app.world_mut().query::<(&Station, &StationStats)>();
     let mut per_station: Vec<_> = stations
         .iter(app.world())

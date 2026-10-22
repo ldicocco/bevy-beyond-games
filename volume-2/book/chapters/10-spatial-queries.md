@@ -2065,7 +2065,7 @@ the line, four times a second:
 #[allow(clippy::too_many_arguments)]
 fn watch_belts(
     mut commands: Commands,
-    line: Single<(&SimClock, &LineRun)>,
+    line: Single<(&SimClock, &LineRun, &mut AlarmLog)>,
     spatial: SpatialQuery,
     conveyors: Query<(&Conveyor, &PhysicalBelt, &ToStation)>,
     belts: Query<&Belt>,
@@ -2083,11 +2083,10 @@ fn watch_belts(
     is_part: Query<(), With<Part>>,
     fixtures: Query<&Fixture>,
     names: Query<&Name>,
-    mut alarms: ResMut<AlarmLog>,
     mut stats: ResMut<TransportStats>,
     mut last_look_s: Local<f64>,
 ) {
-    let (clock, run) = *line;
+    let (clock, run, mut alarms) = line.into_inner();
     let now = clock.now_s;
     if now - *last_look_s < WATCH_EVERY_S && now >= *last_look_s {
         return;

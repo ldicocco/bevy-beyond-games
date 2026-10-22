@@ -1290,7 +1290,7 @@ fn both_modes_make_the_same_line() {
     // take one that the tick of the discrete mode makes a little later.
     assert!(d.completed.abs_diff(p.completed) <= 2, "{d:?}\n{p:?}");
     assert_eq!(d.scrapped, p.scrapped);
-    let released = physical.world().resource::<PartSerials>().released;
+    let released = line_state::<PartSerials>(physical.world()).released;
     assert_eq!(released, p.completed + p.scrapped + p.wip as u64);
     assert_eq!(lost(&physical), 0);
 }

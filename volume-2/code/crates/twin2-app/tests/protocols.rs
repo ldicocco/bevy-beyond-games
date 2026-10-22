@@ -132,8 +132,8 @@ fn a_modbus_client_drives_the_external_drill() {
     assert_eq!(seen.refused_saw, Some(ExceptionCode::IllegalDataAddress));
     assert!(seen.load_feedback, "the drill's load never followed");
     // With the permission, the drill works.
-    let target = app.world().resource::<LineKpis>().sim_seconds + 1800.0;
-    while app.world().resource::<LineKpis>().sim_seconds < target {
+    let target = run_time_s(app.world()) + 1800.0;
+    while run_time_s(app.world()) < target {
         app.update();
     }
     let mut stations = app.world_mut().query::<(&Name, &StationStats)>();

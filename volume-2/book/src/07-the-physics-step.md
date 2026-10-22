@@ -723,8 +723,9 @@ says so:
 
 It runs when the twin becomes ready, before the set `TwinStartup` builds the line, and
 again whenever the configuration changes. The second guard caps the speed. The
-window's speed buttons write `SimSpeed`, and the core turns it into the virtual
-clock's relative speed in `PreUpdate`; the cap runs in `First`, before that:
+window's speed buttons write the line entity's `SimSpeed`, and the core turns it into
+the virtual clock's relative speed in `PreUpdate`; the cap runs in `First`, before
+that, on a speed that changed:
 
 ```rust
 {{#include ../../code/crates/twin2-physics/src/lib.rs:cap_speed}}

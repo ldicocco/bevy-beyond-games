@@ -38,7 +38,7 @@ use twin2_control::TwinControlPlugin;
 use twin2_core::prelude::*;
 #[cfg(feature = "physics")]
 use twin2_viz::{PhysicalViewStart, TwinPhysicsViewPlugin};
-use twin2_viz::{SelectedStation, TwinSignalPanelPlugin, TwinVizPlugin};
+use twin2_viz::{SelectedStation, TwinSignalPanelPlugin, TwinVizPlugins};
 
 // ANCHOR: main
 fn main() -> AppExit {
@@ -81,15 +81,14 @@ fn main() -> AppExit {
     // ANCHOR_END: physical_window
     app.add_plugins((
         // The line comes from the plant's files (Volume 2, Chapter 1).
-        TwinCorePlugin::default(),
+        TwinCorePlugin::default().with_speed(args.speed),
         args.scenarios(),
         // The stations' rules, built in or in files (Volume 2, Chapter 4).
         TwinControlPlugin,
-        TwinVizPlugin,
+        TwinVizPlugins,
         // Each station's sensors and actuators (Volume 2, Chapter 6).
         TwinSignalPanelPlugin,
     ))
-    .insert_resource(SimSpeed(args.speed))
     .insert_resource(InitialSelection(args.inspect))
     .add_systems(
         OnEnter(AppState::Ready),

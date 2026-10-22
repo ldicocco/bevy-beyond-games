@@ -113,14 +113,23 @@ Plan:
     apart from the model, so a loaded scenario can unload and rebuild the view
     (Chapter 3), the signal panel joins without touching the scene (Chapter 6), and
     collider picking replaces mesh picking in the scene alone (Chapter 10). Volume 3's
-    workbench and schematic rely on the split (Volume 3, Chapters 2, 8 and 9).
+    workbench and schematic rely on the split (Volume 3, Chapters 2, 8 and 9). Done
+    on 22 October: `TwinVizPlugins`, a plugin group of the scene, the station boxes
+    (children of the stations, so that models can take their place), the camera, the
+    selection, the Feathers panels and the keys, each of which an application can
+    leave out.
   - **10. Line-wide state on the line entity.** KPIs, alarms, speed and run state leave
     resources and the state machine, so a saved scenario, the terminal dashboard and
     BRP clients find the line's whole state in one place (Chapters 3, 15). `SimState`
     stays and follows the run state, so Volume 1's run conditions keep working
     (decision 31). Volume 3's
     replication, which sees only entities, relies on it (Volume 3, Chapter 14;
-    decision 20).
+    decision 20). Done on 22 October: `LineKpis`, `KpiHistory`, `AlarmLog`,
+    `PartSerials` and `SimSpeed` are components that `ProductionLine` requires, so a
+    rebuilt line starts fresh without resets; the scenario format 2 saves them on the
+    line, and its migration moves a format 1 file's resources there; the speed is not
+    saved, and a rebuilt or loaded line keeps the old one (`TwinCorePlugin::speed` sets
+    the first).
   - **11. Saveable random state.** Generators that reflect, so scenarios restore them
     (Chapters 2, 3).
   - **12. A loading state.** The application starts by loading its configuration, not

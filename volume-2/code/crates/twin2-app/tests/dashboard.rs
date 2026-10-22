@@ -21,6 +21,7 @@ fn batch_app(target_h: f64) -> App {
         StatesPlugin,
         TwinCorePlugin {
             config: Some(LineConfig::default()),
+            ..default()
         },
         TwinDashboardPlugin {
             target_s: Some(target_h * HOUR),
@@ -40,7 +41,7 @@ fn batch_app(target_h: f64) -> App {
 }
 
 fn sim_s(app: &App) -> f64 {
-    app.world().resource::<LineKpis>().sim_seconds
+    run_time_s(app.world())
 }
 
 fn run_state(app: &mut App) -> RunState {
@@ -106,8 +107,8 @@ fn pausing_and_stepping_do_not_change_the_run() {
     act(&mut interrupted, DashboardAction::TogglePause);
     run_until_paused(&mut interrupted);
 
-    let a = straight.world().resource::<LineKpis>();
-    let b = interrupted.world().resource::<LineKpis>();
+    let a = line_state::<LineKpis>(straight.world());
+    let b = line_state::<LineKpis>(interrupted.world());
     assert_eq!(
         (a.sim_seconds, a.completed, a.scrapped),
         (b.sim_seconds, b.completed, b.scrapped)

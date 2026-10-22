@@ -62,15 +62,13 @@ pub mod prelude {
         Alarm, AlarmLog, PartCompleted, PartScrapped, StationFailed, StationRepaired,
         StationServiced,
     };
-    pub use crate::kpi::{HourlyKpis, KpiHistory, LineKpis, Oee};
+    pub use crate::kpi::{HourlyKpis, KpiHistory, LineKpis, Oee, run_time_s};
     pub use crate::model::*;
     pub use crate::random::{
         ChaCha8Rng, CycleTimeRng, FailureRng, OrdersRng, QualityRng, RepairRng,
         StationStreams, stream_rng, stream_seed,
     };
-    pub use crate::saved::{
-        SavedExtras, saved_components, saved_components_with, saved_resources,
-    };
+    pub use crate::saved::{SavedExtras, saved_components, saved_components_with};
     pub use crate::signals::{
         InfeedSignals, ProcessValue, SignalControllers, StationSignals,
         TwinSignalsPlugin, TwinSignalsSync, TwinSources, station_prefix, twin_tag_map,
@@ -120,15 +118,41 @@ pub struct TwinStartup;
 
 // ANCHOR: plugin
 /// The twin's core: the model and its simulation.
-#[derive(Default)]
 pub struct TwinCorePlugin {
     /// `Some`: start `Ready`, with this line. `None` (the default): start in
     /// `AppState::Loading` and wait for another plugin to provide the line.
     pub config: Option<LineConfig>,
+    /// The speed the first line runs at (`SimSpeed`); 1.0, real time, by
+    /// default. Later lines keep the speed of the line they replace.
+    pub speed: f64,
+}
+
+impl Default for TwinCorePlugin {
+    fn default() -> Self {
+        Self {
+            config: None,
+            speed: 1.0,
+        }
+    }
+}
+
+impl TwinCorePlugin {
+    /// Starts `Ready`, with this line.
+    pub fn with_config(mut self, config: LineConfig) -> Self {
+        self.config = Some(config);
+        self
+    }
+
+    /// The first line runs at this speed.
+    pub fn with_speed(mut self, speed: f64) -> Self {
+        self.speed = speed;
+        self
+    }
 }
 
 impl Plugin for TwinCorePlugin {
     fn build(&self, app: &mut App) {
+        app.insert_resource(control::StartSpeed(self.speed));
         match &self.config {
             Some(config) => {
                 // The twin owns the fixed clock: one tick = one simulation
@@ -164,12 +188,9 @@ impl Plugin for TwinModelPlugin {
                 .map_or(0, |c| c.seed);
             app.add_plugins(EntropyPlugin::<ChaCha8Rng>::with_seed(global_seed(seed)));
         }
-        app.init_resource::<PartSerials>()
-            .init_resource::<SimSpeed>()
-            .init_resource::<LineKpis>()
-            .init_resource::<KpiHistory>()
-            .init_resource::<AlarmLog>()
-            .init_resource::<ScenarioStatus>()
+        // The line-wide state is on the line entity (refactoring 10): the
+        // line requires it, and a scenario saves it with the line.
+        app.init_resource::<ScenarioStatus>()
             .register_type::<model::Transport>()
             .register_type::<model::LineExit>()
             .register_type::<(cell::DiscreteCell, cell::CellRng)>()
@@ -205,7 +226,7 @@ impl Plugin for TwinSimPlugin {
             .add_systems(
                 PreUpdate,
                 (
-                    apply_speed.run_if(resource_changed::<SimSpeed>),
+                    apply_speed,
                     follow_run_state.run_if(in_state(AppState::Ready)),
                 ),
             );

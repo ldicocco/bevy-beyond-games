@@ -4,94 +4,57 @@
 //! shows a KPI dashboard with run controls. The dependency points one way:
 //! this crate knows the core's components; the core knows nothing about it.
 //!
+//! Since refactoring 7 of the plan of this series, the view is a group of
+//! plugins with one job each, so that an application takes what it needs:
+//! Volume 3's workbench replaces the panels and the keys, its station models
+//! replace the boxes, and a remote client keeps the scene. `TwinVizPlugins`
+//! adds them all; leave one out with
+//! `TwinVizPlugins.build().disable::<TwinPanelsPlugin>()`.
+//!
 //! Required plugins: `DefaultPlugins` and `twin2_core::TwinCorePlugin`.
 
-use bevy::feathers::{FeathersPlugins, dark_theme::create_dark_theme, theme::UiTheme};
+use bevy::app::PluginGroupBuilder;
 use bevy::prelude::*;
-use twin2_core::prelude::AppState;
 
 mod camera;
 mod dashboard;
 mod inspector;
+mod keys;
+mod panels;
 #[cfg(feature = "physics")]
 mod physics;
 mod scene3d;
+mod selection;
 mod signal_panel;
 
 pub use camera::TwinCameraPlugin;
-pub use inspector::SelectedStation;
+pub use keys::TwinKeysPlugin;
+pub use panels::TwinPanelsPlugin;
 #[cfg(feature = "physics")]
 pub use physics::{PhysicalViewStart, TwinPhysicsViewPlugin};
-pub use scene3d::PartLook;
+pub use scene3d::{PartLook, StationBox, TwinScenePlugin, TwinStationBoxesPlugin};
+pub use selection::{SelectedStation, TwinSelectionPlugin};
 pub use signal_panel::{SignalPanelShown, TwinSignalPanelPlugin};
 
-// ANCHOR: viz_plugin
-pub struct TwinVizPlugin;
+// ANCHOR: viz_plugins
+/// The view of Volume 1's twin, as plugins that can be left out one by one.
+pub struct TwinVizPlugins;
 
-impl Plugin for TwinVizPlugin {
-    fn build(&self, app: &mut App) {
-        app.add_plugins((FeathersPlugins, TwinCameraPlugin))
-            .insert_resource(UiTheme(create_dark_theme()))
-            .insert_resource(ClearColor(Color::srgb(0.09, 0.10, 0.12)))
-            .init_resource::<SelectedStation>();
-
-        // 3D view. The shared meshes and materials are created now, so they
-        // exist whenever the core spawns, rebuilds or loads the line: the
-        // systems below decorate stations and conveyors as they appear.
-        app.init_resource::<scene3d::VizAssets>()
-            .add_systems(Startup, scene3d::setup_scene)
-            .add_observer(scene3d::decorate_part)
-            .add_systems(
-                Update,
-                (
-                    (scene3d::decorate_stations, scene3d::decorate_conveyors).chain(),
-                    scene3d::follow_placements,
-                    scene3d::recolor_stations,
-                    scene3d::place_parts,
-                )
-                    .chain()
-                    .run_if(in_state(AppState::Ready)),
-            );
-
-        // Picking, inspector and labels.
-        app.add_observer(inspector::make_station_pickable)
-            .add_observer(inspector::spawn_station_label)
-            .add_observer(inspector::remove_station_label)
-            .add_systems(
-                Startup,
-                (
-                    dashboard::dashboard.spawn(),
-                    inspector::inspector_panel.spawn(),
-                ),
-            )
-            .add_systems(
-                Update,
-                (
-                    inspector::deselect_on_escape,
-                    inspector::highlight_selection,
-                    inspector::update_inspector,
-                    inspector::position_labels,
-                ),
-            );
-
-        // Dashboard: each system runs only when its data changed, and only
-        // while there is a line to show (`SimState` exists only then).
-        app.add_systems(
-            Update,
-            (
-                dashboard::update_kpi_cards
-                    .run_if(resource_changed::<twin2_core::kpi::LineKpis>),
-                dashboard::update_header,
-                dashboard::sync_controls,
-                dashboard::update_alarms
-                    .run_if(resource_changed::<twin2_core::events::AlarmLog>),
-                dashboard::keyboard_pause,
-                dashboard::keyboard_scenarios,
-                dashboard::update_scenario_status
-                    .run_if(resource_changed::<twin2_core::control::ScenarioStatus>),
-            )
-                .run_if(in_state(AppState::Ready)),
-        );
+impl PluginGroup for TwinVizPlugins {
+    fn build(self) -> PluginGroupBuilder {
+        PluginGroupBuilder::start::<Self>()
+            // The hall, the belts, the parts, and where each station stands.
+            .add(TwinScenePlugin)
+            // A box per station, in the color of its status.
+            .add(TwinStationBoxesPlugin)
+            // Bevy's pan-orbit camera with a mouse mapping.
+            .add(TwinCameraPlugin)
+            // A click on a station selects it; a box marks the selection.
+            .add(TwinSelectionPlugin)
+            // Feathers panels: the dashboard, the inspector, station labels.
+            .add(TwinPanelsPlugin)
+            // Space pauses, S and L save and load, Escape deselects.
+            .add(TwinKeysPlugin)
     }
 }
-// ANCHOR_END: viz_plugin
+// ANCHOR_END: viz_plugins
