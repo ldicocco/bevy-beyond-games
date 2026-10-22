@@ -113,6 +113,10 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   `ch04_turntable_trace`). On 22 October Chapter 14 followed, whose trial chose
   `bevy_replicon` with renet2 for the twin (decision 4), and Chapter 11 up to its crates
   without a release.
+- **What is left** (Section 10.2): eight chapters are still sketches, Volume 2's 12, 18
+  and 20 and Volume 3's 8, 9, 10, 13 and 15. Volume 3's Chapter 11 is partly written,
+  and its Chapter 12 is pinned to an unreleased commit. Volume 3's twin pieces wait for
+  the tagged twin of Volume 2, Chapter 20.
 - **The pan-orbit camera:** Bevy 0.20's built-in `PanOrbitCamera` is an upstreamed
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
@@ -1487,6 +1491,47 @@ Suggested order:
     Feathers panels together, and KPIs, alarms and speed are still resources (Sections
     9.3 and 9.7).
 
+### 10.2 Chapter status on 22 October
+
+What is left to write, from the chapters' files and code on 22 October 2026. A chapter
+is **missing** when its file is still the sketch of 15 October and it has no code; it is
+**partly written** when its text and code exist but a section or a pinned crate still
+waits. Sections 10 and 10.1 have the details.
+
+**Missing: eight chapters.**
+
+| Chapter | Waiting for | Fallback, and when |
+|---|---|---|
+| Vol. 2: 12 Vehicles and routing | a navigation crate: `bevy_landmass` (draft #195 on a `bevy-0.20` branch built on rc.1, unchanged since 20 September) or `vleue_navigator` (main on 0.19.1, only Dependabot's #149). Avian 0.8's half (vehicles as bodies, `MoveAndSlide`) is ready | track-guided vehicles on a graph (Volume 1, Chapter 8), at Volume 2's cutoff in mid-January 2027 |
+| Vol. 2: 18 Robots | Copper (`cu29`): master on Bevy 0.19.1 and Avian 0.7, 1.3.1 a backport, no 0.20 PR. `zenoh` and `ros2-client` do not depend on Bevy | Zenoh and the ROS 2 section without Copper's simulation, at the January cutoff |
+| Vol. 2: 20 Capstone | Chapter 12, or its fallback; refactorings 7 and 10 (Section 9.3), still partly done: `TwinVizPlugin` adds the 3D scene and the Feathers panels together, and `LineKpis`, `AlarmLog` and `SimSpeed` are still resources. Chapter 18 adds no piece | last in Volume 2; its tagged release of the `twin2-*` crates unblocks Volume 3's twin pieces |
+| Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
+| Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, open) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
+| Vol. 3: 10 Selection | nothing: ready now, with the material fallback on Volume 2, Chapter 10's collider picking. `bevy_mod_outline` has no 0.20 work (main on 0.19, last push 9 July) | highlighting with materials; the outline section if the crate releases |
+| Vol. 3: 13 Reality capture | `bevy_gaussian_splatting`: a contributor's port with new features (#240, 20 October), open and blocked; default features need nightly Rust | most likely the next edition |
+| Vol. 3: 15 Capstone | the chapters above (11 to 13 only for optional pieces) and the tagged twin of Volume 2, Chapter 20 | last in Volume 3, cutoff in spring 2027 |
+
+**Partly written, or written with a fallback: four chapters.**
+
+| Chapter | Written | Still waiting for |
+|---|---|---|
+| Vol. 3: 11 Maps, grids | how `f32` runs out, the three remedies, the Web Mercator arithmetic, grids as tile entities with `bevy_ecs_tilemap` 0.20.0, and the closing sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83), with Avian's `f64` next to it; `bevy_slippy_tiles` (no 0.20 work) for the other half of the map tiles and the program `ch11_site_map`. A section whose crate is still missing at the spring 2027 cutoff is dropped |
+| Vol. 3: 12 Particles | in full, on `bevy_hanabi`'s merge commit `77630ff1`, pinned through git | a `bevy_hanabi` release for 0.20, to move to it and rerun every program and test. A pinned commit is not publishable (Section 10) |
+| Vol. 3: 7 Engineering geometry | in full, with fallback loaders over `tobj` and `stl_io`, on Avian 0.8.0 | nothing to publish it. `bevy_obj` and `bevy_stl` are described from their 0.19 releases, and their section becomes a program if they release (`bevy_obj`'s maintainer offered on 20 October to merge and release a port) |
+| Vol. 3: 2 Workbench | in full, with localization through `fluent-bundle` and a small asset loader | nothing to publish it. `bevy_fluent` #61, called ready on 20 October, is not merged; the section moves to it if it releases |
+
+**The twin pieces** of the written chapters have no code yet. They wait for the tagged
+release of Volume 2's twin, after its Chapter 20 (decision 30), and are built in one
+pass on it (Section 10.1, step 10): `twin2-workbench` (Chapters 1, 2 and 5),
+`twin2-viz-extras` (Chapters 4, 7 and 10, and the particles of 12), `twin2-studio`
+(Chapter 6) and `twin2-net` (Chapter 14). Chapters 3, 11 and 13 have optional pieces
+only.
+
+**Complete:** Volume 2, Chapters 1 to 11, 13 to 17 and 19, all on released crates;
+Volume 3, Chapters 1, 3 to 6 and 14. One leftover: Volume 2, Chapter 17's
+`ch17_replay_panel` screenshot and its quoted build time were not refreshed after the
+move to Rerun 0.40 and mcap 0.26 (Appendix C).
+
 ## 11. The pan-orbit camera
 
 ### 11.1 Two different crates behind one name
@@ -1873,6 +1918,18 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 22 October 2026: chapter status
+
+A summary of what is missing, partly written and waiting, from the chapters' files and
+the code, in a new Section 10.2. No crate was checked again; the crate states are those
+of the readiness check below. In the code, refactorings 7 and 10 are still partly done
+(`twin2-viz/src/lib.rs`, `twin2-core`'s `kpi.rs`, `events.rs` and `control.rs`), and the
+repository has no tag for the twin's release yet.
+
+- **Found:** the top note of Volume 3, Chapter 15's sketch still lists the inspector and
+  a replication transport as not released; both are (17 and 21 October).
+- **Changed in the plan:** Sections 1 and 10.2.
 
 ### 22 October 2026: Volume 3, Chapter 11, up to its unreleased crates
 
