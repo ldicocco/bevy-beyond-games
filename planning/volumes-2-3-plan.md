@@ -2004,8 +2004,10 @@ every twin piece of Volume 3 relies on, were finished in the code.
   program and the other windows with the twin's view (`twin2-app`,
   `ch19_commissioning`) pass, and their screenshots match the book's, pixel for pixel
   but for one alarm's time stamp, which depends on when the file watcher sees a rule
-  file. Every crate's tests pass, and nothing builds with warnings; `cargo fmt --check`
-  still fails only at `twin2-protocols/src/node/hil.rs:311`, as before.
+  file. Every crate's tests pass, and nothing builds with warnings. `cargo fmt --check`
+  passes for the whole workspace: the one line it had failed on since Chapter 19,
+  `twin2-protocols/src/node/hil.rs:311`, an error message too long for 88 columns, is
+  now wrapped (it is in Chapter 19's listing of `run`, regenerated).
 - **Reruns for the text:** Chapter 3's save, resume and branch runs and its BRP session
   against `twin2-headless --serve`, now reporting format 2.
 - **Text changed:** Volume 2, Chapters 1 (the rebuild), 3 (the twin's saved list, its

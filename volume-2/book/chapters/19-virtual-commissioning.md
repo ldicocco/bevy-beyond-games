@@ -1355,7 +1355,9 @@ async fn run(
                 NodeMessage::Ack {
                     refused: Some(why), ..
                 } => {
-                    return Err(format!("the node refused an input: {why:?}").into());
+                    return Err(
+                        format!("the node refused an input: {why:?}").into()
+                    );
                 }
                 NodeMessage::Hello(_) => return Err("the node restarted".into()),
                 NodeMessage::Ack { .. } => {}
