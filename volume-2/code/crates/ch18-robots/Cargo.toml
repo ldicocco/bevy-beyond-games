@@ -1,0 +1,36 @@
+[package]
+name = "ch18-robots"
+description = "Robots: Zenoh as a source of the signal layer, a robot as an entity hierarchy, and messages with ROS 2 (Chapter 18)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# Zenoh 1.x, with TCP only: the transport a ROS 2 router (`rmw_zenohd`)
+# listens on. The default features add QUIC, TLS, UDP, WebSocket and Unix
+# sockets.
+zenoh = { version = "1.10.1", default-features = false, features = ["transport_tcp"] }
+# A ROS 2 client in pure Rust, on RustDDS: the middleware a ROS 2 system
+# uses by default. The feature names the distribution it is compiled for.
+ros2-client = { version = "0.11.1", default-features = false, features = ["dds", "lyrical"] }
+# CDR, the encoding of ROS 2 messages, for the messages written by hand on
+# Zenoh (the version RustDDS uses).
+cdr-encoding = "0.11.0"
+byteorder = "1.5"
+# ANCHOR_END: crates
+# The I/O and signal layers of Chapters 5 and 6.
+twin2-io = { path = "../twin2-io" }
+twin2-signals = { path = "../twin2-signals" }
+# Chapter 9's arm (its kinematics and motion profile) and Chapter 12's drive.
+twin2-physics = { path = "../twin2-physics" }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+postcard = { workspace = true }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

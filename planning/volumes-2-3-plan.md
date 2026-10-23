@@ -80,10 +80,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
 - **Readiness on 22 October:** Avian 0.8, its release for Bevy 0.20, came out on 20
   October. Volume 2's physics chapters, its Chapter 19 and Volume 3's Chapters 6 and 7,
   written on the merge commit of its port, build the release since that day, rerun
-  against it (Section 7.3, Appendix C). Volume 2 waits for Copper (Chapter 18) and, for
-  Chapter 12's free-navigation section only, a navigation crate: Chapter 12 was written
-  on 22 October up to that section, with track-guided vehicles and the twin's tote
-  carriers (Appendix C). Its other crates are released or do not depend on Bevy. In
+  against it (Section 7.3, Appendix C). Volume 2 waits for Copper, for Chapter 18's
+  Copper section only, and a navigation crate, for Chapter 12's free-navigation section
+  only: Chapter 12 was written on 22 October up to that section, with track-guided
+  vehicles and the twin's tote carriers, and Chapter 18 on 23 October up to its Copper
+  section, with Zenoh and ROS 2 (Appendix C). Its other crates are released or do not
+  depend on Bevy. In
   Volume 3, `bevy-inspector-egui` and `bevy_mod_debugdump` were released on 17
   October, and Chapters 1 and 6 were written on 19 October; so were Chapter 7, with
   its fallback loaders over `stl_io` and `tobj` since the CAD-format crates have no
@@ -103,11 +105,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   from spatial queries with a watch for jams, physics state in its scenarios, and a
   discrete model of the robot cell calibrated from the physical mode. Chapter 19
   followed the same day: OpenPLC Runtime 4 and the ESP32's control logic in the loop
-  run the twin's robot cell, and a suite of faults on purpose checks them. Chapters 12,
-  18 and 20 print as their sketches until they are written (Appendix C). **On 22
-  October** the twin's last two refactorings were finished, the view split into a
-  plugin group (7) and the line-wide state on the line entity (10), with the scenario
-  format 2; all twelve are now done (Section 9.3).
+  run the twin's robot cell, and a suite of faults on purpose checks them. Chapter 20
+  prints as its sketch until it is written (Appendix C). **On 22 October** the twin's
+  last two refactorings were finished, the view split into a plugin group (7) and the
+  line-wide state on the line entity (10), with the scenario format 2; all twelve are
+  now done (Section 9.3). Chapter 12 was written that day, and **on 23 October** Chapter
+  18, each up to the section whose crate has no 0.20 release.
 - **Volume 3's preliminary edition (16 October):** Chapters 2 to 5 are written,
   with their crates in `volume-3/code/`, and Chapters 1, 6, 7 and 12 followed on 19
   October;
@@ -120,10 +123,11 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   `bevy_replicon` with renet2 for the twin (decision 4), Chapter 11 up to its crates
   without a release, and Chapter 10 up to its outline section, highlighting with gizmos
   and materials and measuring mesh against collider picking on Chapter 7's models.
-- **What is left** (Section 10.2): seven chapters are still sketches, Volume 2's 12, 18
-  and 20 and Volume 3's 8, 9, 13 and 15. Volume 3's Chapters 10 and 11 are partly
-  written, and its Chapter 12 is pinned to an unreleased commit. Volume 3's twin pieces
-  wait for the tagged twin of Volume 2, Chapter 20.
+- **What is left** (Section 10.2): four chapters are still sketches, Volume 2's 20 and
+  Volume 3's 8, 9 and 15. Volume 2's Chapters 12 and 18 and Volume 3's Chapters 10, 11
+  and 13 are partly written, each waiting for a crate in one or two sections, and Volume
+  3's Chapter 12 is pinned to an unreleased commit. Volume 3's twin pieces wait for the
+  tagged twin of Volume 2, Chapter 20.
 - **Realistic rendering (decision 32, 23 October):** Volume 3's Chapter 13 became
   *Realistic Views*, written the same day up to its scans: two looks of one world on
   render layers, physical light and exposure, Bevy's atmosphere with a sun placed by
@@ -1417,10 +1421,11 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   **Also on 19 October:** Chapter 19, on the same commit, with OpenPLC Runtime 4
   (Appendix C). **On 20 October** all of them moved to Avian 0.8.0 (Appendix C). **On 22
   October** Chapter 12 up to its navigation section, with its fallback, track-guided
-  vehicles, and the twin's tote carriers (Appendix C). **Ready next in Volume 2:** none
-  but the capstone; Chapter 18 waits for Copper (table below), and Chapter 20, which
-  needs no crate of Chapter 18's, comes last (decision 8 places it after the January
-  cutoff).
+  vehicles, and the twin's tote carriers (Appendix C). **On 23 October** Chapter 18 up
+  to its Copper section, with Zenoh and ROS 2 (Appendix C). **Ready next in Volume 2:**
+  none but the capstone; Chapter 18's Copper section waits for Copper (table below), and
+  Chapter 20, which needs no crate of Chapter 18's, comes last (decision 8 places it
+  after the January cutoff).
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
   Chapters 1, 6, 7 and 12 (Appendix C). **On 20 October** Chapter 4's turntable section
   and its two programs, at `bevy_panorbit_camera` 0.36.0 (Appendix C). **On 22 October**
@@ -1452,7 +1457,7 @@ Volume 2's chapters waiting for crates, on 19 October (Avian's rows on 20 Octobe
 |---|---|---|---|
 | 7–11 Physics | Avian | released on 20 Oct (0.8.0); Chapters 7–11, written on the port's merge commit, moved to it and were rerun (Section 7.3) | none needed |
 | 12 Vehicles | `vleue_navigator` or `bevy_landmass` | no merged port: landmass has a `bevy-0.20` branch on rc.1 with draft PR #195 (both unchanged since 20 Sep); vleue only an open Dependabot bump (#149), main on 0.19.1. The chapter is written on 22 Oct with its fallback, up to the navigation section | track-guided vehicles following a graph (Volume 1, Chapter 8), written; only the free-navigation section is lost |
-| 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR | Zenoh, with the ROS 2 section, without Copper's simulation |
+| 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR (checked 23 Oct). The chapter is written on 23 Oct with its fallback, up to the Copper section | Zenoh, with the ROS 2 sections, written; only Copper's section is lost |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit, moved to Avian 0.8.0 on 20 Oct; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
 Volume 3's chapters waiting for crates, on 19 October (Avian's and the camera's rows on 20 October, the rows of Chapters 2, 7, 9, 10, 11, 12, 13 and 14 on 22 October). Chapter 1's
@@ -1581,28 +1586,29 @@ Suggested order:
     in one pass on the tagged twin. Volume 2's refactorings, which the pieces rely on,
     are all done since 22 October (Sections 9.3 and 9.7).
 
-### 10.2 Chapter status on 22 October
+### 10.2 Chapter status on 23 October
 
-What is left to write, from the chapters' files and code on 22 October 2026. A chapter
+What is left to write, from the chapters' files and code on 23 October 2026. A chapter
 is **missing** when its file is still the sketch of 15 October and it has no code; it is
 **partly written** when its text and code exist but a section or a pinned crate still
 waits. Sections 10 and 10.1 have the details.
 
-**Missing: five chapters** (Volume 3, Chapter 13 moved to the next table on 23 October).
+**Missing: four chapters** (Volume 3, Chapter 13 and Volume 2, Chapter 18 moved to the
+next table on 23 October).
 
 | Chapter | Waiting for | Fallback, and when |
 |---|---|---|
-| Vol. 2: 18 Robots | Copper (`cu29`): master on Bevy 0.19.1 and Avian 0.7, 1.3.1 a backport, no 0.20 PR. `zenoh` and `ros2-client` do not depend on Bevy | Zenoh and the ROS 2 section without Copper's simulation, at the January cutoff |
 | Vol. 2: 20 Capstone | nothing: Chapter 12's piece, the tote carriers, was written on 22 October; Chapter 18 adds no piece; refactorings 7 and 10, the last open ones, were finished on 22 October | last in Volume 2, after the January cutoff (decision 8); its tagged release of the `twin2-*` crates unblocks Volume 3's twin pieces |
 | Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
 | Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, open) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
 | Vol. 3: 15 Capstone | the chapters above (11, 12 and Chapter 13's scans only for optional pieces) and the tagged twin of Volume 2, Chapter 20 | last in Volume 3, cutoff in spring 2027 |
 
-**Partly written, or written with a fallback: seven chapters.**
+**Partly written, or written with a fallback: eight chapters.**
 
 | Chapter | Written | Still waiting for |
 |---|---|---|
 | Vol. 2: 12 Vehicles | everything but navigation meshes: vehicles as kinematic bodies with a differential drive, a track network with a `petgraph` cache, reservations and the deadlock they avoid, scanner fields, the hall on `avian2d` and a fleet study, and the twin's tote carriers in both modes | `bevy_landmass` (draft #195 on rc.1) or `vleue_navigator` (main on 0.19.1) for the navigation-mesh section and `ch12_mobile_robots`. Dropped at Volume 2's cutoff in mid-January 2027 if neither is ready; the chapter stands without it |
+| Vol. 2: 18 Robots | everything but Copper: robots as devices; Zenoh as a source of the signal layer (liveliness as the link, queries as commands, the application as a queryable); the robot as an entity hierarchy; ROS 2 in one section; the twin as a ROS 2 node through `ros2-client` on DDS and through Zenoh by hand, tested against ROS 2 Lyrical (23 October) | Copper (`cu29` 1.3.1 and `cu-bevymon` 1.3.0 on Bevy 0.19; no 0.20 PR) for its section. Dropped at Volume 2's cutoff in mid-January 2027 if still missing; the chapter stands without it |
 | Vol. 3: 10 Selection | everything but outlines: the highlight derived from hover, selection, alarm and status, drawn with gizmos and materials; click, toggle and box selection; mesh against collider picking, measured; colliders with physics paused | `bevy_mod_outline` (no 0.20 work: no branch, PR or commit since 0.13.0 of 9 July) for the outline section and `ch10_outline_modes`. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
 | Vol. 3: 11 Maps, grids | how `f32` runs out, the three remedies, the Web Mercator arithmetic, grids as tile entities with `bevy_ecs_tilemap` 0.20.0, and the closing sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83), with Avian's `f64` next to it; `bevy_slippy_tiles` (no 0.20 work) for the other half of the map tiles and the program `ch11_site_map`. A section whose crate is still missing at the spring 2027 cutoff is dropped |
 | Vol. 3: 13 Realistic views | everything but the scanned hall: two looks on render layers, physical light, the sun from NOAA's solar position (tested against NREL's example), a day rendered headless, plant materials, measured costs, path-traced stills with Solari (23 October) | `bevy_gaussian_splatting` (#240 open and blocked) for the scanned-hall section and its programs. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
@@ -1843,6 +1849,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_http_client` | 0.12.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_hui` | 0.8.0 | 2026-10-11 | Bevy 0.20 |
 | `bevy_mqtt` | 0.11.0 | 2026-10-09 | Bevy 0.20 |
+| `bevy_pkv` | 0.17.0 | 2026-10-23 | Bevy 0.20 |
 | `bevy_prng` | 0.16.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_replicon_example_backend` | 0.45.0 | 2026-10-11 | Bevy 0.20 ("intended only for examples") |
 | `bevy_replicon_quinnet` | 0.21.0 | 2026-10-13 | Bevy 0.20, `bevy_replicon` 0.45 |
@@ -1866,7 +1873,6 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_mod_mipmap_generator` | 0.2.0 | 2026-08-06 | Bevy 0.19 |
 | `bevy_mod_reqwest` | 0.22.1 | 2026-08-21 | Bevy 0.19 |
 | `bevy_persistent` | 0.11.0 | 2026-06-22 | Bevy 0.19 |
-| `bevy_pkv` | 0.16.0 | 2026-06-20 | Bevy 0.19 |
 | `bevy_renet` | 5.0.0 | 2026-06-20 | Bevy 0.19 |
 | `bevy_replicon_renet` | 0.20.0 | 2026-09-01 | Bevy 0.19 |
 | `bevy_seedling` | 0.8.0 | 2026-08-09 | Bevy 0.19 |
@@ -1909,7 +1915,8 @@ Unreleased 0.20 work on GitHub for crates in this table, as of 22 October:
   the owner a day; not merged on 22 October), `bevy_svg` #63 (a contributor's port,
   20 October), `bevy_gaussian_splatting` #240 (a contributor's port with new features,
   20 October, blocked), `bevy_persistent` #55 (#56, a duplicate, closed on 22 October),
-  `bevy_pkv` #80 and #81, `bevy_renet` #206.
+  `bevy_renet` #206. (`bevy_pkv` #80 and #81 were merged and released as 0.17.0 on 23
+  October.)
 - **Merged, not released:** `bevy_hanabi` #576 (15 October, merge commit `77630ff1`;
   two bug reports against main on 16 October, #577 and #578, with fixes open since the
   same day, #579 and #580; #581, five follow-ups to the port, open since 20 October;
@@ -2015,6 +2022,99 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 23 October 2026: Volume 2, Chapter 18, up to its Copper section
+
+The readiness check of the morning (next entry) left no chapter ready, but Chapter 18 was
+ready to write up to Copper under Section 10's rule, section by section, as Chapter 12
+was: `zenoh` and `ros2-client` do not depend on Bevy, and only Copper waits for Bevy
+0.20. The Copper section stays in sketch form, with a note. No twin piece (decision 27).
+
+- **Written:** robots as devices; Zenoh (keys, sessions and modes, its own runtime, the
+  robot on the network); a Zenoh source for the signal layer, with the robot's
+  liveliness token as the link and commands as queries whose replies acknowledge them;
+  the application as a queryable, answered from a snapshot in `Publish`; the robot as an
+  entity hierarchy, tinted by quality; ROS 2 in one section; talking to ROS 2 without
+  installing it, through `ros2-client` on DDS and through Zenoh by hand (`rmw_zenoh`'s
+  key, CDR, attachment and liveliness tokens); why messages do not arrive; `r2r` and
+  `rclrs` as pointers; the twin as a ROS 2 node, tested against ROS 2 Lyrical; when not
+  to use these, pitfalls, summary and five exercises. About 7,100 words of prose with
+  the Copper sketch, two diagrams, one screenshot. The author asked to keep the length.
+- **Code:** the crate `ch18-robots` with `zenoh` 1.10.1 (TCP only), `ros2-client`
+  0.11.1 (features `dds` and `lyrical`), `cdr-encoding` 0.11.0, `twin2-io`,
+  `twin2-signals` and `twin2-physics` (Chapter 9's kinematics and trapezoid, Chapter
+  12's drive). Modules `arm` (the SCARA's controller and its postcard messages),
+  `robot` (the controller behind a Zenoh peer, on a thread of its own), `source`
+  (`ZenohSource`, a `twin2-io` driver; addresses `key#field` in the tag map), `server`
+  (`StateServer`), `view` (the hierarchy), `ros` (message structs, `rmw_zenoh`'s wire
+  format), `vehicle` (velocity commands with a watchdog), `twin` (the simulated robots of
+  the ROS 2 programs). Programs `ch18_zenoh` (headless), `ch18_robot_view` (window),
+  `ch18_ros2` (headless; `--external`) and `ch18_rmw_zenoh` (headless; `--router`);
+  8 tests, two of them on messages and attachments captured from ROS 2 Lyrical, one on
+  the Zenoh source against a robot in the same process.
+- **Tested against ROS 2 Lyrical** (`ros:lyrical`, Ubuntu 26.04, with `rmw_zenoh_cpp`
+  0.10.6 and the demo packages added): `ch18_rmw_zenoh` from the Mac through the
+  container's router on port 7447; `ch18_ros2` built for Linux in `rust:1.99.1-bookworm`
+  (6 min 51 s into an empty target volume) and run in a container on the same Docker
+  network as a ROS 2 container on Fast DDS. Both ways: `ros2 node list` shows `/twin`,
+  `ros2 topic echo` decodes its joint states (50.07 Hz by `ros2 topic hz` on Zenoh), and
+  all 20 commands of `ros2 topic pub /cmd_vel` arrive.
+- **Findings:**
+  - A Zenoh client connected straight to a peer gets no `Delete` for the peer's
+    liveliness token when the peer closes (none in 5 s); a peer subscriber gets it in
+    1.8 ms. The source's session is a peer for that reason.
+  - Zenoh runs six threads of its own (five pools) and panics on tokio's current-thread
+    scheduler (`block_in_place`).
+  - `rmw_zenoh` drops a sample without its 33-byte attachment ("Unable to obtain
+    attachment").
+  - `ros2-client` 0.11.1's Zenoh backend receives from C++ nodes, but publishes
+    `JointState` and `Twist` under a placeholder hash (`RIHS01_000…`): a C++ subscriber
+    never gets them, and `ros2 topic info` counts no publisher.
+  - Over DDS, `ros2 node list --no-daemon` came back empty while the daemon listed
+    `/twin`; the topic's type hash shows as `INVALID`; in one process, the commands of
+    the first 0.8 s are lost to discovery (12 of 20 arrive), against 20 of 20 on Zenoh.
+  - DDS discovery does not reach the Mac from Docker Desktop's containers.
+  - Lyrical's default middleware is `rmw_fastrtps_cpp` (`ros2 doctor --report`); its demo
+    talker publishes `example_interfaces/msg/String` on `/chatter`.
+  - The hashes of `JointState` and `Twist` are the same in Jazzy, Kilted and Lyrical.
+  - ROS 2's C++ serializer leaves garbage in CDR padding; the tests compare decoded values
+    where a message has padding.
+  - `ros2 topic pub --once` waits for a matching subscription and hangs when only raw
+    Zenoh subscribers listen.
+  - A robot that restarts runs at its default speed again; the device source resends the
+    confirmed 50 percent after the reconnection, not the refused 150 percent.
+- **Checks:** see the end of this entry.
+- **Not done:** the Copper section; the twin's optional piece (an exercise); RViz (the
+  joint states were checked with `ros2 topic echo` only); `zenoh-bridge-ros2dds`, named
+  but not tested; a URDF file (an exercise).
+- **Left on the machine:** Docker images `ch18-ros2:lyrical` (1.6 GB) and `ch18-builder`
+  (2.1 GB), `ros:jazzy-ros-base` and `ros:kilted-ros-base` (1.3 GB each), the volume
+  `ch18-target` (14.3 GB, the Linux build) and the network `ros2net`.
+- **Text changed elsewhere:** Volume 2's preface (status) and `volume-2/README.md`.
+- **Changed in the plan:** Sections 1, 10 and 10.2.
+
+### 23 October 2026: readiness checked
+
+The crates of the chapters not yet written, and of the written chapters that wait for a
+release or run on a fallback or a pinned commit, were checked again at 11:20 UTC with
+Appendix B's method: crates.io for all of them, and for those without a 0.20 release,
+commits, pull requests and issues since 17:00 UTC on 22 October.
+
+- **Result: no change for any chapter.** No crate a chapter waits for released anything,
+  and no port was merged. No written chapter can leave its fallback or its pinned commit.
+- **Released:** `bevy_pkv` 0.17.0 (23 October, 01:04 UTC), for Bevy 0.20, from #80 and
+  #81. No chapter uses it (Section 5.3); its row in Appendix A.2 moved to the 0.20 group.
+- **Activity, not for 0.20:** Copper's master moved (#1543 to #1550, logging and runtime
+  work) and is still on Bevy 0.19.1 and Avian 0.7, with no 0.20 PR; `big_space` #84 (the
+  `CellCoord` fix) and `bevy_gaussian_splatting` #240 (a clippy fix on the evening of 22
+  October) are still open; Avian has a new PR (#1073, a gravity component) and a comment
+  on an old issue (#876), and no commit since 0.8.0.
+- **Unchanged:** `bevy_fluent` (#61 not merged), `bevy_obj`, `bevy_stl`, `bevy_hanabi`
+  (main at `77630ff1`, #582 without a fix), `bevy_slippy_tiles`, `bevy_mod_outline`, lyon,
+  Vello, `bevy_svg`, `vleue_navigator`, `bevy_landmass` (draft #195), `bevy_mod_openxr`,
+  `bevy_egui` (0.43.1, egui 0.36), `egui_dock`, `egui-snarl`. Bevy is still 0.20.0, Avian
+  0.8.0.
+- **Changed in the plan:** Appendix A.2.
 
 ### 23 October 2026: Volume 3, Chapter 13, up to its scans
 

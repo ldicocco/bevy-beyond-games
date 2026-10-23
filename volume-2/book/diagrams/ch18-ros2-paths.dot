@@ -1,0 +1,16 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.55, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  twin1 [label="ch18_ros2\nros2-client on RustDDS", fillcolor="#dbeafe", color="#1d4ed8"];
+  twin2 [label="ch18_rmw_zenoh\nZenoh, written by hand", fillcolor="#dbeafe", color="#1d4ed8"];
+  dds   [label="ROS 2 nodes\nrmw_fastrtps_cpp (the default)"];
+  router [label="router\nrmw_zenohd", fillcolor="#f3e8ff", color="#7e22ce"];
+  zen   [label="ROS 2 nodes\nrmw_zenoh_cpp"];
+
+  twin1 -> dds [label=" DDS: multicast discovery,\n rt/joint_states, rt/cmd_vel", dir=both];
+  twin2 -> router [label=" a client, on TCP 7447: key\n expressions, CDR, attachments,\n liveliness tokens", dir=both];
+  router -> zen [label=" routes the twin's messages;\n the nodes find each other\n through it", dir=both];
+}

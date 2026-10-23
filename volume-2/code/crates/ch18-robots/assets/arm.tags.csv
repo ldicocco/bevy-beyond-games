@@ -1,0 +1,7 @@
+tag,station,kind,unit,address,scale,offset,period_s,timeout_s,deadband,low,high
+arm1.shoulder,Arm1,sensor,rad,lab/arm1/state#shoulder,,,0.05,,,,
+arm1.elbow,Arm1,sensor,rad,lab/arm1/state#elbow,,,0.05,,,,
+arm1.quill,Arm1,sensor,m,lab/arm1/state#quill,,,0.05,,,,
+arm1.gripping,Arm1,sensor,bool,lab/arm1/state#gripping,,,0.05,,,,
+arm1.speed_percent,Arm1,actuator,%,lab/arm1/state#speed_percent,,,0.05,1,,,
+arm1.running,Arm1,actuator,bool,lab/arm1/state#running,,,0.05,1,,,

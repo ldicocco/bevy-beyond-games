@@ -1,0 +1,18 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.4, ranksep=0.6, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  robot  [label="robot (peer, listens)\nlab/arm1/state: publisher\nlab/arm1/command: queryable\nlab/arm1/alive: liveliness token"];
+  source [label="application (peer, connects)\nZenohSource behind\na device source", fillcolor="#dbeafe", color="#1d4ed8"];
+  server [label="application (peer, listens)\ntwin/arm1/**: queryable\nanswered from a snapshot", fillcolor="#dbeafe", color="#1d4ed8"];
+  tool   [label="tool (client)"];
+  link   [label="link state: Connected\nwhile the token exists", fillcolor="#fee2e2", color="#b91c1c"];
+  { rank=same; source; server; }
+
+  robot -> source [label=" ArmState, 100 Hz;\n token Put and Delete"];
+  source -> robot [label=" get lab/arm1/command\n (ArmCommand); the reply\n acknowledges", style=dashed];
+  source -> link;
+  tool -> server [label=" get twin/arm1/**:\n one reply per signal"];
+}
