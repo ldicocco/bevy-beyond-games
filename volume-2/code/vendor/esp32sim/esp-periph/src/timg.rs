@@ -90,9 +90,10 @@ impl Timer {
     }
 }
 impl TimerGroup {
-    /// T0CONFIG/T1CONFIG reset to 0x6000_2000 on the S3, C3 and C6: counting up, auto-reload,
-    /// divider 1. esp-hal keeps the divider it finds, so a zero here (divisor 65536) made every
-    /// alarm shorter than 1.6 ms round to zero ticks and never fire.
+    /// TnCONFIG resets to 0x6000_2000: counting up, auto-reload, divider 1 (IDF v5.5.4
+    /// components/soc/esp32s3/register/soc/timer_group_reg.h; the C3's and C6's are the same).
+    /// esp-hal keeps the divider it finds, so a zero here (divisor 65536) made every alarm shorter
+    /// than 1.6 ms round to zero ticks and never fire.
     pub fn new() -> Self {
         let t = Timer { config: 0x6000_2000, ..Timer::default() };
         TimerGroup { ram: RegRam::new(), t: [t; 2], int_raw: 0, int_ena: 0 }

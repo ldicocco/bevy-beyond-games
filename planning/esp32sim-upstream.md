@@ -1,30 +1,51 @@
-# esp32sim: issue and pull request (drafts)
+# esp32sim: issue and pull request
 
-Drafts for <https://github.com/mikroverk/esp32sim>, to be read before anything is
+**Published on 23 October 2026** from the account `ldicocco`: the issue as
+[mikroverk/esp32sim#280](https://github.com/mikroverk/esp32sim/issues/280), the pull
+request as [#281](https://github.com/mikroverk/esp32sim/pull/281) (branch
+`esp-hal-firmware` of `ldicocco/esp32sim`, three commits). The texts below are the
+drafts they were made from; on GitHub, paragraphs are unwrapped, the issue names #281
+and the pull request #280. The code comments were brought in line with the contribution
+guide before the commits (ESP-IDF v5.5.4 headers cited, NRX's range from `0x6001_CC00`).
+
+Drafts for <https://github.com/mikroverk/esp32sim>, read before anything was
 published. They report what Volume 2, Chapter 14 needed to run its `esp-hal` firmware in
 esp32sim; the book carries the same fixes in `volume-2/code/vendor/esp32sim/` until they
 are released.
 
-**The branch.** `volume-2/code/vendor/esp32sim/esp32sim.patch` is the whole change
-against upstream commit `20117b0813ad3e9a1a6e5379794e1ad89290bda1`: the fixes, their
-tests and the regenerated goldens. Upstream moves fast, so the branch is made on its
-`main` of the day the pull request is opened, and the checks are run again there:
+**What goes where.** The pull request carries the three fixes that Espressif's
+documentation states and a board is consistent with (SYSTIMER, the timer groups, the
+S3's byte access to the radio registers). The issue reports all five items. The I²C fix
+waits: it contradicts the register field's documented meaning and has not been checked
+on silicon, so the issue asks about it, and a second pull request follows once a board
+with an I²C device (the chapter's SHT40) confirms it. The book keeps all four fixes in
+its vendored copy meanwhile.
+
+**The branch.** `volume-2/code/vendor/esp32sim/esp32sim.patch` is the book's whole
+change against upstream commit `20117b0813ad3e9a1a6e5379794e1ad89290bda1`: the fixes,
+their tests and the regenerated goldens. The pull request is that patch without the
+I²C fix, which lives entirely in `esp-periph/src/i2c.rs`. Upstream moves fast, so the
+branch is made on its `main` of the day the pull request is opened, and the checks are
+run again there:
 
 ```sh
 gh repo fork mikroverk/esp32sim --clone
 cd esp32sim && git switch -c esp-hal-firmware
 git apply --3way ../bevy-beyond-games/volume-2/code/vendor/esp32sim/esp32sim.patch
+git checkout -- esp-periph/src/i2c.rs      # the I2C fix waits for its own pull request
 ```
 
 Commits, one per item (the contribution guide asks for one topic per pull request; the
-four are one topic, "esp-hal firmware boots and runs", and the description offers to
+three are one topic, "esp-hal firmware boots and runs", and the description offers to
 split them):
 
 1. `esp-periph: SYSTIMER resets with unit 0 counting; comparator t is enabled by bit 24 - t`
    (with the S3 goldens it changes)
 2. `esp-periph: timer group resets to divider 1, which divides by 2; a one-shot alarm at or behind the counter fires at once`
-3. `esp-periph: I2C SR.resp_rec reads 1 after an acknowledged transfer`
-4. `esp32s3: byte and half-word access to the radio's analog registers`
+3. `esp32s3: byte and half-word access to the radio's analog registers`
+
+Later, in a pull request of its own: `esp-periph: I2C SR.resp_rec reads 1 after an
+acknowledged transfer`, with its test, once confirmed.
 
 No `Co-authored-by` trailer and no tool attribution, in the commits or on GitHub.
 
@@ -40,8 +61,8 @@ that ESP-IDF firmware never exercised
 I am running firmware built with `esp-hal` 1.2.2, `esp-rtos` 0.4.0 and Embassy, without
 ESP-IDF, on the S3 and the C6: images from `espflash save-image --merge`, booted from the
 mask ROM through the image's bootloader. ESP-IDF firmware never takes some of the paths
-this firmware takes, and five things stopped it. The pull request #… fixes the first
-four; the fifth comes with a reading from a board.
+this firmware takes, and five things stopped it. The pull request #… fixes items 1, 2
+and 4; item 3 is a question, and item 5 comes with a reading from a board.
 
 Setup: esp32sim at `20117b08`, macOS arm64, Rust 1.99.1. Firmware: `esp-hal` 1.2.2,
 `esp-rtos` 0.4.0, `esp-println` 0.18.0, built with Espressif's toolchain 1.98.1.0 (S3) or
@@ -52,12 +73,14 @@ USB-Serial-JTAG only.
 
 **1. SYSTIMER does not count until the firmware enables it.** `Systimer::new()` resets
 `CONF` to 0, so unit 0 stands still. Silicon resets it to `0x4600_0000`, with
-`TIMER_UNIT0_WORK_EN` set (`esp32s3` PAC 0.36, `esp32c6` 0.25 and `esp32c3` 0.34,
-`src/systimer/conf.rs`, `RESET_VALUE`). ESP-IDF enables the counter itself; `esp-hal`
+`TIMER_UNIT0_WORK_EN` set (IDF v5.5.4
+`components/soc/esp32s3/register/soc/systimer_reg.h`, and the C3's and C6's; the
+`esp32s3` 0.36, `esp32c6` 0.25 and `esp32c3` 0.34 PACs agree, `src/systimer/conf.rs`,
+`RESET_VALUE`). ESP-IDF enables the counter itself; `esp-hal`
 relies on the reset value: `Instant::now` reads unit 0 (`esp-hal` 1.2.2,
 `src/time.rs` and `src/timer/systimer.rs`), so the firmware's time stays 0 and every
 timer wait lasts for ever. In the same register, comparator *t* is enabled by bit
-`24 - t` (`TARGET0/1/2_WORK_EN` at bits 24, 23 and 22, same PAC files); the model reads
+`24 - t` (`TARGET0/1/2_WORK_EN` at bits 24, 23 and 22, same headers); the model reads
 `24 + t`, which only comparator 0 survives. Bits 25 and 26 of the reset value are unit
 1's stall bits, which `24 + t` would read as comparators 1 and 2.
 
@@ -66,7 +89,8 @@ timer wait lasts for ever. In the same register, comparator *t* is enabled by bi
 alarm, start), and three things in the model combine:
 
 - `TnCONFIG` resets to 0 in the model and to `0x6000_2000` on silicon: counting up,
-  autoreload, divider 1 (`esp32s3` PAC 0.36, `src/timg0/t/config.rs`). `esp-hal` keeps
+  autoreload, divider 1 (IDF v5.5.4
+  `components/soc/esp32s3/register/soc/timer_group_reg.h`, and the C3's and C6's). `esp-hal` keeps
   the divider it finds, so the model's divisor of 65536 turned every alarm shorter than
   1.6 ms into 0 ticks.
 - A divider of 1 divides by 2: "when TIMGn_Tx_DIVIDER is either 1 or 2, the clock
@@ -88,12 +112,17 @@ ESP32's) reports a data NACK when `TRANS_COMPLETE` is set and `SR.resp_rec` is c
 bit 0 only after a NACK, so every write fails with `AcknowledgeCheckFailed(Data)` and no
 read follows. As `esp-hal` works on boards, silicon must read 1 after an acknowledged
 transfer, which is the opposite of the field's description ("0: ACK, 1: NACK"). I have
-not read the register on a board: could someone with one confirm?
+not read the register on a board with an I2C device: could someone with one confirm? I
+have the change ready (bit 0 reads 1 after an acknowledged transfer on the 8-command
+controllers, the classic controller unchanged, with a test) and will send it once the
+direction is confirmed.
 
 **4. S3: byte access to the radio's analog registers.** `esp-hal`'s sleep setup, run
 from `esp_hal::init`, clears bits of `NRXPD_CTRL` (NRX + 0xd4, `0x6001_ccd4`) with
-`l8ui`/`s8i`, next to FE, FE2 and BB; Espressif's SVD declares the register 8 bits wide
-(`esp32s3` PAC 0.36, `src/nrx/nrxpd_ctrl.rs`, `type Ux = u8`). The S3 bus rejects every
+`l8ui`/`s8i`, next to FE, FE2 and BB (IDF v5.5.4
+`components/soc/esp32s3/include/soc/nrx_reg.h` and `register/soc/reg_base.h`);
+Espressif's SVD declares the register 8 bits wide (`esp32s3` PAC 0.36,
+`src/nrx/nrxpd_ctrl.rs`, `type Ux = u8`). The S3 bus rejects every
 sub-word MMIO access, so the firmware faults at boot and loops in its double-exception
 handler until the RTC watchdog resets the chip.
 
@@ -112,9 +141,18 @@ lazily and never noticed. Resetting the model's CPENABLE to 0xff makes one test 
 `repeated_reset_clock_hold_and_stall_release` (`esp32s3/tests/irq_release.rs:101`), so
 I left the model alone and set CPENABLE to 0xff from the host.
 
-With 1 to 4 fixed and CPENABLE set to 0xff, both firmwares run unchanged on the S3 (the
-C6 needs 1 to 3): the node for 16 emulated seconds, the same on every run, and the
+With items 1 to 4 changed in my copy and CPENABLE set to 0xff, both firmwares run
+unchanged on the S3 (the C6 needs 1 to 3): the node for 16 emulated seconds, the same on every run, and the
 controller for 90 s against a host simulation over a pseudo-terminal.
+
+**On a board.** The same firmware runs on an ESP32-S3 (revision v0.2, 8 MB in-package
+flash), where it shows what the fixes assume: its clock advances from power-on,
+although `esp-hal` never enables SYSTIMER's counter (item 1); its timers wake its tasks
+every 2 ms (item 2); the byte writes to NRX in `esp_hal::init` go through (item 4); and
+CPENABLE reads 0xff at `main` (item 5). The controller, in the loop of a host simulation
+for 90 s, printed the same results on the board as in the patched emulator, to the
+hundredth of a second. Item 3 is not checked: that board has no I2C device, and on it
+a write to an absent address is reported as a NACK, as expected.
 
 Two things I noticed and left alone: on the C6, the timer groups tick in the model's APB
 domain (80 MHz), while `esp-hal` selects and assumes XTAL (40 MHz, PCR
@@ -126,11 +164,11 @@ item 2 is fixed); and the timer groups' watchdogs remain stubs.
 ## The pull request
 
 **Title:** esp-periph, esp32s3: what esp-hal firmware needs from SYSTIMER, the timer
-groups, I2C and the S3 bus
+groups and the S3 bus
 
 **Body:**
 
-Fixes items 1 to 4 of #…: firmware built with `esp-hal` 1.2.2 and `esp-rtos` 0.4.0
+Fixes items 1, 2 and 4 of #…: firmware built with `esp-hal` 1.2.2 and `esp-rtos` 0.4.0
 stopped on the S3 and the C6, at boot or at its first timer wait. One commit per item;
 happy to split them into separate pull requests.
 
@@ -139,19 +177,18 @@ happy to split them into separate pull requests.
 - **Timer group** (`esp-periph/src/timg.rs`): `TnCONFIG` resets to `0x6000_2000`; a
   divider of 1 divides by 2; a one-shot alarm armed at or behind the counter fires at
   once, and `alarm_gap` and `deadline` report it as due now.
-- **I2C** (`esp-periph/src/i2c.rs`): `SR.resp_rec` reads 1 after an acknowledged
-  transfer on the 8-command controllers; the classic ESP32's keeps 1 for a NACK, as its
-  test expects and `esp-hal` does not check it there.
 - **S3 bus** (`esp32s3/src/bus.rs`): byte and half-word accesses to the radio's analog
-  blocks, FE2, FE, NRX and BB (the 4 KB at `0x6000_5000`, `0x6000_6000`, `0x6001_C000`
-  and `0x6001_D000`), become a read-modify-write of their word; every other peripheral
-  keeps the 32-bit rule.
+  blocks, FE2, FE, NRX and BB (the 4 KB at `0x6000_5000`, `0x6000_6000` and
+  `0x6001_D000`, and from `0x6001_CC00` to `0x6001_D000`), become a read-modify-write of their word;
+  every other peripheral keeps the 32-bit rule. It also edits `esp32s3/src/bus.rs` and
+  `esp32s3/src/bus/tests.rs`, which #258, #270 and #276 touch too, in other functions.
 
-The register facts and their sources are in #… and in the code comments: the PAC
-crates' reset values and field positions (generated from Espressif's SVD), the ESP32
-TRM's prescaler rule as `esp-hal` quotes it, IDF v5.5.1's GPTimer guide and
-`timer_ll.h`. Nothing here was compared with silicon; the `resp_rec` reading in
-particular is inferred from `esp-hal`'s behaviour on boards.
+The register facts and their sources are in #… and in the code comments: ESP-IDF
+v5.5.4's register headers (the PAC crates, built from Espressif's SVD, agree), the
+ESP32 TRM's prescaler rule as `esp-hal` quotes it, IDF v5.5.1's GPTimer guide and
+`timer_ll.h`. On an ESP32-S3 board, the same firmware shows the behaviour each fix
+assumes, as far as it exercises it (#…, "On a board"); no register was compared with
+silicon one by one.
 
 **Goldens.** Regenerated with `UPDATE_GOLDENS=1`, S3 only, all from item 1: unit 0
 counts from power-on, before ESP-IDF enables it.
@@ -170,8 +207,7 @@ The C3 and C6 goldens are unchanged.
 **Tests.** New: `systimer_unit0_counts_from_reset`,
 `timer_group_resets_to_divider_one_which_divides_by_two` and
 `timer_group_one_shot_alarm_at_the_counter_fires_at_once`
-(`esp-periph/tests/devices.rs`); `resp_rec_is_set_after_an_acknowledged_write_and_clear_after_a_nack`
-(`esp-periph/src/i2c.rs`); `radio_analog_registers_take_byte_and_half_word_access`
+(`esp-periph/tests/devices.rs`); `radio_analog_registers_take_byte_and_half_word_access`
 (`esp32s3/src/bus/tests.rs`). Changed: `systimer_periodic_repeats` enabled comparator 1
 with bit 25, which is `TIMER_UNIT1_CORE1_STALL_EN`, now bit 23;
 `reboot_keeps_what_silicon_keeps` expects `CONF` at its reset value after a reboot;
@@ -183,18 +219,21 @@ with bit 25, which is `TIMER_UNIT1_CORE1_STALL_EN`, now bit 23;
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean
 - `cargo clippy --release --target wasm32-unknown-unknown -p esp32sim-wasm --features jit-tests -- -D warnings`: clean
 - `ESP32SIM_ROM_DIR=<esp-rom-elfs 20260528> cargo test --release --workspace -- --include-ignored --skip external_`:
-  1047 passed, 0 failed
+  1046 passed, 0 failed
 - `tools/wasm-build.sh && node tools/wasm-test.mjs hello c3-hello c6-hello c6-energy-scan c6-contiki c6-contiki-net c6-rpl-net panel`: all ok
 - `node tools/check-evidence-privacy.mjs`: pass
 - CPU time against `main`, median `user` of five alternating runs, `--max-seconds 30`:
-  S3 `hello` 0.29 s and 0.29 s, `c3-hello` 2.85 s and 2.83 s, `c6-hello` 2.04 s and
-  2.05 s (main, branch); the C3's and C6's instruction counts are identical, the S3's
-  196 lower (item 1)
-- Firmware: the two `esp-hal` firmwares of #… run unchanged on the S3, with CPENABLE set
-  to 0xff from the host
+  S3 `hello` 0.29 s and 0.29 s, `c3-hello` 2.85 s and 2.85 s, `c6-hello` 2.05 s and
+  2.07 s (main, branch; the C6's runs spread over 2.04 to 2.06 s and 2.05 to 2.09 s);
+  the C3's and C6's instruction counts are identical, the S3's 196 lower (item 1)
+- Firmware: the controller of #… runs unchanged on the emulated S3, with CPENABLE set
+  to 0xff from the host, and its 90 s run printed the same results there as on an
+  ESP32-S3 board (rev v0.2); the node runs too, but reads its I2C sensor only with item
+  3 of #…
 
-**Not covered:** item 5 of #… (CPENABLE when the application starts: 0xff on silicon;
-the model's reset value of 0 is left for a maintainer, since changing it fails
+**Not covered:** item 3 of #… (I2C `SR.resp_rec`), which waits for a confirmation from
+silicon; item 5 (CPENABLE when the application starts: 0xff on silicon; the model's
+reset value of 0 is left for a maintainer, since changing it fails
 `repeated_reset_clock_hold_and_stall_release`); the C6's timer-group clock source; the
 timer groups' watchdogs.
 

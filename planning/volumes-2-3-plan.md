@@ -2054,7 +2054,10 @@ Rust, runs the book's firmware.
   prescaler and immediate alarms, the I²C status bit `esp-hal` reads, and byte access to
   the radio's registers (`volume-2/code/vendor/esp32sim/`), plus the FPU enabled at
   power-on, in the book's code, to be checked on silicon. Its own tests pass with them.
-  The issue and pull request for upstream are drafted in `planning/esp32sim-upstream.md`.
+  Upstream: issue mikroverk/esp32sim#280 (all items, the I²C bit as a question) and pull
+  request #281 (SYSTIMER, timer groups, S3 bus), from the author's account; texts in
+  `planning/esp32sim-upstream.md`. On a board, CPENABLE reads 0xff at the application's
+  start, and the cell controller's 90 s run matches the emulated one.
 - **Book code:** `ch14_esp32::emu` (the emulated chip, the chip on the simulated bench,
   an emulated node behind a pseudo-terminal), `ch14_emulated_node`, `ch14_serial_node
   --emulated`, `ch19_serve_cell --node-at LINK`; the bench's script moved to

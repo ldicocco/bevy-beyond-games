@@ -45,14 +45,17 @@ index aca5517e..e4bc093d 100644
  mod classic_tests {
      use super::*;
 diff --git a/esp-periph/src/systimer.rs b/esp-periph/src/systimer.rs
-index 9e022b2e..04a74b58 100644
+index 9e022b2e..d92a5381 100644
 --- a/esp-periph/src/systimer.rs
 +++ b/esp-periph/src/systimer.rs
-@@ -14,13 +14,13 @@ pub struct Systimer {
+@@ -14,13 +14,16 @@ pub struct Systimer {
      ticks_acc: u64,
  }
  impl Systimer {
 -    pub fn new() -> Self { Systimer { conf: 0, unit: [0; 2], unit_latch: [0; 2], load: [0; 2], target: [0; 3], target_conf: [0; 3], period_start: [0; 3], int_ena: 0, int_raw: 0, ticks_acc: 0, armed: [false; 3] } }
++    /// CONF resets to 0x4600_0000: TIMER_UNIT0_WORK_EN and unit 1's two stall enables set (IDF
++    /// v5.5.4 components/soc/esp32s3/register/soc/systimer_reg.h; the C3's and C6's are the same).
++    /// esp-hal never writes it: `Instant::now` reads unit 0, counting from power-on.
 +    pub fn new() -> Self { Systimer { conf: 0x4600_0000, unit: [0; 2], unit_latch: [0; 2], load: [0; 2], target: [0; 3], target_conf: [0; 3], period_start: [0; 3], int_ena: 0, int_raw: 0, ticks_acc: 0, armed: [false; 3] } }
      pub fn tick(&mut self, ticks: u64) {
          for u in 0..2 {
@@ -60,11 +63,11 @@ index 9e022b2e..04a74b58 100644
          }
          for t in 0..3 {
 -            if self.conf & (1 << (24 + t as u32)) == 0 { continue; }
-+            if self.conf & (1 << (24 - t as u32)) == 0 { continue; }
++            if self.conf & (1 << (24 - t as u32)) == 0 { continue; }   // TARGETt_WORK_EN: bits 24, 23, 22 (same header)
              let unit = ((self.target_conf[t] >> 31) & 1) as usize;
              let now = self.unit[unit];
              if self.target_conf[t] & (1 << 30) != 0 {
-@@ -90,7 +90,7 @@ impl Device for Systimer {
+@@ -90,7 +93,7 @@ impl Device for Systimer {
      fn next_deadline(&self) -> Option<u64> {
          let mut best: Option<u64> = None;
          for t in 0..3 {
@@ -74,7 +77,7 @@ index 9e022b2e..04a74b58 100644
              if self.conf & (1 << (30 - unit as u32)) == 0 { continue; }              // unit stopped: never fires
              let now = self.unit[unit];
 diff --git a/esp-periph/src/timg.rs b/esp-periph/src/timg.rs
-index e39fa42a..67d3ce9c 100644
+index e39fa42a..170789e8 100644
 --- a/esp-periph/src/timg.rs
 +++ b/esp-periph/src/timg.rs
 @@ -32,15 +32,23 @@ impl Timer {
@@ -131,14 +134,15 @@ index e39fa42a..67d3ce9c 100644
      /// APB ticks to the alarm, saturating: 64-bit counters (classic ESP32) can be further away
      /// than `u64::MAX` APB ticks.
      pub fn deadline(&self) -> Option<u64> {
-@@ -74,7 +90,13 @@ impl Timer {
+@@ -74,7 +90,14 @@ impl Timer {
      }
  }
  impl TimerGroup {
 -    pub fn new() -> Self { TimerGroup { ram: RegRam::new(), t: [Timer::default(); 2], int_raw: 0, int_ena: 0 } }
-+    /// T0CONFIG/T1CONFIG reset to 0x6000_2000 on the S3, C3 and C6: counting up, auto-reload,
-+    /// divider 1. esp-hal keeps the divider it finds, so a zero here (divisor 65536) made every
-+    /// alarm shorter than 1.6 ms round to zero ticks and never fire.
++    /// TnCONFIG resets to 0x6000_2000: counting up, auto-reload, divider 1 (IDF v5.5.4
++    /// components/soc/esp32s3/register/soc/timer_group_reg.h; the C3's and C6's are the same).
++    /// esp-hal keeps the divider it finds, so a zero here (divisor 65536) made every alarm shorter
++    /// than 1.6 ms round to zero ticks and never fire.
 +    pub fn new() -> Self {
 +        let t = Timer { config: 0x6000_2000, ..Timer::default() };
 +        TimerGroup { ram: RegRam::new(), t: [t; 2], int_raw: 0, int_ena: 0 }
@@ -211,48 +215,56 @@ index e8326299..5e82cbf5 100644
  #[test]
  fn gpio_edges_and_interrupt_types() {
 diff --git a/esp32s3/src/bus.rs b/esp32s3/src/bus.rs
-index bfdbf711..8c8b07ee 100644
+index bfdbf711..a4e30c32 100644
 --- a/esp32s3/src/bus.rs
 +++ b/esp32s3/src/bus.rs
-@@ -656,14 +656,20 @@ impl CacheResource {
+@@ -656,14 +656,25 @@ impl CacheResource {
  }
  
  impl SocBus {
-+    /// The radio's analog blocks (FE2, FE, NRX, BB), whose SVD declares 8-bit registers.
-+    fn narrow_ok(addr: u32) -> bool { matches!(addr & !0xfff, 0x6000_5000 | 0x6000_6000 | 0x6001_c000 | 0x6001_d000) }
++    /// The radio's analog blocks, whose registers Espressif's SVD declares 8 bits wide: FE2, FE,
++    /// NRX and BB (IDF v5.5.4 components/soc/esp32s3/register/soc/reg_base.h, DR_REG_FE2_BASE
++    /// 0x6000_5000, DR_REG_FE_BASE 0x6000_6000, DR_REG_NRX_BASE 0x6001_CC00, DR_REG_BB_BASE
++    /// 0x6001_D000). esp-hal 1.2.2's sleep setup, run from `esp_hal::init`, clears bits of
++    /// NRXPD_CTRL (NRX + 0xd4, IDF v5.5.4 components/soc/esp32s3/include/soc/nrx_reg.h) with
++    /// l8ui/s8i. Sub-word accesses there are served from the containing word.
++    fn radio_narrow(addr: u32) -> bool {
++        matches!(addr & !0xfff, 0x6000_5000 | 0x6000_6000 | 0x6001_d000) || (0x6001_cc00..0x6001_d000).contains(&addr)
++    }
      // Const specialization keeps origin checks and CPU pricing out of DMA/host accessors.
      fn read8_access<const CPU: bool>(&mut self, addr: u32) -> Result<u8, Fault> {
-+        // Local experiment: the SVD declares some radio registers 8 bits wide (NRX's NRXPD_CTRL),
-+        // and esp-hal accesses them so. Serve those from the containing word.
-+        if Self::narrow_ok(addr) { return Ok((self.periph_read(addr & !3) >> (8 * (addr & 3))) as u8); }
++        if Self::radio_narrow(addr) { return Ok((self.periph_read(addr & !3) >> (8 * (addr & 3))) as u8); }
          if Self::is_periph(addr) { self.last_fault = Some((addr, false)); return Err(Fault::Prohibited); }
          let Some(e) = self.lookup(addr) else { self.last_fault = Some((addr, false)); return Err(Fault::Unmapped) };
          if CPU { self.price_cached_data(e, addr, 1, false); }
          Ok(self.buf(e.src as u8)[e.off as usize + (addr - e.lo) as usize])
      }
      fn read16_access<const CPU: bool>(&mut self, addr: u32) -> Result<u16, Fault> {
-+        if Self::narrow_ok(addr) && addr & 1 == 0 { return Ok((self.periph_read(addr & !3) >> (8 * (addr & 2))) as u16); }
++        if Self::radio_narrow(addr) && addr & 1 == 0 { return Ok((self.periph_read(addr & !3) >> (8 * (addr & 2))) as u16); }
          if Self::is_periph(addr) { self.last_fault = Some((addr, false)); return Err(Fault::Prohibited); }
          match self.lookup(addr) {
              Some(e) if e.hi - addr >= 2 => { if CPU { self.price_cached_data(e, addr, 2, false); } let o = e.off as usize + (addr - e.lo) as usize; Ok(u16::from_le_bytes(self.buf(e.src as u8)[o..o + 2].try_into().unwrap())) }
-@@ -686,13 +692,24 @@ impl SocBus {
+@@ -685,7 +696,14 @@ impl SocBus {
+     fn write8_access<const CPU: bool>(&mut self, addr: u32, v: u8) -> Result<(), Fault> {
          // S3 register writes are modelled only as aligned words (TRM §15.6.6).
          // Reject unsupported widths before reading a device or advancing its time.
-         // This is an explicit emulator policy, not a model of optional PMS IRQs.
--        if Self::is_periph(addr) { self.last_fault = Some((addr, true)); return Err(Fault::Prohibited); }
-+        if Self::narrow_ok(addr) {
+-        // This is an explicit emulator policy, not a model of optional PMS IRQs.
++        // This is an explicit emulator policy, not a model of optional PMS IRQs. The radio's
++        // analog registers are 8 bits wide (`radio_narrow`).
++        if Self::radio_narrow(addr) {
 +            let (word, shift) = (addr & !3, 8 * (addr & 3));
 +            let old = self.periph_read(word);
 +            self.periph_write(word, (old & !(0xff << shift)) | (u32::from(v) << shift));
 +            return Ok(());
 +        }
+         if Self::is_periph(addr) { self.last_fault = Some((addr, true)); return Err(Fault::Prohibited); }
          match self.lookup(addr) {
              Some(e) if e.writable != 0 => { if CPU { self.price_cached_data(e, addr, 1, true); } let rel = (addr - e.lo) as usize; self.buf_mut(e.src as u8)[e.off as usize + rel] = v; if e.code != 0 { self.bump(e.vbase, rel, 1); } Ok(()) }
-             _ => { self.last_fault = Some((addr, true)); Err(Fault::Prohibited) }
+@@ -693,6 +711,12 @@ impl SocBus {
          }
      }
      fn write16_access<const CPU: bool>(&mut self, addr: u32, v: u16) -> Result<(), Fault> {
-+        if Self::narrow_ok(addr) && addr & 1 == 0 {
++        if Self::radio_narrow(addr) && addr & 1 == 0 {
 +            let (word, shift) = (addr & !3, 8 * (addr & 2));
 +            let old = self.periph_read(word);
 +            self.periph_write(word, (old & !(0xffff << shift)) | (u32::from(v) << shift));
