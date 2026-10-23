@@ -151,11 +151,13 @@ impl Esp32s3 {
     }
 
     /// The firmware saves the FPU's registers on every interrupt
-    /// (`esp-hal`'s `float-save-restore`) and so needs coprocessor 0
-    /// enabled from the start, which nothing in the boot chain does on the
-    /// emulated core. It must be so on silicon; esp32sim starts with it off.
+    /// (`esp-hal`'s `float-save-restore`), so it needs coprocessor 0 enabled
+    /// from the start. On silicon, CPENABLE reads 0xff when the application
+    /// starts (an ESP32-S3 rev v0.2, after a power-on reset and after a USB
+    /// reset), and nothing in the boot chain writes it; esp32sim's core
+    /// resets it to 0.
     fn enable_fpu(&mut self) {
-        self.machine.cores[0].cpenable |= 1;
+        self.machine.cores[0].cpenable = 0xff;
     }
 }
 // ANCHOR_END: esp32s3

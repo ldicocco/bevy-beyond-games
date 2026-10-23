@@ -41,7 +41,7 @@ I am running firmware built with `esp-hal` 1.2.2, `esp-rtos` 0.4.0 and Embassy, 
 ESP-IDF, on the S3 and the C6: images from `espflash save-image --merge`, booted from the
 mask ROM through the image's bootloader. ESP-IDF firmware never takes some of the paths
 this firmware takes, and five things stopped it. The pull request #… fixes the first
-four; the fifth is a question.
+four; the fifth comes with a reading from a board.
 
 Setup: esp32sim at `20117b08`, macOS arm64, Rust 1.99.1. Firmware: `esp-hal` 1.2.2,
 `esp-rtos` 0.4.0, `esp-println` 0.18.0, built with Espressif's toolchain 1.98.1.0 (S3) or
@@ -97,19 +97,23 @@ from `esp_hal::init`, clears bits of `NRXPD_CTRL` (NRX + 0xd4, `0x6001_ccd4`) wi
 sub-word MMIO access, so the firmware faults at boot and loops in its double-exception
 handler until the RTC watchdog resets the chip.
 
-**5. S3: CPENABLE at reset (a question).** `xtensa-lx-rt` 0.23.0 with
+**5. S3: CPENABLE when the application starts.** `xtensa-lx-rt` 0.23.0 with
 `float-save-restore`, which `esp-hal` enables by default, saves FCR, FSR and f0 to f15
-on every interrupt (`src/exception/asm.rs`), and nothing in the ROM, the 2nd-stage
-bootloader or `esp-hal` writes CPENABLE. The model resets it to 0
+on every interrupt (`src/exception/asm.rs`). The model resets CPENABLE to 0
 (`xtensa-lx7/src/state.rs`), so the first interrupt raises Coprocessor0Disabled inside
-the exception handler, and the firmware loops in its double-exception handler. Since
-`esp-hal` firmware runs on boards, CPENABLE bit 0 must be set when the application
-starts on silicon; ESP-IDF enables the FPU lazily and never notices. I set CPENABLE to 1
-from the host to go on. Does anyone know the S3's reset value, or can read
-`rsr.cpenable` at the application's entry on a board?
+the exception handler, and the firmware loops in its double-exception handler. On a
+board, an ESP32-S3 rev v0.2, CPENABLE reads **0xff** at the entry of `main`, after a
+power-on reset through EN (`rst:0x1 (POWERON)`) and after `espflash`'s USB-JTAG reset
+alike: a test firmware from `esp-generate` 1.4.0's template, whose only CPENABLE
+instructions are its two `rsr.cpenable`. Neither the mask ROM nor ESP-IDF 5.4.1's
+2nd-stage bootloader contains a `wsr`/`xsr` to CPENABLE, so 0xff is most likely the
+reset value, or the hardware's own doing during boot; ESP-IDF enables coprocessors
+lazily and never noticed. Resetting the model's CPENABLE to 0xff makes one test fail,
+`repeated_reset_clock_hold_and_stall_release` (`esp32s3/tests/irq_release.rs:101`), so
+I left the model alone and set CPENABLE to 0xff from the host.
 
-With 1 to 4 fixed and CPENABLE set to 1, both firmwares run unchanged on the S3 (the C6
-needs 1 to 3): the node for 16 emulated seconds, the same on every run, and the
+With 1 to 4 fixed and CPENABLE set to 0xff, both firmwares run unchanged on the S3 (the
+C6 needs 1 to 3): the node for 16 emulated seconds, the same on every run, and the
 controller for 90 s against a host simulation over a pseudo-terminal.
 
 Two things I noticed and left alone: on the C6, the timer groups tick in the model's APB
@@ -187,10 +191,12 @@ with bit 25, which is `TIMER_UNIT1_CORE1_STALL_EN`, now bit 23;
   2.05 s (main, branch); the C3's and C6's instruction counts are identical, the S3's
   196 lower (item 1)
 - Firmware: the two `esp-hal` firmwares of #… run unchanged on the S3, with CPENABLE set
-  to 1 from the host
+  to 0xff from the host
 
-**Not covered:** item 5 of #… (CPENABLE at reset), which needs a reading from silicon;
-the C6's timer-group clock source; the timer groups' watchdogs.
+**Not covered:** item 5 of #… (CPENABLE when the application starts: 0xff on silicon;
+the model's reset value of 0 is left for a maintainer, since changing it fails
+`repeated_reset_clock_hold_and_stall_release`); the C6's timer-group clock source; the
+timer groups' watchdogs.
 
 ---
 

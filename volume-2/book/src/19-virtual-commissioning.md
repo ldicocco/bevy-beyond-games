@@ -620,7 +620,10 @@ The compiled firmware runs the cell as its logic did on the computer, within the
 variation of a run in real time: its tasks, its USB port and its clock add nothing the
 cell notices. On the board,
 `cargo run --release -p twin2-cell --no-default-features --features loop` flashes the
-same build to the production chip, which takes the twin's inputs over its USB port.
+same build to the production chip, which takes the twin's inputs over its USB port, and
+`--node-at usb` finds it. An ESP32-S3 running it printed the emulated chip's lines
+above, to the hundredth of a second: the twin's physics steps on its own clock, and
+both answer within a step.
 
 > [!IMPORTANT]
 > **Draft:** flash `twin2-cell` with the feature `loop` on an ESP32-S3, run

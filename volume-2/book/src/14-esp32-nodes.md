@@ -231,12 +231,46 @@ App/part. size:    133,392/4,128,768 bytes, 3.23%
 The serial firmware takes 133 KB of flash and about 15 KB of static RAM; the Wi-Fi build
 takes 565 KB, with the radio's binary drivers, plus its 64 KB heap. With a board on
 USB, `cargo run --release` flashes it and shows the log; without one, the section
-"Without a board" runs this image in an emulator.
+"Without a board" runs this image in an emulator. The serial build logs on UART0, so
+its log is on the board's UART port, which `espflash` can flash through too. On the
+board used for this chapter's runs, an ESP32-S3 whose UART port has a WCH CH343
+bridge, flashing through that port failed on macOS ("The bootloader returned an
+error") while reading worked, so it was flashed through its USB port:
 
-> [!IMPORTANT]
-> **Draft:** Run `cargo run --release` in `code/firmware/` with an ESP32-S3-DevKitC-1
-> on its UART port, and copy the first lines of the log here (`espflash`'s connection
-> lines, the boot messages and `bench-1: up at ... us`).
+```sh
+espflash flash --chip esp32s3 --port /dev/cu.usbmodem1101 \
+    target/xtensa-esp32s3-none-elf/release/ch14-node
+```
+
+```text
+Chip type:         esp32s3 (revision v0.2)
+Crystal frequency: 40 MHz
+Flash size:        8MB
+Features:          WiFi, BLE, Embedded Flash
+MAC address:       74:4d:bd:71:44:9c
+App/part. size:    133,392/8,323,072 bytes, 1.60%
+```
+
+After a reset, the UART port shows the boot ROM, the bootloader, and then the
+firmware's first line:
+
+```text
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+...
+I (30) boot: ESP-IDF v5.4.1-426-g3ad36321ea 2nd stage bootloader
+...
+I (76) boot:  2 factory          factory app      00 00 00010000 007f0000
+...
+I (141) boot: Loaded app from partition at offset 0x10000
+I (141) boot: Disabling RNG early entropy source...
+INFO - bench-1: up at 156931 us
+```
+
+The bootloader is the one `espflash` puts in every image, built from ESP-IDF, and the
+partition table gives the application the rest of the 8 MB. The node is up 157 ms after
+the reset, most of it spent reading the image from flash.
 
 ## Embassy tasks, tokio tasks
 
@@ -1103,8 +1137,9 @@ parts counted by the node since its reset: 0
 
 An emulated chip shows that the firmware builds, boots, schedules its tasks, talks on
 its USB port and drives its pins as the logic intends. It does not show the chip's
-timing: the emulator counts instructions, not cache misses or flash wait states, and the
-timer group's watchdog, which the scan task feeds, never fires in it. Nor does it show
+timing: the emulator counts instructions, not cache misses or flash wait states (the
+node is up 7 ms after power-on there, 157 ms on the board), and the timer group's
+watchdog, which the scan task feeds, never fires in it. Nor does it show
 the radios: esp32sim's Wi-Fi and Bluetooth were developed with ESP-IDF's firmware, and
 the chapter runs only the serial build in it. And the wiring, the relay module and the
 sensor's pull-ups remain the board's to prove.

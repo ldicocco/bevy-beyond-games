@@ -19,9 +19,10 @@ puts them in place of the upstream ones:
 `esp32sim.patch` is the whole change against the upstream commit, its tests
 included; `esp-periph/LICENSE-ADC` is the Apache-2.0 license of the ADC calibration
 data in `esp-periph/src/sar_adc.rs`. One more difference lives in the book's code,
-not here: `ch14-esp32`'s emulator starts the S3 with its FPU enabled (`CPENABLE`
-bit 0), which the firmware needs and which esp32sim's core resets to 0. That one
-still has to be checked on silicon.
+not here: `ch14-esp32`'s emulator starts the S3 with `CPENABLE` at 0xff, every
+coprocessor enabled, which the firmware needs for its FPU and which esp32sim's core
+resets to 0. An ESP32-S3 (rev v0.2) reads 0xff at the application's entry, after a
+power-on reset and after a USB reset.
 
 Once the fixes are released upstream, delete this directory and the `[patch]`
 section, and move the `rev` in `../../Cargo.toml` to the release.
