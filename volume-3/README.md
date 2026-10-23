@@ -5,12 +5,13 @@ engineering tool. Part I builds the tools around an application: inspectors from
 reflection, a docked workbench, node graphs, cameras for inspection, input actions
 and developer tooling. Part II is about what the screen can show: engineering
 geometry, shapes and vector scenes, selection and highlighting, maps and large
-worlds, GPU particles and reality capture. Part III brings several users into one
-tool, and the capstone assembles the twin as an engineering tool. Where Volume 1
-built an interface by hand, this volume uses the crate that does the job in full.
+worlds, GPU particles, and realistic views with path-traced stills and scanned halls.
+Part III brings several users into one tool, and the capstone assembles the twin as an
+engineering tool. Where Volume 1 built an interface by hand, this volume uses the crate
+that does the job in full.
 
 **Status:** preliminary edition, being written. Chapters 1 to 7, 12 and 14 are written,
-and Chapters 10 and 11 in part.
+and Chapters 10, 11 and 13 in part.
 Their crates depend on egui (`bevy-inspector-egui`, `egui_dock`, `egui_tiles`,
 `egui_table`, `egui_extras`, `egui-snarl`), which works with Bevy 0.20 through
 `bevy_egui`, on the developer tools released for Bevy 0.20 (`bevy_console`,
@@ -28,7 +29,10 @@ on the server; its trial chose Replicon with renet2 for the twin. Chapter 11's t
 section uses `bevy_ecs_tilemap` 0.20.0, released on 21 October; its sections on
 `big_space` and map tiles wait for their crates. Chapter 10 picks Chapter 7's models by
 their triangles and by Avian's colliders, and highlights them with gizmos and materials;
-its section on outlines waits for `bevy_mod_outline`. The other chapters wait for crates
+its section on outlines waits for `bevy_mod_outline`. Chapter 13 uses only Bevy: physical
+light, the sun placed by site and date, plant materials, and path-traced stills with
+Bevy's Solari, which need a GPU with ray tracing (on a Mac, an M3 or newer); its section
+on scanned halls waits for `bevy_gaussian_splatting`. The other chapters wait for crates
 without a Bevy 0.20 release, are written next, or come last (the capstone); until then the book prints their **sketches**, which fix their
 scope. The plan behind the volume, with the order in which its chapters are written, is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
@@ -66,7 +70,7 @@ them, on a tagged release of Volume 2's `twin2-*` crates. Run everything from
 | 10 | [Selection and Highlighting](book/chapters/10-selection-and-highlighting.md) |
 | 11 | [Maps, Grids and Large Worlds](book/chapters/11-maps-grids-and-large-worlds.md) |
 | 12 | [Flow Visualization with GPU Particles](book/chapters/12-flow-visualization-with-gpu-particles.md) |
-| 13 | [Reality Capture](book/chapters/13-reality-capture.md) |
+| 13 | [Realistic Views](book/chapters/13-realistic-views.md) |
 
 **Part III — Many Users, and a Capstone**
 

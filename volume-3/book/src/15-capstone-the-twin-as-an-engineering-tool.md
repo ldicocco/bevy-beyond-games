@@ -2,8 +2,9 @@
 
 > [!NOTE]
 > **Sketch, 15 October 2026.** Part III, second chapter. Builds on Volume 1, Chapter 27
-> (the twin), on every chapter of this volume (3 and 11 to 13 only for optional pieces,
-> decision 27 for Chapter 3's editor), and
+> (the twin), on every chapter of this volume (3, 11 and 12 only for optional pieces,
+> decision 27 for Chapter 3's editor; Chapter 13's scanned hall is optional, its realistic
+> view is not), and
 > on Volume 2, Chapter 20 (the twin, version 2). Crates: those of the volume. Bevy 0.20
 > status: as ready as the slowest crate. The egui crates, `rfd`, `egui-snarl`,
 > `bevy_enhanced_input`, `bevy_console`, the BRP tools, the inspector (17 October) and
@@ -68,9 +69,9 @@ a crate would be copied only if this volume had to change it.
 | A newer Bevy | ported with the copy | waits for Volume 2's next edition; decision 29 keeps both on 0.20 |
 | A fix in Volume 2 | copied by hand | a version bump |
 
-The settings this volume adds (station models, symbols, a map reference, a scanned
-hall) live in a view configuration of its own (Chapter 7), next to Volume 2's line
-configuration, which stays as released.
+The settings this volume adds (station models, symbols, a map reference, the site, time
+and quality of the realistic view, a scanned hall) live in a view configuration of its
+own (Chapter 7), next to Volume 2's line configuration, which stays as released.
 
 ## What this version replaces
 
@@ -185,9 +186,9 @@ Plan:
 | `twin2-workbench` | the workbench, inspector, tables, plots, file dialogs, localization, input actions | 1, 2, 5 |
 | `twin2-schematic` | the 2D schematic with lyon and Vello | 8, 9 |
 | `twin2-net` | replication, several operators | 14 |
-| `twin2-viz-extras` | touch input, CAD station models with colliders, outlines, the view configuration | 4, 7, 10 |
-| `twin2-studio` | the binaries, with console commands, `bevy_brp_extras`, `bevy_brp_mcp` | 6, this one |
-| optional | node-graph editor (sensor chain or dispatch rules), site map, particles (in `twin2-viz-extras`), scanned hall | 3, 11 to 13 |
+| `twin2-viz-extras` | touch input, CAD station models with colliders, outlines, the engineering and presentation looks on two render layers, the view configuration | 4, 7, 10, 13 |
+| `twin2-studio` | the binaries, with console commands (a path-traced still where the GPU allows it), `bevy_brp_extras`, `bevy_brp_mcp` | 6, 13, this one |
+| optional | node-graph editor (sensor chain or dispatch rules), site map, particles (in `twin2-viz-extras`), scanned hall | 3, 11, 12, 13 |
 
 Plan:
 - Volume 2's crates are used unchanged, at a tag (decision 30). With the model untouched, this version

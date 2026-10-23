@@ -7,7 +7,7 @@ until 15 October 2026. Not part of the book build
 (`tools/build_book.py` reads only the volumes' `book/src/`).
 
 **Snapshot: 12 October 2026**, four days after the Bevy 0.20.0 release, **refreshed
-on 15, 16, 19, 20 and 22 October 2026**. Crate versions and Bevy support change weekly at this
+on 15, 16, 19, 20, 22 and 23 October 2026**. Crate versions and Bevy support change weekly at this
 point in the release cycle; Appendix B explains how the data was collected so it can be
 refreshed before any decision, and Appendix C lists what each refresh changed. **Decisions
 registered on 15 October 2026** are in Section 2; the rest of the document follows
@@ -64,7 +64,8 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   robots), and closing the loop (virtual commissioning, the capstone).
 - **Volume 3** (Section 6.2), three parts: building tools (inspector, workbench, node
   graphs, cameras, input, developer tooling), geometry and visualization (CAD
-  geometry, lyon, Vello, outlines, large worlds, particles, splats), and several users
+  geometry, lyon, Vello, outlines, large worlds, particles, realistic views and
+  splats), and several users
   with a capstone.
 - **Sensors and actuators** (Section 8): simulated and real ones share one signal
   model in the ECS, with the device, the simulation or a recording as
@@ -123,6 +124,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   and 20 and Volume 3's 8, 9, 13 and 15. Volume 3's Chapters 10 and 11 are partly
   written, and its Chapter 12 is pinned to an unreleased commit. Volume 3's twin pieces
   wait for the tagged twin of Volume 2, Chapter 20.
+- **Realistic rendering (decision 32, 23 October):** Volume 3's Chapter 13 became
+  *Realistic Views*, written the same day up to its scans: two looks of one world on
+  render layers, physical light and exposure, Bevy's atmosphere with a sun placed by
+  NOAA's solar position, plant materials, measured costs, and path-traced stills with
+  Solari on the Mac. Real-time ray tracing, DLSS and the game technologies go to a
+  Volume 4, whose questions are open decision 33 (`realistic-rendering-proposal.md`).
 - **The pan-orbit camera:** Bevy 0.20's built-in `PanOrbitCamera` is an upstreamed
   `bevy_editor_cam`, not `bevy_panorbit_camera`. They share a type name but differ in
   model and features; the built-in one ships with no input mapping at all. For the cube
@@ -140,7 +147,8 @@ the plan made for them on 15 October (Appendix C). 28 splits the plan into two
 volumes; 29 and 30 accept the suggestions made the same day for Volume 3's version and
 code; 31 settles a conflict between two refactorings. 5 was settled on 16 October by
 the trial in Volume 3, Chapter 5, and 4 on 22 October by the trial in Volume 3,
-Chapter 14. The remaining questions are in Section 13. Chapter
+Chapter 14. 32 places realistic rendering (23 October). The remaining questions are in
+Section 13. Chapter
 numbers below are the current ones, per volume.
 
 | # | Decision |
@@ -175,6 +183,7 @@ numbers below are the current ones, per volume.
 | 29 | Volume 3 also targets **Bevy 0.20**, with a cutoff in **spring 2027**; the choice is reviewed at Volume 2's cutoff in mid-January 2027. |
 | 30 | Volume 3's code **depends on a tagged release** of Volume 2's `twin2-*` crates, and copies a crate only if it must change it. |
 | 31 | **Run state as data, loading as a state:** the line entity holds whether the twin runs (refactoring 10); `SimState` follows it, as a sub-state of an application state that handles loading (refactoring 12). |
+| 32 | **Realistic rendering, split by readiness** (23 October; questions D1 and D2 of `realistic-rendering-proposal.md`): Volume 3, Chapter 13 becomes *Realistic Views*, with what runs on every desktop on Bevy 0.20 and path-traced stills, and keeps the scanned hall as its last section; a Volume 4 takes real-time ray tracing, DLSS and the game technologies (open decision 33). The author's hardware stays the Mac (question D5). |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Volume 1's Chapter 27 includes.
@@ -398,6 +407,22 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   that crate is the one to copy.
 - **A fix in Volume 2** reaches Volume 3 as a version bump, and Volume 3 never shows
   twin code that differs from Volume 2's text.
+
+**Decision 32 (realistic rendering):**
+
+- **No renumbering.** Chapter 13 keeps its number and file slot; *Reality Capture*
+  becomes its last section, which waits for `bevy_gaussian_splatting` as the chapter
+  did, and is dropped at the spring 2027 cutoff if the crate is still missing. The rest
+  of the chapter needs no crate and was written on 23 October (Appendix C).
+- **The organizing idea has an exception.** Volume 1 built nothing realistic by hand, so
+  Chapter 13 starts from Volume 1, Chapter 18's light and exposure instead, and asks of
+  Bevy's own features what the other chapters ask of crates (Volume 3's preface says so).
+- **The twin gets a second look.** `twin2-viz-extras` adds the presentation camera and
+  the two render layers, `twin2-studio` a still on request (Section 9.7).
+- **Hardware.** Everything in the chapter runs on the author's Mac; the photo mode needs
+  ray tracing (an M3 Mac or newer, or a ray-tracing GPU elsewhere) and falls back to the
+  rasterized view without it. No RTX machine is planned, so Volume 4 describes DLSS
+  without running it (the proposal, Section 9.1).
 
 **Decision 31 (run state and loading):**
 
@@ -653,7 +678,9 @@ twin.
 11. **Maps, grids and large worlds:** `big_space`, `bevy_slippy_tiles`,
     `bevy_ecs_tilemap`
 12. **Flow visualization with GPU particles:** `bevy_hanabi` [25]
-13. **Reality capture:** `bevy_gaussian_splatting`
+13. **Realistic views:** Bevy's physical light, atmosphere, materials and Solari's
+    path tracer; the scanned hall with `bevy_gaussian_splatting` [18, 24, 25]
+    (decision 32)
 
 **Part III. Many users, and a capstone**
 
@@ -1297,8 +1324,8 @@ pieces.
 | `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions with `bevy_enhanced_input` | 1, 2, 5 |
 | `twin2-schematic` | the 2D schematic with lyon and Vello | 8, 9 |
 | `twin2-net` | replication with `bevy_replicon` and renet2 (decision 4), several operators with roles | 14 |
-| `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, outlines; the view configuration | 4, 7, 10 |
-| `twin2-studio` | the engineering tool's binaries, with console commands, `bevy_brp_extras` and `bevy_brp_mcp` | 6, 15 |
+| `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, outlines, the engineering and presentation looks on two render layers; the view configuration | 4, 7, 10, 13 |
+| `twin2-studio` | the engineering tool's binaries, with console commands (among them a path-traced still where the GPU allows it), `bevy_brp_extras` and `bevy_brp_mcp` | 6, 13, 15 |
 | optional | a node-graph editor for the simulated sensor chain or the dispatch rules; a site map; particles (in `twin2-viz-extras`); a scanned hall | 3, 11, 12, 13 |
 
 - **Volume 2's refactorings prepare it:** the model split from the simulation (1),
@@ -1348,6 +1375,16 @@ pieces.
   builds, in both modes: the discrete mode runs `PhysicsPlugins` with static colliders
   only (an idle step costs about 15 µs), since a collider moved while physics is paused
   is found nowhere. Outlines replace the boxes when `bevy_mod_outline` is released.
+- **From Chapter 13** (written on 23 October): in `twin2-viz-extras`, each station gets
+  its schematic and presentation children on render layers 1 and 0, the station entity
+  and its status staying Volume 2's; a presentation camera plugin with `Quality` and the
+  chapter's camera bundle; a lighting section in the view configuration (site, the
+  hall's north, a time or "now", the quality); Chapter 7's meshes get UVs and tangents
+  through `make_ready_for_rays`. `twin2-studio` probes for ray tracing before building
+  the app and adds the photo mode's plugins only then. Four Bevy 0.20 bugs shape the
+  piece: no TAA on viewports (images instead), no inactive camera with the atmosphere's
+  environment light, no `SolariPlugins` beside a forward camera, and no anisotropic
+  materials (Appendix C).
 - **Volume 2's crates stay as released** (decision 30). Volume 3's own settings
   (station models, symbols, a map reference, a scanned hall) go in a view
   configuration next to the line configuration. Checked on 22 October: `TwinVizPlugins`
@@ -1434,7 +1471,7 @@ table on 17 October, when both were released for 0.20.
 | 10 Selection | `bevy_mod_outline` | no 0.20 work (0.13.0 of 9 Jul on 0.19; no branch, PR or commit since); the chapter is written on 22 Oct up to its outline section, highlighting with gizmos and materials | drop the outline section; the highlighting written stays |
 | 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | `bevy_ecs_tilemap` 0.20.0 released on 21 Oct, and the chapter written on 22 Oct up to the other two: `big_space` still a release candidate on Bevy's rc with draft PR #83, `bevy_slippy_tiles` with no work | drop the missing crate's section |
 | 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter is written on the merge commit `77630ff1`; the bug reports #577 and #578 (fixes #579 and #580 open), #582 (22 Oct, no fix; an effect whose material image is missing or still loading quits the app) and the follow-ups of #581 (open since 20 Oct) do not affect it; nor do two bugs of the chapter's own, not yet reported (a component of an arithmetic expression, and effects with the same texture slots sharing their images) | next edition |
-| 13 Reality capture | `bevy_gaussian_splatting` | a contributor's port with new features, #240 (20 Oct), open and blocked; default features need nightly Rust | next edition |
+| 13 Realistic views, the scanned-hall section | `bevy_gaussian_splatting` | a contributor's port with new features, #240 (20 Oct), open and blocked; default features need nightly Rust. The rest of the chapter, which needs no crate, was written on 23 Oct (decision 32) | drop the section; the chapter stands without it |
 | 14 Multi-user | nothing: decision 4 chose `bevy_replicon` with `bevy_replicon_renet2` | written on 22 Oct on replicon 0.45.2 with renet2 1.0.0 and quinnet 0.21.0, and lightyear 0.31.0 (released 21 Oct) as the comparison | none needed |
 
 Other rules:
@@ -1489,7 +1526,7 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; bug reports #577 and #578 open against main, with fixes #579 and #580 open, and #582 (22 October) with no fix | — | written on 19 October, on the merge commit `77630ff1`, pinned |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
 | 11 Maps, grids | `bevy_ecs_tilemap` 0.20.0 (21 October); `big_space` rc on Bevy's rc, draft PR #83; slippy tiles: no work | Avian `f64` (to check) | section by section: written on 22 October up to `big_space` and the slippy-tiles half of the map tiles |
-| 13 Reality capture | no work; nightly Rust by default | — | probably the next edition |
+| 13 Realistic views | Bevy only; the scanned-hall section waits for `bevy_gaussian_splatting` (no work; nightly Rust by default) | decision 32 | written on 23 October up to the scanned hall |
 | 15 Capstone | all of the above | the twin's tagged release | last |
 
 Suggested order:
@@ -1536,7 +1573,8 @@ Suggested order:
    tilemap section and the crate-free ones written on 22 October), Chapter 10's outline
    section,
    Chapters 8 and 9 (reviewed at Volume 2's cutoff in mid-January, decision 29), and
-   Chapter 13 last, most likely in the next edition.
+   Chapter 13's scanned hall last, most likely in the next edition. The rest of Chapter
+   13 was written on 23 October (decision 32).
 10. **Chapter 15, the capstone, and the twin pieces of the earlier chapters**, after
     Volume 2's Chapter 20 and the tagged release of the `twin2-*` crates. Each written
     chapter describes its piece (`twin2-workbench` in Chapter 2); the pieces are built
@@ -1550,7 +1588,7 @@ is **missing** when its file is still the sketch of 15 October and it has no cod
 **partly written** when its text and code exist but a section or a pinned crate still
 waits. Sections 10 and 10.1 have the details.
 
-**Missing: six chapters.**
+**Missing: five chapters** (Volume 3, Chapter 13 moved to the next table on 23 October).
 
 | Chapter | Waiting for | Fallback, and when |
 |---|---|---|
@@ -1558,16 +1596,16 @@ waits. Sections 10 and 10.1 have the details.
 | Vol. 2: 20 Capstone | nothing: Chapter 12's piece, the tote carriers, was written on 22 October; Chapter 18 adds no piece; refactorings 7 and 10, the last open ones, were finished on 22 October | last in Volume 2, after the January cutoff (decision 8); its tagged release of the `twin2-*` crates unblocks Volume 3's twin pieces |
 | Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
 | Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, open) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
-| Vol. 3: 13 Reality capture | `bevy_gaussian_splatting`: a contributor's port with new features (#240, 20 October), open and blocked; default features need nightly Rust | most likely the next edition |
-| Vol. 3: 15 Capstone | the chapters above (11 to 13 only for optional pieces) and the tagged twin of Volume 2, Chapter 20 | last in Volume 3, cutoff in spring 2027 |
+| Vol. 3: 15 Capstone | the chapters above (11, 12 and Chapter 13's scans only for optional pieces) and the tagged twin of Volume 2, Chapter 20 | last in Volume 3, cutoff in spring 2027 |
 
-**Partly written, or written with a fallback: six chapters.**
+**Partly written, or written with a fallback: seven chapters.**
 
 | Chapter | Written | Still waiting for |
 |---|---|---|
 | Vol. 2: 12 Vehicles | everything but navigation meshes: vehicles as kinematic bodies with a differential drive, a track network with a `petgraph` cache, reservations and the deadlock they avoid, scanner fields, the hall on `avian2d` and a fleet study, and the twin's tote carriers in both modes | `bevy_landmass` (draft #195 on rc.1) or `vleue_navigator` (main on 0.19.1) for the navigation-mesh section and `ch12_mobile_robots`. Dropped at Volume 2's cutoff in mid-January 2027 if neither is ready; the chapter stands without it |
 | Vol. 3: 10 Selection | everything but outlines: the highlight derived from hover, selection, alarm and status, drawn with gizmos and materials; click, toggle and box selection; mesh against collider picking, measured; colliders with physics paused | `bevy_mod_outline` (no 0.20 work: no branch, PR or commit since 0.13.0 of 9 July) for the outline section and `ch10_outline_modes`. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
 | Vol. 3: 11 Maps, grids | how `f32` runs out, the three remedies, the Web Mercator arithmetic, grids as tile entities with `bevy_ecs_tilemap` 0.20.0, and the closing sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83), with Avian's `f64` next to it; `bevy_slippy_tiles` (no 0.20 work) for the other half of the map tiles and the program `ch11_site_map`. A section whose crate is still missing at the spring 2027 cutoff is dropped |
+| Vol. 3: 13 Realistic views | everything but the scanned hall: two looks on render layers, physical light, the sun from NOAA's solar position (tested against NREL's example), a day rendered headless, plant materials, measured costs, path-traced stills with Solari (23 October) | `bevy_gaussian_splatting` (#240 open and blocked) for the scanned-hall section and its programs. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
 | Vol. 3: 12 Particles | in full, on `bevy_hanabi`'s merge commit `77630ff1`, pinned through git | a `bevy_hanabi` release for 0.20, to move to it and rerun every program and test. A pinned commit is not publishable (Section 10) |
 | Vol. 3: 7 Engineering geometry | in full, with fallback loaders over `tobj` and `stl_io`, on Avian 0.8.0 | nothing to publish it. `bevy_obj` and `bevy_stl` are described from their 0.19 releases, and their section becomes a program if they release (`bevy_obj`'s maintainer offered on 20 October to merge and release a port) |
 | Vol. 3: 2 Workbench | in full, with localization through `fluent-bundle` and a small asset loader | nothing to publish it. `bevy_fluent` #61, called ready on 20 October, is not merged; the section moves to it if it releases |
@@ -1575,9 +1613,9 @@ waits. Sections 10 and 10.1 have the details.
 **The twin pieces** of the written chapters have no code yet. They wait for the tagged
 release of Volume 2's twin, after its Chapter 20 (decision 30), and are built in one
 pass on it (Section 10.1, step 10): `twin2-workbench` (Chapters 1, 2 and 5),
-`twin2-viz-extras` (Chapters 4, 7 and 10, and the particles of 12), `twin2-studio`
-(Chapter 6) and `twin2-net` (Chapter 14). Chapters 3, 11 and 13 have optional pieces
-only.
+`twin2-viz-extras` (Chapters 4, 7, 10 and 13, and the particles of 12), `twin2-studio`
+(Chapters 6 and 13) and `twin2-net` (Chapter 14). Chapters 3 and 11 have optional pieces
+only, and so has Chapter 13's scanned hall.
 
 **Complete:** Volume 2, Chapters 1 to 11, 13 to 17 and 19, all on released crates;
 Volume 3, Chapters 1, 3 to 6 and 14. Volume 2, Chapter 17's first build of `ch17-rerun`
@@ -1735,13 +1773,19 @@ Still open:
 
 ## 13. Open decisions
 
-Decisions 1 to 9 and 11 to 31 are made (Section 2). Still open:
+Decisions 1 to 9 and 11 to 32 are made (Section 2). Still open:
 
 - **10. Further scope** (from decision 6): XR (`bevy_mod_openxr`, PR #212, reported
   working on SteamVR) as a chapter of Volume 3, and agent behaviors with state
   machines or behavior trees (`bevior_tree`, on 0.20 since 15 October; `seldom_state`
   and `bevy_behave`, behind on versions) as a chapter of Volume 2, next to vehicles and
   routing.
+- **33. Volume 4** (from decision 32, 23 October): real-time ray tracing, DLSS described
+  without running it (no RTX machine), the asset pipeline, walkthroughs, spatial audio,
+  XR (decision 10 would move there), training simulators and synthetic camera data. Its
+  Bevy version, the "no game examples" rule, the assets and XR are questions D3, D4, D6
+  and D7 of [`realistic-rendering-proposal.md`](realistic-rendering-proposal.md), with
+  its outline in Section 8.2.
 
 ---
 
@@ -1971,6 +2015,88 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 23 October 2026: Volume 3, Chapter 13, up to its scans
+
+The author accepted the proposal's split (decision 32: questions D1 and D2) and said that
+no RTX machine is planned (D5). Chapter 13 became *Realistic Views* and was written the
+same day, up to its section on scanned halls, in a new crate `ch13-realistic-views`
+(Bevy with `area_light_luts`, `experimental_pbr_pcss`, `free_camera` and `bevy_solari`;
+`wgpu` 30.0.1 without features, for the probe). The old sketch's content is the last
+section, as a plan.
+
+- **Programs:** `ch13_two_views` (window: the presentation and engineering looks of one
+  world, on render layers 0 and 1, each camera rendering into an image),
+  `ch13_sun_path` (headless: NOAA's solar position for Munich), `ch13_daylight` (headless
+  render: six times of 21 June with a fixed and an automatic exposure, a contact sheet),
+  `ch13_plant_materials` (window, and `--no-sky-light`), `ch13_view_costs` (headless
+  render: frame times of nine steps) and `ch13_photo_mode` (headless render: Solari's
+  path tracer, 6,000 samples, and `--raster`). 11 tests: the solar position against
+  NREL's SPA example within 0.03 degrees and the solstice noon heights, the hall's two
+  layers and its meshes ready for rays, the status reaching both looks, the adapter
+  classification, mesh preparation, the quality levels.
+- **Measured on the M4 Pro:** the solar position against NREL within 0.03 degrees;
+  the presentation offscreen at 1280×720 costs 9.9 ms (Low) to 17.2 ms (High) against
+  2.1 ms for the drawing, the 24 rect lights about 6.5 ms and bloom 6 to 7 ms (under
+  1 ms in an earlier, windowed version of the bench, unexplained); the path tracer 6,000
+  samples in 110 s, 18.3 ms per sample, offscreen. Windowed measurements were paced at
+  60 Hz whenever the window was covered, so the bench and the photo mode render
+  offscreen.
+- **Bevy 0.20 bugs found, worked around, reports drafted and not filed:**
+  - anisotropic materials render uniformly white under directional and point lights,
+    Bevy's own anisotropy example material included (`specular_anisotropy` squares the
+    already squared roughness, `ab = roughness * roughness`; not confirmed as the
+    cause). The chapter uses isotropic steel;
+  - `TemporalAntiAliasing` on a camera with a viewport smaller than the window draws the
+    picture shifted (viewport at x = 800) or cropped (at x = 0). `ch13_two_views` renders
+    into images instead;
+  - an inactive camera with `AtmosphereEnvironmentMapLight` panics
+    (`prepare_atmosphere_probe_bind_groups`, an `unwrap` of the atmosphere's uniforms);
+  - `SolariPlugins` sets `DefaultOpaqueRendererMethod::deferred` for the whole app, and a
+    camera without `DeferredPrepass` then panics in the prepass queue (`prepass/mod.rs`,
+    line 1425). The photo mode adds `RaytracingScenePlugin` and `PathtracingPlugin` only.
+- **Behaviors, not bugs, that the chapter documents:** the environment light's intensity
+  is read on insertion; `AutoExposurePlugin` is not in `DefaultPlugins`; clustered decals
+  are off on macOS; Solari takes one environment light from the first active camera; rect
+  lights cast no shadows; the atmosphere's aerial perspective applies indoors; macOS paces
+  a covered window at 60 Hz and can capture it black (two windowed runs of the photo mode
+  came out black while the author used the Mac, which is why it renders offscreen now).
+- **Text changed elsewhere:** Volume 3's preface (scope, status, Chapter 13 as the
+  exception to the organizing idea), Part II's introduction, `SUMMARY.md`, the capstone
+  sketch (Chapter 13's pieces), `volume-3/README.md` and the top-level README; Volume 1's
+  preface, Chapter 18 (a forward reference to Volume 3) and Appendix D (the realism
+  features); Volume 2, Chapter 20 (what Volume 3 adds). The old sketch file and its
+  generated chapter are removed.
+- **Not done:** the twin piece (waits for the tagged twin, Section 9.7); the scanned-hall
+  section (waits for `bevy_gaussian_splatting`).
+- **Changed in the plan:** Sections 1, 2 (decision 32 and its effects), 6.2, 9.7, 10,
+  10.1, 10.2 and 13 (open decision 33); `realistic-rendering-proposal.md` (D1, D2 and D5
+  decided, Section 9.1).
+
+### 23 October 2026: realistic rendering, analyzed
+
+The author asked whether high-quality, close to realistic rendering (Solari, DLSS)
+belongs in Volume 3 or starts a Volume 4. The analysis, the trial and the proposal are
+in [`realistic-rendering-proposal.md`](realistic-rendering-proposal.md), with the
+trial's screenshots in `rendering-trial/`.
+
+- **Read in the 0.20 sources:** `bevy_solari` (required GPU features, camera, mesh and
+  material requirements, lights, limits), `bevy_anti_alias`'s DLSS module, `dlss_wgpu`
+  6.0.0 (SDK, build and shipping), and `wgpu-hal` 30's ray-query support per backend.
+  New in 0.20: Solari on Metal.
+- **Trial on the M4 Pro:** Bevy's `solari` example in a scratch crate (2 min 51 s, 7.2
+  GB of target directory, outside the repository). Real-time lighting 6.6 ms per frame
+  at 1280×720, 9.8 ms with ReSTIR, too noisy to show without DLSS; the reference path
+  tracer clean after 3,000 samples, about 20 s; the same scene on the rasterizer 4.7
+  ms, clean but without bounced light. On M1 and M2 Macs Solari fails (#26131).
+- **Surveyed:** the crates around realism, walkthroughs, audio, XR and synthetic data
+  (`bevy-tnua` and `bevy_kira_audio` on 0.20, `bevy_mod_openxr` a PR, Skein an rc,
+  `bevy_zeroverse` on 0.20). On Bevy's main, for 0.21: Solari's point, spot and rect
+  lights and alpha-masked materials.
+- **Not done:** DLSS (needs NVIDIA hardware); the twin's hall under either renderer
+  (the proposal's next steps).
+- **Changed in the plan:** Section 13 (open decision 32, made a decision later that day:
+  the next entry).
 
 ### 22 October 2026: a clean build, Hanabi's material bind groups
 

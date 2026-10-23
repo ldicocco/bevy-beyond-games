@@ -313,6 +313,8 @@ Plan:
 - Several operators in `twin2-net`, on refactorings 1, 5 and 10 (Volume 3,
   Chapter 14); console commands and BRP tooling in `twin2-studio`
   (Volume 3, Chapter 6).
+- A realistic view beside the engineering one, with the hall's sun and luminaires and
+  path-traced stills (Volume 3, Chapter 13).
 - Optional: a node-graph editor for the simulated sensor chain or the dispatch rules
   (Volume 3, Chapter 3); a site map, flows as particles, a scanned hall (Volume 3,
   Chapters 11 to 13).

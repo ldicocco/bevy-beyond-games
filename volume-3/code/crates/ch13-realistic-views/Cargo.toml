@@ -1,0 +1,34 @@
+[package]
+name = "ch13-realistic-views"
+description = "Realistic views: physical light, sky and sun, plant materials, path-traced stills (Chapter 13)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# ANCHOR: features
+# Everything in this chapter is Bevy's own; the crate only turns on features
+# that are off by default:
+# - `area_light_luts`: the lookup tables rectangular area lights need;
+# - `experimental_pbr_pcss`: soft shadows that widen with distance (PCSS);
+# - `free_camera`: the built-in fly camera, to walk the hall;
+# - `bevy_solari`: ray-traced lighting and its reference path tracer, for
+#   the photo mode.
+bevy = { workspace = true, features = [
+    "area_light_luts",
+    "experimental_pbr_pcss",
+    "free_camera",
+    "bevy_solari",
+] }
+# ANCHOR_END: features
+# ANCHOR: wgpu
+# wgpu itself, only to ask the GPU what it can do before the app is built
+# (`photo::probe_ray_tracing`). The same version Bevy uses, without
+# features of its own, so nothing is compiled twice.
+wgpu = { version = "30.0.1", default-features = false }
+# ANCHOR_END: wgpu
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

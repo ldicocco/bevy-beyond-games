@@ -1,0 +1,33 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  station [label="Drill (entity)\nStation, StationStatus", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  subgraph cluster_real {
+    label="layer 0: presentation"; fontname="Helvetica"; fontsize=10; color="#cbd5e1"; style="rounded";
+    housing [label="housing, window,\ncabinet: lacquered\npaint, steel, glass", fillcolor="#dbeafe", color="#1d4ed8"];
+    lamp    [label="stack lamp\nemissive = status", fillcolor="#dbeafe", color="#1d4ed8"];
+    hall    [label="floor, walls, roof,\nluminaires", fillcolor="#dbeafe", color="#1d4ed8"];
+  }
+  subgraph cluster_drawing {
+    label="layer 1: engineering"; fontname="Helvetica"; fontsize=10; color="#cbd5e1"; style="rounded";
+    box     [label="schematic box\nunlit, color = status", fillcolor="#dbeafe", color="#1d4ed8"];
+    plate   [label="floor plate,\nconveyor, walkways", fillcolor="#dbeafe", color="#1d4ed8"];
+  }
+
+  pcam [label="presentation camera\nRenderLayers 0, Hdr, Exposure,\nAgX, AtmosphereSettings,\nenvironment light, Quality", fillcolor="#dcfce7", color="#15803d"];
+  ecam [label="engineering camera\nRenderLayers 1,\nTonemapping::Linear, MSAA", fillcolor="#dcfce7", color="#15803d"];
+  show [label="show_status", fillcolor="#ffedd5", color="#c2410c"];
+
+  station -> housing [label="child"];
+  station -> lamp [label="child"];
+  station -> box [label="child"];
+  show -> lamp [style=dashed];
+  show -> box [style=dashed];
+  station -> show [style=dashed, label="Changed"];
+  pcam -> hall [dir=back, label="sees"];
+  ecam -> plate [dir=back, label="sees"];
+}

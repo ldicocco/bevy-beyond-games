@@ -52,6 +52,7 @@ on docs.rs. The ones that matter most for the applications in this course:
 | `bevy_settings` | persistent application settings (Chapter 26) | no |
 | `bevy_feathers` | the Feathers widget set (Chapter 21) | no |
 | `pan_orbit_camera`, `free_camera`, `pan_camera` | built-in camera controllers (Chapter 20) | no |
+| `area_light_luts`, `experimental_pbr_pcss`, `bevy_solari` | rectangular area lights, soft shadows, ray-traced lighting and its path tracer (Volume 3) | no |
 | `bevy_ui_widgets` | headless widgets (buttons, sliders, text input, tabs) | via `ui` |
 | `system_font_discovery` | find installed system fonts by family name | no |
 | `system_clipboard` | OS-integrated clipboard (off by default for security) | no |

@@ -1,0 +1,20 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  probe   [label="probe_ray_tracing()\nbefore the App exists:\nfeatures and adapter name"];
+  raster  [label="presentation view,\nrasterized"];
+  plugins [label="RaytracingScenePlugin\n+ PathtracingPlugin", fillcolor="#f3e8ff", color="#7e22ce"];
+  rays    [label="rays_for_presentation (PostStartup)\nmake_ready_for_rays,\nRaytracingMesh3d on layer 0", fillcolor="#ffedd5", color="#c2410c"];
+  enter   [label="enter_photo_mode (PostUpdate)\nPathtracer, Msaa::Off, storage usage,\nsky light at 1.0, EV 10; no TAA, SSAO", fillcolor="#ffedd5", color="#c2410c"];
+  frame   [label="each frame on the GPU: one path per pixel,\nadded to a running average", fillcolor="#f1f5f9"];
+  reset   [label="reset: camera moved,\nor Pathtracer::reset", fillcolor="#fee2e2", color="#b91c1c"];
+  still   [label="read back, saved as a PNG\n(Volume 1, Chapter 24)", fillcolor="#f1f5f9"];
+
+  probe -> plugins [label="supported"];
+  probe -> raster [label="missing features,\nM1 or M2"];
+  plugins -> rays -> enter -> frame -> still;
+  reset -> frame [label="restarts the average"];
+}

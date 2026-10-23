@@ -62,8 +62,8 @@ The course has three volumes, and each one builds on the ones before it.
   version 2 of this volume's digital twin, which a real controller can drive.
 - **Volume 3, *Engineering Tools and Visualization*** turns that twin into an
   engineering tool: inspectors and a docked workbench, node graphs, input actions,
-  engineering geometry, vector graphics, large worlds, GPU particles, reality capture
-  and several users at once.
+  engineering geometry, vector graphics, large worlds, GPU particles, realistic views
+  with path-traced stills, reality capture and several users at once.
 
 This volume stands on its own: nothing in it depends on the other two. Where a
 chapter stops at the edge of the engine, it tells you where a later volume

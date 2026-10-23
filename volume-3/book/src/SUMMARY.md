@@ -23,7 +23,7 @@
 - [Selection and Highlighting](10-selection-and-highlighting.md)
 - [Maps, Grids and Large Worlds](11-maps-grids-and-large-worlds.md)
 - [Flow Visualization with GPU Particles](12-flow-visualization-with-gpu-particles.md)
-- [Reality Capture](13-reality-capture.md)
+- [Realistic Views](13-realistic-views.md)
 
 # Part III — Many Users, and a Capstone
 

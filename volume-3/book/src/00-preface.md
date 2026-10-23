@@ -13,7 +13,8 @@ what the screen can show. It covers the tools around an application: inspectors
 generated from reflection, docked workbenches, node graphs, cameras for inspecting
 machines, input actions and developer tooling. It covers engineering geometry from CAD
 files, vector shapes and scenes, selection and highlighting, maps and large worlds,
-particles for flow fields, and scanned reality. And it brings several users into one
+particles for flow fields, and realistic views of the hall, lit by its sun and its
+luminaires. And it brings several users into one
 tool. You will still not find a player character. You will find signal chains,
 calibrations, station models, schematics, site maps and operators with roles, and a
 twin that becomes an engineering tool.
@@ -42,6 +43,11 @@ example, and closes with when the hand-built version is enough. You learn to jud
 crates rather than copy them. Some of the most important questions turn out to be the
 same in every chapter: does the crate keep its data in the ECS or beside it, who owns
 the truth, and what happens when the crate falls behind a Bevy release.
+
+Chapter 13 is the exception: realistic light and path tracing are Bevy's own, and
+Volume 1 built nothing of the kind. It starts from the light and the exposure of Volume
+1, Chapter 18 instead, and asks the same question of Bevy's own features that the other
+chapters ask of crates: what they cost, and what they leave out.
 
 ## The twin as an engineering tool
 
@@ -75,7 +81,8 @@ of hard-coded keys, and the developer tools that look inside a running applicati
 **Part II — Geometry and Visualization** (Chapters 7–13) is about what the screen can
 show: meshes from CAD files, 2D shapes as entities and vector scenes, selection and
 highlighting, maps, grids and worlds too large for `f32`, flow fields drawn with GPU
-particles, and Gaussian splats of real halls.
+particles, and realistic views: physical light, a sky and a sun placed by site and date,
+materials, path-traced stills and, when its crate is released, scanned halls.
 
 **Part III — Many Users, and a Capstone** (Chapters 14–15) brings several users into one
 tool, and assembles the twin as an engineering tool.
@@ -88,14 +95,15 @@ whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapters 1 to 7, 12 and 14 are written, and Chapters 10
-and 11 in part. Chapters 6, 7, 10 and 14 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
+This is a preliminary edition. Chapters 1 to 7, 12 and 14 are written, and Chapters 10,
+11 and 13 in part. Chapters 6, 7, 10 and 14 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
 `bevy_hanabi` from the commit that merged its port to Bevy 0.20, because its release for
 Bevy 0.20 was not out when the chapter was written. Chapter 7 writes its own loaders for
 STL and OBJ files, because the crates that load them had no Bevy 0.20 release. Chapter
 11 is written up to the crates that had none: its sections on `big_space` and map tiles
 remain sketches. Chapter 10 highlights with gizmos and materials, and its section on
-outlines waits for `bevy_mod_outline`. The other chapters appear as **sketches**: a short plan of the chapter,
+outlines waits for `bevy_mod_outline`. Chapter 13 uses nothing but Bevy, and its last
+section, on scanned halls, waits for `bevy_gaussian_splatting`. The other chapters appear as **sketches**: a short plan of the chapter,
 with draft prose where the content was already defined, the programs it will build, and
 the open questions to settle before writing. Each sketch says so on its first lines.
 Several chapters wait for crates that had no Bevy 0.20 release when this edition was

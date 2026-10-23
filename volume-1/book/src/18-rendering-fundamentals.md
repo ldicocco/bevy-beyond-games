@@ -501,6 +501,12 @@ materials, or set the camera's `Tonemapping` to `Linear`, which applies no tone
 curve (2D cameras already use `Linear`; `Tonemapping::None` is a full pass-through
 since 0.20).
 
+The opposite need, a view that looks like the real place, builds on the same units:
+Volume 3 lights a production hall with a physical sky and a sun placed by site and
+date, area lights in lumens and an exposure chosen for the interior, keeps a flat
+engineering view of the same world beside it, and renders still images with a path
+tracer.
+
 ## Text labels
 
 Charts need text, and Bevy offers three tools. Which one fits depends on whether

@@ -32,7 +32,8 @@ around programs that compile and run. This first edition targets **Bevy 0.20**.
   boards. Its capstone is version 2 of the twin, driven by a real controller.
 - **Volume 3, *Engineering Tools and Visualization*,** turns the twin into an
   engineering tool: inspectors and a workbench, input, engineering geometry, vector
-  graphics, large worlds, particles, reality capture and several users at once.
+  graphics, large worlds, particles, realistic views with path-traced stills, reality
+  capture and several users at once.
 
 Each volume builds on the ones before it, has its own page with its contents, and
 keeps its book and its Cargo workspace in its own directory.
