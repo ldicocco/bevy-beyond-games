@@ -46,6 +46,9 @@ async fn receive_task(mut rx: UsbSerialJtagRx<'static, Async>) {
 /// ends whatever the boot ROM printed on this port before the firmware ran.
 #[embassy_executor::task]
 async fn send_task(mut tx: UsbSerialJtagTx<'static, Async>) {
+    // The boot ROM's text can still fill the port's 64-byte buffer, and a
+    // byte written into a full buffer is lost: wait until the host took it.
+    let _ = tx.flush().await;
     let _ = tx.write_all(&[0]).await;
     let mut buf = [0u8; MAX_FRAME];
     loop {

@@ -497,7 +497,16 @@ controller:
 {{#include ../../code/firmware/ch14-node/src/link_serial.rs:send_task}}
 ```
 
-The node's first byte is a zero, which ends whatever came before. The log must not
+The node's first byte is a zero, which ends whatever came before, once the host has read
+what came before. The controller's buffer holds 64 bytes, the boot ROM's text can still
+fill it when no program has opened the port, and `esp-hal`'s asynchronous write puts
+bytes into it without checking for room: on a board, the zero was lost that way, and
+the node's first frame arrived glued to the bootloader's last line. `flush` waits until
+the host has taken what was there. A host that opens the port after the node booted can
+then get two `Hello`s, the boot's and the answer to `Describe`; the device source takes
+the second as a restart and learns the clock's offset again, which costs nothing that
+early. (On macOS, the `serialport` crate empties the port's buffers as it opens it,
+which drops what the node sent before, if it has arrived by then.) The log must not
 share the port, since text in the middle of a frame costs that frame: the feature
 `serial` selects `esp-println`'s `uart` output, and the log goes to UART0, which the
 DevKitC-1 wires to its second USB port. On a board with one port, turn the log off
@@ -1055,10 +1064,10 @@ cargo run -p ch14-esp32 --example ch14_emulated_node -- firmware/node.bin
   0.007  node:  hello, protocol 1, bench-1
          points: barrier parts temp humidity relay interlock
   0.007  node:  interlock: no heartbeat
-  0.007  log:   INFO - bench-1: up at 7140 us
+  0.007  log:   INFO - bench-1: up at 7145 us
   0.009  node:  interlock: sensor fault
-         frame: 0a 01 02 01 e0 d7 02 94 86 01 01 00 (12 bytes)
-         decoded: point 2, Int(22000) at 17172 us, Good
+         frame: 0a 01 02 01 e0 d7 02 9a 86 01 01 00 (12 bytes)
+         decoded: point 2, Int(22000) at 17178 us, Good
   0.017  node:  interlock: none
   1.500  app:   write 1: relay := Bool(true)
   1.501  node:  relay on at 22.0 degC
@@ -1102,31 +1111,31 @@ low, the ROM and the bootloader run again, and the firmware's `Hello` arrives wi
 the session:
 
 ```text
- 0.01  log:  INFO - bench-1: up at 7140 us
- 0.01  link bench-1: Connecting -> Connected
- 0.03  bench.temp: bad (device) -> good
- 0.03  bench.humidity: bad (device) -> good
+ 0.01  log:  INFO - bench-1: up at 7145 us
+ 0.02  link bench-1: Connecting -> Connected
+ 0.02  bench.temp: bad (device) -> good
+ 0.02  bench.humidity: bad (device) -> good
  1.50  app: relay on
  1.50  bench.relay command 1: pending -> sent
  1.52  node: relay on
  1.51  bench.relay command 1: sent -> acknowledged
  1.51  bench.relay command 1: acknowledged -> confirmed
- 3.00  app: application time = node time -0.010 s
+ 3.00  app: application time = node time -0.014 s
          bench.barrier     false bool  at  3.00 s, arrived  3.00 s, good
          bench.parts           1 count at  3.00 s, arrived  3.00 s, good
-         bench.temp        23.66 degC  at  3.00 s, arrived  3.00 s, good
-         bench.humidity    42.11 %RH   at  3.00 s, arrived  3.00 s, good
+         bench.temp        26.75 degC  at  3.00 s, arrived  3.00 s, good
+         bench.humidity    37.22 %RH   at  3.00 s, arrived  3.00 s, good
          bench.relay        true bool  at  3.00 s, arrived  3.00 s, good
          bench.interlock       0 code  at  3.00 s, arrived  3.00 s, good
  3.50  app: (someone presses the node's reset button)
  3.52  node: relay off
- 3.53  log:  INFO - bench-1: up at 7212 us
- 3.54  bench.temp: good -> bad (device)
- 3.54  bench.humidity: good -> bad (device)
- 3.54  bench.relay feedback is now false, but the command says true
- 3.54  bench.temp: bad (device) -> good
- 3.54  bench.humidity: bad (device) -> good
- 5.01  app: application time = node time +3.505 s
+ 3.53  log:  INFO - bench-1: up at 7218 us
+ 3.55  bench.temp: good -> bad (device)
+ 3.55  bench.humidity: good -> bad (device)
+ 3.55  bench.relay feedback is now false, but the command says true
+ 3.55  bench.temp: bad (device) -> good
+ 3.55  bench.humidity: bad (device) -> good
+ 5.01  app: application time = node time +3.507 s
  5.01  app: relay on, again
  5.01  bench.relay command 2: pending -> sent
  5.02  node: relay on

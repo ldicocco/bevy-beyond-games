@@ -2029,6 +2029,97 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 23 October 2026: the first frame on the S3's USB port
+
+The author connected the ESP32-S3 again in the evening and said that its original
+firmware is not needed: book firmware may be flashed onto it (the backup stays in
+`~/esp32-backups`). It ran Chapter 14's serial firmware (`bench-1`); it was left with
+`twin2-cell`, feature `loop`. A probe on the native USB port (`Describe`, then the frames
+decoded) found two bugs that hide each other.
+
+- **The lost zero.** After a reset, the port holds the tail of the bootloader's text
+  (`I (99) esp_image: segment 2: paddr=… size=`, up to 64 bytes), and the node's boot
+  `Hello` follows it without the zero that `send_task` writes first: one garbled frame,
+  dropped. Cause: `esp-hal` 1.2.2's `UsbSerialJtagTx::write_async`
+  (`usb/usb_serial_jtag.rs`, the same on main) writes a chunk into the IN FIFO before
+  checking `SERIAL_IN_EP_DATA_FREE` and waits only afterwards, so a byte written while
+  the bootloader's text fills the FIFO is lost without an error; the blocking `write`
+  has the same order. No `esp-hal` issue found; a report is drafted in
+  `planning/esp32sim-upstream.md`, not filed. Fix in the three firmwares
+  (`ch14-node`, `twin2-node`, `twin2-cell`): `tx.flush().await` before the zero. On the
+  board, three resets each: the bootloader's text, then the zero, then a clean boot
+  `Hello` (uptime 0.15 s), then the answer to `Describe` (0.96 to 0.97 s).
+- **Two `Hello`s on connect** (the race noted on 23 October in `esp32sim-upstream.md`):
+  with the zero delivered, a host that opens the port after the boot gets the boot's
+  `Hello` and the answer to `Describe`. `NodeInTheLoop` took the first and ended the
+  session at the second ("the node restarted"), then connected again. Fix: a `Hello`
+  whose `uptime_us` is not lower than the last one's is the same boot
+  (`Connection::uptime_us`). New tests `tests/hil.rs` in `twin2-protocols` (feature
+  `serial`, Unix), with a node played on a pseudo-terminal: one session for a node that
+  boots while the twin connects (two sessions before the fix), two for a node that
+  restarts. Chapter 14's `SerialNode` and `MqttNode` still take a second `Hello` as a
+  restart; that only resets the device clock, which the next reading sets again, and the
+  chapter now says so.
+- **macOS hides the second `Hello` from the twin:** `serialport` 4.10.1 calls
+  `tcflush(TCIOFLUSH)` while opening a port on macOS only (`posix/tty.rs`), which drops
+  what the board held. With both fixes, `ch19_serve_cell --node-at usb` right after a
+  reset received only the answer to `Describe` (uptime 2.46 s). On Linux (a Raspberry
+  Pi gateway) nothing is dropped, and the race would have cost a session on every first
+  connection after a boot.
+- **Outputs:** Chapter 14's emulated runs move by 5 to 6 µs from the flush ("up at 7140
+  us" is now 7145, the first reading 17178 µs, one byte of its frame, and 7212 → 7218
+  after the reset); the old source reproduces the old numbers, so nothing else moved.
+  The `--emulated` block was replaced by a new run (its temperatures differ by run:
+  26.75 °C today with the old image too, against 23.66 °C in the book). Chapter 19's
+  emulated 90 s and the board's 90 s, both with the fixes, print the book's lines
+  unchanged (18 grips, 16 packed, cycle 4.82 s).
+- **The probe:** an empty `Describe` frame is `01 01 00`. `ch19_serve_cell` with a node
+  that `check_hello` refuses (here `bench-1`) prints nothing about it: the link retries,
+  and the cell stops with "arm sent to ?". Not changed.
+- **This Mac's toolchains:** `esp` is Espressif's 1.95.0.0; the pinned 1.98.1.0 is
+  installed as `esp-1.98`, so firmware builds here need `cargo +esp-1.98`. `espflash` on
+  the PATH is 4.1.0. A plain `cargo build` failed with "rustc 1.95.0-nightly is not
+  supported", and a pipe ending in `tail` let the flash step run anyway, with the 16:55
+  build of the same source: no harm, and noted for scripts (`set -o pipefail`).
+- **Checks:** `cargo test -p twin2-protocols --features serial` (all pass; `hil` five
+  times in a row), `-p ch19-commissioning -p twin2-app` (21 passed); clippy without
+  warnings; `cargo fmt --check` in both workspaces; the six firmware builds (`ch14-node`
+  serial, MQTT and BLE, `twin2-node`, `twin2-cell` with `pins` and `loop`) without
+  warnings; `build_book.py check` (73 files, no errors) and `all --volume 2`.
+- **Not done:** Chapter 19's Draft box: no program measures "the link's round trip" it
+  asks for, and its second half needs a bench with switches and LEDs. Chapter 14's Draft
+  boxes need the SHT40 and relay wired, Wi-Fi credentials, or Bluetooth.
+- **Text changed:** Volume 2, Chapter 14 ("Frames on a serial line", two output blocks)
+  and Chapter 19 ("The twin's side").
+
+### 23 October 2026: readiness checked in the evening
+
+The crates of the chapters not yet written, and of the written chapters that wait for a
+release or run on a fallback or a pinned commit, were checked again at 18:23 UTC with
+Appendix B's method: crates.io for 37 crates, and for those without a 0.20 release,
+commits, pull requests and issues since 11:00 UTC.
+
+- **Result: no change.** No crate a chapter waits for released anything, and no port was
+  merged. No written chapter can leave its fallback or its pinned commit.
+- **Releases:** none since the morning. `bevy_fluent` (0.15.0), `bevy_obj` (0.19.0),
+  `bevy_stl` (0.18.0), `bevy_hanabi` (0.19.0), `big_space` (0.14.0-rc.0),
+  `bevy_slippy_tiles`, `bevy_mod_outline`, `bevy_prototype_lyon`, `bevy_vello`,
+  `bevy_svg`, `bevy_gaussian_splatting`, `vleue_navigator`, `bevy_landmass`, `cu29`
+  (1.3.1), `bevy_mod_openxr`, `bevy_egui` (0.43.1), `egui_dock`, `egui-snarl`,
+  `bevy_framepace`, `seldom_state` and `bevy_behave` are where this morning's entry left
+  them. Bevy is still 0.20.0, Avian 0.8.0, `esp-hal` 1.2.2, `espflash` 4.6.0.
+- **Activity, not for 0.20:** Copper merged documentation and CI changes (#1551, #1552)
+  and is still on Bevy 0.19.1; `bevy_gaussian_splatting` #240 got one commit ("fix wgpu
+  version error") and is still open; Avian closed #876 (a solver panic at high speeds)
+  after its reporters confirmed that 0.8 fixes it, with no commit since 0.8.0.
+- **esp32sim:** PR #281's checks ran and pass (`test`, `native-aarch64`); no review or
+  comment yet on it or on #280. Upstream `main` moved to `a6e0b60e` (#270, nearby Wi-Fi
+  networks), which also touches `esp32s3/src/bus.rs` and its tests. Merged locally onto
+  it, the branch is clean: clippy with `-D warnings`, and 1,056 tests pass, 0 fail (with
+  the ROMs of esp-rom-elfs 20241011, which `tools/fetch-rom-elfs.sh` calls byte-identical
+  to 20260528's). The PR needs no update.
+- **Changed in the plan:** nothing beyond this entry.
+
 ### 23 October 2026: the ESP32-S3, and the firmware in an emulator
 
 Decision 14 revised and decision 34 added (Section 2): the author's team builds on the

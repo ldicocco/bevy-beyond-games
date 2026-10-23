@@ -1359,6 +1359,14 @@ async fn run(
                         format!("the node refused an input: {why:?}").into()
                     );
                 }
+                // A node that boots while the twin connects sends its
+                // own `Hello`, then the answer to `Describe`: the same
+                // boot, as long as its clock did not start again.
+                NodeMessage::Hello(hello)
+                    if hello.uptime_us >= connection.uptime_us =>
+                {
+                    connection.uptime_us = hello.uptime_us;
+                }
                 NodeMessage::Hello(_) => return Err("the node restarted".into()),
                 NodeMessage::Ack { .. } => {}
             }
@@ -1401,6 +1409,11 @@ async fn run(
     }
 }
 ```
+
+A `Hello` in the middle of a session ends it, since a node that restarted has lost its
+step and its outputs, unless the node's uptime went on: a board that boots while the
+twin connects sends the `Hello` of its boot and then its answer to `Describe`
+(Chapter 14, "Frames on a serial line").
 
 The twin takes a node with `--cell-node LINK`, where `LINK` is a serial port
 (`serial:PATH`), the first ESP32 on USB (`usb`), a pseudo-terminal (`pty:PATH`), or

@@ -156,6 +156,8 @@ impl ProtocolServer for NodeInTheLoop {
 pub struct Connection {
     port: SerialStream,
     node: String,
+    /// The node's uptime in its last `Hello`.
+    uptime_us: u64,
     /// The node's points by index: name, and whether it is writable.
     points: Vec<(String, bool)>,
     deframer: Deframer<NodeMessage>,
@@ -252,6 +254,7 @@ impl Driver for NodeInTheLoop {
                 return Ok(Connection {
                     port,
                     node: hello.node.to_string(),
+                    uptime_us: hello.uptime_us,
                     points,
                     deframer,
                     early,
@@ -314,6 +317,14 @@ impl Driver for NodeInTheLoop {
                         return Err(
                             format!("the node refused an input: {why:?}").into()
                         );
+                    }
+                    // A node that boots while the twin connects sends its
+                    // own `Hello`, then the answer to `Describe`: the same
+                    // boot, as long as its clock did not start again.
+                    NodeMessage::Hello(hello)
+                        if hello.uptime_us >= connection.uptime_us =>
+                    {
+                        connection.uptime_us = hello.uptime_us;
                     }
                     NodeMessage::Hello(_) => return Err("the node restarted".into()),
                     NodeMessage::Ack { .. } => {}

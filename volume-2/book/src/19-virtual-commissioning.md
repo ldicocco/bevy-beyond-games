@@ -539,6 +539,11 @@ second, and turns the outputs the node reports into writes of the cell's actuato
 {{#include ../../code/crates/twin2-protocols/src/node/hil.rs:run}}
 ```
 
+A `Hello` in the middle of a session ends it, since a node that restarted has lost its
+step and its outputs, unless the node's uptime went on: a board that boots while the
+twin connects sends the `Hello` of its boot and then its answer to `Describe`
+(Chapter 14, "Frames on a serial line").
+
 The twin takes a node with `--cell-node LINK`, where `LINK` is a serial port
 (`serial:PATH`), the first ESP32 on USB (`usb`), a pseudo-terminal (`pty:PATH`), or
 `sim`: the firmware's logic, simulated on the computer behind a pseudo-terminal, as

@@ -8,6 +8,11 @@ drafts they were made from; on GitHub, paragraphs are unwrapped, the issue names
 and the pull request #280. The code comments were brought in line with the contribution
 guide before the commits (ESP-IDF v5.5.4 headers cited, NRX's range from `0x6001_CC00`).
 
+**Status on 23 October, 18:30 UTC:** the pull request's checks ran and pass (`test`,
+`native-aarch64`); no review or comment yet on either. Upstream `main` moved to
+`a6e0b60e` (#270, which also touches `esp32s3/src/bus.rs`); the branch merged onto it
+locally passes clippy with `-D warnings` and 1,056 tests, so it needs no update.
+
 Drafts for <https://github.com/mikroverk/esp32sim>, read before anything was
 published. They report what Volume 2, Chapter 14 needed to run its `esp-hal` firmware in
 esp32sim; the book carries the same fixes in `volume-2/code/vendor/esp32sim/` until they
@@ -250,5 +255,37 @@ timer groups' watchdogs.
   first `Hello` at `connect` and ends the session on any later one. A node that boots
   while the driver connects sends two, its boot `Hello` and its answer to `Describe`,
   and the second ends the session. A `Hello` whose `uptime_us` is not lower than the
-  last one's is no restart. Seen only while the emulated node's clock was stalled;
-  book code, not changed yet.
+  last one's is no restart. Seen first while the emulated node's clock was stalled.
+  **Fixed on 23 October** (evening), with tests (`twin2-protocols/tests/hil.rs`): on a
+  board, it was hidden by the lost zero below, and it would hit every first connection
+  after a boot on Linux once the zero is fixed (the plan's Appendix C, "the first frame
+  on the S3's USB port").
+- **`esp-hal`'s asynchronous USB-Serial-JTAG write loses bytes** written while the IN
+  FIFO is full: the firmware's leading zero, when the bootloader's text still fills it.
+  Worked around in the book's three firmwares (`flush` before the zero). Draft for
+  `esp-rs/esp-hal`, not filed; no existing issue found (searched 23 October):
+
+  > **Title:** usb_serial_jtag: write_async drops bytes written while the IN FIFO is full
+  >
+  > `UsbSerialJtagTx::write_async` (esp-hal 1.2.2, and `main` on 23 October 2026)
+  > writes each chunk of up to 64 bytes to `EP1` and only then waits for
+  > `SERIAL_IN_EP_DATA_FREE`. If the FIFO is already full when a write starts, the
+  > bytes of that chunk are dropped without an error. The blocking `write` has the same
+  > order.
+  >
+  > This happens on the first write after a reset when no host has the port open: the
+  > ROM and the second-stage bootloader print to USB-Serial-JTAG, and up to 64 bytes of
+  > their text stay in the FIFO until a host reads it. An application that starts with
+  > a delimiter (a zero before COBS frames) loses the delimiter, and its first frame
+  > arrives joined to the bootloader's last line.
+  >
+  > Seen on an ESP32-S3 (rev v0.2) with esp-hal 1.2.2 and Embassy: a task writes `[0]`
+  > and then COBS frames with `embedded_io_async::Write::write_all` on the `Tx` half of
+  > `UsbSerialJtag::new(usb).into_async().split()`. After `espflash reset`, opening the
+  > port shows `I (99) esp_image: segment 2: paddr=00015c24 vaddr=40378000 size=`
+  > directly followed by the first frame, without the zero, in three resets out of
+  > three. With `tx.flush().await` before the first write (WR_DONE, then wait until the
+  > FIFO has room), the zero arrived in three resets out of three.
+  >
+  > Waiting for `serial_in_ep_data_free` before writing, as `write_byte_nb` checks it,
+  > would avoid the loss.
