@@ -1771,8 +1771,10 @@ Still open:
 - **Chapter 17, remote protocol** (from Volume 3, Chapter 6, on 19 October): a BRP
   batch over HTTP is answered one request per frame, not as a transaction; a port
   that is taken fails silently; the render world's port 15703 has no setter, so two
-  windowed BRP apps on one machine collide without an error. Mention it in the
-  chapter's pitfalls.
+  windowed BRP apps on one machine collide without an error. **Applied on 23 October**
+  (Appendix C): "When requests run" says a batch normally takes a frame per request,
+  the render port's paragraph says it has no setter, and the pitfalls name the render
+  port and "A batch as a transaction". The taken port was already a pitfall.
 - **The twin's code (Chapter 27)** stays unchanged (decision 7). The version Volume 2's
   twin starts from is tagged `volume-1-twin` (16 October; a local tag until the
   repository is pushed).
@@ -2023,6 +2025,65 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 23 October 2026: Volume 1's BRP pitfalls, and false jams on the fast line
+
+Two leftovers that needed no crate: Section 12's open item on Volume 1, Chapter 17, and
+the jams that the twin's watch reported on `line1-fast` (Volume 2, Chapter 12's entry:
+"not from this chapter, not looked into").
+
+- **Volume 1, Chapter 17,** checked against `bevy_remote` 0.20.0: `process_request_batch`
+  (`http.rs`) awaits each request's answer before sending the next, and
+  `process_remote_requests` drains the channel with `try_recv` in `RemoteLast`, so a
+  batch *normally* takes a frame per request; `RemoteHttpPlugin` has `with_port` and
+  `with_address` but no setter for `render_port`. "When requests run" says so for
+  batches, the render port's paragraph says it cannot be changed, and the pitfalls gained
+  the render port (under "The port is taken") and "A batch as a transaction".
+- **The jams, reproduced headless:** `twin2-headless --plant line1-fast --physical
+  --hours 1 --seed 42 --report --obstacle-at 9999` (an obstacle that never comes, so
+  that the report lists the watch's alarms) printed eight jams after minute 50, "held by
+  nothing ahead", seven of them 4.32 m before the stop: the entry spot. The alarm log
+  keeps the last eight alarms only (`AlarmLog::CAPACITY`); there were more.
+- **Cause, false jams:** a part kept its `AtRest` record from the last belt's queue. The
+  watch skips parts that have arrived, so a part that moved up in a queue between two
+  looks still has the record when its station takes it. Set onto the next belt at rest,
+  in a tick in which the watch looks (one in sixteen), its rest counts as unexplained
+  since the old time, more than a second ago: a jam at once. The next look sees it
+  moving, so nothing else happened. On `line1` the belts run at 0.21 m/s, the watch
+  sees every move up, and no part carries a record over: Chapter 10's quiet hour holds.
+  On `line1-fast` (0.70 m/s) a move up takes less than a look's interval.
+- **Fix:** `forget_the_last_belt` in `twin2-physics/src/watch.rs`, an observer on
+  `Insert<OnBelt>` that removes `AtRest` and `Jammed`: a part set onto a belt starts
+  with a clean record. New test `a_part_set_on_the_next_belt_is_not_jammed_by_its_last_queue`
+  (`tests/watch.rs`, `line1-fast`'s cycles and belts without the cell, 20 minutes): six
+  jams at Drill's entry before the fix, none after.
+- **Cause, real stalls (not fixed):** with the fix, two hours of `line1-fast` still
+  raise six jams, 0.18, 0.30 and 0.54 m before the stop: places 2, 3 and 5 of a queue.
+  The part is asleep (`Sleeping`, sleep timer 0.5 s, no solver body), the part ahead was
+  taken, and the queue moves again after 2.25 to 3.25 s. Avian 0.8 wakes an island when
+  a touching contact stops generating constraints (`apply_contact_status_change` in
+  `dynamics/solver/plugin.rs`), which is what Chapter 8 says ("removing a contact wakes
+  the island behind it"), and removing a body from an island (`BodyIslandNode::on_remove`)
+  wakes nothing; why the wake is sometimes missed was not found. The watch is right to
+  report these, and Chapter 10's "the twin's parts never jam on their own" does not hold
+  on `line1-fast`.
+- **The fix changes results on the fast plants.** It changes no rule of the simulation,
+  but removing the records moves parts between archetype tables at other moments, and
+  Avian's iteration follows the tables (Chapter 11, "Order"). `line1-fast`'s first hour,
+  seed 42, deterministic in two runs: 756 good parts before, 759 after (Inspect blocked
+  36.6 and 36.4%). On `line1`, Chapter 10's obstacle run reproduces the book's output
+  line for line.
+- **Checks:** `cargo test -p twin2-physics` (all pass); `cargo fmt --check`; clippy shows
+  the same four `type_complexity` warnings before and after (`delivery.rs`,
+  `vehicles/follow.rs`, two in `watch.rs`); `build_book.py check` (73 files, no errors)
+  and `all --volume 1`.
+- **Not done, for the author to decide:** whether to also make a taken part wake the
+  queue behind it (it changes the physics, and Chapter 8's statement), and then to
+  refresh the outputs of the fast plants once: Chapter 11's calibration and
+  `line1-fast-calibrated.line.toml`, Chapter 12's runs on `line1-agv` and
+  `line1-fast-calibrated`, Chapter 19's on `line1-commissioning`; Chapter 10's text (the
+  clean record, the fourth test). The scratch instrumentation was removed.
+- **Changed in the plan:** Section 12.
+
 ### 23 October 2026: Volume 2, Chapter 18, up to its Copper section
 
 The readiness check of the morning (next entry) left no chapter ready, but Chapter 18 was
@@ -2083,7 +2144,12 @@ was: `zenoh` and `ros2-client` do not depend on Bevy, and only Copper waits for 
     Zenoh subscribers listen.
   - A robot that restarts runs at its default speed again; the device source resends the
     confirmed 50 percent after the reconnection, not the refused 150 percent.
-- **Checks:** see the end of this entry.
+- **Checks:** `run_examples.py --volume 2 --package ch18-robots --tests`: the four
+  programs pass, and of the tests of the volume's 32 crates, 30 passed and 2 failed,
+  `ch19-commissioning` and `twin2-physics`, while a Linux build ran in Docker and other
+  programs ran beside them; the run's details were not kept. Run alone afterwards, both pass
+  (`cargo test -p twin2-physics`, `-p ch19-commissioning`). No warnings; `cargo fmt
+  --check`; `build_book.py check` (73 files, no errors) and `all --volume 2`.
 - **Not done:** the Copper section; the twin's optional piece (an exercise); RViz (the
   joint states were checked with `ros2 topic echo` only); `zenoh-bridge-ros2dds`, named
   but not tested; a URDF file (an exercise).

@@ -20,11 +20,14 @@ use twin2_signals::prelude::*;
 const MINUTE: Duration = Duration::from_secs(60);
 
 fn twin(seed: u64) -> App {
+    twin_of(LineConfig { seed, ..default() })
+}
+
+fn twin_of(config: LineConfig) -> App {
     let core = TwinCorePlugin {
         config: Some(LineConfig {
-            seed,
             step_s: PHYSICS_STEP_S,
-            ..default()
+            ..config
         }),
         ..default()
     };
@@ -160,3 +163,35 @@ fn an_hour_without_obstacles_raises_no_jam_and_the_lasers_see_the_queues() {
     assert!(shortest < 1.0, "{shortest}");
 }
 // ANCHOR_END: quiet_test
+
+/// Parts that queued on one belt carry nothing of it onto the next: on a
+/// line as fast as `line1-fast`, where queues form at every belt, the
+/// watch may look at a part in the very tick a station sets it down.
+#[test]
+fn a_part_set_on_the_next_belt_is_not_jammed_by_its_last_queue() {
+    let fast = LineConfig::default();
+    let mut app = twin_of(LineConfig {
+        // `line1-fast`'s stations and belts, without its robot cell.
+        stations: fast
+            .stations
+            .into_iter()
+            .zip([3.2, 3.6, 3.4, 2.9, 2.5])
+            .map(|(mut station, cycle_s)| {
+                station.params.mean_cycle_s = cycle_s;
+                station.params.ideal_cycle_s = 0.9 * cycle_s;
+                station
+            })
+            .collect(),
+        conveyors: vec![
+            ConveyorConfig {
+                capacity: 6,
+                transit_s: 6.0,
+            };
+            4
+        ],
+        ..fast
+    });
+    run_minutes(&mut app, 20.0);
+    assert!(jam_alarms(&app).is_empty(), "{:?}", jam_alarms(&app));
+    assert_eq!(app.world().resource::<TransportStats>().jams, 0);
+}

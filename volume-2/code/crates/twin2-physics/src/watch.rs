@@ -111,6 +111,7 @@ impl Plugin for LineWatchPlugin {
         if !app.is_plugin_added::<SensingPlugin>() {
             app.add_plugins(SensingPlugin);
         }
+        app.add_observer(forget_the_last_belt);
         app.add_systems(
             FixedUpdate,
             (build_station_bodies, follow_placements, build_lasers)
@@ -345,6 +346,15 @@ fn watch_belts(
     }
 }
 // ANCHOR_END: watch_belts
+
+/// A part set onto a belt starts with a clean record. Its rest in the
+/// last belt's queue says nothing about this belt, and the watch may look
+/// in the very tick the part lands, still at rest.
+fn forget_the_last_belt(set_on: On<Insert<OnBelt>>, mut commands: Commands) {
+    commands
+        .entity(set_on.entity)
+        .try_remove::<(AtRest, Jammed)>();
+}
 
 // ANCHOR: drop_obstacle
 /// Lays an obstacle across the guides of `conveyor`'s belt, `before_stop_m`

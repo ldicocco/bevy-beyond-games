@@ -64,7 +64,8 @@ BRP is behind the `bevy_remote` cargo feature, which is not enabled by default. 
 course workspace enables it in `code/Cargo.toml`. When the `bevy_render` feature is
 on and the app has a render sub-app (a windowed app with `DefaultPlugins`), the same
 methods are also served for the render world on a second port, 15703
-(`DEFAULT_RENDER_PORT`). Headless apps built on `MinimalPlugins` have no render
+(`DEFAULT_RENDER_PORT`). `with_port` changes only the main port, and the render
+port has no setter. Headless apps built on `MinimalPlugins` have no render
 world, so only the main port exists.
 
 ### When requests run
@@ -87,7 +88,10 @@ Three consequences follow, and all of them matter in practice:
   a request waits up to about 16 ms. If the app does not update at all (a paused
   runner, or a desktop app in a low-power mode that sleeps until input arrives),
   requests wait until it does. A headless server therefore needs a runner that
-  loops at a sensible rate.
+  loops at a sensible rate. A batch is no exception: the HTTP task sends its
+  requests into the channel one at a time and waits for each answer before sending
+  the next, so a batch of three requests normally takes three frames, and the app's
+  systems run between them.
 - **Every request sees a consistent world.** Handlers run between frames, with
   exclusive access, so nothing changes under them. A request never observes half of
   a simulation step, and a custom method that changes several things does so
@@ -1208,7 +1212,12 @@ a dashboard while no client can change the simulation.
   typos are errors rather than empty results. Do not copy names from
   `world.list_components` with an entity: those are Rust type names.
 - **The port is taken.** The HTTP server fails silently; check the port yourself, or
-  choose a free one, as the client example does.
+  choose a free one, as the client example does. A windowed app also binds the render
+  world's port, 15703, which you cannot change: a second windowed BRP app on the same
+  machine loses it, again without an error.
+- **A batch as a transaction.** A batch's requests run in turn, normally one per frame,
+  with the app's systems in between. For several changes at once, write a custom
+  method.
 - **The app is not updating.** Requests are processed once per update. A headless app
   needs a looping runner; an app in a low-power mode answers only when it wakes up.
 - **Hard-coded entity ids.** They change between runs. Look entities up by `Name` or by
