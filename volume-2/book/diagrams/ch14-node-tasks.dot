@@ -5,7 +5,7 @@ digraph G {
   edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
 
   subgraph cluster_node {
-    label="the node (ESP32-C6, Embassy tasks on esp-rtos)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    label="the node (ESP32-S3, Embassy tasks on esp-rtos)"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
     sensor  [label="climate_task\nSHT40 on I2C, every 1 s", fillcolor="#ffedd5", color="#c2410c"];
     climate [label="CLIMATE\nSignal: latest only", fillcolor="#f3e8ff", color="#7e22ce"];
     pins    [label="GPIO: barrier in, relay out;\nthe watchdog"];

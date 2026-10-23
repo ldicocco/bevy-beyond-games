@@ -72,7 +72,9 @@ pub struct Point(pub u8);
 
 /// A raw value, as the node measures or drives it: a bit, or an integer
 /// that the application's tag map scales (a temperature in thousandths of a
-/// degree). The node needs no floating point, which its CPU lacks.
+/// degree, as the sensor's driver delivers it). An integer stays exact, is
+/// short on the wire, and can be compared for equality, which a float
+/// cannot.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Value {
     Bool(bool),

@@ -77,16 +77,18 @@ tool.
 Part III connects Bevy to real devices, mainly two families of boards:
 
 - **ESP32 microcontrollers** as sensor and actuator nodes next to the machine. The
-  examples use the RISC-V parts of the family (ESP32-C3 or C6), which build with
-  upstream Rust; the firmware is `no_std` Rust with Embassy.
+  examples use the ESP32-S3, whose Xtensa cores need Espressif's Rust toolchain
+  (installed with `espup`). The firmware is `no_std` Rust with Embassy; but for its
+  Bluetooth link, it also builds for the ESP32-S31, the S3's RISC-V successor, with
+  upstream Rust.
 - **Raspberry Pi** boards of the Pi 4 or Pi 5 class as gateways and edge computers,
   running Linux, Rust services and a headless Bevy application.
 
 You do not need either to read the volume or to run most of its programs. The message
 types and the logic of the firmware also build for your computer, so a simulated
-node can stand in for a board, and the Raspberry Pi programs run on any Linux machine
-(or in a Linux container), with simulated GPIO and CAN interfaces where the kernel
-provides them.
+node can stand in for a board, and the firmware itself runs in an emulator of the S3.
+The Raspberry Pi programs run on any Linux machine (or in a Linux container), with
+simulated GPIO and CAN interfaces where the kernel provides them.
 
 Bevy stays where it belongs throughout: supervising, displaying, simulating and
 recording. Closed loops with hard deadlines, and anything that keeps people safe,

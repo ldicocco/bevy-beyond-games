@@ -14,7 +14,7 @@
 //!
 //! ```text
 //! cargo run --release -p twin2-cell                                     # pins
-//! cargo run --release -p twin2-cell --no-default-features --features esp32c6,loop
+//! cargo run --release -p twin2-cell --no-default-features --features loop
 //! ```
 
 #![no_std]
@@ -86,9 +86,9 @@ async fn main(spawner: Spawner) -> ! {
     let p = esp_hal::init(config);
 
     // ANCHOR: board
-    // The cell's wiring on an ESP32-C6-DevKitC-1: inputs on GPIO0 to GPIO7
-    // and GPIO10, switching to ground; outputs on GPIO18 to GPIO21, low at
-    // start: valves closed, home selected.
+    // The cell's wiring on an ESP32-S3-DevKitC-1: inputs on GPIO4 to GPIO12,
+    // switching to ground; outputs on GPIO13 to GPIO16, low at start: valves
+    // closed, home selected. None is a strapping or USB pin.
     #[cfg(feature = "pins")]
     let io = {
         use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull};
@@ -96,20 +96,20 @@ async fn main(spawner: Spawner) -> ! {
         let output = OutputConfig::default();
         CellBoard {
             switches: [
-                Input::new(p.GPIO0, input),
-                Input::new(p.GPIO1, input),
-                Input::new(p.GPIO2, input),
-                Input::new(p.GPIO3, input),
                 Input::new(p.GPIO4, input),
                 Input::new(p.GPIO5, input),
+                Input::new(p.GPIO6, input),
+                Input::new(p.GPIO7, input),
+                Input::new(p.GPIO8, input),
+                Input::new(p.GPIO9, input),
             ],
             in_position: Input::new(p.GPIO10, input),
-            position_bits: [Input::new(p.GPIO6, input), Input::new(p.GPIO7, input)],
-            quill: Output::new(p.GPIO18, Level::Low, output),
-            vacuum: Output::new(p.GPIO19, Level::Low, output),
+            position_bits: [Input::new(p.GPIO11, input), Input::new(p.GPIO12, input)],
+            quill: Output::new(p.GPIO13, Level::Low, output),
+            vacuum: Output::new(p.GPIO14, Level::Low, output),
             select_bits: [
-                Output::new(p.GPIO20, Level::Low, output),
-                Output::new(p.GPIO21, Level::Low, output),
+                Output::new(p.GPIO15, Level::Low, output),
+                Output::new(p.GPIO16, Level::Low, output),
             ],
         }
     };

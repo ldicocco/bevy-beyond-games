@@ -960,7 +960,7 @@ and at which, and four outputs drive the two valves and select the arm's next
 position:
 
 ```rust
-/// The cell, wired to an ESP32-C6. Six switches and buttons switch to
+/// The cell, wired to an ESP32-S3. Six switches and buttons switch to
 /// ground, with the internal pull-ups; the robot controller says when its
 /// arm stands at a taught position, and which, on three more inputs. Four
 /// outputs, through valve drivers and the robot controller's inputs: the two
@@ -1403,8 +1403,9 @@ async fn run(
 ```
 
 The twin takes a node with `--cell-node LINK`, where `LINK` is a serial port
-(`serial:PATH`), the first ESP32 on USB (`usb`), or `sim`: the firmware's logic,
-simulated on the computer behind a pseudo-terminal, as Chapter 14 simulated its node:
+(`serial:PATH`), the first ESP32 on USB (`usb`), a pseudo-terminal (`pty:PATH`), or
+`sim`: the firmware's logic, simulated on the computer behind a pseudo-terminal, as
+Chapter 14 simulated its node:
 
 ```rust
 /// The cell's controller on a thread of its own. Dropping it stops it: to
@@ -1481,24 +1482,62 @@ whole run:
 Once the line has warmed up, the cell picks a part every 4.3 s, as under the twin's own
 sequence: the node gets every change a millisecond or two after the twin's step, so a
 hand-off costs it little more than it costs the twin. That is software in the loop:
-the production logic, on the computer. On the board, the same build runs on the
-production chip, over its USB port:
+the production logic, on the computer. The production binary comes next, the `loop`
+build for the chip:
 
 ```sh
 cd code/firmware
-cargo build --release -p twin2-cell --no-default-features --features esp32c6,loop
-espflash save-image --chip esp32c6 \
-    target/riscv32imac-unknown-none-elf/release/twin2-cell twin2-cell.bin
+cargo build --release -p twin2-cell --no-default-features --features loop
+espflash save-image --chip esp32s3 --merge \
+    target/xtensa-esp32s3-none-elf/release/twin2-cell cell.bin
 ```
 
 ```text
-App/part. size:    119,456/4,128,768 bytes, 2.89%
+App/part. size:    114,912/4,128,768 bytes, 2.78%
 ```
 
-The build with pins is 121,552 bytes; `cargo run --release -p twin2-cell` flashes it.
+The build with pins is 119,744 bytes. With `--merge`, the image holds the whole flash,
+bootloader included, which is what Chapter 14's emulator of the ESP32-S3 runs: the
+binary in the loop without the chip. `ch14_emulated_node --serve` puts the emulated
+chip's USB port on a pseudo-terminal, and `--bare` leaves its pins and I²C bus
+unconnected, since in the loop the firmware touches neither:
+
+```sh
+cd ..      # back in code/
+cargo run -p ch14-esp32 --example ch14_emulated_node -- --serve --bare firmware/cell.bin
+```
+
+```text
+firmware/cell.bin on /dev/ttys000
+ 0.01  log:  INFO - cell-ctl: inputs from the twin
+```
+
+`ch19_serve_cell` takes it with `--node-at LINK`, where `LINK` is any of the headless
+twin's `--cell-node` links:
+
+```sh
+cargo run -p ch19-commissioning --example ch19_serve_cell -- \
+    --node-at pty:/dev/ttys000 --minutes 1.5
+```
+
+```text
+line1-commissioning, physical mode, real time; the ESP32's firmware in the loop, watchdog 1 s
+...
+  30.0 s:   5 grips,   3 packed, cycle 5.51 s (4.16 to 8.12)
+  60.0 s:   6 grips,   9 packed, cycle 4.50 s (4.34 to 4.72)
+  90.0 s:   7 grips,  16 packed, cycle 4.23 s (4.08 to 4.39)
+whole run:
+  90.0 s:  18 grips,  16 packed, cycle 4.82 s (4.08 to 8.12)
+```
+
+The compiled firmware runs the cell as its logic did on the computer, within the
+variation of a run in real time: its tasks, its USB port and its clock add nothing the
+cell notices. On the board,
+`cargo run --release -p twin2-cell --no-default-features --features loop` flashes the
+same build to the production chip, which takes the twin's inputs over its USB port.
 
 > [!IMPORTANT]
-> **Draft:** flash `twin2-cell` with the feature `loop` on an ESP32-C6, run
+> **Draft:** flash `twin2-cell` with the feature `loop` on an ESP32-S3, run
 > `twin2-headless ... --cell-node usb` for five minutes, and copy the cell's cycle and
 > the link's round trip here; then the same with the feature `pins` on a bench with
 > six switches and two LEDs for the valves, to check that the twin refuses the board

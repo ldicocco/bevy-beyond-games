@@ -151,8 +151,9 @@ the plan made for them on 15 October (Appendix C). 28 splits the plan into two
 volumes; 29 and 30 accept the suggestions made the same day for Volume 3's version and
 code; 31 settles a conflict between two refactorings. 5 was settled on 16 October by
 the trial in Volume 3, Chapter 5, and 4 on 22 October by the trial in Volume 3,
-Chapter 14. 32 places realistic rendering (23 October). The remaining questions are in
-Section 13. Chapter
+Chapter 14. 32 places realistic rendering (23 October). 14 was revised and 34 added
+the same day: the ESP32-S3, and an emulator for the firmware. The remaining questions
+are in Section 13. Chapter
 numbers below are the current ones, per volume.
 
 | # | Decision |
@@ -169,7 +170,7 @@ numbers below are the current ones, per volume.
 | 11 | **Sensors and actuators**, simulated and real, are a main theme: a part of their own and a signal layer in the twin. |
 | 12 | The hardware is mainly the **Raspberry Pi and ESP32** families. |
 | 13 | The controllers of virtual commissioning (Volume 2, Chapter 19) are an **ESP32 running the book's own control firmware** (hardware in the loop) and **OpenPLC** as a free soft PLC; vendor simulators appear only as pointers. |
-| 14 | The ESP32 examples use **RISC-V parts (ESP32-C3 or C6)** by default, and the S3 only where an example needs its camera interface or extra performance. |
+| 14 | The ESP32 examples use the **ESP32-S3** (revised on 23 October; it was the RISC-V C3 or C6): the author's team builds on it, and moves to its RISC-V successor, the **ESP32-S31**, as that becomes available, so the firmware also stays buildable for the S31. |
 | 15 | "Raspberry Pi" means the **classic, Linux-based boards**, not the Pico microcontrollers. |
 | 16 | **ROS 2 only for interoperability:** the robots chapter (Volume 2, Chapter 18) is built on Zenoh and Copper, and reaches ROS 2 through Zenoh or the pure-Rust `ros2-client`, in one section. |
 | 17 | ESP32 code is **`no_std` with Embassy** (`esp-hal`, `esp-rtos`, `esp-radio`), not the `std` route over ESP-IDF. |
@@ -188,6 +189,7 @@ numbers below are the current ones, per volume.
 | 30 | Volume 3's code **depends on a tagged release** of Volume 2's `twin2-*` crates, and copies a crate only if it must change it. |
 | 31 | **Run state as data, loading as a state:** the line entity holds whether the twin runs (refactoring 10); `SimState` follows it, as a sub-state of an application state that handles loading (refactoring 12). |
 | 32 | **Realistic rendering, split by readiness** (23 October; questions D1 and D2 of `realistic-rendering-proposal.md`): Volume 3, Chapter 13 becomes *Realistic Views*, with what runs on every desktop on Bevy 0.20 and path-traced stills, and keeps the scanned hall as its last section; a Volume 4 takes real-time ray tracing, DLSS and the game technologies (open decision 33). The author's hardware stays the Mac (question D5). |
+| 34 | Readers without a board run the firmware itself in **esp32sim**, an ESP32 emulator in Rust (23 October): its crates from GitHub at one commit, the two that need fixes for `esp-hal` firmware patched in `volume-2/code/vendor/esp32sim/` until the fixes are released upstream. |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Volume 1's Chapter 27 includes.
@@ -306,10 +308,12 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   the roles swap: OpenPLC runs its own Modbus server and the twin is the client.
   OpenPLC's runtime also runs on a Raspberry Pi, which could put the PLC on Chapter
   16's board (check with the current version).
-- **14:** the examples build with upstream Rust for the RISC-V targets; Espressif's
-  Xtensa toolchain (`espup`) appears only in S3 sections. The reference board is
-  picked when Volume 2, Chapter 14 is drafted: the C6 adds Wi-Fi 6 and 802.15.4 (Thread,
-  Zigbee), the C3 is the simpler one.
+- **14:** the reference board is the ESP32-S3-DevKitC-1. Its Xtensa cores need
+  Espressif's toolchain, installed with `espup` (pinned to 1.98.1.0: 1.99.0.0 cannot
+  link `esp-hal` 1.2 firmware); the S31's RISC-V cores build with upstream stable Rust.
+  With the pinned crates the serial and MQTT builds already compile for the S31;
+  Bluetooth waits for `esp-radio`, flashing for an `espflash` release after 4.6. The C3
+  and C6 builds were dropped.
 - **15:** firmware means ESP32 only, so `embassy-rp` and the Pico drop out. The Pi
   chapters assume a Linux board of the Pi 4 or Pi 5 class.
 - **16:** readers need no ROS 2 installation. Volume 2, Chapter 18 explains enough of ROS 2
@@ -634,9 +638,9 @@ Twenty chapters in four parts.
 
 13. **Industrial protocols:** MQTT, OPC UA and Modbus, with the application as client
     and as server [13, 17]
-14. **ESP32 nodes:** `no_std` firmware with `esp-hal` and Embassy on an ESP32-C3 or C6;
+14. **ESP32 nodes:** `no_std` firmware with `esp-hal` and Embassy on an ESP32-S3;
     a message crate shared with the Bevy application; USB serial, Wi-Fi with MQTT,
-    Bluetooth LE [13]
+    Bluetooth LE; the firmware itself in an emulator for readers without a board [13]
 15. **Terminal dashboards:** `bevy_ratatui`, for headless boards reached over SSH and
     for long batch runs [11]
 16. **Raspberry Pi at the edge:** GPIO, I²C and SPI from Linux; a gateway between
@@ -933,8 +937,8 @@ Mixing sources gives the classic uses of a digital twin:
 
 ### 8.6 Raspberry Pi and ESP32
 
-Direction 12 makes the devices concrete: ESP32 boards, RISC-V parts by default
-(decision 14), and the classic, Linux-based Raspberry Pi, not the Pico (decision 15).
+Direction 12 makes the devices concrete: ESP32 boards, the S3 by default (decision
+14), and the classic, Linux-based Raspberry Pi, not the Pico (decision 15).
 Each has its own role:
 
 | | ESP32 family | Raspberry Pi | Desktop |
@@ -967,13 +971,13 @@ What the two chapters on boards (14 and 16) teach:
   planning around it.
 - **Building and deploying.** Cross-compiling for 64-bit ARM Linux (`cargo-zigbuild`;
   `cross` has had no release since 2023) and running as a service on the Pi; `espflash` to flash the ESP32. The
-  RISC-V members of the family (ESP32-C3, C6, H2) build with upstream Rust; the Xtensa
-  ones (ESP32, S2, S3) need Espressif's toolchain, installed with `espup`. The
-  examples use the C3 or C6 and reach for the S3 only when they need it (decision 14).
-  Volume 1 covers neither topic.
+  RISC-V members of the family (ESP32-C3, C6, H2, S31) build with upstream Rust; the
+  Xtensa ones (ESP32, S2, S3) need Espressif's toolchain, installed with `espup`. The
+  examples use the S3 (decision 14). Volume 1 covers neither topic.
 - **Readers without hardware.** The message crate and the firmware's logic also build
-  for the host, so a simulated device can stand in for a board; virtual serial ports
-  and an ESP32 simulator (Wokwi, to check) cover the rest.
+  for the host, so a simulated device can stand in for a board, behind a
+  pseudo-terminal; and the firmware's own image runs in esp32sim, an emulator of the
+  S3, on the same simulated bench (decision 34).
 - **Not `rppal`.** The usual Raspberry Pi crate was archived in July 2025: it works up
   to the Pi 5 but gets no more updates. `gpiocdev` (the Linux GPIO character device)
   and `linux-embedded-hal` work on every Pi and on other Linux boards, but they are two
@@ -2024,6 +2028,41 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 23 October 2026: the ESP32-S3, and the firmware in an emulator
+
+Decision 14 revised and decision 34 added (Section 2): the author's team builds on the
+ESP32-S3 and plans to move to the RISC-V ESP32-S31, and esp32sim, an ESP32 emulator in
+Rust, runs the book's firmware.
+
+- **Firmware (`volume-2/code/firmware/`):** S3 only. The chip is set once, in the
+  workspace's dependencies, as `esp-generate` 1.4.0 writes it for the S3; the target is
+  `xtensa-esp32s3-none-elf` with `build-std`, the toolchain `esp` 1.98.1.0. Pins moved
+  off the S3's strapping and USB pins: the barriers to GPIO4, the cell's inputs to
+  GPIO4–12 and its outputs to GPIO13–16. Every build compiles without warnings;
+  `--no-warn-rwx-segments` silences the linker's warning about `esp-hal`'s RAM code.
+- **The S31:** with the pinned crates, the serial and MQTT builds compile for
+  `riscv32imafc-unknown-none-elf` with stable Rust; `esp-radio` 1.0.0-beta.1 refuses
+  Bluetooth on it, and `espflash` 4.6 builds it a bootloader that cannot map
+  `esp-hal`'s images (fixed on its main branch, unreleased).
+- **Toolchain:** `esp` 1.99.0.0 cannot link `esp-hal` 1.2 firmware, `esp-generate`'s
+  template included ("dangerous relocation: l32r: literal placed after use" in
+  `__pre_init`); 1.98.1.0 links it. Not yet reported upstream.
+- **esp32sim** (`mikroverk/esp32sim` at `20117b08`): its S3 runs Chapter 14's node and
+  Chapter 19's cell controller after six fixes, all for things ESP-IDF firmware never
+  exercised: SYSTIMER's reset value and comparator bits, the timer groups' reset value,
+  prescaler and immediate alarms, the I²C status bit `esp-hal` reads, and byte access to
+  the radio's registers (`volume-2/code/vendor/esp32sim/`), plus the FPU enabled at
+  power-on, in the book's code, to be checked on silicon. Its own tests pass with them.
+  The issue and pull request for upstream are drafted in `planning/esp32sim-upstream.md`.
+- **Book code:** `ch14_esp32::emu` (the emulated chip, the chip on the simulated bench,
+  an emulated node behind a pseudo-terminal), `ch14_emulated_node`, `ch14_serial_node
+  --emulated`, `ch19_serve_cell --node-at LINK`; the bench's script moved to
+  `ch14_esp32::story`. The emulated node tells `ch14_node_sim`'s story, the same on
+  every run, and the emulated cell runs Chapter 19's 90 s as the simulated one does.
+- **Text:** Volume 2's preface, Chapter 14 (the reference board, the toolchain, the
+  S31, "Without a board"), Chapter 16 (TWAI on the S3), Chapter 19 (the binary in the
+  loop without the chip).
 
 ### 23 October 2026: Volume 1's BRP pitfalls, and false jams on the fast line
 

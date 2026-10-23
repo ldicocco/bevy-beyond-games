@@ -1,6 +1,6 @@
 //! Chapter 14's node: a light barrier that counts parts, a temperature and
 //! humidity sensor (SHT40 on I2C), and a relay that switches a heater, on an
-//! ESP32-C6 (or C3), linked to the application in one of three ways.
+//! ESP32-S3, linked to the application in one of three ways.
 //!
 //! The decisions are in `ch14-node-logic`, which also runs on a computer;
 //! this crate gives it the board's pins, its sensor and a link.
@@ -10,12 +10,9 @@
 //! ```text
 //! cargo run --release                                          # USB serial
 //! WIFI_SSID=... WIFI_PASSWORD=... MQTT_BROKER=192.168.1.10 \
-//!   cargo run --release --no-default-features --features esp32c6,mqtt
-//! cargo run --release --no-default-features --features esp32c6,ble
+//!   cargo run --release --no-default-features --features mqtt
+//! cargo run --release --no-default-features --features ble
 //! ```
-//!
-//! For an ESP32-C3, use `--target riscv32imc-unknown-none-elf` and the
-//! feature `esp32c3` instead of `esp32c6`.
 
 #![no_std]
 #![no_main]
@@ -101,7 +98,7 @@ async fn main(spawner: Spawner) -> ! {
     // The relay first, and off: the defined state from the first moment.
     let relay = Output::new(peripherals.GPIO10, Level::Low, OutputConfig::default());
     let barrier = Input::new(
-        peripherals.GPIO3,
+        peripherals.GPIO4,
         InputConfig::default().with_pull(Pull::Up),
     );
 

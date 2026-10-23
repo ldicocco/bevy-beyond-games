@@ -17,7 +17,8 @@ allocator unless you add one, and nobody to restart the program when it fails.
 The firmware and the Bevy application share one crate with the message types, so the
 compiler keeps both sides in agreement, and the crate's version is the protocol's. They
 also share the node's logic, which knows no hardware, so the node runs on a computer
-too, for readers without a board and for tests. The chapter then connects the node to
+too, for readers without a board and for tests; and the firmware itself, the image you
+would flash, runs in an emulator of the chip. The chapter then connects the node to
 Chapter 6's signal layer over USB serial, Wi-Fi with MQTT, and Bluetooth LE.
 
 **In this chapter you will learn:**
@@ -33,6 +34,8 @@ Chapter 6's signal layer over USB serial, Wi-Fi with MQTT, and Bluetooth LE.
 - how one `embedded-hal` driver reads the same sensor on an ESP32, on a Raspberry Pi
   and in a simulation
 - how a node keeps device time, watches a heartbeat and falls back to a safe state
+- how to run the unmodified firmware in an emulator of the ESP32-S3, and what that
+  shows that a simulation of the logic cannot
 
 ## A node next to the machine
 
@@ -52,21 +55,57 @@ which says why the node holds the relay off, if it does.
 
 ### The reference board
 
-The examples use an **ESP32-C6**, on Espressif's ESP32-C6-DevKitC-1 board. The firmware
-builds for the C3 as well, but the C6 is the better reference. Its RISC-V core has the
-atomic instructions (the target is `riscv32imac`; the C3's is `riscv32imc`), so the
-atomic operations that `esp-hal` and `esp-rtos` use need no emulation. It has more RAM
-(512 KB against 400 KB), which matters once the radios allocate their buffers. And the
-DevKitC-1 has two USB ports, one wired to the chip's own USB serial and JTAG controller
-and one to a USB-to-UART bridge, so the node's messages and its log can travel on
-separate cables. Both chips build with upstream stable Rust; the Xtensa members of the
-family (ESP32, S2, S3) need Espressif's toolchain, installed with `espup`. The pins
-below are free on both chips: none is a strapping pin read at reset, a USB pin or a
-UART0 pin.
+The examples use an **ESP32-S3**, on Espressif's ESP32-S3-DevKitC-1 board: two Xtensa
+LX7 cores at up to 240 MHz, 512 KB of RAM, a floating-point unit, Wi-Fi and Bluetooth
+LE. The firmware runs on one core; Embassy needs no second. The DevKitC-1 has two USB
+ports, one wired to the chip's own USB serial and JTAG controller (marked USB) and one
+to a USB-to-UART bridge (marked UART), so the node's messages and its log can travel on
+separate cables.
+
+Upstream Rust's LLVM has no Xtensa backend, so the S3 needs Espressif's fork of the
+compiler, which `espup` installs as a toolchain named `esp`, together with the GCC
+linker for Xtensa:
+
+```sh
+cargo install espup --locked
+espup install --toolchain-version 1.98.1.0
+. ~/export-esp.sh      # in every shell that builds the firmware
+```
+
+`export-esp.sh` sets `LIBCLANG_PATH` and puts Espressif's linker on the `PATH`; the
+firmware's `rust-toolchain.toml` selects the toolchain:
+
+```toml
+# The ESP32-S3's Xtensa cores need Espressif's fork of Rust, which `espup`
+# installs as the toolchain `esp`: `espup install --toolchain-version
+# 1.98.1.0`, then `. ~/export-esp.sh` in each shell. (1.99.0.0 cannot link
+# `esp-hal` 1.2 firmware: "dangerous relocation: l32r: literal placed after
+# use".) Upstream stable Rust builds only the RISC-V members of the family,
+# such as the ESP32-S31.
+[toolchain]
+channel = "esp"
+```
+
+The newer release, 1.99.0.0, cannot link firmware built with `esp-hal` 1.2, not even
+`esp-generate`'s unmodified template ("dangerous relocation: l32r: literal placed after
+use"), so the chapter stays on 1.98.1.0.
+
+> [!NOTE]
+> The **ESP32-S31**, in mass production since July 2026, is the S3's successor, with
+> RISC-V cores that upstream stable Rust builds (`riscv32imafc-unknown-none-elf`), and
+> `esp-hal` 1.2 already knows it. With the versions this chapter pins, the firmware's
+> serial and MQTT builds compile for it unchanged, but for the chip feature and the
+> target. `esp-radio`'s beta does not offer Bluetooth on it yet, and `espflash` 4.6
+> builds it a bootloader that cannot map `esp-hal`'s images; the fix is merged, for
+> the next release.
+
+The pins below are free on the S3: none is a strapping pin read at reset (GPIO0, 3, 45
+and 46), a USB pin (GPIO19 and 20), a UART0 pin (GPIO43 and 44), or a pin of the
+module's flash and PSRAM (GPIO26 to 37).
 
 | Signal | Pin | Wiring |
 |---|---|---|
-| light barrier | GPIO3 | switching output to ground, internal pull-up |
+| light barrier | GPIO4 | switching output to ground, internal pull-up |
 | relay | GPIO10 | relay module input, with a pull-down |
 | I²C SDA, SCL | GPIO6, GPIO7 | SHT40 breakout at address 0x44, 3.3 V |
 
@@ -127,18 +166,20 @@ options) and writes a project that builds:
 
 ```sh
 cargo install esp-generate --locked
-esp-generate --headless -o esp32c6 -o unstable-hal -o embassy \
+esp-generate --headless -o esp32s3 -o unstable-hal -o embassy \
     -o log -o esp-backtrace my-node
 ```
 
-Version 1.4.0 writes a `Cargo.toml` with the versions it was tested with, a
-`.cargo/config.toml` that selects the target and makes `cargo run` flash the board
-(`espflash flash --monitor`), a `rust-toolchain.toml` for stable Rust, a `build.rs`
-that adds `esp-hal`'s linker script, and a `main` with `#[esp_rtos::main]`. Its
-options `wifi` and `ble-trouble` require `alloc`: the radio drivers allocate their
+Version 1.4.0 writes a `Cargo.toml` with the versions it was tested with, each Espressif
+crate with the chip's feature (`esp32s3`); a `.cargo/config.toml` that selects the
+target (`xtensa-esp32s3-none-elf`), has Cargo compile `core` for it (`build-std`, as the
+`esp` toolchain ships no prebuilt one) and makes `cargo run` flash the board
+(`espflash flash --monitor`); a `rust-toolchain.toml` for the `esp` toolchain; a
+`build.rs` that adds `esp-hal`'s linker script; and a `main` with `#[esp_rtos::main]`.
+Its options `wifi` and `ble-trouble` require `alloc`: the radio drivers allocate their
 buffers, so radio firmware needs a heap (47 to 57 KB for a Wi-Fi station, says
-`esp-radio`'s documentation). The chapter's firmware follows that layout, with the
-three links selected by a feature.
+`esp-radio`'s documentation). The chapter's firmware follows that layout, with the three
+links selected by a feature.
 
 `unstable-hal` turns on `esp-hal`'s `unstable` feature. Since 1.0, `esp-hal` divides
 its API into stable drivers, which follow semantic versioning, and unstable ones, which
@@ -148,25 +189,32 @@ every Embassy firmware enables `unstable`; so do `esp-radio` and the USB serial 
 ### One tested combination
 
 `esp-radio` is still a beta, 1.0.0-beta.1, and its API may change before 1.0, so the
-firmware pins exactly the combination `esp-generate` 1.4.0 produced on 15 October 2026:
+firmware pins exactly the combination `esp-generate` 1.4.0 produced for the S3 on 23
+October 2026, with the chip set once, in the workspace:
 
 ```toml
-# One tested combination, as `esp-generate` 1.4.0 produced it on 15 October
-# 2026. `esp-radio` is a beta whose API may change before 1.0, so it is pinned
-# exactly. So is `trouble-host`: the template still selects 0.7 (with
-# `bt-hci` 0.9), although 0.8 is out. `Cargo.lock` pins everything else.
+# One tested combination, as `esp-generate` 1.4.0 produced it for the
+# ESP32-S3 on 23 October 2026. `esp-radio` is a beta whose API may change
+# before 1.0, so it is pinned exactly. So is `trouble-host`: the template
+# still selects 0.7 (with `bt-hci` 0.9), although 0.8 is out. `Cargo.lock`
+# pins everything else. Every Espressif crate names the chip, `esp32s3`.
 [workspace.dependencies]
-esp-hal = { version = "~1.2.2", features = ["unstable", "log-04"] }
-esp-rtos = { version = "0.4.0", features = ["embassy", "log-04"] }
-esp-bootloader-esp-idf = { version = "0.6.0", features = ["log-04"] }
+esp-hal = { version = "~1.2.2", features = ["esp32s3", "unstable", "log-04"] }
+esp-rtos = { version = "0.4.0", features = ["esp32s3", "embassy", "log-04"] }
+esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3", "log-04"] }
 esp-println = { version = "0.18.0", default-features = false, features = [
+    "esp32s3",
     "log-04",
     "critical-section",
     "colors",
 ] }
-esp-backtrace = { version = "0.20.0", features = ["panic-handler", "println"] }
-esp-alloc = "0.11.0"
-esp-radio = { version = "=1.0.0-beta.1", features = ["unstable", "log-04"] }
+esp-backtrace = { version = "0.20.0", features = [
+    "esp32s3",
+    "panic-handler",
+    "println",
+] }
+esp-alloc = { version = "0.11.0", features = ["esp32s3"] }
+esp-radio = { version = "=1.0.0-beta.1", features = ["esp32s3", "unstable", "log-04"] }
 embassy-executor = { version = "0.10.0", features = ["log"] }
 embassy-time = { version = "0.5.1", features = ["log"] }
 embassy-sync = "0.8.0"
@@ -213,7 +261,7 @@ async fn main(spawner: Spawner) -> ! {
     // The relay first, and off: the defined state from the first moment.
     let relay = Output::new(peripherals.GPIO10, Level::Low, OutputConfig::default());
     let barrier = Input::new(
-        peripherals.GPIO3,
+        peripherals.GPIO4,
         InputConfig::default().with_pull(Pull::Up),
     );
 
@@ -261,23 +309,24 @@ what would be flashed:
 
 ```sh
 cargo build --release
-espflash save-image --chip esp32c6 \
-    target/riscv32imac-unknown-none-elf/release/ch14-node node.bin
+espflash save-image --chip esp32s3 \
+    target/xtensa-esp32s3-none-elf/release/ch14-node node.bin
 ```
 
 ```text
-Chip type:         esp32c6
+Chip type:         esp32s3
 Merge:             false
 Skip padding:      false
-App/part. size:    133,344/4,128,768 bytes, 3.23%
+App/part. size:    133,392/4,128,768 bytes, 3.23%
 ```
 
-The serial firmware takes 133 KB of flash and about 11 KB of static RAM; the Wi-Fi build
-takes 654 KB, with the radio's binary drivers, plus its 64 KB heap. With a board on
-USB, `cargo run --release` flashes it and shows the log.
+The serial firmware takes 133 KB of flash and about 15 KB of static RAM; the Wi-Fi build
+takes 565 KB, with the radio's binary drivers, plus its 64 KB heap. With a board on
+USB, `cargo run --release` flashes it and shows the log; without one, the section
+"Without a board" runs this image in an emulator.
 
 > [!IMPORTANT]
-> **Draft:** Run `cargo run --release` in `code/firmware/` with an ESP32-C6-DevKitC-1
+> **Draft:** Run `cargo run --release` in `code/firmware/` with an ESP32-S3-DevKitC-1
 > on its UART port, and copy the first lines of the log here (`espflash`'s connection
 > lines, the boot messages and `bench-1: up at ... us`).
 
@@ -723,7 +772,9 @@ pub struct Point(pub u8);
 
 /// A raw value, as the node measures or drives it: a bit, or an integer
 /// that the application's tag map scales (a temperature in thousandths of a
-/// degree). The node needs no floating point, which its CPU lacks.
+/// degree, as the sensor's driver delivers it). An integer stays exact, is
+/// short on the wire, and can be compared for equality, which a float
+/// cannot.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Value {
     Bool(bool),
@@ -739,9 +790,11 @@ pub enum Quality {
 }
 ```
 
-A value is a bit or an integer: the C3 and C6 have no floating-point unit, so the node
-sends a temperature in thousandths of a degree, and the tag map scales it, as Chapter 6
-scaled the oven's tenths. What the node sends, and what it accepts:
+A value is a bit or an integer. The node sends a temperature in thousandths of a
+degree, as the sensor's driver delivers it, and the tag map scales it, as Chapter 6
+scaled the oven's tenths: an integer stays exact, takes two or three bytes on the wire
+where an `f32` always takes four, and compares exactly (`Value` derives `Eq`, which a
+float could not). What the node sends, and what it accepts:
 
 ```rust
 /// What a node sends. (Every value of this enum is as large as a `Hello`;
@@ -1124,15 +1177,14 @@ the application warns, the node acts.
 
 ### USB serial
 
-The ESP32-C3, C6 and S3 have a USB serial and JTAG controller of their own, wired on
-the DevKitC-1 to its port marked USB: one cable flashes the chip, carries its data, and
-powers it. To the computer it is a serial port (`/dev/cu.usbmodem...` on macOS,
-`/dev/ttyACM0` on Linux, `COM3` on Windows) whose name may change when the cable is
-plugged in again. The driver, `SerialNode` (in `node/serial.rs`, behind
-`twin2-protocols`' feature `serial`), therefore finds the port
-anew before every connection, by Espressif's USB vendor and product IDs (`0x303a` and
-`0x1001`, the numbers `espflash` looks for), or with a closure that the simulated node
-supplies.
+The ESP32-S3 has a USB serial and JTAG controller of its own (so do the C3, C6 and S31),
+wired on the DevKitC-1 to its port marked USB: one cable flashes the chip, carries its
+data, and powers it. To the computer it is a serial port (`/dev/cu.usbmodem...` on
+macOS, `/dev/ttyACM0` on Linux, `COM3` on Windows) whose name may change when the cable
+is plugged in again. The driver, `SerialNode` (in `node/serial.rs`, behind
+`twin2-protocols`' feature `serial`), therefore finds the port anew before every
+connection, by Espressif's USB vendor and product IDs (`0x303a` and `0x1001`, the
+numbers `espflash` looks for), or with a closure that the simulated node supplies.
 
 For the port, the driver uses `tokio-serial`, which makes a serial port a tokio stream.
 `bevy_serialport` 0.13 (for Bevy 0.20) wraps the same crate as a plugin with a runtime
@@ -1248,6 +1300,7 @@ the tag map, fed by it:
 fn setup(mut commands: Commands, port: Res<Port>) -> Result {
     let driver = match &*port {
         Port::Simulated(node) => SerialNode::new(node.find_port(), PTY_BAUD),
+        Port::Emulated(node) => SerialNode::new(node.find_port(), PTY_BAUD),
         Port::Path(path) => SerialNode::at(path),
         Port::Pty(path) => {
             let path = path.clone();
@@ -1346,7 +1399,7 @@ port, a reset makes the port disappear instead: the session ends, and the device
 sends its commands again by itself after the reconnect.
 
 > [!IMPORTANT]
-> **Draft:** Flash the serial firmware to an ESP32-C6-DevKitC-1 (SHT40 and relay
+> **Draft:** Flash the serial firmware to an ESP32-S3-DevKitC-1 (SHT40 and relay
 > module wired as in the pin table), connect the board's USB port, run
 > `cargo run -p ch14-esp32 --example ch14_serial_node -- --usb`, and copy the output
 > here, with a note on the measured delay between "at" and "arrived".
@@ -1737,11 +1790,11 @@ Chapter 6's first exercise turns into an alarm.
 
 ## Without a board
 
-Everything in this chapter that needs no radio and no pin runs on your computer. The
-simulated node, in `code/crates/ch14-esp32/src/sim/`, runs the node's logic on its own
-thread, every 2 ms, against a simulated bench: a belt that brings a part every 2.5 s on
-average, from a seeded random stream, with edges that bounce for 6 ms; a plate that
-heats with a time constant of 8 s; and the simulated SHT40. Its `SimIo` implements
+Everything in this chapter that needs no radio and no pin runs on your computer, in two
+ways. The simulated node, in `code/crates/ch14-esp32/src/sim/`, runs the node's logic on
+its own thread, every 2 ms, against a simulated bench: a belt that brings a part every
+2.5 s on average, from a seeded random stream, with edges that bounce for 6 ms; a plate
+that heats with a time constant of 8 s; and the simulated SHT40. Its `SimIo` implements
 `NodeIo`, as the board does.
 
 Its serial link is a pseudo-terminal pair (`serialport`'s `TTYPort::pair`): the node
@@ -1753,10 +1806,302 @@ socket: `embedded-io-adapters` turns tokio's streams into `embedded-io-async` on
 node in real time on a pseudo-terminal and prints its path, for `ch14_serial_node --pty
 PATH` or your own tools.
 
-For the firmware itself, `esp-generate`'s `wokwi` option adds the files that the Wokwi
-simulator needs (`wokwi.toml` and a `diagram.json` with an ESP32-C6-DevKitC-1) to run
-the ELF file in Wokwi's VS Code extension. The chapter does not use it: check how much
-of the radios Wokwi simulates before you rely on it.
+### The firmware in an emulator
+
+The simulated node runs the node's logic, compiled for your computer. What it leaves
+untested is everything the board adds: the firmware's tasks and channels, `esp-hal`'s
+drivers, the timers and interrupts that wake the tasks, the USB port, the build itself.
+For those, the chapter runs the very image you would flash in **esp32sim**, an
+open-source emulator of the ESP32 family written in Rust (MIT,
+<https://github.com/mikroverk/esp32sim>). It boots the chip as silicon does, from the
+mask ROM through the bootloader in the image to the application, instruction by
+instruction, with models of the peripherals the firmware touches. The S3 is its most
+complete chip.
+
+esp32sim is not on crates.io, so the workspace takes its crates from GitHub, at one
+commit. Firmware built with `esp-hal` needed fixes to some of its models, which ESP-IDF
+firmware, its main test material, never exercised: the reset values of the system timer
+and the timer groups, the timer groups' prescaler and alarms, a status bit of the I²C
+controller, and byte-wide access to the radio's registers. Until they are released, the
+workspace's `[patch]` section replaces the two crates they touch with patched copies,
+in `code/vendor/esp32sim/`, whose README lists the fixes.
+
+The emulator needs two files. One is the image of the whole flash, as `espflash`
+writes it with `--merge`: bootloader, partition table and application, at their
+addresses:
+
+```sh
+cd code/firmware
+cargo build --release
+espflash save-image --chip esp32s3 --merge \
+    target/xtensa-esp32s3-none-elf/release/ch14-node node.bin
+```
+
+The other is the chip's mask ROM, which Espressif publishes as an ELF file in its
+`esp-rom-elfs` releases (Apache-2.0). `emu::find_rom` looks where ESP-IDF installs
+them, and in the directory that `ESP32SIM_ROM_DIR` names, as esp32sim's own command
+line does:
+
+```sh
+curl -LO https://github.com/espressif/esp-rom-elfs/releases/download/\
+20260528/esp-rom-elfs-20260528.tar.gz
+mkdir esp-rom-elfs && tar -xzf esp-rom-elfs-20260528.tar.gz -C esp-rom-elfs
+export ESP32SIM_ROM_DIR=$PWD/esp-rom-elfs
+```
+
+The chapter's crate wraps the emulated chip in `emu::Esp32s3` (in
+`code/crates/ch14-esp32/src/emu/`): `power_on` loads the ROM and the image and starts
+the core at its reset vector, `run_us` runs it for some microseconds of its own time,
+booting it again whenever the firmware, its watchdog or the reset button resets it, and
+the USB port, the log on UART0, the pins and the reset button are methods. On the
+bench, the chip is wired as the board is:
+
+```rust
+/// The emulated chip on the simulated bench, wired as the board is: the
+/// barrier pulls GPIO4 low while a part breaks the beam, GPIO10 drives the
+/// heater's relay, and the simulated SHT40 measures the bench's air.
+pub struct EmulatedBench {
+    pub chip: Esp32s3,
+    pub bench: Bench,
+    air: Air,
+    world_us: u64,
+}
+
+impl EmulatedBench {
+    pub fn power_on(image: &[u8], seed: u64) -> Result<Self, String> {
+        let air = Air::default();
+        air.connected.set(true);
+        let board = Box::new(BenchBoard { air: air.clone() });
+        Ok(Self {
+            chip: Esp32s3::power_on(image, board)?,
+            bench: Bench::new(seed),
+            air,
+            world_us: 0,
+        })
+    }
+
+    /// One millisecond, for the bench and the chip: the bench moves with
+    /// what the pins said, then the chip runs on what the bench shows.
+    pub fn step(&mut self) -> Result<(), String> {
+        const STEP_US: u64 = 1_000;
+        self.world_us += STEP_US;
+        let t_s = self.world_us as f64 / 1e6;
+        self.bench.relay = self.chip.output(RELAY_GPIO);
+        self.bench.step(t_s, STEP_US as f64 / 1e6);
+        self.air.celsius.set(self.bench.plate_c);
+        self.air.percent.set(self.bench.humidity_percent());
+        self.chip.set_input(BARRIER_GPIO, !self.bench.barrier(t_s));
+        self.chip.run_us(STEP_US)
+    }
+
+    /// Microseconds since the bench was powered on.
+    pub fn now_us(&self) -> u64 {
+        self.world_us
+    }
+
+    /// Connects or disconnects the sensor's wires.
+    pub fn set_sensor_connected(&self, connected: bool) {
+        self.air.connected.set(connected);
+    }
+}
+```
+
+The sensor is the simulated node's SHT40, not a second model of it. The emulator hands
+an I²C device the bus one byte at a time, so a small adapter collects a write's bytes
+and replays them as one transaction, and asks for the measurement when a read starts:
+
+```rust
+/// The emulator hands a device the bus one byte at a time; the simulated
+/// chip answers whole transactions, as the `sht4x` driver makes them on the
+/// computer. This collects the bytes of a write and replays them, and asks
+/// for the measurement when a read starts.
+struct SensorOnBus {
+    chip: SimSht40,
+    air: Air,
+    command: Vec<u8>,
+    answer: [u8; 6],
+    next: usize,
+}
+
+impl I2cDevice for SensorOnBus {
+    /// The address phase: a disconnected sensor does not acknowledge it.
+    fn start(&mut self, read: bool) -> bool {
+        if !self.air.connected.get() {
+            return false;
+        }
+        if read {
+            self.answer = [0xff; 6];
+            self.next = 0;
+            let mut read = [Operation::Read(&mut self.answer)];
+            return self.chip.transaction(SimSht40::ADDRESS, &mut read).is_ok();
+        }
+        self.command.clear();
+        true
+    }
+
+    fn write(&mut self, byte: u8) -> bool {
+        self.command.push(byte);
+        true
+    }
+
+    fn read(&mut self) -> u8 {
+        let byte = self.answer.get(self.next).copied().unwrap_or(0xff);
+        self.next += 1;
+        byte
+    }
+
+    fn stop(&mut self) {
+        if !self.command.is_empty() {
+            let mut write = [Operation::Write(&self.command)];
+            let _ = self.chip.transaction(SimSht40::ADDRESS, &mut write);
+            self.command.clear();
+        }
+    }
+}
+```
+
+`examples/ch14_emulated_node.rs` runs the image with `ch14_node_sim`'s script and tells
+the same story. The application's messages go into the emulated USB port as COBS
+frames, the node's come out of it, and the firmware's log comes from UART0:
+
+```rust
+let mut node = EmulatedBench::power_on(&image, SEED)?;
+let mut usb = Deframer::<NodeMessage>::new();
+let mut story = Story::default();
+let (mut log, mut boot_lines) = (Vec::new(), 0);
+while node.now_us() < END_US {
+    let t_us = node.now_us();
+    if t_us == 8_000_000 {
+        node.bench.runaway = true;
+        println!("{:7.3}  bench: the heater's thermostat fails", secs(t_us));
+    }
+    for message in application(t_us) {
+        if let HostMessage::Write { seq, value, .. } = message {
+            println!("{:7.3}  app:   write {seq}: relay := {value:?}", secs(t_us));
+        }
+        let mut buf = [0u8; MAX_FRAME];
+        let bytes = frame::encode(&message, &mut buf).map_err(|e| e.to_string())?;
+        node.chip.usb_receive(bytes);
+    }
+    node.step()?;
+    usb.feed(&node.chip.usb_sent(), |decoded| match decoded {
+        Ok(message) => story.tell(&message, t_us),
+        Err(_) => story.dropped(t_us),
+    });
+    log.extend(node.chip.log());
+    for line in log_lines(&mut log) {
+        if !from_firmware(&line) {
+            boot_lines += 1; // the boot ROM's and the bootloader's
+        } else {
+            println!("{:7.3}  log:   {line}", secs(t_us));
+        }
+    }
+}
+println!("         ({boot_lines} log lines from the boot ROM and the bootloader)");
+println!(
+    "{:7.3}  done: {} parts counted",
+    secs(END_US),
+    story.parts()
+);
+```
+
+```sh
+cd ..      # back in code/
+cargo run -p ch14-esp32 --example ch14_emulated_node -- firmware/node.bin
+```
+
+```text
+  0.000  usb:   bytes before the first zero, dropped
+  0.007  node:  hello, protocol 1, bench-1
+         points: barrier parts temp humidity relay interlock
+  0.007  node:  interlock: no heartbeat
+  0.007  log:   INFO - bench-1: up at 7140 us
+  0.009  node:  interlock: sensor fault
+         frame: 0a 01 02 01 e0 d7 02 94 86 01 01 00 (12 bytes)
+         decoded: point 2, Int(22000) at 17172 us, Good
+  0.017  node:  interlock: none
+  1.500  app:   write 1: relay := Bool(true)
+  1.501  node:  relay on at 22.0 degC
+  1.501  node:  ack 1: done
+  2.567  node:  part 1, the barrier settled at 2.557 s
+  5.753  node:  interlock: no heartbeat
+  5.753  node:  relay off at 31.9 degC
+  7.001  node:  interlock: none
+  7.500  app:   write 2: relay := Bool(true)
+  7.501  node:  relay on at 31.9 degC
+  7.501  node:  ack 2: done
+  8.000  bench: the heater's thermostat fails
+  8.409  node:  part 2, the barrier settled at 8.399 s
+ 11.701  node:  part 3, the barrier settled at 11.691 s
+ 12.813  node:  part 4, the barrier settled at 12.803 s
+ 14.017  node:  interlock: over temperature
+ 14.017  node:  relay off at 62.8 degC
+ 14.500  app:   write 3: relay := Bool(true)
+ 14.501  node:  ack 3: refused, Interlocked
+         (33 log lines from the boot ROM and the bootloader)
+ 16.000  done: 4 parts counted
+```
+
+The emulator runs on the chip's clock, not on the wall clock: the 16 seconds take about
+two, and every run prints the same lines. The parts, the relay and the interlocks follow
+the simulated node's within a few milliseconds: the bench is the same, seeded alike, and
+a message needs a frame's way through the USB port and the next scan. (The node's own
+times, such as when the barrier settled, count from its boot, 7 ms after power-on.) The
+other differences come from the firmware. The bytes
+before the first zero are the boot ROM's text on the USB port, which the deframer drops,
+as the section "Frames on a serial line" said it would. The firmware's first scan, at
+7 ms, comes before its receive task has read the heartbeat waiting in the port, so it
+starts with no heartbeat and only then with a sensor fault; and the sensor task
+measures at once, so the fault clears after 17 ms rather than after a second.
+
+With `--serve`, the example runs the image in real time instead, on a thread of its
+own, with the chip's USB port on a pseudo-terminal, for `ch14_serial_node --pty PATH`;
+`ch14_serial_node --emulated firmware/node.bin` starts it in the same process. The
+operator's script is unchanged, and this time the reset is the chip's own: the pins fall
+low, the ROM and the bootloader run again, and the firmware's `Hello` arrives within
+the session:
+
+```text
+ 0.01  log:  INFO - bench-1: up at 7140 us
+ 0.01  link bench-1: Connecting -> Connected
+ 0.03  bench.temp: bad (device) -> good
+ 0.03  bench.humidity: bad (device) -> good
+ 1.50  app: relay on
+ 1.50  bench.relay command 1: pending -> sent
+ 1.52  node: relay on
+ 1.51  bench.relay command 1: sent -> acknowledged
+ 1.51  bench.relay command 1: acknowledged -> confirmed
+ 3.00  app: application time = node time -0.010 s
+         bench.barrier     false bool  at  3.00 s, arrived  3.00 s, good
+         bench.parts           1 count at  3.00 s, arrived  3.00 s, good
+         bench.temp        23.66 degC  at  3.00 s, arrived  3.00 s, good
+         bench.humidity    42.11 %RH   at  3.00 s, arrived  3.00 s, good
+         bench.relay        true bool  at  3.00 s, arrived  3.00 s, good
+         bench.interlock       0 code  at  3.00 s, arrived  3.00 s, good
+ 3.50  app: (someone presses the node's reset button)
+ 3.52  node: relay off
+ 3.53  log:  INFO - bench-1: up at 7212 us
+ 3.54  bench.temp: good -> bad (device)
+ 3.54  bench.humidity: good -> bad (device)
+ 3.54  bench.relay feedback is now false, but the command says true
+ 3.54  bench.temp: bad (device) -> good
+ 3.54  bench.humidity: bad (device) -> good
+ 5.01  app: application time = node time +3.505 s
+ 5.01  app: relay on, again
+ 5.01  bench.relay command 2: pending -> sent
+ 5.02  node: relay on
+ 5.02  bench.relay command 2: sent -> acknowledged
+ 5.02  bench.relay command 2: acknowledged -> confirmed
+parts counted by the node since its reset: 0
+```
+
+An emulated chip shows that the firmware builds, boots, schedules its tasks, talks on
+its USB port and drives its pins as the logic intends. It does not show the chip's
+timing: the emulator counts instructions, not cache misses or flash wait states, and the
+timer group's watchdog, which the scan task feeds, never fires in it. Nor does it show
+the radios: esp32sim's Wi-Fi and Bluetooth were developed with ESP-IDF's firmware, and
+the chapter runs only the serial build in it. And the wiring, the relay module and the
+sensor's pull-ups remain the board's to prove.
 
 ## The twin, version 2
 
@@ -1802,12 +2147,12 @@ The light barrier sits on the station's good-part exit (scrap leaves by another 
 and the machine's "cycle running" contact, a relay contact that most machine
 controllers can spare, says when it works. Both are debounced and dated as on the bench
 node, and a part is counted when it breaks the beam. The firmware, `twin2-node`, gives
-the logic two pins (GPIO3 and GPIO10, switching to ground) and the serial or MQTT link
+the logic two pins (GPIO4 and GPIO10, switching to ground) and the serial or MQTT link
 of the bench node:
 
 ```rust
 /// Two inputs, both switching to ground with the internal pull-up: the exit
-/// light barrier on GPIO3, the machine's "cycle running" contact on GPIO10.
+/// light barrier on GPIO4, the machine's "cycle running" contact on GPIO10.
 struct StationIo {
     barrier: Input<'static>,
     busy: Input<'static>,
@@ -1829,7 +2174,7 @@ impl NodeIo for StationIo {
 ```
 
 ```sh
-cargo build --release -p twin2-node      # in code/firmware/; 119,472 bytes of flash
+cargo build --release -p twin2-node      # in code/firmware/; 114,976 bytes of flash
 ```
 
 ### Nodes as sources of the twin
@@ -1968,8 +2313,12 @@ line, with the node on the Pi's broker (`@mqtt:...`).
   and a panic message costs more. Send the log elsewhere, or not at all.
 - **Waiting in the scan.** A `send().await` into a full channel stalls the rules with
   the link. The scan task uses `try_send` and lets the refresh repeat what was lost.
-- **Floats on a chip without an FPU.** The C3 and C6 compute `f32` in software. Send
-  integers in a fixed unit and let the tag map scale them.
+- **A shell without Espressif's environment.** Without `. ~/export-esp.sh`, the build
+  stops at the end with "linker `xtensa-esp32s3-elf-gcc` not found". Source it in
+  every shell that builds the firmware.
+- **Floats on the wire.** The S3 has a floating-point unit, but a float in a message
+  costs four bytes whatever its value and cannot be compared exactly. Send integers in
+  a fixed unit and let the tag map scale them.
 - **Changing a message without changing the version.** `postcard` may decode old bytes
   into new types without complaint, and wrongly. Keep the golden test, and bump the
   major version.
@@ -1999,6 +2348,9 @@ line, with the node on the Pi's broker (`@mqtt:...`).
   the node's clock, judges quality from the link, and resends after reconnects.
 - One `embedded-hal` driver, `sht4x`, reads the SHT40 on the ESP32 (async), on a
   Raspberry Pi (blocking) and from a simulated I²C bus.
+- Without a board, the simulated node runs the logic, and an emulator of the ESP32-S3,
+  esp32sim, runs the unmodified firmware image on the same simulated bench, in the
+  chip's own time or in real time behind a pseudo-terminal.
 
 ## Exercises
 
@@ -2006,7 +2358,8 @@ line, with the node on the Pi's broker (`@mqtt:...`).
    after three failed measurements in a row, and report how often it did through a new
    point. Which version of `twin2-messages` does that need?
    *Hint:* a new point changes the node's `Hello`, not the message types; the crate's
-   version stays.
+   version stays. Without a board, try it in `ch14_emulated_node`, cutting the sensor's
+   wires with `EmulatedBench::set_sensor_connected`.
 2. **Heartbeat periods.** Measure, with `ch14_mqtt_node`, how long the node takes to
    drop the relay after the cable is pulled, for heartbeat periods of 100, 250 and
    900 ms. What happens at 900 ms with the cable plugged in?

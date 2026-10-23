@@ -5,7 +5,7 @@ digraph G {
   edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
 
   subgraph cluster_fw {
-    label="code/firmware: RISC-V, no_std"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
+    label="code/firmware: ESP32-S3 (Xtensa), no_std"; fontname="Helvetica"; fontsize=10; color="#94a3b8"; style="rounded";
     fw    [label="ch14-node\nesp-hal, esp-rtos, esp-radio,\nEmbassy, trouble-host"];
     logic [label="ch14-node-logic\nNode, NodeIo, MQTT session", fillcolor="#dcfce7", color="#15803d"];
   }

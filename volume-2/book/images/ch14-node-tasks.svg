@@ -12,7 +12,7 @@
 <g id="clust1" class="cluster">
 <title>cluster_node</title>
 <path fill="white" stroke="#94a3b8" d="M20,-70.25C20,-70.25 317,-70.25 317,-70.25 323,-70.25 329,-76.25 329,-82.25 329,-82.25 329,-447.14 329,-447.14 329,-453.14 323,-459.14 317,-459.14 317,-459.14 20,-459.14 20,-459.14 14,-459.14 8,-453.14 8,-447.14 8,-447.14 8,-82.25 8,-82.25 8,-76.25 14,-70.25 20,-70.25"/>
-<text xml:space="preserve" text-anchor="middle" x="168.5" y="-445.64" font-family="Helvetica,sans-Serif" font-size="10.00">the node (ESP32&#45;C6, Embassy tasks on esp&#45;rtos)</text>
+<text xml:space="preserve" text-anchor="middle" x="168.5" y="-445.64" font-family="Helvetica,sans-Serif" font-size="10.00">the node (ESP32&#45;S3, Embassy tasks on esp&#45;rtos)</text>
 </g>
 <!-- sensor -->
 <g id="node1" class="node">

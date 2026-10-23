@@ -13,7 +13,7 @@
 //! ```text
 //! cargo run --release -p twin2-node                         # USB serial
 //! NODE_NAME=line1-mill WIFI_SSID=... WIFI_PASSWORD=... MQTT_BROKER=192.168.1.10 \
-//!   cargo run --release -p twin2-node --no-default-features --features esp32c6,mqtt
+//!   cargo run --release -p twin2-node --no-default-features --features mqtt
 //! ```
 
 #![no_std]
@@ -57,7 +57,7 @@ pub static OUTBOX: Channel<CriticalSectionRawMutex, NodeMessage, 16> = Channel::
 
 // ANCHOR: station_io
 /// Two inputs, both switching to ground with the internal pull-up: the exit
-/// light barrier on GPIO3, the machine's "cycle running" contact on GPIO10.
+/// light barrier on GPIO4, the machine's "cycle running" contact on GPIO10.
 struct StationIo {
     barrier: Input<'static>,
     busy: Input<'static>,
@@ -106,7 +106,7 @@ async fn main(spawner: Spawner) -> ! {
     let peripherals = esp_hal::init(config);
     let pull_up = InputConfig::default().with_pull(Pull::Up);
     let io = StationIo {
-        barrier: Input::new(peripherals.GPIO3, pull_up),
+        barrier: Input::new(peripherals.GPIO4, pull_up),
         busy: Input::new(peripherals.GPIO10, pull_up),
     };
 

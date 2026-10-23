@@ -12,7 +12,7 @@ use twin2_cell_logic::HostInputs;
 use twin2_cell_logic::position;
 
 // ANCHOR: pin_io
-/// The cell, wired to an ESP32-C6. Six switches and buttons switch to
+/// The cell, wired to an ESP32-S3. Six switches and buttons switch to
 /// ground, with the internal pull-ups; the robot controller says when its
 /// arm stands at a taught position, and which, on three more inputs. Four
 /// outputs, through valve drivers and the robot controller's inputs: the two

@@ -1,20 +1,23 @@
-# The reference board is an ESP32-C6 (RISC-V with atomics: `imac`). For an
-# ESP32-C3 (`imc`), build with
-# `--target riscv32imc-unknown-none-elf --no-default-features --features esp32c3,serial`
-# and flash with `--chip esp32c3`.
+# The reference board is an ESP32-S3: Xtensa cores, built with Espressif's
+# Rust toolchain (`rust-toolchain.toml`), which compiles `core` and `alloc`
+# for the target itself (`build-std`), as `esp-generate` sets it up.
 [build]
-target = "riscv32imac-unknown-none-elf"
+target = "xtensa-esp32s3-none-elf"
 rustflags = [
-    # Frame pointers make the backtraces of `esp-backtrace` work.
-    "-C", "force-frame-pointers",
+    # The firmware brings its own startup code: link no C runtime's.
+    "-C", "link-arg=-nostartfiles",
+    # `esp-hal`'s linker script loads code that must run from RAM (interrupt
+    # handlers, flash routines) next to data, in one segment that is both
+    # writable and executable; that is intended, so the warning is silenced.
+    "-C", "link-arg=-Wl,--no-warn-rwx-segments",
 ]
 
-# `cargo run` flashes the board over USB and shows its log.
-[target.riscv32imac-unknown-none-elf]
-runner = "espflash flash --monitor --chip esp32c6"
+[unstable]
+build-std = ["alloc", "core"]
 
-[target.riscv32imc-unknown-none-elf]
-runner = "espflash flash --monitor --chip esp32c3"
+# `cargo run` flashes the board over USB and shows its log.
+[target.xtensa-esp32s3-none-elf]
+runner = "espflash flash --monitor --chip esp32s3"
 
 [env]
 # Log levels for `esp-println`'s logger, like RUST_LOG.

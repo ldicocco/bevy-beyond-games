@@ -19,7 +19,7 @@ bench = false
 # The node's logic and the messages, shared with the application.
 ch14-node-logic = { path = "../ch14-node-logic" }
 twin2-messages = { path = "../../crates/twin2-messages" }
-# The chip, the scheduler and Embassy.
+# The chip (an ESP32-S3, set in the workspace), the scheduler and Embassy.
 esp-hal = { workspace = true }
 esp-rtos = { workspace = true }
 esp-bootloader-esp-idf = { workspace = true }
@@ -47,26 +47,7 @@ postcard = { workspace = true, optional = true }
 
 # ANCHOR: features
 [features]
-default = ["esp32c6", "serial"]
-# The chip: exactly one.
-esp32c6 = [
-    "esp-hal/esp32c6",
-    "esp-rtos/esp32c6",
-    "esp-bootloader-esp-idf/esp32c6",
-    "esp-println/esp32c6",
-    "esp-backtrace/esp32c6",
-    "esp-radio?/esp32c6",
-    "esp-alloc?/esp32c6",
-]
-esp32c3 = [
-    "esp-hal/esp32c3",
-    "esp-rtos/esp32c3",
-    "esp-bootloader-esp-idf/esp32c3",
-    "esp-println/esp32c3",
-    "esp-backtrace/esp32c3",
-    "esp-radio?/esp32c3",
-    "esp-alloc?/esp32c3",
-]
+default = ["serial"]
 # The link: exactly one. The serial link sends frames on the USB port
 # (USB-Serial-JTAG) and its log on UART0; the radio links log on USB.
 serial = ["esp-println/uart"]

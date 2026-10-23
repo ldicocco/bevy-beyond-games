@@ -9,12 +9,17 @@
 //! It waits for a controller, so it does not run unattended: start OpenPLC
 //! with the chapter's program (`openplc/openplc.sh`), or any Modbus client
 //! that runs the cell. With `--node`, the controller is the ESP32's logic,
-//! simulated here, in the loop instead.
+//! simulated here, in the loop instead; with `--node-at LINK`, it is the
+//! controller at `LINK`, as the headless twin's `--cell-node` takes it
+//! (`serial:PATH`, `usb`, `pty:PATH`, `sim`): an ESP32 on USB, or its
+//! firmware emulated behind a pseudo-terminal (`ch14_emulated_node --serve
+//! --bare`, Chapter 14).
 //!
 //! Run with: `cargo run -p ch19-commissioning --example ch19_serve_cell`
 //! Options:  `-- --minutes 5` (default 3), `--modbus 0.0.0.0:5020` (default),
 //!           `--hold 0.1` (serve every value at least 0.1 s),
-//!           `--watchdog-hold cell.vacuum_valve,cell.arm`, `--node`
+//!           `--watchdog-hold cell.vacuum_valve,cell.arm`, `--node`,
+//!           `--node-at LINK`
 
 use std::collections::HashSet;
 use std::net::SocketAddr;
@@ -32,7 +37,7 @@ const REPORT_EVERY_S: f64 = 30.0;
 
 fn main() -> AppExit {
     let mut minutes = 3.0;
-    let mut node = false;
+    let mut node: Option<CellNodeLink> = None;
     let mut options = TwinOptions {
         modbus: Some("0.0.0.0:5020".parse().expect("an address")),
         ..default()
@@ -40,12 +45,16 @@ fn main() -> AppExit {
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
         if flag == "--node" {
-            node = true;
+            node = Some(CellNodeLink::Sim);
             options.modbus = None;
             continue;
         }
         let value = args.next().unwrap_or_default();
         match flag.as_str() {
+            "--node-at" => {
+                node = Some(value.parse().expect("--node-at LINK"));
+                options.modbus = None;
+            }
             "--minutes" => minutes = value.parse().expect("--minutes N"),
             "--modbus" => {
                 options.modbus = Some(value.parse().expect("--modbus ADDR:PORT"))
@@ -65,9 +74,8 @@ fn main() -> AppExit {
             return AppExit::error();
         }
     };
-    if node {
-        add_cell_node(&mut app, &CellNodeLink::Sim, 1.0, &options.watchdog_hold)
-            .expect("the node");
+    if let Some(link) = &node {
+        add_cell_node(&mut app, link, 1.0, &options.watchdog_hold).expect("the node");
     }
     let end_s = minutes * 60.0;
     app.add_plugins(CellMonitorPlugin)
@@ -82,9 +90,12 @@ fn main() -> AppExit {
         .world()
         .get_resource::<TwinEndpoints>()
         .and_then(|e| e.modbus);
-    let controller = match addr {
-        Some(addr) => format!("Modbus TCP at {addr}"),
-        None => "the ESP32's logic in the loop".to_string(),
+    let controller = match (addr, &node) {
+        (Some(addr), _) => format!("Modbus TCP at {addr}"),
+        (None, Some(CellNodeLink::Sim) | None) => {
+            "the ESP32's logic in the loop".to_string()
+        }
+        (None, Some(_)) => "the ESP32's firmware in the loop".to_string(),
     };
     println!(
         "line1-commissioning, physical mode, real time; {controller}, watchdog 1 s{}",

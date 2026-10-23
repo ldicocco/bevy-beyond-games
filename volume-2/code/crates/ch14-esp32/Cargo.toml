@@ -1,6 +1,6 @@
 [package]
 name = "ch14-esp32"
-description = "ESP32 nodes linked to the application by USB serial, MQTT and Bluetooth LE, and a simulated node for readers without a board (Chapter 14)"
+description = "ESP32 nodes linked to the application by USB serial, MQTT and Bluetooth LE, and a simulated and an emulated node for readers without a board (Chapter 14)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -45,6 +45,11 @@ futures-util = "0.3"
 # The panel (Volume 1, Chapter 23).
 bevy_egui = { workspace = true }
 egui_plot = { workspace = true }
+# The firmware itself in an emulator of the ESP32-S3 (esp32sim, from GitHub;
+# two of its crates patched, see the workspace's `[patch]`).
+esp32s3 = { workspace = true }
+esp-soc = { workspace = true }
+esp-periph = { workspace = true }
 
 [features]
 screenshots = ["bevy/bevy_ci_testing"]

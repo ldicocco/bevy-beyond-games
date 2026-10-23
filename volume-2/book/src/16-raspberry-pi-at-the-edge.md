@@ -978,8 +978,8 @@ ch16_can: cannot open can0: No such device (os error 19)
 Status word 0x0027 is CiA 402's "operation enabled", and bit 2 says so on its own; the
 current is high while the drive accelerates. The ESP32 can sit on the same bus: its
 TWAI controller (the name Espressif gives its CAN controller), with an external
-transceiver, has a driver in `esp-hal` 1.2 for the C3 and C6, among the unstable ones,
-and it implements the `embedded-can` traits, as `socketcan`'s frames do.
+transceiver, has a driver in `esp-hal` 1.2 for the S3, among the unstable ones (not yet
+for the S31), and it implements the `embedded-can` traits, as `socketcan`'s frames do.
 
 > [!IMPORTANT]
 > **Draft:** With an MCP2515 CAN HAT on a Pi and a second CAN device on the bus (or

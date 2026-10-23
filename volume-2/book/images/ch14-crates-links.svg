@@ -12,7 +12,7 @@
 <g id="clust1" class="cluster">
 <title>cluster_fw</title>
 <path fill="white" stroke="#94a3b8" d="M34.62,-106.98C34.62,-106.98 474.81,-106.98 474.81,-106.98 480.81,-106.98 486.81,-112.98 486.81,-118.98 486.81,-118.98 486.81,-174.98 486.81,-174.98 486.81,-180.98 480.81,-186.98 474.81,-186.98 474.81,-186.98 34.62,-186.98 34.62,-186.98 28.62,-186.98 22.62,-180.98 22.62,-174.98 22.62,-174.98 22.62,-118.98 22.62,-118.98 22.62,-112.98 28.62,-106.98 34.62,-106.98"/>
-<text xml:space="preserve" text-anchor="middle" x="254.72" y="-173.48" font-family="Helvetica,sans-Serif" font-size="10.00">code/firmware: RISC&#45;V, no_std</text>
+<text xml:space="preserve" text-anchor="middle" x="254.72" y="-173.48" font-family="Helvetica,sans-Serif" font-size="10.00">code/firmware: ESP32&#45;S3 (Xtensa), no_std</text>
 </g>
 <g id="clust2" class="cluster">
 <title>cluster_app</title>

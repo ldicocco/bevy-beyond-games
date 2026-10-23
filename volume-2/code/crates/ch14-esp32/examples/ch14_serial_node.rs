@@ -10,7 +10,9 @@
 //! command again once the node is back.
 //!
 //! Options: `--port PATH` for a board, `--usb` for the first ESP32 found on
-//! USB, `--pty PATH` for a simulated node started with `ch14_node_sim --serve`.
+//! USB, `--pty PATH` for a node started with `ch14_node_sim --serve` or
+//! `ch14_emulated_node --serve`, `--emulated IMAGE` for the firmware itself,
+//! emulated here (see `ch14_emulated_node`).
 //!
 //! Run with: `cargo run -p ch14-esp32 --example ch14_serial_node`
 
@@ -19,6 +21,7 @@ use std::time::Duration;
 use bevy::app::ScheduleRunnerPlugin;
 use bevy::prelude::*;
 use ch14_esp32::BENCH_TAGS;
+use ch14_esp32::emu::{EmuConfig, EmuNode};
 use ch14_esp32::serial::SerialNode;
 use ch14_esp32::sim::{PTY_BAUD, SimConfig, SimNode};
 use twin2_io::prelude::*;
@@ -39,6 +42,25 @@ enum Port {
     /// A pseudo-terminal, opened without setting its speed (see `PTY_BAUD`).
     Pty(String),
     FirstEsp32,
+    /// The firmware's flash image, run by the emulator on a thread of its
+    /// own, in real time, behind a pseudo-terminal.
+    Emulated(EmuNode),
+}
+
+impl Port {
+    /// Whether this program can press the node's reset button: on a board
+    /// it is someone's finger.
+    fn has_reset_button(&self) -> bool {
+        matches!(self, Port::Simulated(_) | Port::Emulated(_))
+    }
+
+    fn press_reset(&self) {
+        match self {
+            Port::Simulated(node) => node.restart(),
+            Port::Emulated(node) => node.restart(),
+            _ => {}
+        }
+    }
 }
 
 #[derive(Resource)]
@@ -54,6 +76,7 @@ struct Bench {
 fn setup(mut commands: Commands, port: Res<Port>) -> Result {
     let driver = match &*port {
         Port::Simulated(node) => SerialNode::new(node.find_port(), PTY_BAUD),
+        Port::Emulated(node) => SerialNode::new(node.find_port(), PTY_BAUD),
         Port::Path(path) => SerialNode::at(path),
         Port::Pty(path) => {
             let path = path.clone();
@@ -127,11 +150,9 @@ fn operator(
             );
         }
     }
-    if reached(RESET_AT_S)
-        && let Port::Simulated(node) = &*port
-    {
+    if reached(RESET_AT_S) && port.has_reset_button() {
         println!("{now:5.2}  app: (someone presses the node's reset button)");
-        node.restart();
+        port.press_reset();
     }
     if reached(RESEND_AT_S) {
         let offset = links.get(bench.link)?.clock.offset_s().unwrap_or(f64::NAN);
@@ -205,7 +226,7 @@ fn report(bench: Res<Bench>, signals: Query<&Reading>) {
     }
 }
 
-fn main() {
+fn main() -> AppExit {
     let args: Vec<String> = std::env::args().collect();
     let value = |option: &str| {
         let i = args.iter().position(|a| a == option)?;
@@ -217,6 +238,19 @@ fn main() {
         Port::Pty(path)
     } else if args.iter().any(|a| a == "--usb") {
         Port::FirstEsp32
+    } else if let Some(image) = value("--emulated") {
+        let config = EmuConfig {
+            image: image.into(),
+            bench: Some(14),
+            verbose: true,
+        };
+        match EmuNode::start(config) {
+            Ok(node) => Port::Emulated(node),
+            Err(problem) => {
+                eprintln!("{problem}");
+                return AppExit::error();
+            }
+        }
     } else {
         Port::Simulated(SimNode::start(SimConfig::default()))
     };
@@ -240,5 +274,5 @@ fn main() {
         .add_observer(on_command)
         .add_observer(on_quality)
         .add_observer(on_edge)
-        .run();
+        .run()
 }

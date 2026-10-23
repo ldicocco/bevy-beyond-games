@@ -1,12 +1,12 @@
 //! The board: pins, the sensor, and the clock, behind the logic's `NodeIo`.
 //!
-//! Pins of the reference board (ESP32-C6-DevKitC-1). None of them is a
-//! strapping pin, a USB pin or a UART0 pin, on the C6 or on the C3, so the
-//! same numbers work on an ESP32-C3 board.
+//! Pins of the reference board (ESP32-S3-DevKitC-1). None of them is a
+//! strapping pin (GPIO0, 3, 45, 46), a USB pin (GPIO19, 20), a UART0 pin
+//! (GPIO43, 44), or taken by the module's flash and PSRAM (GPIO26 to 37).
 //!
 //! | Signal        | Pin    | Wiring                                         |
 //! |---------------|--------|------------------------------------------------|
-//! | light barrier | GPIO3  | switching output to GND, internal pull-up      |
+//! | light barrier | GPIO4  | switching output to GND, internal pull-up      |
 //! | relay         | GPIO10 | relay module input, pull-down on the module    |
 //! | I2C SDA       | GPIO6  | SHT40 breakout (address 0x44), 3.3 V           |
 //! | I2C SCL       | GPIO7  |                                                |
