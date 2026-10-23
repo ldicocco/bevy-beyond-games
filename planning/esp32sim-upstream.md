@@ -262,8 +262,16 @@ timer groups' watchdogs.
   on the S3's USB port").
 - **`esp-hal`'s asynchronous USB-Serial-JTAG write loses bytes** written while the IN
   FIFO is full: the firmware's leading zero, when the bootloader's text still fills it.
-  Worked around in the book's three firmwares (`flush` before the zero). Draft for
-  `esp-rs/esp-hal`, not filed; no existing issue found (searched 23 October):
+  Worked around in the book's three firmwares (`flush` before the zero). **Filed on 23
+  October** with the author's approval, from `ldicocco`, as
+  [esp-rs/esp-hal#6587](https://github.com/esp-rs/esp-hal/issues/6587), in the bug
+  template (description, reproducer, expected behavior, environment). No existing issue
+  was found. Before filing, a minimal reproducer, an `esp-generate` project that writes
+  `<first>` and then `<second>` once at boot (its files are in the issue), showed it on the board:
+  `<first>` missing after `espflash reset` and `cat` on the port, in three resets out of
+  three, on esp-hal 1.2.2 and on `main` at `fad4e449`; with `flush` first, present in three
+  out of three on both. The board was then flashed back to `twin2-cell` (`loop`). The
+  draft the issue grew from:
 
   > **Title:** usb_serial_jtag: write_async drops bytes written while the IN FIFO is full
   >

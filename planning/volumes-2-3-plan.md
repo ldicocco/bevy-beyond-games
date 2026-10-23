@@ -2044,8 +2044,9 @@ decoded) found two bugs that hide each other.
   (`usb/usb_serial_jtag.rs`, the same on main) writes a chunk into the IN FIFO before
   checking `SERIAL_IN_EP_DATA_FREE` and waits only afterwards, so a byte written while
   the bootloader's text fills the FIFO is lost without an error; the blocking `write`
-  has the same order. No `esp-hal` issue found; a report is drafted in
-  `planning/esp32sim-upstream.md`, not filed. Fix in the three firmwares
+  has the same order. Reported as esp-rs/esp-hal#6587 the same evening, with the
+  author's approval, after a minimal reproducer showed it on 1.2.2 and on `main`
+  (`planning/esp32sim-upstream.md`); Chapter 14 names the issue. Fix in the three firmwares
   (`ch14-node`, `twin2-node`, `twin2-cell`): `tx.flush().await` before the zero. On the
   board, three resets each: the bootloader's text, then the zero, then a clean boot
   `Hello` (uptime 0.15 s), then the answer to `Describe` (0.96 to 0.97 s).

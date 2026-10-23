@@ -1018,7 +1018,8 @@ async fn send_task(mut tx: UsbSerialJtagTx<'static, Async>) {
 The node's first byte is a zero, which ends whatever came before, once the host has read
 what came before. The controller's buffer holds 64 bytes, the boot ROM's text can still
 fill it when no program has opened the port, and `esp-hal`'s asynchronous write puts
-bytes into it without checking for room: on a board, the zero was lost that way, and
+bytes into it without checking for room (`esp-hal` issue #6587, open when this was
+written): on a board, the zero was lost that way, and
 the node's first frame arrived glued to the bootloader's last line. `flush` waits until
 the host has taken what was there. A host that opens the port after the node booted can
 then get two `Hello`s, the boot's and the answer to `Describe`; the device source takes
