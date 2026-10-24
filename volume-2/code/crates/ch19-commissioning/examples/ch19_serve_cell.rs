@@ -13,7 +13,8 @@
 //! controller at `LINK`, as the headless twin's `--cell-node` takes it
 //! (`serial:PATH`, `usb`, `pty:PATH`, `sim`): an ESP32 on USB, or its
 //! firmware emulated behind a pseudo-terminal (`ch14_emulated_node --serve
-//! --bare`, Chapter 14).
+//! --bare`, Chapter 14). With a node, it prints the link's state changes,
+//! and at the end the round trips of the twin's writes to the node.
 //!
 //! Run with: `cargo run -p ch19-commissioning --example ch19_serve_cell`
 //! Options:  `-- --minutes 5` (default 3), `--modbus 0.0.0.0:5020` (default),
@@ -28,9 +29,10 @@ use std::time::Duration;
 use bevy::prelude::*;
 use ch19_commissioning::monitor::{CellLog, CellMonitorPlugin, cell_line, run_time_s};
 use ch19_commissioning::twin::{TwinOptions, cell_register_map, commissioning_twin};
-use twin2_app::in_the_loop::{CellNodeLink, add_cell_node};
+use twin2_app::in_the_loop::{CellNodeLink, CellNodeRoundTrips, add_cell_node};
 use twin2_app::protocols::{TwinEndpoints, protocols_report};
 use twin2_app::run_until_exit;
+use twin2_io::LinkStateChanged;
 use twin2_protocols::WatchdogTripped;
 
 const REPORT_EVERY_S: f64 = 30.0;
@@ -86,6 +88,9 @@ fn main() -> AppExit {
             );
         })
         .add_systems(Last, move |world: &mut World| report(world, end_s));
+    if node.is_some() {
+        app.add_observer(print_node_link);
+    }
     let addr: Option<SocketAddr> = app
         .world()
         .get_resource::<TwinEndpoints>()
@@ -111,7 +116,27 @@ fn main() -> AppExit {
     for line in protocols_report(world) {
         println!("{line}");
     }
+    let trips = world.get_resource::<CellNodeRoundTrips>();
+    if let Some(summary) = trips.and_then(|trips| trips.0.summary()) {
+        println!("link: {summary}");
+    }
     exit
+}
+
+/// The node's link going up and down, and why: a node that the twin refuses
+/// says so here.
+fn print_node_link(changed: On<LinkStateChanged>, names: Query<&Name>) {
+    let name = names.get(changed.entity).map_or("?", |n| n.as_str());
+    if name != "cell-node" {
+        return;
+    }
+    let reason = changed.reason.as_deref().map(|r| format!(": {r}"));
+    println!(
+        "link {name}: {} -> {}{}",
+        changed.from,
+        changed.to,
+        reason.unwrap_or_default()
+    );
 }
 
 /// What has been printed: the map, when the last line was, the stalls.

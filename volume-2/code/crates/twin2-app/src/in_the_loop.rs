@@ -22,7 +22,7 @@ use std::sync::Mutex;
 use bevy::prelude::*;
 use twin2_core::prelude::*;
 use twin2_io::prelude::*;
-use twin2_protocols::node::hil::{LoopMap, NodeInTheLoop};
+use twin2_protocols::node::hil::{LoopMap, NodeInTheLoop, RoundTrips};
 use twin2_protocols::node::sim::PTY_BAUD;
 use twin2_protocols::node::sim_cell::SimCellNode;
 use twin2_protocols::node::{FindPort, find_esp32};
@@ -62,6 +62,10 @@ impl FromStr for CellNodeLink {
 /// The simulated controller, which lives as long as the app.
 #[derive(Resource)]
 pub struct SimulatedCellNode(pub SimCellNode);
+
+/// The round trips of the controller's link, as its driver measures them.
+#[derive(Resource, Clone)]
+pub struct CellNodeRoundTrips(pub RoundTrips);
 
 /// The link of the controller in the loop, until the plant is ready. (A
 /// driver may hold a port finder that is not `Sync`; the mutex makes the
@@ -111,7 +115,8 @@ pub fn add_cell_node(
     let driver = NodeInTheLoop::new(find, baud, LoopMap::cell("cell"), image)
         .watchdog(CELL_NODE_WATCHDOG_S)
         .holding_on_watchdog(watchdog_hold.clone());
-    app.insert_resource(PendingCellNode(Mutex::new(Some(driver))))
+    app.insert_resource(CellNodeRoundTrips(driver.round_trips()))
+        .insert_resource(PendingCellNode(Mutex::new(Some(driver))))
         .add_systems(OnEnter(AppState::Ready), spawn_cell_node.after(TwinStartup));
     Ok(())
 }

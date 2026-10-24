@@ -13,6 +13,75 @@ guide before the commits (ESP-IDF v5.5.4 headers cited, NRX's range from `0x6001
 `a6e0b60e` (#270, which also touches `esp32s3/src/bus.rs`); the branch merged onto it
 locally passes clippy with `-D warnings` and 1,056 tests, so it needs no update.
 
+**Review on 24 October, 07:47 UTC** by `joakimeriksson` (collaborator, who merges the
+project's pull requests): verdict "merge". Every register fact checked against IDF
+v5.5.4's headers; 1,046 tests pass on the head and 1,060 on a merge with `main`
+`b97fdc7c` (#270, #277), so no rebase is needed. They ran an esp-hal 1.2.2 firmware on the
+C6 that hangs on `main` and runs on the branch. Two low points, not blocking, and one
+taken over:
+
+- On the C6 the alarms fire at half their time by SYSTIMER (1000 µs for 2000 µs), the
+  clock-source point left out of #280. "Worth a line in the body or an issue so it stays
+  findable."
+- The immediate fire is one-shot only, so an auto-reload alarm armed behind the counter
+  still waits for the wrap; "a comment saying that it is deliberate would save the next
+  reader a question".
+- Item 5 of #280 (CPENABLE 0xff at the application's entry) they take on their side, with
+  the test `repeated_reset_clock_hold_and_stall_release`.
+
+**Item 3 in someone else's pull request.** #282 by `aljamund` (first-time contributor,
+23 October, 22:18 UTC), "I2C `SR.RESP_REC` reads 1 when the slave acknowledges", is the
+book's I²C fix: `!nack` on the S3, C3 and C6, the classic ESP32 unchanged, with a test on
+the C3 and a reading from a C3 (rev v0.4) silicon, `RESP_REC` 1 after an acknowledged
+read and 0 after a NACK. The same collaborator reviewed it "merge" (07:47 UTC), noting
+that `!nack` reads 1 from reset where silicon reads 0 until a first ACK. So the second
+pull request planned above is no longer needed; what #282 lacks is a reading on an S3,
+which a board with the SHT40 could add as a comment there.
+
+### Follow-up (24 October), published
+
+**Published on 24 October, 09:55 UTC**, with the author's approval, from `ldicocco`: the
+commit `e308655f` pushed to `esp-hal-firmware` (now the pull request's head), the body's
+C6 item, and the reply
+([#281, comment 6382814183](https://github.com/mikroverk/esp32sim/pull/281#issuecomment-6382814183)).
+The reply's last bullet was changed before posting, with the author's approval, to name
+#282. `gh pr edit` fails with this token (it lacks `read:org`); the body was changed
+through the REST API instead (`gh api -X PATCH repos/mikroverk/esp32sim/pulls/281 -F
+body=@FILE`), and the reply posted as an issue comment the same way.
+
+**A fourth commit** on `esp-hal-firmware`, a comment only (no test or golden changes),
+in `esp-periph/src/timg.rs` after the quote on the one-shot alarm:
+
+```rust
+        // One-shot only, on purpose: an auto-reload alarm armed at or behind the counter still
+        // waits for the wrap, because firing it at once would also mean modelling the reload that
+        // follows. Nothing arms one there: esp-hal 1.2.2's `PeriodicTimer::start` resets the
+        // counter to 0 and arms one period ahead, and IDF's gptimer arms ahead too.
+```
+
+Commit message: `esp-periph: say why only a one-shot alarm behind the counter fires at
+once`. `PeriodicTimer::start` checked in esp-hal 1.2.2 (`src/timer/mod.rs`: `reset`, then
+`enable_auto_reload(true)`, `load_value(period)`, `start`, which resets the counter).
+
+**The pull request's body**, in "Not covered", the C6 item becomes:
+
+> the C6's timer-group clock source: the model's timer groups tick at the 80 MHz APB
+> clock, and esp-hal selects XTAL (40 MHz), so on the C6 an alarm fires after half its
+> time by SYSTIMER (1000 µs for a 2000 µs one, as the review below measured);
+
+**A reply** on the pull request, as posted:
+
+> Thanks for the careful review, and for running a firmware of your own on the C6.
+>
+> - The C6's clock source is now in the description's "Not covered" list, with your
+>   numbers.
+> - The one-shot restriction is deliberate; the new commit says so in `timg.rs`, next to
+>   the quote, and why nothing arms an auto-reload alarm behind the counter today. It
+>   changes a comment only.
+> - Thanks for taking item 5. Item 3 (I2C) is now in #282, which makes the same change
+>   the firmware here needed; I can add a reading from an S3 there once an SHT40 is
+>   wired.
+
 Drafts for <https://github.com/mikroverk/esp32sim>, read before anything was
 published. They report what Volume 2, Chapter 14 needed to run its `esp-hal` firmware in
 esp32sim; the book carries the same fixes in `volume-2/code/vendor/esp32sim/` until they

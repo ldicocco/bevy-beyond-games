@@ -1855,6 +1855,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_http_client` | 0.12.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_hui` | 0.8.0 | 2026-10-11 | Bevy 0.20 |
 | `bevy_mqtt` | 0.11.0 | 2026-10-09 | Bevy 0.20 |
+| `bevy_persistent` | 0.12.0 | 2026-10-24 | Bevy 0.20 |
 | `bevy_pkv` | 0.17.0 | 2026-10-23 | Bevy 0.20 |
 | `bevy_prng` | 0.16.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_replicon_example_backend` | 0.45.0 | 2026-10-11 | Bevy 0.20 ("intended only for examples") |
@@ -1878,7 +1879,6 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_lunex` | 0.7.0 | 2026-08-31 | Bevy 0.19 |
 | `bevy_mod_mipmap_generator` | 0.2.0 | 2026-08-06 | Bevy 0.19 |
 | `bevy_mod_reqwest` | 0.22.1 | 2026-08-21 | Bevy 0.19 |
-| `bevy_persistent` | 0.11.0 | 2026-06-22 | Bevy 0.19 |
 | `bevy_renet` | 5.0.0 | 2026-06-20 | Bevy 0.19 |
 | `bevy_replicon_renet` | 0.20.0 | 2026-09-01 | Bevy 0.19 |
 | `bevy_seedling` | 0.8.0 | 2026-08-09 | Bevy 0.19 |
@@ -1920,9 +1920,10 @@ Unreleased 0.20 work on GitHub for crates in this table, as of 22 October:
 - **Open PRs:** `bevy_fluent` #61 (a collaborator called it ready on 20 October and gave
   the owner a day; not merged on 22 October), `bevy_svg` #63 (a contributor's port,
   20 October), `bevy_gaussian_splatting` #240 (a contributor's port with new features,
-  20 October, blocked), `bevy_persistent` #55 (#56, a duplicate, closed on 22 October),
-  `bevy_renet` #206. (`bevy_pkv` #80 and #81 were merged and released as 0.17.0 on 23
-  October.)
+  20 October, blocked; reviewed by its owner on 23 October, both requested fixes pushed
+  on 24 October), `bevy_renet` #206. (`bevy_pkv` #80 and #81 were merged and released as
+  0.17.0 on 23 October; `bevy_persistent` #57 was merged and released as 0.12.0 on 24
+  October, and #55 closed unmerged.)
 - **Merged, not released:** `bevy_hanabi` #576 (15 October, merge commit `77630ff1`;
   two bug reports against main on 16 October, #577 and #578, with fixes open since the
   same day, #579 and #580; #581, five follow-ups to the port, open since 20 October;
@@ -2028,6 +2029,82 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 24 October 2026: the cell's controller on the board for five minutes
+
+The author connected the ESP32-S3 again in the morning (native USB only, now
+`/dev/cu.usbmodem212401`, the same board, MAC 74:4d:bd:71:44:9c). Chapter 19's Draft box
+asked for a five-minute run with the board in the loop, the cell's cycle and the link's
+round trip, and for the `pins` build to be refused; no program measured the round trip,
+and the box named `twin2-headless`, whose report has no cell cycle.
+
+- **The round trip:** `node::hil::RoundTrips` (new, in `twin2-protocols`) notes when
+  each input `Write` leaves and when the node's `Ack` with its `seq` comes back; writes
+  skipped by a later `Ack`, or in flight when a session ends, count as unanswered. Three
+  calls in `NodeInTheLoop::run`, so the chapter's listing changed; a unit test.
+  `twin2-app::in_the_loop` keeps the handle as `CellNodeRoundTrips`, and
+  `ch19_serve_cell` prints it at the end, and, with a node, the `cell-node` link's state
+  changes with their reason, so a refused node now says why (noted as "not changed" on
+  23 October).
+- **The board, `loop` build, five minutes** (`ch19_serve_cell --node-at usb --minutes
+  5`): the first 90 s print the book's lines to the hundredth, as on 23 October; the whole
+  run 65 grips, 64 packed, cycle 4.52 s (3.89 to 8.12); 13,719 writes, round trip 1.01 ms
+  (median), 2.26 ms (99 %), 4.45 ms at most, none unanswered. For comparison, 90 s each:
+  the simulated logic (`--node`) 1.37, 2.43 and 2.62 ms; the emulated chip (`pty:`) 2.43,
+  3.53 and 4.72 ms, with the book's lines unchanged. The firmware takes its messages every
+  2 ms, so the median is mostly the wait for its next scan.
+- **The `pins` build** is refused at `check_hello`: "link cell-node: Connecting -> Lost:
+  cell-ctl reads `inputs` from its pins: it is wired to a real cell, not to the twin, and
+  stays out of the loop", and the cell never moves. No bench is needed for that check.
+  The board was flashed back to `twin2-cell`, feature `loop`.
+- **Image sizes:** the chapter's `App/part. size` line was older than the `flush` fix of
+  23 October: 115,200/4,128,768 bytes, 2.79% (was 114,912, 2.78%); the `pins` build is
+  120,032 bytes (was 119,744).
+- **Text changed:** Volume 2, Chapter 19 ("The twin's side": a sentence after the `run`
+  listing, the sizes, the emulated block's last line, the five-minute run, the round
+  trips, the refusal; the Draft box removed).
+- **Checks:** `cargo test -p twin2-protocols --features serial`, `-p ch19-commissioning
+  -p twin2-app` (all pass); clippy shows no warnings in the three changed crates (the
+  known `type_complexity` ones in `twin2-physics` and `twin2-viz` remain); `cargo fmt
+  --check`; the `loop` and `pins` firmware builds without warnings; `build_book.py check`
+  (73 files, no errors) and `all --volume 2`.
+- **Not done:** Chapter 14's three Draft boxes (SHT40 and relay wired, Wi-Fi credentials
+  and a broker, Bluetooth).
+
+### 24 October 2026: readiness checked
+
+The crates of the chapters not yet written, and of the written chapters that wait for a
+release or run on a fallback or a pinned commit, were checked again at 09:35 UTC with
+Appendix B's method: crates.io for 76 crates, and for those without a 0.20 release,
+commits, pull requests and issues since 18:00 UTC on 23 October.
+
+- **Result: no change for any chapter.** No crate a chapter waits for released anything,
+  and no port was merged. No written chapter can leave its fallback or its pinned commit.
+- **Released:** `bevy_persistent` 0.12.0 (24 October, 01:14 UTC), for Bevy 0.20, from #57
+  (merged at 00:42); the older #55 was closed unmerged. No chapter uses it (Section 5.3);
+  its row in Appendix A.2 moved to the 0.20 group.
+- **Activity, not released:** `bevy_gaussian_splatting` #240 got its owner's review
+  (23 October, 19:28 UTC: two fixes asked, a headless example that waits for ever on
+  clouds made with `Assets::add`, and `rust-version` 1.95.0 where the dependencies need
+  1.97.1), and the contributor pushed both at 05:50 today (`fb00c2a5`); its CI waits for
+  approval. Still the closest of the open ports to a merge, for Volume 3, Chapter 13's
+  scanned hall. `bevy_behave` #20, an unrelated pull request, got a commit porting to
+  Bevy 0.20; its main is still on 0.19. `egui-snarl` #106 (egui 0.37) got a commit, still
+  blocked on `egui-probe` and `egui-scale`. Copper has a new design branch and no 0.20
+  work.
+- **Unchanged:** `bevy_fluent` (#61), `bevy_obj`, `bevy_stl`, `bevy_hanabi` (main at
+  `77630ff1`), `big_space` (#83, #84), `bevy_slippy_tiles`, `bevy_mod_outline`, lyon,
+  Vello, `bevy_svg` (#63), `vleue_navigator`, `bevy_landmass` (#195), `cu29`,
+  `bevy_mod_openxr` (#212), `bevy_framepace` (#81), `seldom_state`, `bevy_egui` (0.43.1,
+  egui 0.36), `egui_dock`, `egui_plot`. Bevy is still 0.20.0, Avian 0.8.0, `esp-hal`
+  1.2.2, `espflash` 4.6.0; esp-rs/esp-hal#6587 has no reply.
+- **esp32sim:** #281 was reviewed at 07:47 UTC by a collaborator, verdict "merge", with
+  two points that do not block it and item 5 of #280 taken over. With the author's
+  approval, a comment-only commit (`e308655f`), a line on the C6's clock source in the
+  description and a reply were published at 09:55 UTC (`esp32sim-upstream.md`). A first-time contributor opened #282 (23
+  October, 22:18 UTC) with the I²C `SR.resp_rec` fix, item 3 of #280, measured on a C3,
+  reviewed "merge" too: the book's own pull request for it is no longer needed.
+- **Changed in the plan:** Appendix A.2.
 
 ### 23 October 2026: the first frame on the S3's USB port
 

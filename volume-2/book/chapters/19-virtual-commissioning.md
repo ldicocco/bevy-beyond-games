@@ -1335,6 +1335,7 @@ async fn run(
     let mut deadline = Instant::now() + self.silence;
     let stopping = session.stopping();
     tokio::pin!(stopping);
+    self.round_trips.new_session();
     loop {
         for message in received.drain(..) {
             match message {
@@ -1368,7 +1369,7 @@ async fn run(
                     connection.uptime_us = hello.uptime_us;
                 }
                 NodeMessage::Hello(_) => return Err("the node restarted".into()),
-                NodeMessage::Ack { .. } => {}
+                NodeMessage::Ack { seq, .. } => self.round_trips.answered(seq),
             }
         }
         let write_all = tokio::select! {
@@ -1403,12 +1404,16 @@ async fn run(
                 point: *point,
                 value: *value,
             };
+            self.round_trips.sent(seq);
             send(&mut connection.port, &write).await?;
         }
         sent = values;
     }
 }
 ```
+
+On the way, `round_trips` notes when each write leaves and when the node's `Ack` for it
+comes back: the link's round trip, which the end of this section measures.
 
 A `Hello` in the middle of a session ends it, since a node that restarted has lost its
 step and its outputs, unless the node's uptime went on: a board that boots while the
@@ -1506,10 +1511,10 @@ espflash save-image --chip esp32s3 --merge \
 ```
 
 ```text
-App/part. size:    114,912/4,128,768 bytes, 2.78%
+App/part. size:    115,200/4,128,768 bytes, 2.79%
 ```
 
-The build with pins is 119,744 bytes. With `--merge`, the image holds the whole flash,
+The build with pins is 120,032 bytes. With `--merge`, the image holds the whole flash,
 bootloader included, which is what Chapter 14's emulator of the ESP32-S3 runs: the
 binary in the loop without the chip. `ch14_emulated_node --serve` puts the emulated
 chip's USB port on a pseudo-terminal, and `--bare` leaves its pins and I²C bus
@@ -1541,6 +1546,7 @@ line1-commissioning, physical mode, real time; the ESP32's firmware in the loop,
   90.0 s:   7 grips,  16 packed, cycle 4.23 s (4.08 to 4.39)
 whole run:
   90.0 s:  18 grips,  16 packed, cycle 4.82 s (4.08 to 8.12)
+link: 4277 writes, round trip 2.43 ms (median), 3.53 ms (99 %), 4.72 ms at most
 ```
 
 The compiled firmware runs the cell as its logic did on the computer, within the
@@ -1550,14 +1556,50 @@ cell notices. On the board,
 same build to the production chip, which takes the twin's inputs over its USB port, and
 `--node-at usb` finds it. An ESP32-S3 running it printed the emulated chip's lines
 above, to the hundredth of a second: the twin's physics steps on its own clock, and
-both answer within a step.
+both answer within a step. Over five minutes, the board kept the cell at that pace:
 
-> [!IMPORTANT]
-> **Draft:** flash `twin2-cell` with the feature `loop` on an ESP32-S3, run
-> `twin2-headless ... --cell-node usb` for five minutes, and copy the cell's cycle and
-> the link's round trip here; then the same with the feature `pins` on a bench with
-> six switches and two LEDs for the valves, to check that the twin refuses the board
-> (`check_hello`).
+```sh
+cargo run -p ch19-commissioning --example ch19_serve_cell -- --node-at usb --minutes 5
+```
+
+```text
+line1-commissioning, physical mode, real time; the ESP32's firmware in the loop, watchdog 1 s
+link cell-node: Connecting -> Connected
+...
+ 270.0 s:   7 grips,  57 packed, cycle 4.22 s (3.89 to 4.47)
+ 300.0 s:   6 grips,  64 packed, cycle 4.42 s (4.20 to 4.59)
+whole run:
+ 300.0 s:  65 grips,  64 packed, cycle 4.52 s (3.89 to 8.12)
+link: 13719 writes, round trip 1.01 ms (median), 2.26 ms (99 %), 4.45 ms at most
+```
+
+The last line is the link's round trip, from the twin's `Write` to the node's `Ack`,
+over every write of the run. Most of it is the node's own wait: it takes its messages
+once per scan, every 2 ms, so a write waits a millisecond on average before the node
+sees it. The USB port adds too little to tell apart from that wait: the simulated logic,
+behind a pseudo-terminal on the same computer, answered in 1.37 ms (median) over 90 s,
+and the emulated chip above in 2.43 ms, because the emulator runs the chip's clock in
+software. All three are small against the latency budget: the twin applies a write at
+its next step, 8 ms later on average, and OpenPLC's master polled every 50 ms. In the
+loop, the node sees the plant almost as a controller wired to the cell would.
+
+The other build stays out of the loop. Flashed with its default feature `pins`
+(`cargo run --release -p twin2-cell`), the same board introduces its inputs as
+read-only, and `check_hello` refuses it:
+
+```sh
+cargo run -p ch19-commissioning --example ch19_serve_cell -- --node-at usb --minutes 0.25
+```
+
+```text
+line1-commissioning, physical mode, real time; the ESP32's firmware in the loop, watchdog 1 s
+link cell-node: Connecting -> Lost: cell-ctl reads `inputs` from its pins: it is wired to a real cell, not to the twin, and stays out of the loop
+whole run:
+  15.0 s:   0 grips,   0 packed, no cycle yet
+```
+
+The link keeps trying, and the cell never moves: a controller built for the real cell
+cannot be commissioned against the twin by mistake.
 
 ## Faults on purpose
 

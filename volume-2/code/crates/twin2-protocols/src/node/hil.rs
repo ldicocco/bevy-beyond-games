@@ -5,8 +5,8 @@
 //! PLC over Modbus: a [`ProtocolServer`] whose writes the twin lets in only
 //! for the actuators it names, behind the same watchdog.
 
-use std::collections::HashSet;
-use std::sync::Arc;
+use std::collections::{HashSet, VecDeque};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -89,6 +89,96 @@ impl LoopMap {
 }
 // ANCHOR_END: loop_map
 
+/// The round trips of the input writes, from the twin's `Write` to the
+/// node's `Ack`: the link both ways, and the node's wait for its next scan.
+/// A clone shares the measurements: the application keeps one and reads
+/// what the driver measured.
+#[derive(Clone, Default)]
+pub struct RoundTrips(Arc<Mutex<RoundTripLog>>);
+
+#[derive(Default)]
+struct RoundTripLog {
+    /// The session's writes that wait for their `Ack`, oldest first.
+    pending: VecDeque<(u64, Instant)>,
+    measured: Vec<Duration>,
+    /// Writes that never got an `Ack`.
+    unanswered: u64,
+}
+
+impl RoundTrips {
+    /// A new session numbers its writes from 1 again.
+    fn new_session(&self) {
+        let mut log = self.0.lock().unwrap();
+        log.unanswered += log.pending.len() as u64;
+        log.pending.clear();
+    }
+
+    fn sent(&self, seq: u64) {
+        let mut log = self.0.lock().unwrap();
+        log.pending.push_back((seq, Instant::now()));
+    }
+
+    /// The node answers in order, so the writes before `seq` that still
+    /// wait will get no answer.
+    fn answered(&self, seq: u64) {
+        let mut log = self.0.lock().unwrap();
+        while log.pending.front().is_some_and(|(sent, _)| *sent <= seq) {
+            let (sent, at) = log.pending.pop_front().expect("checked");
+            if sent == seq {
+                log.measured.push(at.elapsed());
+            } else {
+                log.unanswered += 1;
+            }
+        }
+    }
+
+    /// What was measured so far, or `None` before the first `Ack`.
+    pub fn summary(&self) -> Option<RoundTripSummary> {
+        let log = self.0.lock().unwrap();
+        let mut measured = log.measured.clone();
+        if measured.is_empty() {
+            return None;
+        }
+        measured.sort();
+        let at = |share: f64| measured[((measured.len() - 1) as f64 * share) as usize];
+        Some(RoundTripSummary {
+            answered: measured.len(),
+            unanswered: log.unanswered,
+            median: at(0.5),
+            p99: at(0.99),
+            max: at(1.0),
+        })
+    }
+}
+
+/// The round trips of a run, as [`RoundTrips::summary`] gives them.
+#[derive(Clone, Copy, Debug)]
+pub struct RoundTripSummary {
+    pub answered: usize,
+    pub unanswered: u64,
+    pub median: Duration,
+    pub p99: Duration,
+    pub max: Duration,
+}
+
+impl std::fmt::Display for RoundTripSummary {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let ms = |d: Duration| d.as_secs_f64() * 1e3;
+        write!(
+            f,
+            "{} writes, round trip {:.2} ms (median), {:.2} ms (99 %), {:.2} ms at most",
+            self.answered,
+            ms(self.median),
+            ms(self.p99),
+            ms(self.max)
+        )?;
+        if self.unanswered > 0 {
+            write!(f, "; {} unanswered", self.unanswered)?;
+        }
+        Ok(())
+    }
+}
+
 /// The twin's side of a controller in the loop, on a serial port.
 pub struct NodeInTheLoop {
     find: FindPort,
@@ -97,6 +187,7 @@ pub struct NodeInTheLoop {
     image: watch::Receiver<Arc<Snapshot>>,
     watchdog_s: Option<f64>,
     holding: HashSet<String>,
+    round_trips: RoundTrips,
     /// The inputs are written again this often, even when nothing changed:
     /// the node trusts no input older than half a second of its own clock,
     /// which a simulated node runs faster than the wall's.
@@ -119,6 +210,7 @@ impl NodeInTheLoop {
             image,
             watchdog_s: None,
             holding: HashSet::new(),
+            round_trips: RoundTrips::default(),
             refresh: Duration::from_millis(50),
             silence: Duration::from_secs(2),
         }
@@ -135,6 +227,11 @@ impl NodeInTheLoop {
     pub fn holding_on_watchdog(mut self, tags: HashSet<String>) -> Self {
         self.holding = tags;
         self
+    }
+
+    /// The round trips of the input writes, measured while the driver runs.
+    pub fn round_trips(&self) -> RoundTrips {
+        self.round_trips.clone()
     }
 }
 
@@ -294,6 +391,7 @@ impl Driver for NodeInTheLoop {
         let mut deadline = Instant::now() + self.silence;
         let stopping = session.stopping();
         tokio::pin!(stopping);
+        self.round_trips.new_session();
         loop {
             for message in received.drain(..) {
                 match message {
@@ -327,7 +425,7 @@ impl Driver for NodeInTheLoop {
                         connection.uptime_us = hello.uptime_us;
                     }
                     NodeMessage::Hello(_) => return Err("the node restarted".into()),
-                    NodeMessage::Ack { .. } => {}
+                    NodeMessage::Ack { seq, .. } => self.round_trips.answered(seq),
                 }
             }
             let write_all = tokio::select! {
@@ -362,6 +460,7 @@ impl Driver for NodeInTheLoop {
                     point: *point,
                     value: *value,
                 };
+                self.round_trips.sent(seq);
                 send(&mut connection.port, &write).await?;
             }
             sent = values;
@@ -392,6 +491,23 @@ mod tests {
             uptime_us: 0,
             points,
         }
+    }
+
+    #[test]
+    fn round_trips_count_the_writes_without_an_answer() {
+        let trips = RoundTrips::default();
+        assert!(trips.summary().is_none());
+        (1..=3).for_each(|seq| trips.sent(seq));
+        trips.answered(1);
+        trips.answered(3);
+        trips.sent(4);
+        trips.new_session();
+        trips.sent(1);
+        trips.answered(1);
+        let summary = trips.summary().unwrap();
+        // 2 was skipped, 4 was in flight when the session ended.
+        assert_eq!((summary.answered, summary.unanswered), (3, 2));
+        assert!(summary.median <= summary.p99 && summary.p99 <= summary.max);
     }
 
     #[test]
