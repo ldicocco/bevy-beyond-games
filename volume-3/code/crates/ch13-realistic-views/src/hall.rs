@@ -284,6 +284,19 @@ pub fn spawn_hall(
 }
 // ANCHOR_END: spawn_hall
 
+/// The line and the luminaires, without the building: for a view whose
+/// building comes from a scan.
+pub fn spawn_line_and_luminaires(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    let plant = PlantMaterials::new(&mut materials);
+    spawn_line(&mut commands, &mut meshes, &mut materials, &plant);
+    spawn_luminaires(&mut commands, &mut meshes, &plant);
+    commands.insert_resource(plant);
+}
+
 /// Floor, walls with a band of windows, columns, beams and a roof with
 /// skylights. Openings are gaps between boxes: there is no glass.
 fn spawn_shell(

@@ -29,6 +29,25 @@ bevy = { workspace = true, features = [
 # features of its own, so nothing is compiled twice.
 wgpu = { version = "30.0.1", default-features = false }
 # ANCHOR_END: wgpu
+# ANCHOR: splatting
+# Gaussian splatting, for the scanned hall. The default features add a
+# viewer, loading over HTTP and PlayCanvas's SOG format; this crate takes
+# PLY files (what training tools write), the crate's own `.gcloud` format
+# (one of its two codecs must be on, even if no such file is read), the
+# layout in GPU memory (`planar`, `buffer_storage`), third-degree spherical
+# harmonics, and the three sorts: radix on the GPU, rayon and std on the CPU.
+bevy_gaussian_splatting = { version = "9.0.0", default-features = false, features = [
+    "io_flexbuffers",
+    "io_ply",
+    "planar",
+    "buffer_storage",
+    "sh3",
+    "sort_radix",
+    "sort_rayon",
+    "sort_std",
+    "file_asset",
+] }
+# ANCHOR_END: splatting
 
 [features]
 screenshots = ["bevy/bevy_ci_testing"]

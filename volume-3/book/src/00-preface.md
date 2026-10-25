@@ -82,7 +82,7 @@ of hard-coded keys, and the developer tools that look inside a running applicati
 show: meshes from CAD files, 2D shapes as entities and vector scenes, selection and
 highlighting, maps, grids and worlds too large for `f32`, flow fields drawn with GPU
 particles, and realistic views: physical light, a sky and a sun placed by site and date,
-materials, path-traced stills and, when its crate is released, scanned halls.
+materials, path-traced stills and scanned halls.
 
 **Part III — Many Users, and a Capstone** (Chapters 14–15) brings several users into one
 tool, and assembles the twin as an engineering tool.
@@ -95,15 +95,16 @@ whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapters 1 to 7, 12 and 14 are written, and Chapters 10,
-11 and 13 in part. Chapters 6, 7, 10 and 14 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
-`bevy_hanabi` from the commit that merged its port to Bevy 0.20, because its release for
+This is a preliminary edition. Chapters 1 to 7 and 12 to 14 are written, and Chapters
+10 and 11 in part. Chapters 6, 7, 10 and 14 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
+`bevy_hanabi` from a commit of its main after the port to Bevy 0.20, because its release for
 Bevy 0.20 was not out when the chapter was written. Chapter 7 writes its own loaders for
 STL and OBJ files, because the crates that load them had no Bevy 0.20 release. Chapter
 11 is written up to the crates that had none: its sections on `big_space` and map tiles
 remain sketches. Chapter 10 highlights with gizmos and materials, and its section on
-outlines waits for `bevy_mod_outline`. Chapter 13 uses nothing but Bevy, and its last
-section, on scanned halls, waits for `bevy_gaussian_splatting`. The other chapters appear as **sketches**: a short plan of the chapter,
+outlines waits for `bevy_mod_outline`. Chapter 13 uses nothing but Bevy, except in its last
+section, on scanned halls, which draws a stand-in scan made in code with
+`bevy_gaussian_splatting`. The other chapters appear as **sketches**: a short plan of the chapter,
 with draft prose where the content was already defined, the programs it will build, and
 the open questions to settle before writing. Each sketch says so on its first lines.
 Several chapters wait for crates that had no Bevy 0.20 release when this edition was

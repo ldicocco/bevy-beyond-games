@@ -20,14 +20,8 @@ presentation camera's ingredients one by one: physical light, a sky and a sun pl
 a real site and date, materials, what it all costs, and finally still images rendered
 by a path tracer, which computes the light that bounces through the hall.
 
-Everything in this chapter is Bevy's own: no third-party crate is needed except for the
-last section, on scanned halls, which waits for one.
-
-> [!NOTE]
-> **Partly written, 23 October 2026.** The last section, "The scanned hall", needs
-> `bevy_gaussian_splatting`, which has no release for Bevy 0.20; it is a plan until the
-> crate is released, and it is dropped at Volume 3's cutoff in spring 2027 if the crate
-> is still missing. The rest of the chapter is complete.
+Everything in this chapter is Bevy's own, except for the last section: a scanned hall,
+drawn as Gaussian splats with `bevy_gaussian_splatting` behind the twin's own machines.
 
 **In this chapter you will learn:**
 
@@ -42,6 +36,8 @@ last section, on scanned halls, which waits for one.
 - what each feature of a realistic view costs in frame time
 - how to render path-traced stills with Solari, and decide first whether the machine
   can
+- how to place a scanned hall in the twin's coordinates from survey targets, check the
+  fit, and draw the scan behind the twin's machines, at what cost
 
 ## Two views of one world
 
@@ -1622,11 +1618,6 @@ gives a Mac today, and for documents and reviews it is what is needed.
 
 ## The scanned hall
 
-> [!NOTE]
-> Planned: `bevy_gaussian_splatting` has no Bevy 0.20 release on 23 October 2026. A
-> contributor's port with new features (#240, opened on 20 October) is open and blocked,
-> and the crate's default features need nightly Rust.
-
 The light and the materials make the twin's own machines look real. Everything else in
 the hall, the columns, the cable trays, the pallets, the shift leader's office, is not in
 the twin at all, and modeling it never pays. Capturing it does: walk through the hall
@@ -1637,31 +1628,551 @@ and shiny surfaces. `bevy_gaussian_splatting` loads and draws such clouds next t
 meshes. A splat cloud is a picture, not a model: it has no surfaces to collide with, no
 edges to measure, and no idea which blob is a column.
 
-Plan:
-- Three representations of a captured hall compared: a laser scanner's point cloud (for
-  measurement), a photogrammetry mesh (collisions, Bevy's usual pipeline), Gaussian
-  splats (a photorealistic backdrop, not reliably metric).
-- From photographs to splats, outside Bevy: overlapping photos or video with steady light
-  and no moving people; camera poses from structure from motion (COLMAP); training;
-  cleanup; the formats the crate reads (PLY, its own `.gcloud`, SPZ, glTF with
-  `KHR_gaussian_splatting`, from the README; check in the 0.20 release). A scan records
-  everything the camera saw: clear it with the plant before it leaves the site.
-- Loading and rendering: the crate's plugin, the cloud's handle and settings components
-  (check the 0.20 names); sorting back to front and its cost per million Gaussians
-  (measure); the stable-Rust feature set.
-- Registering the scan: a similarity transform (rotation, translation, one scale factor)
-  from three or more reference points known in both, with the residual per point; stored
-  in the view configuration.
-- Splats and meshes together: depth compositing (check), baked light in the scan against
-  Bevy's lights in the meshes, cropping the scan where the twin draws its own machines,
-  memory and frame time for a hall-sized cloud (measure).
-- `ch13_register` (headless): the similarity transform from reference points, with
-  residuals; `ch13_scanned_hall` (window): a scanned hall behind the five stations,
-  placed through that transform. The scan needs a license that allows redistribution
-  with the book.
-- When not to use a scan: for measurement and as-built checks (a laser scanner's point
-  cloud), collisions and physics (meshes and colliders), halls that change weekly, weak
-  GPUs and web targets.
+### Three ways to capture a hall
+
+A captured hall comes in one of three forms, and each answers a different question:
+
+| Capture | What it is | Good for | Not for |
+|---|---|---|---|
+| Laser scan | a point cloud from a scanner on a tripod, accurate to millimeters | measuring, as-built checks against the CAD layout | a picture: points have color but no surface between them |
+| Photogrammetry mesh | triangles and textures reconstructed from photographs | collisions, physics, Bevy's usual pipeline | thin, shiny and transparent things, which come out as lumps |
+| Gaussian splats | millions of colored, semi-transparent ellipsoids fitted to photographs | a backdrop that looks like the place, reflections and fine detail included | measuring, collisions, anything that needs a surface |
+
+For a view, the third is the one that looks right, and the one this section is about.
+The other two belong to the tools that check and simulate: Chapter 7's geometry, and
+Volume 2's colliders.
+
+### From photographs to splats
+
+The capture happens outside Bevy. Someone walks the hall with a camera or films it,
+with overlapping views of everything, steady light and no people or forklifts moving
+through the picture. *Structure from motion* (COLMAP is the classic tool) finds where
+each photograph was taken and a sparse cloud of points. *Training* then fits the
+Gaussians: starting from those points, it moves, grows, splits and recolors them until
+renderings from the cameras' positions match the photographs. The crate's README lists
+the trainers whose output it reads, among them the original implementation, gsplat and
+Brush, which is written in Rust on wgpu. Last comes cleanup: cropping to the hall and
+deleting the *floaters*, faint blobs that training leaves in the air where few
+photographs agree.
+
+What arrives is a file. Training tools write PLY; the crate also reads its own
+`.gcloud` format and PlayCanvas's SOG, plain and streamed, and glTF scenes with the
+`KHR_gaussian_splatting` extension. A scan records everything the camera saw, the
+whiteboard with the shift plan included, so clear it with the plant before it leaves
+the site.
+
+The book ships no scan of a real plant, for that reason and because it would need a
+license to share one.
+Its programs make a **stand-in** instead, in `capture.rs`: flat Gaussians laid on every
+surface of the chapter's hall, colored as a camera would have recorded them, with the
+five machines, the things a twin never models (pallets, a rack, an office, cable
+trays), six survey targets and one floater for every hundred Gaussians, all moved into
+a frame of its own as structure from motion would have delivered it. From there on,
+the programs treat it as they would treat a file. What it cannot show is what makes
+splats worth having: detail and reflections that no description of the hall contains.
+
+### Loading and drawing
+
+The crate's default features include a viewer, loading over HTTP and more formats; this
+chapter turns on only what it uses:
+
+```toml
+# Gaussian splatting, for the scanned hall. The default features add a
+# viewer, loading over HTTP and PlayCanvas's SOG format; this crate takes
+# PLY files (what training tools write), the crate's own `.gcloud` format
+# (one of its two codecs must be on, even if no such file is read), the
+# layout in GPU memory (`planar`, `buffer_storage`), third-degree spherical
+# harmonics, and the three sorts: radix on the GPU, rayon and std on the CPU.
+bevy_gaussian_splatting = { version = "9.0.0", default-features = false, features = [
+    "io_flexbuffers",
+    "io_ply",
+    "planar",
+    "buffer_storage",
+    "sh3",
+    "sort_radix",
+    "sort_rayon",
+    "sort_std",
+    "file_asset",
+] }
+```
+
+The 9.0.0 release is the first for Bevy 0.20 (25 October 2026), and its default build
+compiles on stable Rust. One feature is not optional in practice: without a codec for
+its own format, `io_flexbuffers` or `io_bincode2`, the crate stops compiling with "no
+gcloud io enabled", even if no `.gcloud` file is ever read.
+
+`GaussianSplattingPlugin` adds the loaders and the pipelines. A cloud is an asset,
+`PlanarGaussian3d`, and an entity draws it with a `PlanarGaussian3dHandle` and a
+`CloudSettings`:
+
+```rust
+commands.spawn((
+    PlanarGaussian3dHandle(asset_server.load("scans/hall.ply")),
+    CloudSettings::default(),
+    Transform::default(),
+));
+```
+
+A cloud made in code is added like any asset, from a `Vec<Gaussian3d>`, as the stand-in
+is. Each `Gaussian3d` holds a position, a rotation (as a quaternion, $w$ first), a size
+along each of its three axes, an opacity and its color as spherical harmonics: the first
+coefficient of each channel is the base color, $c = 0.5 + 0.2821\,d$, and the other 15
+make the color change with the direction of view, which is how a splat shows a
+reflection. With third-degree harmonics in 32-bit floats, one Gaussian takes 240 bytes,
+and a test keeps that number honest.
+
+The camera needs a component of its own, `GaussianCamera`. Without it, nothing is drawn
+and nothing says why; the README's example leaves it out.
+
+```rust
+fn spawn_camera(mut commands: Commands) {
+    commands.spawn((
+        Camera3d::default(),
+        Hdr,
+        // Calibrated against the scan. Exposure scales the light on the
+        // meshes and leaves the scan's recorded colors alone: at the
+        // presentation's EV 9, the twin's housings render at 0.50, their copy
+        // in the scan at 0.70; at EV 7.5 both come out at about 0.70.
+        Exposure { ev100: 7.5 },
+        Tonemapping::AgX,
+        // Only cameras with this component draw clouds; without it, the
+        // cloud is not drawn and nothing says so.
+        GaussianCamera::default(),
+        FreeCamera::default(),
+        Transform::from_xyz(-20.0, 4.0, -9.0)
+            .looking_at(Vec3::new(2.0, 1.0, 3.0), Vec3::Y),
+    ));
+}
+```
+
+Splats are drawn in Bevy's transparent pass, after the opaque meshes. Each one is tested
+against the depth buffer, so a machine in front of a wall hides the wall's splats; none
+writes depth, so a mesh behind a splatted wall is covered by blending, not by a depth
+test. That blending is why the Gaussians must be sorted back to front for every view,
+and sorting costs about as much as drawing, as the last part of this section measures.
+
+### Registering the scan
+
+Structure from motion recovers the cameras and the scene only up to a rotation, a
+translation and one scale factor: the frame is wherever the first photograph put it,
+and the unit is whatever the software chose. The stand-in's frame is a typical one: one
+unit is 3.65 m of the hall, and its up axis is its $-y$, as when the first camera, whose
+$y$ points down, sets the frame:
+
+```rust
+/// The frame the stand-in comes in, as structure from motion might have
+/// chosen it: one unit is 3.65 m of the hall, the scan's up axis is its -y
+/// (COLMAP's convention), tilted by 0.8 degrees, turned 37.2 degrees about the
+/// vertical, and its origin is where the first photograph was taken. A real
+/// scan's frame is unknown: registration finds it. The programs use this one
+/// to make the stand-in, and to check what registration found.
+pub fn capture_frame() -> Similarity {
+    Similarity {
+        scale: 3.65,
+        rotation: DQuat::from_rotation_y(37.2_f64.to_radians())
+            * DQuat::from_rotation_x(180.8_f64.to_radians()),
+        translation: DVec3::new(6.3, 1.45, -4.1),
+    }
+}
+```
+
+Seven numbers place the scan in the hall, and a **similarity transform** holds them: a
+rotation, a translation and one scale, which keeps angles and shapes and multiplies
+every length by the same factor.
+
+```rust
+/// A similarity transform: `hall = scale * rotation * scan + translation`. It
+/// keeps angles and shapes, and multiplies every length by `scale`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Similarity {
+    /// Hall meters per scan unit.
+    pub scale: f64,
+    pub rotation: DQuat,
+    pub translation: DVec3,
+}
+
+impl Similarity {
+    pub const IDENTITY: Similarity = Similarity {
+        scale: 1.0,
+        rotation: DQuat::IDENTITY,
+        translation: DVec3::ZERO,
+    };
+
+    pub fn apply(&self, scan: DVec3) -> DVec3 {
+        self.scale * (self.rotation * scan) + self.translation
+    }
+
+    /// The transform from the hall back to the scan.
+    pub fn inverse(&self) -> Similarity {
+        let rotation = self.rotation.inverse();
+        Similarity {
+            scale: 1.0 / self.scale,
+            rotation,
+            translation: -(rotation * self.translation) / self.scale,
+        }
+    }
+
+    /// The transform of the entity that holds the scan: Bevy applies scale,
+    /// then rotation, then translation, the same order.
+    pub fn transform(&self) -> Transform {
+        Transform {
+            translation: self.translation.as_vec3(),
+            rotation: self.rotation.as_quat(),
+            scale: Vec3::splat(self.scale as f32),
+        }
+    }
+}
+```
+
+They are found from **reference points**: marks that can be picked in the scan and whose
+positions in the hall are known. Survey targets are the best ones, printed checkerboards
+whose centers a surveyor measures in the plant's coordinates; corners of columns and
+floor markings will do. The stand-in has six, four on the floor around the line and two
+on columns at eye level:
+
+```rust
+/// A survey target: a checkerboard of 40 cm whose center is surveyed in the
+/// hall's coordinates, on the floor or on a column's face.
+pub struct Target {
+    pub name: &'static str,
+    pub hall: Vec3,
+    pub normal: Vec3,
+}
+
+/// Four targets on the floor around the line, two on columns at eye level.
+#[rustfmt::skip]
+pub const TARGETS: [Target; 6] = [
+    Target { name: "T1 floor west",   hall: Vec3::new(-18.0, 0.0, -6.0), normal: Vec3::Y },
+    Target { name: "T2 floor east",   hall: Vec3::new(18.0, 0.0, -6.0),  normal: Vec3::Y },
+    Target { name: "T3 floor south",  hall: Vec3::new(18.0, 0.0, 6.5),   normal: Vec3::Y },
+    Target { name: "T4 floor south",  hall: Vec3::new(-18.0, 0.0, 6.5),  normal: Vec3::Y },
+    Target { name: "T5 column north", hall: Vec3::new(-10.85, 1.6, -11.5), normal: Vec3::Z },
+    Target { name: "T6 column south", hall: Vec3::new(10.85, 1.6, 11.5), normal: Vec3::NEG_Z },
+];
+```
+
+```rust
+/// A mark found in both: where it is in the scan, in the scan's units, and
+/// where it is in the hall, in meters.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ReferencePoint {
+    pub name: &'static str,
+    pub scan: DVec3,
+    pub hall: DVec3,
+}
+```
+
+With three points, not on one line, the transform is fixed; with more, it is a least
+squares fit, and what is left over at each point says how far to trust it. The fit has a
+closed form. Moved to their centroids, the two sets differ by a rotation and a scale
+only. The rotation is Horn's (1987): the eigenvector of the largest eigenvalue of a 4 × 4
+matrix built from the two sets' cross-covariance, read as a quaternion, which is always
+a rotation and never a mirror image. The scale is Umeyama's (1991), the one that best
+maps the rotated scan onto the hall, and the translation joins the two centroids:
+
+```rust
+/// Fits the similarity transform that maps the points' scan positions onto
+/// their hall positions, by least squares in the hall.
+pub fn register(points: &[ReferencePoint]) -> Result<Registration, RegistrationError> {
+    if points.len() < 3 {
+        return Err(RegistrationError::TooFewPoints(points.len()));
+    }
+    let n = points.len() as f64;
+    let scan_center = points.iter().map(|p| p.scan).sum::<DVec3>() / n;
+    let hall_center = points.iter().map(|p| p.hall).sum::<DVec3>() / n;
+    // Each set relative to its own centroid: what is left is rotation and
+    // scale only.
+    let a: Vec<DVec3> = points.iter().map(|p| p.scan - scan_center).collect();
+    let b: Vec<DVec3> = points.iter().map(|p| p.hall - hall_center).collect();
+    if is_collinear(&a) {
+        return Err(RegistrationError::Collinear);
+    }
+
+    let rotation = horn_rotation(&a, &b);
+    // The scale that best maps the rotated scan onto the hall.
+    let along: f64 = a.iter().zip(&b).map(|(a, b)| b.dot(rotation * *a)).sum();
+    let spread: f64 = a.iter().map(|a| a.length_squared()).sum();
+    let scale = along / spread;
+    let translation = hall_center - scale * (rotation * scan_center);
+
+    let similarity = Similarity {
+        scale,
+        rotation,
+        translation,
+    };
+    let residuals = points
+        .iter()
+        .map(|p| p.hall.distance(similarity.apply(p.scan)))
+        .collect();
+    Ok(Registration {
+        similarity,
+        residuals,
+    })
+}
+```
+
+`ch13_register` picks the six targets in the stand-in with an error of 1.5 cm in each
+axis, as a careful pick in a viewer gets, and fits the transform:
+
+```sh
+cargo run -p ch13-realistic-views --example ch13_register
+```
+
+```text
+Six survey targets, picked in the scan and surveyed in the hall:
+
+target              scan x        y        z    hall x       y       z
+T1 floor west      -4.9837   0.4608   4.4304    -18.00    0.00   -6.00
+T2 floor east       2.8610   0.3829  -1.5342     18.00    0.00   -6.00
+T3 floor south      0.7990   0.3400  -4.2563     18.00    0.00    6.50
+T4 floor south     -7.0554   0.4183   1.7104    -18.00    0.00    6.50
+T5 column north    -2.5144   0.0289   4.4559    -10.85    1.60  -11.50
+T6 column south    -1.5883  -0.0980  -4.1549     10.85    1.60   11.50
+
+Registered: hall = scale * rotation * scan + translation
+  scale        3.6517 m per scan unit
+  rotation     179.17° about (-0.948, 0.002, 0.319)
+  the scan's -y points to (0.008, 1.000, 0.013) in the hall: its up axis
+  translation  (6.30, 1.47, -4.10) m: where the scan's origin is
+
+target             residual  left out
+T1 floor west       0.009 m   0.014 m
+T2 floor east       0.023 m   0.035 m
+T3 floor south      0.014 m   0.021 m
+T4 floor south      0.012 m   0.019 m
+T5 column north     0.011 m   0.017 m
+T6 column south     0.013 m   0.019 m
+RMS                 0.014 m
+
+Against the frame the stand-in was made in: scale off by 0.047 %, rotation by 0.096°,
+the hall's far corner (22, 8, 12) off by 1.4 cm
+```
+
+The residuals are of the size of the picking error, which is what a good fit looks like.
+The last line is possible only with a stand-in, whose frame is known: the transform is
+good to 1.4 cm even at a corner of the hall far from every target. With a real scan,
+the residuals are all there is, and two things limit what they can tell.
+
+The first is a bad point. Picked 30 cm off, a target does not show a residual of 30 cm:
+the fit leans toward it and spreads the error over the others. **Leaving one out**
+helps: fit the other points, and see how far the transform misses the one left out.
+
+```rust
+/// For each point, the fit of all the others, and how far it misses this
+/// one. A residual of the full fit hides a bad point: the fit leans toward it
+/// and spreads its error over the rest. Left out, the bad point stands out.
+pub fn leave_one_out(points: &[ReferencePoint]) -> Result<Vec<f64>, RegistrationError> {
+    (0..points.len())
+        .map(|i| {
+            let others: Vec<ReferencePoint> = points
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| *j != i)
+                .map(|(_, p)| *p)
+                .collect();
+            let fit = register(&others)?;
+            Ok(points[i]
+                .hall
+                .distance(fit.similarity.apply(points[i].scan)))
+        })
+        .collect()
+}
+```
+
+```text
+With T5 column north picked 30 cm off:
+
+target             residual  left out
+T1 floor west       0.095 m   0.147 m
+T2 floor east       0.059 m   0.094 m
+T3 floor south      0.022 m   0.034 m
+T4 floor south      0.077 m   0.120 m
+T5 column north     0.206 m   0.294 m
+T6 column south     0.009 m   0.017 m
+RMS                 0.101 m
+```
+
+The bad target misses by twice as much as any other: a reason to pick it again, not a
+proof. With six points, the five that remain when another one is left out still contain
+the bad one, so the others miss by more than they should too. More targets, spread
+around the area the view shows, make a bad one stand out further.
+
+The second is a mirror image. A scan can lose its handedness in a conversion between
+tools that disagree on whether $y$ points up or down, one axis flipped. Points on one
+plane cannot tell: a mirrored set of floor targets is the same set turned over, and a
+rotation fits it exactly, with the hall upside down. A test shows it, and the program
+prints the numbers:
+
+```rust
+/// A scan whose handedness was lost in a conversion (one axis flipped). On
+/// four targets on the floor it fits as well as a correct one, with the hall
+/// upside down; a target off the floor gives it away.
+#[test]
+fn floor_targets_cannot_tell_a_mirrored_scan() {
+    let mirrored: Vec<ReferencePoint> = exact_targets()
+        .into_iter()
+        .map(|p| ReferencePoint {
+            scan: p.scan * DVec3::new(-1.0, 1.0, 1.0),
+            ..p
+        })
+        .collect();
+    let floor = register(&mirrored[..4]).unwrap();
+    assert!(floor.rms() < 1e-6, "floor only: rms {}", floor.rms());
+    // The scan's up, its -y, now points down in the hall.
+    let up = floor.similarity.rotation * DVec3::NEG_Y;
+    assert!(up.y < -0.99, "up maps to {up}");
+    let all = register(&mirrored).unwrap();
+    assert!(
+        all.rms() > 0.5,
+        "with the column targets: rms {}",
+        all.rms()
+    );
+}
+```
+
+```text
+A mirrored scan: on the four floor targets, RMS 0.014 m, and the scan's up
+points to (0.01, -1.00, 0.01) in the hall; on all six, RMS 1.50 m.
+```
+
+So put targets off the floor as well, at different heights, and check where the
+scan's up axis lands. The result goes into the view configuration, which the program
+prints in the form the twin's view will read:
+
+```text
+[scan]
+scale = 3.651725
+rotation = [-0.947671, 0.001735, 0.319161, 0.007260]
+translation = [6.2962, 1.4705, -4.1016]
+```
+
+### Splats and meshes together
+
+`ch13_scanned_hall` puts the stand-in behind the twin's line: the conveyor, the five
+stations with their stack lamps and the luminaires' light are the twin's own meshes and
+lights, as in the rest of the chapter, and the building is the scan.
+
+```rust
+// Register it from the targets picked in it.
+let targets = picked_targets(&frame, 0.015, 7);
+let fit = register(&targets).expect("six targets, not on one line");
+let to_hall = fit.similarity;
+// Clean it: what lies outside the building, and faint floaters.
+crop(&mut capture, &to_hall, |p| inside_hall(p, 0.3));
+capture.retain(|g| g.scale_opacity.opacity >= 0.25);
+// Crop it where the twin draws the machines and the conveyor itself.
+let mut cropped = capture.clone();
+crop(&mut cropped, &to_hall, |p| {
+    !inside_station(p, 0.15) && !inside_conveyor(p, 0.1)
+});
+let counts = [captured, capture.len(), cropped.len()];
+let (cropped, cleaned) = (clouds.add(cropped), clouds.add(capture));
+let crop_on = !std::env::args().any(|a| a == "--no-crop");
+commands.spawn((
+    ScanCloud,
+    PlanarGaussian3dHandle(if crop_on { &cropped } else { &cleaned }.clone()),
+    CloudSettings::default(),
+    // The registration is the cloud's transform: the Gaussians stay in
+    // the scan's frame, as in its file.
+    to_hall.transform(),
+));
+```
+
+The registration becomes the cloud's `Transform`: Bevy applies scale, rotation and
+translation in that order, as `Similarity::apply` does, and the crate transforms each
+Gaussian's shape with it, not only its center. The Gaussians stay in the scan's frame, as
+in its file. Cleaning and cropping are the same operation, a question asked in the
+hall's coordinates about points in the scan's:
+
+```rust
+/// Keeps the Gaussians whose centers, mapped into the hall, `keep` accepts,
+/// and returns how many it removed. Cleaning and cropping are both this: a
+/// question asked in the hall's coordinates about points in the scan's.
+pub fn crop(
+    gaussians: &mut Vec<Gaussian3d>,
+    to_hall: &Similarity,
+    keep: impl Fn(Vec3) -> bool,
+) -> usize {
+    let before = gaussians.len();
+    gaussians.retain(|g| {
+        let scan = Vec3::from_array(g.position_visibility.position).as_dvec3();
+        keep(to_hall.apply(scan).as_vec3())
+    });
+    before - gaussians.len()
+}
+```
+
+Cleaning keeps what lies inside the walls, with a margin of 30 cm, and drops the faint
+Gaussians; real cleanup tools offer the same two cuts, by region and by opacity. Cropping
+removes the scan's own copy of the line, inside boxes 15 cm larger than the stations and
+10 cm larger than the conveyor. Of the stand-in's 930,666 Gaussians, 921,452 remain after
+cleaning and 841,397 after cropping.
+
+```sh
+cargo run -p ch13-realistic-views --example ch13_scanned_hall
+```
+
+![The twin's line in the stand-in scan. The conveyor, the five stations with their stack lamps and the luminaires' light are the twin's meshes and lights; the floor, the walls with the band of windows, the columns and beams, the roof, the pallets along the north wall and a survey target on a column are Gaussians, registered on six targets with an RMS of 1.4 cm.](../images/screens/ch13_scanned_hall.png)
+
+![The scan alone, not cropped, as `-- --no-crop --no-meshes` starts it: its own copy of the line, which the twin's machines replace. The copy shows the machines as they were when the photographs were taken, whatever the twin reports now.](../images/screens/ch13_scanned_hall_scan_only.png)
+
+Cropping matters for more than tidiness. The scan's copy of a machine shows it as it
+was on the day of the capture: its covers, its position, its stack lamp off. The twin's
+mesh shows what the twin reports now, so where the twin draws, the scan must not.
+
+The two do not share their light. A scan's light is **baked**: its colors are what the
+camera recorded, the luminaires and the daylight of that day included, and Bevy's
+lights do nothing to them. Exposure does not touch them either, since the crate does
+not read it; only the tone curve does, which here turns the housing's recorded 0.78 into
+0.70 on screen. The meshes, on the other hand, are lit by Bevy's lights and scaled by
+the exposure. At the presentation's EV 9, the twin's housings came out at 0.50, darker
+than their copy in the scan; at EV 7.5 both come out at about 0.70, so the program
+uses that. Such a
+match holds for one exposure and one kind of surface, and the meshes' shadows still
+fall on nothing: a scan receives no shadows and casts none. Since splats write no
+depth, effects that read the depth buffer, such as ambient occlusion and depth of field,
+see only the meshes.
+
+### What a scan costs
+
+`ch13_splat_costs` draws the stand-in at five sizes, into an image, with the camera
+walking along the line, which the sorts on the CPU need in order to run at all:
+
+```sh
+cargo run -p ch13-realistic-views --example ch13_splat_costs
+```
+
+```text
+Frame time over 300 frames at 1280x720 on Apple M4 Pro, the camera walking
+
+ Gaussians     cloud        radix sort, GPU        rayon sort, CPU    unsorted
+                            mean      worst        mean      worst        mean
+      none      0 MB     2.08 ms    2.92 ms
+    262553     63 MB     8.71 ms   12.52 ms     6.06 ms   10.91 ms     5.89 ms
+    504689    121 MB    13.10 ms   18.40 ms     8.09 ms   17.55 ms     7.90 ms
+    998351    239 MB    21.79 ms   30.65 ms    11.81 ms   28.47 ms    12.22 ms
+   1974712    473 MB    37.98 ms   59.60 ms    19.00 ms   53.66 ms    20.08 ms
+   3922083    941 MB    71.21 ms  121.43 ms    33.44 ms  100.38 ms    35.94 ms
+
+240 bytes per Gaussian (third-degree spherical harmonics, 32-bit floats)
+```
+
+The unsorted column is wrong to look at, since the Gaussians blend in the order of the
+file, but it shows what drawing alone costs: about 9 ms per million Gaussians at this
+size, on top of the line's 2 ms. The GPU's radix sort, the default, sorts every frame
+and doubles that. The sorts on the CPU are cheaper on average because they rarely run:
+only after the camera has moved, and at most once per `SortConfig::period_ms`, which
+starts at one second and grows to four times the last sort's duration, never shrinking.
+In between, the picture is drawn in an order up to a second old, and the frame that
+sorts stalls the app (the worst column). For a view that moves, the GPU sort is the one
+that draws correctly; for a fixed camera, a CPU sort costs almost nothing.
+
+Memory is simpler: 240 bytes per Gaussian on the GPU, almost a gigabyte for four million,
+and the same again on the CPU while the asset is kept. A hall-sized capture of one to
+three million Gaussians fits a desktop GPU; it does not fit an operator panel. The
+levers are the training's own budget (many trainers take a maximum count), cropping to
+what the view shows, and fewer harmonics: the `sh0` feature keeps the base color only,
+for less memory and no view-dependent shine.
 
 ## The twin, version 2
 
@@ -1683,7 +2194,10 @@ on the tagged release of Volume 2's twin, so this section describes it.
 - **A still on request.** `twin2-studio` gets a console command that renders the current
   view through the photo mode and saves it, when `probe_ray_tracing` allows it; elsewhere
   it saves the rasterized view.
-- **Optionally, the scanned hall** of the previous section, as a backdrop.
+- **Optionally, the scanned hall** of the previous section, as a backdrop: the scan's
+  file and the `[scan]` section that `ch13_register` prints go into the view
+  configuration, and the crop boxes come from the line's layout, so that a station
+  moved in the layout is cut out of the scan where it now stands.
 
 The headless twin is unaffected: it has no cameras, and nothing in the model depends on
 how the view looks.
@@ -1704,6 +2218,11 @@ drawing on a laptop-class GPU; an operator panel on a small board, or a browser,
 afford it.
 Solari does not run on the web at all. Keep the engineering view as the default and the
 presentation as an option.
+
+**A scan for measuring, colliding or a hall that changes.** Splats have no surfaces: an
+as-built check against the CAD layout needs a laser scanner's point cloud, and physics
+needs meshes and colliders. A hall whose racks and machines move every week makes a
+scan out of date faster than anyone captures a new one.
 
 **Headless.** A server, a test or a batch run has no camera and needs none of this.
 
@@ -1735,6 +2254,16 @@ presentation as an option.
   need a `DepthPrepass`.
 - **Anisotropic materials render white** under the sun and point lights in Bevy 0.20 on
   the author's Mac. Check them on your platform before using brushed metals.
+- **A camera without `GaussianCamera` draws no splats**, and says nothing. The crate's
+  README example omits the component.
+- **`bevy_gaussian_splatting` without default features needs a `.gcloud` codec**,
+  `io_flexbuffers` or `io_bincode2`, or it fails to compile with "no gcloud io enabled".
+- **A scan's colors ignore exposure and lights.** They are what the camera recorded;
+  match the meshes to them with the exposure, for one kind of surface at a time.
+- **Targets on one plane cannot tell a mirrored scan.** Put some at other heights, and
+  check where the scan's up axis lands.
+- **The sorts on the CPU lag.** They run at most once a second, and only after the
+  camera moved; between sorts, a moving view blends in an old order.
 - **A covered window renders nothing on macOS.** A screenshot of a window that another
   window covers, or that sits on another desktop, can be black, and its frame rate is
   the display's. Render long stills and measurements into an image, as `ch13_photo_mode`
@@ -1764,6 +2293,10 @@ presentation as an option.
   hardware, an M3 Mac or newer included. Decide before the app is built, give it meshes
   with UVs and tangents, describe lights as emissive surfaces, and accumulate thousands
   of samples for a still.
+- A scan comes in a frame of its own; a similarity transform from three or more
+  reference points, not all on one plane, places it, and residuals and leave-one-out
+  misses say how well. Splats then draw behind the twin's meshes, cropped where the twin
+  draws; their light is baked, and sorting them costs as much as drawing them.
 
 ## Exercises
 
@@ -1788,3 +2321,14 @@ presentation as an option.
    latitude and longitude from a configuration file, as Volume 2's twin reads its line.
    *Hint:* Volume 2, Chapter 1 loads TOML files through an asset loader; `Quality` needs
    `serde`'s `Deserialize`.
+6. **Your own scan.** Capture a room with a phone, train it into a PLY file (Brush runs
+   on a laptop), pick four or more points in it whose positions you have measured, and
+   register it with `register`. Which residual is largest, and does leaving it out
+   confirm it?
+   *Hint:* the crate's viewer, `cargo install bevy_gaussian_splatting`, shows a cloud;
+   load it in your program with `asset_server.load` and a `PlanarGaussian3dHandle`.
+7. **A lighter cloud.** Build the crate with `sh0` instead of `sh3` and rerun
+   `ch13_splat_costs`. What do memory and frame time become, and what does the stand-in
+   lose?
+   *Hint:* `size_of::<Gaussian3d>()` follows the feature; the stand-in has base colors
+   only.

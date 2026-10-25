@@ -99,38 +99,37 @@ cheap, and it has consequences you meet in every section of this chapter:
 `bevy_hanabi`'s latest release, 0.19.0 of 27 June 2026, is for Bevy 0.19. Its port to
 0.20, "Migrate to Bevy 0.20 and WESL shaders" (#576), was merged on 15 October and moved
 its shaders from naga_oil's preprocessor to WESL, the language of Volume 1, Chapter 25.
-Until a release carries the port, this chapter builds the merge commit:
+Until a release carries the port, this chapter builds a later commit of Hanabi's main,
+of 24 October, which also has the first fixes after the port:
 
 ```toml
 # GPU particles. Hanabi's release for Bevy 0.20 is not out yet (its main says
-# 0.20.0-dev): until it is, this crate builds the commit that merged the port
-# to Bevy 0.20 (djeedai/bevy_hanabi#576, 15 October 2026), and it moves to
-# the release when it is out. The default features are `2d`, `3d` and
-# `gpu_tests` (a flag for Hanabi's own tests); both programs are plane
-# sections drawn by a 2D camera, so this crate needs `2d` only.
-bevy_hanabi = { git = "https://github.com/djeedai/bevy_hanabi", rev = "77630ff1eed8b104f34e91d23e9440428dc5ab01", default-features = false, features = [
+# 0.20.0-dev): until it is, this crate builds a commit of its main of 24
+# October 2026, with the port to Bevy 0.20 (djeedai/bevy_hanabi#576) and the
+# fixes merged after it, and it moves to the release when it is out. The
+# default features are `2d`, `3d` and `gpu_tests` (a flag for Hanabi's own
+# tests); both programs are plane sections drawn by a 2D camera, so this
+# crate needs `2d` only.
+bevy_hanabi = { git = "https://github.com/djeedai/bevy_hanabi", rev = "d277555d4a2350da6787245d15c56c62c739594d", default-features = false, features = [
     "2d",
 ] }
 ```
 
-Two bug reports were filed against that commit on 16 October, each with a fix waiting
-as a pull request. #577: a custom render modifier that asks for the particle in the
-fragment shader (`RenderContext::set_needs_particle_fragment`) gets a shader that naga
-30 rejects: an integer passed between shader stages needs `@interpolate(flat)`, which
-naga 29 added by itself and naga 30 no longer does (fix: #579). None of Hanabi's own modifiers sets that flag, and
-neither does this chapter. #578: a child effect, spawned from another effect's
-particles through GPU events, that reads an attribute its parent does not store gets an
-init shader that does not compile, and draws nothing (fix: #580). This chapter uses no
-child effects. A third report followed on 22 October, #582, with no fix yet: an effect
-whose material image is not on the GPU when the effect is first drawn, because its file
-is missing or still loading, makes Bevy quit with a validation error ("Number of bindings
-in bind group descriptor (3) does not match the number of bindings defined in the bind
-group layout (5)"), where 0.19 skipped the draw. This chapter's images are made in
-memory with `images.add`, and are on the GPU in the frame they are added. Run at the
-pinned commit, an image made in memory and a PNG loaded in time both draw; a missing
-file, and an image that arrives two seconds after its effect, quit the app. None of
-the three bugs touches the chapter's programs, so the crate pins the merge commit and
-no pull-request branch.
+Users reported three bugs in the port's merge commit within its first week, and all
+three are fixed in this one. #577: a custom render modifier that asks for the particle in
+the fragment shader (`RenderContext::set_needs_particle_fragment`) got a shader that
+naga 30 rejects: an integer passed between shader stages needs `@interpolate(flat)`,
+which naga 29 added by itself and naga 30 no longer does (fixed by #579). #578: a child
+effect, spawned from another effect's particles through GPU events, that reads an
+attribute its parent does not store got an init shader that does not compile, and drew
+nothing; the shader generator now reports the effect and the missing attributes as an
+error (#580). #582: an effect whose material image was not on the GPU when the effect
+was first drawn, because its file was missing or still loading, made Bevy quit with a
+validation error, where 0.19 skipped the draw; it is skipped again (#583). At this
+commit, an image that arrives two seconds after its effect is drawn from then on, and
+an effect whose file is missing is never drawn, with nothing in the log but the asset
+server's "Path not found". None of the three touched the chapter's programs, which give the same output
+on the merge commit and on this one.
 
 > [!NOTE]
 > **New on Hanabi's main, not in 0.19:** the textures of an effect's material can be
@@ -630,7 +629,8 @@ pub fn effect_status(
 }
 ```
 
-The check does not cover the render pipeline, which is where #577 fails.
+The check covers neither the render pipeline, where #577 failed, nor an effect whose
+image is missing, which is ready and draws nothing.
 
 ### Hanabi's step, and a better one
 
@@ -1453,10 +1453,10 @@ If the view is the only place a number exists, it is in the wrong place.
 - **Two effects, two images.** At the pinned commit, effects with the same texture slots
   share one bind group, and with it the images of one of them. Until that is fixed, give
   effects that run together the same images.
-- **A texture that is not there yet.** At the pinned commit, an effect whose material
-  image is missing or still loading when it is first drawn quits the app (#582), with
-  exit status 0. Make the image in memory, or spawn the effect once
-  `AssetServer::is_loaded_with_dependencies` says its image is loaded.
+- **A texture that is not there.** An effect whose material image is missing or still
+  loading draws nothing until the image is on the GPU, and `is_ready()` still says it
+  runs; a missing file shows only as "Path not found" from the asset server. Make the
+  image in memory, or check `AssetServer::is_loaded_with_dependencies` for its handle.
 - **Euler steps around obstacles.** Explicit Euler drifts outward on curved paths and
   draws a wake that is not there. Pass the midpoint velocity.
 - **A capacity that is too small.** The init pass silently spawns nothing once the
