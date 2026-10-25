@@ -711,7 +711,7 @@ the same lead time and an average WIP of 8.35, in 0.13 s: 28,000 times real time
 
 The window adds the physical mode's view before the twin's own, because the view sizes
 its part meshes when it is built (where the view starts, `--view`, is Chapter 9's,
-and `--obstacle-at` Chapter 10's):
+with a view of the whole plant from Chapter 20, and `--obstacle-at` Chapter 10's):
 
 ```rust
 {{#include ../../code/crates/twin2-app/src/main.rs:physical_window}}

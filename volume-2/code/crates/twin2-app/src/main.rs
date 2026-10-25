@@ -17,7 +17,8 @@
 //!           view next to it (Chapter 9); stations are picked by their
 //!           colliders, `J` lays an obstacle across the first belt and
 //!           clears it, `--obstacle-at MIN` lays it after MIN simulated
-//!           minutes (Chapter 10)
+//!           minutes (Chapter 10); `--view hall` starts above the whole
+//!           plant, vehicles included (Chapter 20)
 //!
 //! Serving the twin's signals over OPC UA, Modbus and MQTT is the headless
 //! binary's job: `twin2-headless --serve --opcua ADDR` (Volume 2, Chapter 13).
@@ -73,12 +74,14 @@ fn main() -> AppExit {
     if args.physical {
         let start = match args.view.as_str() {
             "cell" => PhysicalViewStart::RobotCell,
+            "hall" => PhysicalViewStart::Hall,
             _ => PhysicalViewStart::FirstBelt,
         };
         app.add_plugins(TwinPhysicsViewPlugin)
             .insert_resource(start);
     }
     // ANCHOR_END: physical_window
+    // ANCHOR: assemble
     app.add_plugins((
         // The line comes from the plant's files (Volume 2, Chapter 1).
         TwinCorePlugin::default().with_speed(args.speed),
@@ -101,6 +104,7 @@ fn main() -> AppExit {
             .after(TwinStartup),
     )
     .add_systems(OnEnter(AppState::Failed), exit_on_failure);
+    // ANCHOR_END: assemble
     let record = args.record_signals.as_deref();
     if let Err(error) =
         add_signal_files(&mut app, record, args.replay_signals.as_deref())

@@ -469,9 +469,10 @@ pub fn build_app(setup: LineSetup, options: &RunOptions) -> App {
         });
     });
     // The five fixed schedules run 3600 times per update, and four of them
-    // are empty. Coordinating threads for so little work costs more than the
-    // work, so they get the single-threaded executor; `FixedUpdate`, where
-    // the line's systems run, too, unless the options ask for threads.
+    // hold none of the line's systems, only one of Bevy's in
+    // `FixedPostUpdate`. Coordinating threads for so little work costs more
+    // than the work, so they get the single-threaded executor; `FixedUpdate`,
+    // where the line's systems run, too, unless the options ask for threads.
     let mut single_threaded = vec![
         FixedFirst.intern(),
         FixedPreUpdate.intern(),

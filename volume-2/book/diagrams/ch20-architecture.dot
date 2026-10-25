@@ -1,0 +1,34 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5, rankdir=BT];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_bins {
+    label="twin2-app, twin2-edge (binaries)"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    app      [label="twin2-app\nwindow, --physical"];
+    headless [label="twin2-headless\nbatch | --serve | --branches"];
+    tools    [label="twin2-calibrate\ntwin2-compare"];
+    edge_bin [label="twin2-edge\nheadless, slim, on a Pi"];
+  }
+
+  viz      [label="twin2-viz\nTwinVizPlugins (six)\nsignal panel | physical view", fillcolor="#dbeafe", color="#1d4ed8"];
+  physics  [label="twin2-physics\nbelts | robot cell | watch\nvehicles | cell_io", fillcolor="#dbeafe", color="#1d4ed8"];
+  outside  [label="twin2-protocols, twin2-recording\nOPC UA | Modbus | MQTT | nodes\nMCAP | controller in the loop", fillcolor="#dbeafe", color="#1d4ed8"];
+  control  [label="twin2-control\nbuilt-in rules | Rhai | external", fillcolor="#dbeafe", color="#1d4ed8"];
+  scenarios [label="twin2-scenarios\nfiles | loading state | saving", fillcolor="#dbeafe", color="#1d4ed8"];
+  signals  [label="twin2-signals, twin2-io\nsensors | actuators | sources | links", fillcolor="#dbeafe", color="#1d4ed8"];
+  core     [label="twin2-core\nTwinModelPlugin | TwinSimPlugin\nTwinSignalsPlugin", fillcolor="#dcfce7", color="#15803d"];
+
+  app -> viz; app -> physics; app -> control; app -> scenarios;
+  headless -> outside; headless -> physics; headless -> control; headless -> scenarios;
+  tools -> physics;
+  edge_bin -> headless [style=dashed, label=" same source,\n no window\n or physics"];
+
+  viz -> core [label=" reads; writes\n RunState"];
+  physics -> core [label=" Transport\n LineExit", color="#b91c1c", fontcolor="#b91c1c"];
+  control -> core [label=" Controllers", color="#b91c1c", fontcolor="#b91c1c"];
+  scenarios -> core [label=" LineConfig\n SavedExtras", color="#b91c1c", fontcolor="#b91c1c"];
+  outside -> signals [label=" sources", color="#b91c1c", fontcolor="#b91c1c"];
+  core -> signals [label=" simulation\n source"];
+}

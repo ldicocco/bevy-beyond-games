@@ -1381,7 +1381,7 @@ the same lead time and an average WIP of 8.35, in 0.13 s: 28,000 times real time
 
 The window adds the physical mode's view before the twin's own, because the view sizes
 its part meshes when it is built (where the view starts, `--view`, is Chapter 9's,
-and `--obstacle-at` Chapter 10's):
+with a view of the whole plant from Chapter 20, and `--obstacle-at` Chapter 10's):
 
 ```rust
 // `--physical`: belts and parts in Avian, and their view. Before the
@@ -1396,6 +1396,7 @@ if let Err(error) = add_physics(&mut app, args.physical)
 if args.physical {
     let start = match args.view.as_str() {
         "cell" => PhysicalViewStart::RobotCell,
+        "hall" => PhysicalViewStart::Hall,
         _ => PhysicalViewStart::FirstBelt,
     };
     app.add_plugins(TwinPhysicsViewPlugin)

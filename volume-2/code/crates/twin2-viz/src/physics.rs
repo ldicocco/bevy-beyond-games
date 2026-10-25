@@ -6,6 +6,7 @@
 //! colliders, the belts' entry lasers and jammed parts are drawn, and `J`
 //! lays an obstacle across the first belt (and clears it again). Since
 //! Chapter 12, the vehicles after the line, their track and their fields.
+//! Since Chapter 20, a view of the whole plant to start from.
 //!
 //! Required: `TwinScenePlugin` and `TwinSelectionPlugin` (both in
 //! `TwinVizPlugins`), and `twin2_physics::TwinPhysicsPlugin` and
@@ -18,10 +19,13 @@ use bevy::camera_controller::pan_orbit_camera::prelude::*;
 use bevy::color::palettes::tailwind;
 use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
+use twin2_core::prelude::{LineConfig, Station};
 use twin2_physics::mechanisms::{ArmPart, ArmShape};
 use twin2_physics::robot_cell::{Finished, RobotCell};
 use twin2_physics::sensing::DistanceSensor;
 use twin2_physics::transport::{Fixture, FixtureKind, OnBelt, PhysicalBelt};
+use twin2_physics::vehicles::body::world_at;
+use twin2_physics::vehicles::track::TrackNode;
 use twin2_physics::watch::{
     BodyOf, Jammed, Obstacle, QueueLaser, StationBody, drop_obstacle, first_belt,
 };
@@ -37,6 +41,8 @@ pub enum PhysicalViewStart {
     FirstBelt,
     /// Next to the robot cell after the line (Chapter 9).
     RobotCell,
+    /// The whole hall, where the discrete mode's view starts (Chapter 20).
+    Hall,
 }
 
 /// The physical mode's view.
@@ -67,6 +73,7 @@ impl Plugin for TwinPhysicsViewPlugin {
                     toggle_debug_layer,
                     look_at_first_belt,
                     look_at_robot_cell,
+                    look_at_hall,
                     pick_station_bodies,
                     draw_watch,
                     toggle_obstacle,
@@ -240,6 +247,50 @@ fn look_at_robot_cell(
     let foot = column.translation() * Vec3::new(1.0, 0.0, 1.0);
     let target = foot + Vec3::new(-0.35, 0.8, 0.35);
     let eye = foot + Vec3::new(-1.9, 2.0, 2.0);
+    let (transform, controller) = &mut *camera;
+    **transform = Transform::from_translation(eye).looking_at(target, Vec3::Y);
+    controller.last_anchor_depth = -f64::from(eye.distance(target));
+}
+
+/// With `PhysicalViewStart::Hall`, the view starts above the whole plant:
+/// the stations, the robot cell after them and, on a line with vehicles,
+/// their track (Chapter 20). It waits for the cell, which the track follows.
+fn look_at_hall(
+    start: Res<PhysicalViewStart>,
+    config: Option<Res<LineConfig>>,
+    stations: Query<&GlobalTransform, With<Station>>,
+    columns: Query<(&ArmShape, &GlobalTransform)>,
+    nodes: Query<&TrackNode>,
+    mut camera: Single<(&mut Transform, &mut PanOrbitCamera)>,
+    mut done: Local<bool>,
+) {
+    let column = columns
+        .iter()
+        .find(|(shape, _)| shape.part == ArmPart::Column);
+    // No configuration yet while the plant loads: wait for it, too.
+    let waiting_for_track =
+        config.is_none_or(|config| config.vehicles.is_some() && nodes.is_empty());
+    if *start != PhysicalViewStart::Hall
+        || *done
+        || column.is_none()
+        || waiting_for_track
+    {
+        return;
+    }
+    *done = true;
+    let points: Vec<Vec3> = stations
+        .iter()
+        .map(GlobalTransform::translation)
+        .chain(column.map(|(_, at)| at.translation()))
+        .chain(nodes.iter().map(|node| world_at(node.at, 0.0)))
+        .collect();
+    let (min, max) = points.iter().fold(
+        (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)),
+        |(min, max), p| (min.min(*p), max.max(*p)),
+    );
+    let target = (min + max) / 2.0 * Vec3::new(1.0, 0.0, 1.0);
+    let extent = (max - min).max_element();
+    let eye = target + Vec3::new(0.0, 0.9, 0.44) * (1.6 * extent + 6.0);
     let (transform, controller) = &mut *camera;
     **transform = Transform::from_translation(eye).looking_at(target, Vec3::Y);
     controller.last_anchor_depth = -f64::from(eye.distance(target));

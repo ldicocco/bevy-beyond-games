@@ -40,7 +40,8 @@ scope. The plan behind the volume, with the order in which its chapters are writ
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter
 (`crates/chNN-*`). The crates that turn the twin into an engineering tool will join
-them, on a tagged release of Volume 2's `twin2-*` crates. Run everything from
+them, on a tagged release of Volume 2's `twin2-*` crates, the first of which is
+`volume-2-twin-0.1.0` (Volume 2, Chapter 20, preliminary). Run everything from
 `volume-3/code/`, for example
 `cargo run -p ch02-workbench --example ch02_workbench`.
 

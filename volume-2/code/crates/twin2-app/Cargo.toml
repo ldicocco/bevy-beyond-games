@@ -25,6 +25,13 @@ name = "twin2-calibrate"
 path = "src/bin/twin2-calibrate.rs"
 required-features = ["physics"]
 
+# Checks the twin against Volume 1's twin and its two modes against each
+# other (Volume 2, Chapter 20).
+[[bin]]
+name = "twin2-compare"
+path = "src/bin/twin2-compare.rs"
+required-features = ["physics"]
+
 [dependencies]
 # ANCHOR: app_bevy
 # Bevy as the headless binary needs it: the twin's crates' features (see

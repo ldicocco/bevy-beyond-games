@@ -25,7 +25,7 @@
 //!   (`twin2-scenarios` loads the configuration files) inserts the
 //!   `LineConfig` and moves the app on to `Ready` or `Failed`.
 
-use bevy::ecs::schedule::SingleThreadedExecutor;
+use bevy::ecs::schedule::{ScheduleLabel, SingleThreadedExecutor};
 use bevy::prelude::*;
 use bevy_rand::prelude::EntropyPlugin;
 
@@ -247,13 +247,28 @@ impl Plugin for TwinSimPlugin {
             ),
         );
 
+        // ANCHOR: fixed_executors
         // A tick is a short chain of small systems over a handful of
         // entities: far too little work to spread over threads. The
         // single-threaded executor skips the coordination overhead; it made
         // headless runs three to four times faster on the author's machine.
-        app.edit_schedule(FixedUpdate, |schedule| {
-            schedule.set_executor(SingleThreadedExecutor::new());
-        });
+        // The other four fixed schedules run as often. In the discrete mode
+        // they hold only a few of Bevy's own systems (`FixedPostUpdate` one
+        // that tells the message queues a fixed step ran), and on the default
+        // executor they cost more than the tick (Volume 2, Chapter 20), so
+        // they get it too.
+        for schedule in [
+            FixedFirst.intern(),
+            FixedPreUpdate.intern(),
+            FixedUpdate.intern(),
+            FixedPostUpdate.intern(),
+            FixedLast.intern(),
+        ] {
+            app.edit_schedule(schedule, |schedule| {
+                schedule.set_executor(SingleThreadedExecutor::new());
+            });
+        }
+        // ANCHOR_END: fixed_executors
 
         // One simulation tick. The chain makes the order explicit; Bevy
         // inserts sync points between the sets, so commands (spawned and

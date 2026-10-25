@@ -15,8 +15,10 @@ production-line twin.
 written; their crates support Bevy 0.20 or do not depend on Bevy, and the physics
 chapters use Avian 0.8, its release for Bevy 0.20. Chapters 12 and 18 are written but
 for one section each: free navigation, which waits for a navigation crate, and Copper.
-The capstone comes last; until then the book prints its **sketch**, which fixes its
-scope. The plan behind the volume is
+The capstone, Chapter 20, is written in a preliminary version, before the volume's
+cutoff for crates in mid-January 2027, so that Volume 3 can build on the twin: the
+`twin2-*` crates as it describes them are the twin's release 0.1.0, tagged
+`volume-2-twin-0.1.0`. It is revised after the cutoff. The plan behind the volume is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter

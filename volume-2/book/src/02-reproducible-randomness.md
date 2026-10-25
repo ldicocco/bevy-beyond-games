@@ -723,9 +723,10 @@ thread, exactly as in the parameter sweep of Volume 1, Chapter 11:
 ```
 
 Each app also switches all five fixed-step schedules, not only `FixedUpdate`, to the
-single-threaded executor (`build_app` in `src/line.rs`): four of them are empty, run
-3,600 times per update, and coordinating threads for nothing made a run about five
-times slower. The whole program takes about ten seconds on the author's machine:
+single-threaded executor (`build_app` in `src/line.rs`): four of them hold none of the
+line's systems, only one small system of Bevy's own in `FixedPostUpdate`, run 3,600
+times per update, and coordinating threads for so little made a run about five times
+slower. The whole program takes about ten seconds on the author's machine:
 
 ```sh
 cargo run -p ch02-randomness --example ch02_replications

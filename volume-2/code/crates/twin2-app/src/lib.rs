@@ -3,8 +3,9 @@
 //! dashboard of the headless binary (`dashboard`, Volume 2, Chapter 15), its
 //! protocol servers (`protocols`, Volume 2, Chapter 13), recording and
 //! replaying the twin's signals (`signal_files`, Chapters 6 and 17), shadow
-//! mode (`shadow`, Chapter 17) and the ESP32 nodes that feed it (`nodes`,
-//! Chapter 14).
+//! mode (`shadow`, Chapter 17), the ESP32 nodes that feed it (`nodes`,
+//! Chapter 14), and the replications and statistics of `twin2-compare`
+//! (`compare` and `stats`, Chapter 20).
 //!
 //! The plants live in this crate's `assets` folder: `plants/<plant>.assets.ron`
 //! names the line, layout and tag map files in `plant/` (Volume 2, Chapter 1).
@@ -18,12 +19,14 @@ use twin2_control::prelude::*;
 use twin2_core::prelude::*;
 use twin2_scenarios::prelude::*;
 
+pub mod compare;
 pub mod dashboard;
 pub mod in_the_loop;
 pub mod nodes;
 pub mod protocols;
 pub mod shadow;
 pub mod signal_files;
+pub mod stats;
 
 use in_the_loop::CellNodeLink;
 use nodes::NodeOption;
@@ -86,7 +89,8 @@ pub struct Args {
     /// (`--physical`, Volume 2, Chapter 8).
     pub physical: bool,
     /// Window, physical mode: where the view starts, `belt` (the line's
-    /// first belt) or `cell` (the robot cell, Volume 2, Chapter 9).
+    /// first belt), `cell` (the robot cell, Volume 2, Chapter 9) or `hall`
+    /// (the whole plant, Chapter 20).
     pub view: String,
     /// Physical mode: lay an obstacle across the first belt after this many
     /// simulated minutes, for the jam watch (`--obstacle-at`, Volume 2,

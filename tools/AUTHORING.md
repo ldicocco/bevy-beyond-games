@@ -85,8 +85,11 @@ generated: edit `book/src/` and rebuild them (see the README). A chapter listed 
 
 - Each volume's code is a Cargo workspace of its own, so a volume's dependencies
   never change another volume's build. Volume 2 and 3 crates do not depend on
-  Volume 1's. Volume 3's twin pieces will depend on a tagged release of Volume 2's
-  twin crates; until that tag exists, no Volume 3 crate depends on Volume 2.
+  Volume 1's. Volume 3's twin pieces depend on a tagged release of Volume 2's twin
+  crates, `volume-2-twin-<version>` (the first, `volume-2-twin-0.1.0`, is the
+  preliminary release of Volume 2, Chapter 20); no other Volume 3 crate depends on
+  Volume 2. A change to a `twin2-*` crate that Volume 3 needs becomes a new release
+  and a new tag.
 - Code follows the workspace's `rustfmt.toml` (`max_width = 88`, so that lines fit
   on a printed page). Run `cargo fmt` from the volume's `code/`; CI checks it.
 - Shared fonts (OFL licensed) are in `code/examples/assets/fonts/`.

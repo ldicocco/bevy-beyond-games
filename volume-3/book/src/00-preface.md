@@ -54,7 +54,8 @@ chapters ask of crates: what they cost, and what they leave out.
 Volume 2's twin has the interface it inherited from Volume 1: Feathers and BSN panels, a
 hand-built inspector, a camera that knows only the mouse, keys read directly. Most
 chapters of this volume build one piece of a new one, in crates beside Volume 2's, on a
-tagged release of Volume 2's `twin2-*` crates:
+tagged release of Volume 2's `twin2-*` crates (the first, `volume-2-twin-0.1.0`, is the
+release that Volume 2, Chapter 20 describes):
 
 - `twin2-workbench`, the docked workbench, with the inspector, tables and plots, file
   dialogs, localization and input actions (Chapters 1, 2 and 5);

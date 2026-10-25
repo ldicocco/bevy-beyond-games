@@ -20,6 +20,7 @@ use crate::kpi::{KpiHistory, LineKpis};
 use crate::sim::PartSerials;
 
 // ANCHOR: line_relationship
+// ANCHOR: line_entity
 /// Marker for the entity that represents a whole production line.
 /// Its human-readable name is stored in Bevy's `Name` component.
 ///
@@ -42,6 +43,7 @@ pub fn line_state<T: Component>(world: &World) -> &T {
         .and_then(|mut lines| lines.single(world).ok())
         .unwrap_or_else(|| panic!("no line with a {}", std::any::type_name::<T>()))
 }
+// ANCHOR_END: line_entity
 
 /// The same, to change it.
 pub fn line_state_mut<T: Component<Mutability = Mutable>>(

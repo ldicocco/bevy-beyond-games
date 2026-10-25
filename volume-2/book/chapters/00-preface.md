@@ -124,11 +124,11 @@ assumes the whole volume.
 This is a preliminary edition. Chapters 1–11, 13–17 and 19 are written: their crates
 support Bevy 0.20 or do not depend on Bevy at all. Chapters 12 and 18 are written but
 for one section each, which waits for a crate with a Bevy 0.20 release: free navigation
-in Chapter 12, Copper in Chapter 18. The capstone is written last. Until it is written,
-it appears as a **sketch**: a short plan of the chapter, with draft prose where the
-content was already defined, the programs it will build, and the open questions to
-settle before writing. The sketch says so on its first lines, and so do the two planned
-sections.
+in Chapter 12, Copper in Chapter 18. Each of the two sections appears as a **sketch**: a
+short plan, with the programs it will build, which says so on its first lines. The
+capstone, Chapter 20, is written in a preliminary version, so that Volume 3 can build on
+the twin before this volume's cutoff for crates in mid-January 2027; it is checked
+whenever an earlier chapter changes, and revised after the cutoff.
 
 Where a written chapter shows a result that can only come from real hardware (an
 ESP32 on the bench, a Raspberry Pi next to the line), and that result has not been

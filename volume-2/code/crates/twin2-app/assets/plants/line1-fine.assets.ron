@@ -1,0 +1,7 @@
+// Line 1 at the physical mode's step, 1/64 s, in the discrete mode too
+// (Volume 2, Chapter 20). It shares line 1's layout and tag map.
+({
+    "line": File(path: "plant/line1-fine.line.toml"),
+    "layout": File(path: "plant/line1.layout.toml"),
+    "tags": File(path: "plant/line1.tags.csv"),
+})
