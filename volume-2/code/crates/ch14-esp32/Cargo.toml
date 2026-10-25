@@ -45,8 +45,7 @@ futures-util = "0.3"
 # The panel (Volume 1, Chapter 23).
 bevy_egui = { workspace = true }
 egui_plot = { workspace = true }
-# The firmware itself in an emulator of the ESP32-S3 (esp32sim, from GitHub;
-# two of its crates patched, see the workspace's `[patch]`).
+# The firmware itself in an emulator of the ESP32-S3 (esp32sim, from GitHub).
 esp32s3 = { workspace = true }
 esp-soc = { workspace = true }
 esp-periph = { workspace = true }

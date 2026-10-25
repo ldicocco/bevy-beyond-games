@@ -82,6 +82,32 @@ once`. `PeriodicTimer::start` checked in esp-hal 1.2.2 (`src/timer/mod.rs`: `res
 >   the firmware here needed; I can add a reading from an S3 there once an SHT40 is
 >   wired.
 
+### Merged (24 and 25 October)
+
+`joakimeriksson` merged #282 on 24 October, 21:31 UTC, and #281 on 25 October, 08:19
+UTC; upstream `main` is at `f1b5c5d5`, the merge of #281. Every fix the book carried is
+there (the I²C one as #282 wrote it), so on 25 October the book moved its `rev` to
+`f1b5c5d5` and removed `volume-2/code/vendor/esp32sim/` and the `[patch]` section. No
+release includes the fixes yet (`v0.3.0` is older). Issue #280 is still open: #281
+"addresses items 1, 2 and 4", #282 does not name it, and item 5 (CPENABLE) is not in
+`main` (the core still resets it to 0), so the book still sets it from the host.
+
+**A comment on #280**, posted with the author's approval on 25 October, 12:28 UTC, from
+`ldicocco`, paragraphs unwrapped
+([comment 6397641529](https://github.com/mikroverk/esp32sim/issues/280#issuecomment-6397641529));
+the issue stays open for item 5, the only place upstream that tracks it:
+
+> #281 and #282 are merged, which covers items 1 to 4:
+>
+> - 1 (SYSTIMER) and 2 (timer-group alarms): #281
+> - 3 (I2C `SR.resp_rec`): #282
+> - 4 (S3 byte access to the radio's analog registers): #281
+>
+> The firmware from the report now runs on `main` (`f1b5c5d5`) with no patched crates,
+> CPENABLE still set from the host. That leaves item 5, which was taken on in the review
+> of #281, so I'll leave this open for it, unless you'd rather track it in an issue of
+> its own and close this one.
+
 Drafts for <https://github.com/mikroverk/esp32sim>, read before anything was
 published. They report what Volume 2, Chapter 14 needed to run its `esp-hal` firmware in
 esp32sim; the book carries the same fixes in `volume-2/code/vendor/esp32sim/` until they

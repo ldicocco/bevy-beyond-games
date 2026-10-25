@@ -300,6 +300,7 @@ impl Drop for EmuNode {
 }
 
 /// The chip, with or without the bench, as one thing to step.
+#[allow(clippy::large_enum_variant)] // one per node thread, on its stack
 enum Emulated {
     Bench(EmulatedBench),
     Bare(Esp32s3),

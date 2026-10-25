@@ -1869,9 +1869,8 @@ esp32sim is not on crates.io, so the workspace takes its crates from GitHub, at 
 commit. Firmware built with `esp-hal` needed fixes to some of its models, which ESP-IDF
 firmware, its main test material, never exercised: the reset values of the system timer
 and the timer groups, the timer groups' prescaler and alarms, a status bit of the I²C
-controller, and byte-wide access to the radio's registers. Until they are released, the
-workspace's `[patch]` section replaces the two crates they touch with patched copies,
-in `code/vendor/esp32sim/`, whose README lists the fixes.
+controller, and byte-wide access to the radio's registers. They went upstream in
+October 2026, and the commit the workspace names includes them.
 
 The emulator needs two files. One is the image of the whole flash, as `espflash`
 writes it with `--merge`: bootloader, partition table and application, at their

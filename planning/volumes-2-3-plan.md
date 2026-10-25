@@ -189,7 +189,7 @@ numbers below are the current ones, per volume.
 | 30 | Volume 3's code **depends on a tagged release** of Volume 2's `twin2-*` crates, and copies a crate only if it must change it. |
 | 31 | **Run state as data, loading as a state:** the line entity holds whether the twin runs (refactoring 10); `SimState` follows it, as a sub-state of an application state that handles loading (refactoring 12). |
 | 32 | **Realistic rendering, split by readiness** (23 October; questions D1 and D2 of `realistic-rendering-proposal.md`): Volume 3, Chapter 13 becomes *Realistic Views*, with what runs on every desktop on Bevy 0.20 and path-traced stills, and keeps the scanned hall as its last section; a Volume 4 takes real-time ray tracing, DLSS and the game technologies (open decision 33). The author's hardware stays the Mac (question D5). |
-| 34 | Readers without a board run the firmware itself in **esp32sim**, an ESP32 emulator in Rust (23 October): its crates from GitHub at one commit, the two that need fixes for `esp-hal` firmware patched in `volume-2/code/vendor/esp32sim/` until the fixes are released upstream. |
+| 34 | Readers without a board run the firmware itself in **esp32sim**, an ESP32 emulator in Rust (23 October): its crates from GitHub at one commit, which includes the fixes `esp-hal` firmware needed (upstream since 25 October; until then, patched copies in `volume-2/code/vendor/esp32sim/`). |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Volume 1's Chapter 27 includes.
@@ -2029,6 +2029,38 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 25 October 2026: esp32sim's fixes upstream
+
+The author reported #281 merged. `joakimeriksson` merged #282 (the I²C fix, by
+`aljamund`) on 24 October, 21:31 UTC, and #281 on 25 October, 08:19 UTC; upstream `main`
+is at `f1b5c5d5`, the merge of #281. No release includes them yet (`v0.3.0` is older).
+
+- **Checked:** every fix in `volume-2/code/vendor/esp32sim/` is in `f1b5c5d5`, compared
+  file by file: SYSTIMER, the timer groups (with the comment of 24 October) and the S3's
+  radio byte access from #281, the I²C `SR.resp_rec` from #282 (the same expression, its
+  own comment and test). The other differences are newer upstream work (the ESP32-P4
+  series, nearby Wi-Fi networks). CPENABLE (item 5 of #280) is not in `main`: the core
+  still resets it to 0, so `emu::Esp32s3::enable_fpu` stays.
+- **Code:** the three esp32sim dependencies at `rev = "f1b5c5d5…"`; the `[patch]`
+  section, `exclude = ["vendor"]` and `volume-2/code/vendor/esp32sim/` (66 files)
+  removed; `Cargo.lock` changes the five esp32sim sources only. `ch14-esp32`'s manifest
+  comment no longer names `[patch]`. `emu::Emulated` gets `#[allow(clippy::
+  large_enum_variant)]`, as `ch16-raspberry-pi` and `twin2-protocols` do: clippy with
+  `-D warnings` already failed on it at `edc5106` (a 384-byte gap), unrelated to the move.
+- **Runs, images rebuilt** (`cargo +esp-1.98`, `node.bin` and `cell.bin`):
+  `ch14_emulated_node firmware/node.bin` prints the book's block unchanged, line for line;
+  `ch14_serial_node --emulated` the same events, boot times (7145 and 7218 µs) and
+  readings, its real-time stamps within 10 ms; Chapter 19's emulated 90 s the book's grip,
+  pack and cycle lines to the hundredth, round trip 2.49 ms (median), 3.43 ms (99 %),
+  3.84 ms at most (the book's 2.43, 3.53 and 4.72 ms vary by run).
+- **Text changed:** Volume 2, Chapter 14 ("The firmware in an emulator": the fixes are
+  upstream, no patched copies); decision 34; `planning/esp32sim-upstream.md` (merged).
+- **Checks:** `cargo test -p ch14-esp32`, clippy with `-D warnings` on it, `cargo fmt
+  --check` in both workspaces; `build_book.py check` and `all --volume 2`.
+- **Upstream:** issue #280 stays open, since neither pull request closes it and item 5 is
+  not in `main`. A comment there saying what was merged was posted with the author's
+  approval at 12:28 UTC (`esp32sim-upstream.md`).
 
 ### 24 October 2026: the cell's controller on the board for five minutes
 

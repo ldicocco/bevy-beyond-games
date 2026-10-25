@@ -5,8 +5,6 @@ resolver = "3"
 # whole build. The twin's version 2 lives in the `twin2-*` crates. The ESP32
 # firmware is not a member: it builds for another target, in `firmware/`.
 members = ["crates/*"]
-# Patched copies of third-party crates (see `[patch]` below), not members.
-exclude = ["vendor"]
 # Commands without `-p` only select the twin's binaries. Without this, Cargo
 # would unify Bevy's features across every crate in the workspace and recompile
 # Bevy whenever any crate changes them (Volume 1, Chapter 28).
@@ -87,9 +85,9 @@ mcap = "0.26.0"
 petgraph = "0.8.3"   # Chapter 12
 # The ESP32 emulator of Chapter 14 (esp32sim), not on crates.io: its crates
 # from GitHub, at one commit.
-esp-soc = { git = "https://github.com/mikroverk/esp32sim", rev = "20117b0813ad3e9a1a6e5379794e1ad89290bda1" }
-esp-periph = { git = "https://github.com/mikroverk/esp32sim", rev = "20117b0813ad3e9a1a6e5379794e1ad89290bda1" }
-esp32s3 = { git = "https://github.com/mikroverk/esp32sim", rev = "20117b0813ad3e9a1a6e5379794e1ad89290bda1" }
+esp-soc = { git = "https://github.com/mikroverk/esp32sim", rev = "f1b5c5d5ee218842de82af6ee5abda33429c97f7" }
+esp-periph = { git = "https://github.com/mikroverk/esp32sim", rev = "f1b5c5d5ee218842de82af6ee5abda33429c97f7" }
+esp32s3 = { git = "https://github.com/mikroverk/esp32sim", rev = "f1b5c5d5ee218842de82af6ee5abda33429c97f7" }
 
 # Bevy is slow in a fully unoptimized build. These settings keep our own code
 # quick to compile (opt-level 1) while optimizing all dependencies, including
@@ -99,10 +97,3 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 3
-
-# Two of esp32sim's crates need fixes that are not upstream yet before the
-# book's firmware runs in it: patched copies replace them, in vendor/esp32sim/
-# (its README lists the fixes). Remove this once they are released.
-[patch."https://github.com/mikroverk/esp32sim"]
-esp-periph = { path = "vendor/esp32sim/esp-periph" }
-esp32s3 = { path = "vendor/esp32sim/esp32s3" }
