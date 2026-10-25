@@ -1,0 +1,534 @@
+(
+  resources: {
+    "twin::AlarmLog": (
+      recent: [
+        (
+          at_s: 6395.5,
+          station: "Mill",
+          text: "back in operation",
+        ),
+        (
+          at_s: 6233.5,
+          station: "Mill",
+          text: "DOWN, repair ~3 min",
+        ),
+        (
+          at_s: 6018.0,
+          station: "Saw",
+          text: "back in operation",
+        ),
+        (
+          at_s: 5746.5,
+          station: "Saw",
+          text: "DOWN, repair ~5 min",
+        ),
+        (
+          at_s: 5243.5,
+          station: "Mill",
+          text: "back in operation",
+        ),
+        (
+          at_s: 5111.0,
+          station: "Mill",
+          text: "DOWN, repair ~2 min",
+        ),
+        (
+          at_s: 842.5,
+          station: "Saw",
+          text: "back in operation",
+        ),
+        (
+          at_s: 482.0,
+          station: "Saw",
+          text: "DOWN, repair ~6 min",
+        ),
+      ],
+      failures: 4,
+      repairs: 4,
+    ),
+    "twin::KpiHistory": (
+      hours: [
+        (
+          hour: 1,
+          good_in_hour: 63,
+          scrapped_in_hour: 1,
+          wip: 9,
+          throughput_per_hour: 63.0,
+          avg_lead_time_min: 7.284920634920635,
+          line_oee: 0.86625,
+        ),
+        (
+          hour: 2,
+          good_in_hour: 54,
+          scrapped_in_hour: 3,
+          wip: 9,
+          throughput_per_hour: 58.5,
+          avg_lead_time_min: 7.956196581196581,
+          line_oee: 0.804375,
+        ),
+      ],
+    ),
+    "twin::LineKpis": (
+      sim_seconds: 7200.0,
+      completed: 117,
+      scrapped: 4,
+      wip: 9,
+      wip_area: 60037.0,
+      lead_time_sum_s: 55852.5,
+      departed_time_sum_s: 57612.0,
+      throughput_per_hour: 58.5,
+      avg_lead_time_min: 7.956196581196581,
+      avg_wip: 8.338472222222222,
+      line_oee: 0.804375,
+    ),
+    "twin::PartSerials": (
+      released: 130,
+    ),
+    "twin::ScenarioInfo": (
+      format: 1,
+      name: "line1 after 2 h",
+      note: "the demo line after 2 h, saved by format 1",
+      line: "Line 1 - pump housings",
+      structure: "e6bd0ab1f6c41ac5",
+      run: 1,
+      run_time_s: 7200.0,
+    ),
+  },
+  entities: {
+    4294967099: (
+      components: {
+        "bevy_ecs::name::Name": "Part 130",
+        "twin::Part": (
+          serial: 130,
+          released_at: 7163.5,
+        ),
+      },
+    ),
+    4294967100: (
+      components: {
+        "bevy_ecs::name::Name": "Part 129",
+        "twin::Part": (
+          serial: 129,
+          released_at: 7121.5,
+        ),
+      },
+    ),
+    4294967101: (
+      components: {
+        "bevy_ecs::name::Name": "Part 128",
+        "twin::Part": (
+          serial: 128,
+          released_at: 7047.0,
+        ),
+      },
+    ),
+    4294967102: (
+      components: {
+        "bevy_ecs::name::Name": "Part 127",
+        "twin::Part": (
+          serial: 127,
+          released_at: 6987.0,
+        ),
+      },
+    ),
+    4294967103: (
+      components: {
+        "bevy_ecs::name::Name": "Part 126",
+        "twin::Part": (
+          serial: 126,
+          released_at: 6910.5,
+        ),
+      },
+    ),
+    4294967104: (
+      components: {
+        "bevy_ecs::name::Name": "Part 125",
+        "twin::Part": (
+          serial: 125,
+          released_at: 6861.0,
+        ),
+      },
+    ),
+    4294967105: (
+      components: {
+        "bevy_ecs::name::Name": "Part 124",
+        "twin::Part": (
+          serial: 124,
+          released_at: 6808.5,
+        ),
+      },
+    ),
+    4294967106: (
+      components: {
+        "bevy_ecs::name::Name": "Part 123",
+        "twin::Part": (
+          serial: 123,
+          released_at: 6763.0,
+        ),
+      },
+    ),
+    4294967107: (
+      components: {
+        "bevy_ecs::name::Name": "Part 122",
+        "twin::Part": (
+          serial: 122,
+          released_at: 6713.5,
+        ),
+      },
+    ),
+    4294967223: (
+      components: {
+        "bevy_ecs::name::Name": "Conveyor 3 -> 4",
+        "twin::Conveyor": (
+          capacity: 4,
+          transit_s: 20.0,
+          load: [],
+        ),
+        "twin::FromStation": (4294967230),
+        "twin::ToStation": (4294967226),
+      },
+    ),
+    4294967226: (
+      components: {
+        "bevy_ecs::name::Name": "Inspect",
+        "twin::CycleTimeRng": ((
+          state: b"\xf7kLN4\xee\xf0\xd8\xc9w\x15\xa8\xb76\x07@!\xac\x90G0R\xfb\xec\xa5]JR\x02z\xd8\xf0\x00\x00\x00\x00\x00\x00\x00\x00\xfa\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::FailureRng": ((
+          state: b"\xb1\x9f\xbdvR\xf4K\xf5UX\x14PUSp\x93\xdf%\t\x1dA\x9d\xbb\x1d\xceJ(\xb3,\xe6\x02\x98\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Infeed": (4294967223),
+        "twin::Placement": (
+          floor: (14.0, 0.0, 0.0),
+          size: (2.6, 1.8, 2.6),
+        ),
+        "twin::QualityRng": ((
+          state: b"\x90q\x83f\xe4@;f\x90\x9c\x86\xc4b\x8f\xbe,p\xb1\x8bE\x93\x1a\x03\x91E\xc5p@\xc1*.\xae\x00\x00\x00\x00\x00\x00\x00\x00y\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Reliability": (
+          until_failure_s: 5477.299,
+          repair_left_s: 0.0,
+        ),
+        "twin::RepairRng": ((
+          state: b"\x81#\"\xee\xf6\xd5\xae\xc5\xbe\x85]V\x86s\xec\x86\xf1\xec\xbe\xb6\x14\x93N\xec \x04D\xf3\xbc\xd3\x8f\x11\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Station": (
+          index: 4,
+        ),
+        "twin::StationOf": (4294967240),
+        "twin::StationParams": (
+          mean_cycle_s: 30.0,
+          cycle_cv: 0.25,
+          ideal_cycle_s: 27.0,
+          mtbf_s: 21600.0,
+          mttr_s: 240.0,
+          scrap_rate: 0.02,
+        ),
+        "twin::StationStats": (
+          starved_s: 3531.0,
+          working_s: 3669.0,
+          blocked_s: 0.0,
+          down_s: 0.0,
+          good: 117,
+          scrapped: 4,
+          failures: 0,
+        ),
+        "twin::StationStatus": Working,
+        "twin::WorkSlot": (
+          part: Some(4294967107),
+          remaining_s: 14.9670105,
+        ),
+      },
+    ),
+    4294967227: (
+      components: {
+        "bevy_ecs::name::Name": "Conveyor 2 -> 3",
+        "twin::Conveyor": (
+          capacity: 4,
+          transit_s: 20.0,
+          load: [
+            (
+              part: 4294967106,
+              entered_at: 7190.0,
+            ),
+          ],
+        ),
+        "twin::FromStation": (4294967234),
+        "twin::ToStation": (4294967230),
+      },
+    ),
+    4294967230: (
+      components: {
+        "bevy_ecs::name::Name": "Wash",
+        "twin::CycleTimeRng": ((
+          state: b"\xb4\n\xc81%\xe8\n\x93_\x9e8\xe2\x8d&X\x91\xe7\xbbh\x15\xd7\xc8,\xbe\x89\xcc\x7f\xe8\xfd\xbd\x1e`\x00\x00\x00\x00\x00\x00\x00\x00\xf6\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::FailureRng": ((
+          state: b"\x17\xbd\xf8\xc9\x13\x13\xa6\xaeIH\x88\xac\x08\xdd\xc0\xae%%\xdc\x04T\xff\xd5\xf8\x85\'\xf0\x0cx\x9c\x02\x01\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Infeed": (4294967227),
+        "twin::Outfeed": (4294967223),
+        "twin::Placement": (
+          floor: (7.0, 0.0, 0.0),
+          size: (2.6, 1.8, 2.6),
+        ),
+        "twin::QualityRng": ((
+          state: b"\xe1)\x14E\x99\xa0\xbb*\xfe\xf5I\xbc\xe9IK5\x00U\x13\x81R\x11[&\x13\x80\x1fa\x07(\xa4l\x00\x00\x00\x00\x00\x00\x00\x00x\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Reliability": (
+          until_failure_s: 17156.654,
+          repair_left_s: 0.0,
+        ),
+        "twin::RepairRng": ((
+          state: b"\xaezI\x18\x9dO\xdc\x11g\xc4N\x17\xcbmT\xa3\xb83\xcc\xbf\xba\x9b\x19\x84\x99\xec\x86\xa6\xf2\n|\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Station": (
+          index: 3,
+        ),
+        "twin::StationOf": (4294967240),
+        "twin::StationParams": (
+          mean_cycle_s: 35.0,
+          cycle_cv: 0.1,
+          ideal_cycle_s: 31.5,
+          mtbf_s: 14400.0,
+          mttr_s: 480.0,
+          scrap_rate: 0.0,
+        ),
+        "twin::StationStats": (
+          starved_s: 2956.5,
+          working_s: 4243.5,
+          blocked_s: 0.0,
+          down_s: 0.0,
+          good: 120,
+          scrapped: 0,
+          failures: 0,
+        ),
+        "twin::StationStatus": Starved,
+        "twin::WorkSlot": (
+          part: None,
+          remaining_s: -0.2759285,
+        ),
+      },
+    ),
+    4294967231: (
+      components: {
+        "bevy_ecs::name::Name": "Conveyor 1 -> 2",
+        "twin::Conveyor": (
+          capacity: 4,
+          transit_s: 20.0,
+          load: [],
+        ),
+        "twin::FromStation": (4294967238),
+        "twin::ToStation": (4294967234),
+      },
+    ),
+    4294967234: (
+      components: {
+        "bevy_ecs::name::Name": "Drill",
+        "twin::CycleTimeRng": ((
+          state: b"c\x0c\x87b\xcb \xcey\x98R\x946#\xb8F\xfa\x80j\x06\xbe\"P\x04\xa7\xd8T\xa3\xf3k@\xcf0\x00\x00\x00\x00\x00\x00\x00\x00\xf6\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::FailureRng": ((
+          state: b"$\xdbN\xcd 0\xf1\xe5c\xb6\xde\xc1\x19\xday\x880Y\xdaai\xeb/\x81\xb3\xa5\x82\xa1\x81\x0e3\xd4\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Infeed": (4294967231),
+        "twin::Outfeed": (4294967227),
+        "twin::Placement": (
+          floor: (0.0, 0.0, 0.0),
+          size: (2.6, 1.8, 2.6),
+        ),
+        "twin::QualityRng": ((
+          state: b"b\x03:q2w\x98\x17\xfd~X\x03\xe9eb!\x18\xdc\xe6\x82h\xc2\xdaQ\x00\x9d\x11\x18\xb2\xbc\x83\xdf\x00\x00\x00\x00\x00\x00\x00\x00w\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Reliability": (
+          until_failure_s: 35785.504,
+          repair_left_s: 0.0,
+        ),
+        "twin::RepairRng": ((
+          state: b"\xb7\x04\x81\x80J\xd0\xa5\xc9k\xe8\xf3\x04\x015_\xe9\x01\x1e\xfa \xd8\xee\x04\xd4I\x8a\xdaP\xba\xd4\x05\xed\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Station": (
+          index: 2,
+        ),
+        "twin::StationOf": (4294967240),
+        "twin::StationParams": (
+          mean_cycle_s: 45.0,
+          cycle_cv: 0.2,
+          ideal_cycle_s: 40.5,
+          mtbf_s: 10800.0,
+          mttr_s: 300.0,
+          scrap_rate: 0.005,
+        ),
+        "twin::StationStats": (
+          starved_s: 1743.5,
+          working_s: 5456.5,
+          blocked_s: 0.0,
+          down_s: 0.0,
+          good: 119,
+          scrapped: 0,
+          failures: 0,
+        ),
+        "twin::StationStatus": Working,
+        "twin::WorkSlot": (
+          part: Some(4294967105),
+          remaining_s: 43.59485,
+        ),
+      },
+    ),
+    4294967235: (
+      components: {
+        "bevy_ecs::name::Name": "Conveyor 0 -> 1",
+        "twin::Conveyor": (
+          capacity: 4,
+          transit_s: 20.0,
+          load: [
+            (
+              part: 4294967103,
+              entered_at: 6987.0,
+            ),
+            (
+              part: 4294967102,
+              entered_at: 7047.0,
+            ),
+            (
+              part: 4294967101,
+              entered_at: 7121.5,
+            ),
+            (
+              part: 4294967100,
+              entered_at: 7163.5,
+            ),
+          ],
+        ),
+        "twin::FromStation": (4294967239),
+        "twin::ToStation": (4294967238),
+      },
+    ),
+    4294967238: (
+      components: {
+        "bevy_ecs::name::Name": "Mill",
+        "twin::CycleTimeRng": ((
+          state: b"\x85\xff\x89;\x8cA57\x9cjz0!?<Y`\xcf\xb5\xde\x04\'\xd897\xd7\xce;ye\x89\xd0\x00\x00\x00\x00\x00\x00\x00\x00\xf2\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::FailureRng": ((
+          state: b"\x8d\x94]\x92\xd7\xa9\xbay\x0b\x9b)\xad\xb9\xffNj.\x897+~\xa1\xa6\xa6\t\x808\xa8\xe0\xf5i\xe8\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Infeed": (4294967235),
+        "twin::Outfeed": (4294967231),
+        "twin::Placement": (
+          floor: (-7.0, 0.0, 0.0),
+          size: (2.6, 1.8, 2.6),
+        ),
+        "twin::QualityRng": ((
+          state: b"\xe3O\x12\x9bq\xfc\xc8\xa9\xc8\x83\xd8\xce\r\x1f|\x994h\x99\x1c\x8c\x13xd\xf5\x961\x11\xb6v\x03.\x00\x00\x00\x00\x00\x00\x00\x00v\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Reliability": (
+          until_failure_s: 3845.7544,
+          repair_left_s: -0.4994812,
+        ),
+        "twin::RepairRng": ((
+          state: b"\xd8J*\x0c1\xce\x86\xeb\'<\xaa]\x98\x18C>\x05\xc7|gnm[\x7f\xf5_\xa7c\x1c\xaa\xed\x1a\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Station": (
+          index: 1,
+        ),
+        "twin::StationOf": (4294967240),
+        "twin::StationParams": (
+          mean_cycle_s: 55.0,
+          cycle_cv: 0.2,
+          ideal_cycle_s: 49.5,
+          mtbf_s: 5400.0,
+          mttr_s: 600.0,
+          scrap_rate: 0.01,
+        ),
+        "twin::StationStats": (
+          starved_s: 209.0,
+          working_s: 6696.5,
+          blocked_s: 0.0,
+          down_s: 294.5,
+          good: 118,
+          scrapped: 0,
+          failures: 2,
+        ),
+        "twin::StationStatus": Working,
+        "twin::WorkSlot": (
+          part: Some(4294967104),
+          remaining_s: 30.035683,
+        ),
+      },
+    ),
+    4294967239: (
+      components: {
+        "bevy_ecs::name::Name": "Saw",
+        "twin::CycleTimeRng": ((
+          state: b"\xf4\xc1}\xa9\xd2\x7f\x02\x80\x0b\xdc`\xc0Td\x06\t\xe7\x85}\xc1\"\xba\x9a\xa9Ai9\xc9\xd5m\x0e\xe9\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::FailureRng": ((
+          state: b"\xf0ryk0\xef\x1b\xe4\xae\x1bo\xa3\xea\n\xea\x94\xcc\xae\xc6/c\x9c\xb7M\xf1\x85\x89\xb6/\x05\x18\xb0\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Outfeed": (4294967235),
+        "twin::Placement": (
+          floor: (-14.0, 0.0, 0.0),
+          size: (2.6, 1.8, 2.6),
+        ),
+        "twin::QualityRng": ((
+          state: b"\xa2\xbd\xd0\x13r(l\xe2~\xcdZ\xab\xc5]\x8d\x8b|\x97>\x14\x02\xe0\x8f\x98S\xfc\x85\xdc\x9dI\x02D\x00\x00\x00\x00\x00\x00\x00\x00z\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Reliability": (
+          until_failure_s: 1099.01,
+          repair_left_s: -0.18084717,
+        ),
+        "twin::RepairRng": ((
+          state: b"\xc1Y\xf0\xc2\xe2\xe7\t\x06\xb6\xf4\x19\xe2\x9d\x8d\xd6\x86u\x1a\xb3\'J\x00\x91\xa4l\x83\x8b\x81+\x0f\xd2v\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "twin::Station": (
+          index: 0,
+        ),
+        "twin::StationOf": (4294967240),
+        "twin::StationParams": (
+          mean_cycle_s: 40.0,
+          cycle_cv: 0.15,
+          ideal_cycle_s: 36.0,
+          mtbf_s: 7200.0,
+          mttr_s: 360.0,
+          scrap_rate: 0.005,
+        ),
+        "twin::StationStats": (
+          starved_s: 0.5,
+          working_s: 4825.0,
+          blocked_s: 1742.5,
+          down_s: 632.0,
+          good: 122,
+          scrapped: 0,
+          failures: 2,
+        ),
+        "twin::StationStatus": Blocked,
+        "twin::WorkSlot": (
+          part: Some(4294967099),
+          remaining_s: -0.3557129,
+        ),
+      },
+    ),
+    4294967240: (
+      components: {
+        "bevy_ecs::name::Name": "Line 1 - pump housings",
+        "twin::LineRun": (
+          number: 1,
+          started_at_s: 0.0,
+        ),
+        "twin::LineStations": ([
+          4294967239,
+          4294967238,
+          4294967234,
+          4294967230,
+          4294967226,
+        ]),
+        "twin::ProductionLine": (),
+        "twin::RunState": Paused,
+        "twin::SimClock": (
+          now_s: 7200.0,
+        ),
+      },
+    ),
+  },
+)

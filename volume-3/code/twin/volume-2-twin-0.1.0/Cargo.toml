@@ -1,0 +1,99 @@
+[workspace]
+resolver = "3"
+# Every chapter keeps its programs in a crate of its own (`crates/chNN-*`), so a
+# third-party crate that falls behind a Bevy release blocks one chapter, not the
+# whole build. The twin's version 2 lives in the `twin2-*` crates. The ESP32
+# firmware is not a member: it builds for another target, in `firmware/`.
+members = ["crates/*"]
+# Commands without `-p` only select the twin's binaries. Without this, Cargo
+# would unify Bevy's features across every crate in the workspace and recompile
+# Bevy whenever any crate changes them (Volume 1, Chapter 28).
+default-members = ["crates/twin2-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# One shared definition of every dependency used by more than one crate, so that
+# each is compiled once and all crates agree on its version. Bevy has the same
+# extra features as in Volume 1: developer tools and hot reloading (`dev`), the
+# Bevy Remote Protocol, the built-in pan/orbit camera, the Feathers widget set,
+# serde support and the settings plugin. A crate adds features it alone needs
+# in its own manifest (`bevy_rand = { workspace = true, features = [...] }`).
+[workspace.dependencies]
+bevy = { version = "0.20.0", features = [
+    "dev",
+    "bevy_remote",
+    "pan_orbit_camera",
+    "bevy_feathers",
+    "serialize",
+    "bevy_settings",
+] }
+
+# Ecosystem crates for Bevy 0.20, by chapter.
+bevy_common_assets = "0.18.0"   # Chapter 1
+bevy_asset_loader = "0.28.1"    # Chapter 1
+iyes_progress = "0.18.0"        # Chapter 1
+bevy_rand = "0.16.0"            # Chapter 2
+bevy_prng = "0.16.0"            # Chapter 2
+moonshine-save = "0.8.0"        # Chapter 3
+bevy_mod_scripting = "0.23.0"   # Chapter 4
+bevy_tokio_tasks = { package = "bevy-tokio-tasks", version = "0.20.0" }  # Chapter 5
+bevy_defer = "0.19.0"           # Chapter 5
+bevy_http_client = "0.12.0"     # Chapter 5
+bevy_ratatui = "0.13.0"         # Chapter 15
+# Physics (Part II): Avian 0.8, its release for Bevy 0.20. Without default
+# features here, so that a crate can leave out the ones that bring Bevy's
+# rendering along (Cargo ignores `default-features = false` in a member unless
+# the workspace says it); the chapter crates ask for "default".
+avian3d = { version = "0.8.0", default-features = false }
+avian2d = { version = "0.8.0", default-features = false }   # Chapter 12
+# bevy_egui 0.43 is the release line for Bevy 0.20. egui_plot must use the same
+# egui version (0.36) as bevy_egui: that is egui_plot 0.37, not the newer 0.38,
+# which is on egui 0.37.
+bevy_egui = "0.43.1"
+egui_plot = "0.37.0"
+
+# Crates without a Bevy dependency.
+rand = "0.10.3"
+rand_distr = "0.6.0"
+# The hand-seeded generator of Volume 1's twin, until Chapter 2 replaces it.
+chacha20 = { version = "0.10.0", default-features = false, features = ["rng"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1.1"
+ron = "0.12"
+csv = "1.3"
+anyhow = "1"
+thiserror = "2"
+crossbeam-channel = "0.5"
+tokio = { version = "1.53", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
+tokio-util = "0.7.20"
+ratatui = "0.30.2"
+crossterm = "0.29.0"
+rumqttc = "0.25.1"
+rumqttd = "0.20.0"
+async-opcua = "0.19.0"
+tokio-modbus = "0.17.0"
+postcard = { version = "1.1.3", features = ["use-std"] }
+heapless = { version = "0.9.3", features = ["serde"] }
+serialport = "4.10.1"
+mcap = "0.26.0"
+petgraph = "0.8.3"   # Chapter 12
+# The ESP32 emulator of Chapter 14 (esp32sim), not on crates.io: its crates
+# from GitHub, at one commit.
+esp-soc = { git = "https://github.com/mikroverk/esp32sim", rev = "f1b5c5d5ee218842de82af6ee5abda33429c97f7" }
+esp-periph = { git = "https://github.com/mikroverk/esp32sim", rev = "f1b5c5d5ee218842de82af6ee5abda33429c97f7" }
+esp32s3 = { git = "https://github.com/mikroverk/esp32sim", rev = "f1b5c5d5ee218842de82af6ee5abda33429c97f7" }
+
+# Bevy is slow in a fully unoptimized build. These settings keep our own code
+# quick to compile (opt-level 1) while optimizing all dependencies, including
+# Bevy itself (opt-level 3). See Volume 1, Appendix A.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

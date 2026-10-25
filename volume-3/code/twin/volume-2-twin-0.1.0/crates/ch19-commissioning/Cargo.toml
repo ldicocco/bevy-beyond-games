@@ -1,0 +1,30 @@
+[package]
+name = "ch19-commissioning"
+description = "Virtual commissioning and hardware in the loop: the twin's robot cell under an outside controller (Chapter 19)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# The twin, in its physical mode, with its protocol servers.
+twin2-app = { path = "../twin2-app" }
+twin2-control = { path = "../twin2-control" }
+twin2-core = { path = "../twin2-core" }
+twin2-io = { path = "../twin2-io" }
+twin2-physics = { path = "../twin2-physics" }
+twin2-protocols = { path = "../twin2-protocols", features = ["serial"] }
+twin2-scenarios = { path = "../twin2-scenarios" }
+twin2-signals = { path = "../twin2-signals" }
+# The window: the twin's 3D view with its physical mode, and an egui panel.
+twin2-viz = { path = "../twin2-viz", features = ["physics"] }
+bevy_egui = { workspace = true }
+# The cell's controller, as the ESP32 runs it: the soft PLC runs it too.
+twin2-cell-logic = { path = "../../firmware/twin2-cell-logic" }
+tokio = { workspace = true }
+tokio-modbus = { workspace = true, default-features = false, features = ["tcp"] }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

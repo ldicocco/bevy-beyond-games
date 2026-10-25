@@ -1,0 +1,22 @@
+[package]
+name = "ch05-async"
+description = "Async ecosystems: tokio, bevy_defer and HTTP as messages (Chapter 5)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# On crates.io the first crate is `bevy-tokio-tasks`, with hyphens; its
+# library is `bevy_tokio_tasks`. Cargo needs the published name.
+bevy_tokio_tasks = { package = "bevy-tokio-tasks", version = "0.20.0" }
+bevy_defer = { workspace = true }       # 0.19.0
+bevy_http_client = { workspace = true } # 0.12.0
+tokio = { workspace = true }
+# ANCHOR_END: crates
+serde = { workspace = true }
+serde_json = { workspace = true }
+twin2-io = { path = "../twin2-io" }

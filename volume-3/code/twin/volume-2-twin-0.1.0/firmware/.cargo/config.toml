@@ -1,0 +1,24 @@
+# The reference board is an ESP32-S3: Xtensa cores, built with Espressif's
+# Rust toolchain (`rust-toolchain.toml`), which compiles `core` and `alloc`
+# for the target itself (`build-std`), as `esp-generate` sets it up.
+[build]
+target = "xtensa-esp32s3-none-elf"
+rustflags = [
+    # The firmware brings its own startup code: link no C runtime's.
+    "-C", "link-arg=-nostartfiles",
+    # `esp-hal`'s linker script loads code that must run from RAM (interrupt
+    # handlers, flash routines) next to data, in one segment that is both
+    # writable and executable; that is intended, so the warning is silenced.
+    "-C", "link-arg=-Wl,--no-warn-rwx-segments",
+]
+
+[unstable]
+build-std = ["alloc", "core"]
+
+# `cargo run` flashes the board over USB and shows its log.
+[target.xtensa-esp32s3-none-elf]
+runner = "espflash flash --monitor --chip esp32s3"
+
+[env]
+# Log levels for `esp-println`'s logger, like RUST_LOG.
+ESP_LOG = "info"

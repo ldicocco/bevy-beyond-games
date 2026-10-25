@@ -1,0 +1,279 @@
+(
+  resources: {
+    "scenario::ScenarioInfo": (
+      format: 2,
+      name: "demo line after 2 h",
+      note: "saved by the line of this chapter while it wrote format 2",
+      config: "demo line",
+      config_hash: "077d4e6511e526e4",
+      saved_at_s: 7200.0,
+    ),
+  },
+  entities: {
+    4294967152: (
+      components: {
+        "line::Part": (
+          serial: 105,
+          released_at_s: 7182.5,
+        ),
+      },
+    ),
+    4294967153: (
+      components: {
+        "line::Part": (
+          serial: 104,
+          released_at_s: 6983.0,
+        ),
+      },
+    ),
+    4294967154: (
+      components: {
+        "line::Part": (
+          serial: 103,
+          released_at_s: 6924.5,
+        ),
+      },
+    ),
+    4294967155: (
+      components: {
+        "line::Part": (
+          serial: 102,
+          released_at_s: 6876.5,
+        ),
+      },
+    ),
+    4294967156: (
+      components: {
+        "line::Part": (
+          serial: 101,
+          released_at_s: 6818.0,
+        ),
+      },
+    ),
+    4294967157: (
+      components: {
+        "line::Part": (
+          serial: 100,
+          released_at_s: 5451.0,
+        ),
+      },
+    ),
+    4294967158: (
+      components: {
+        "line::Part": (
+          serial: 99,
+          released_at_s: 5374.0,
+        ),
+      },
+    ),
+    4294967260: (
+      components: {
+        "bevy_ecs::name::Name": "Mill -> Drill",
+        "line::Conveyor": (
+          capacity: 4,
+          transit_s: 20.0,
+          load: [
+            (
+              part: 4294967158,
+              entered_at_s: 7182.5,
+            ),
+          ],
+        ),
+        "line::FromStation": (4294967263),
+        "line::ToStation": (4294967261),
+      },
+    ),
+    4294967261: (
+      components: {
+        "bevy_ecs::name::Name": "Drill",
+        "line::CycleTimeRng": ((
+          state: b"\xddNN,KXI\xf4}a(vn\xa3V2\xc0^\x84B\xe8%\xb4.F\x83\x00\xedC\x16\xab\xe0\x00\x00\x00\x00\x00\x00\x00\x00\xc8\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::FailureRng": ((
+          state: b"\xf1`\x99\xdcp\x1b\xc0l\'\xc86\x90BI\xe4.\xaeN\xa5\x19!;\xc8*\x1c\xc1\x8dv\x85#\xee\xa3\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::Infeed": (4294967260),
+        "line::QualityRng": ((
+          state: b"\x84\xea\x88\x902\x14\xce\x9d{c\xb5W@\x1f\x8b\x0f<f\x83q\x7f\xec\x1d\x16K\x9c\x1f\xc3>\xa3Y\xa3\x00\x00\x00\x00\x00\x00\x00\x00\xc4\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::Reliability": (
+          until_failure_s: 4589.881862549009,
+          repair_left_s: 0.0,
+        ),
+        "line::RepairRng": ((
+          state: b"\xe4\x99\x89\xcdi\x1aKZwt\xef+D\x1bR\xc0\xad\xfb\x16\xa6k\x10O\x12U\xea\xea?\xb5\x81J\xbb\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::Station": (
+          index: 2,
+        ),
+        "line::StationOf": (4294967265),
+        "line::StationParams": (
+          mean_cycle_s: 45.0,
+          cycle_cv: 0.2,
+          mtbf_s: 10800.0,
+          mttr_s: 300.0,
+          scrap_rate: 0.005,
+        ),
+        "line::StationStats": (
+          starved_s: 2856.0,
+          working_s: 4344.0,
+          blocked_s: 0.0,
+          down_s: 0.0,
+          good: 97,
+          scrapped: 1,
+          failures: 0,
+        ),
+        "line::StationStatus": Starved,
+        "line::WorkSlot": (
+          part: None,
+          remaining_s: -0.2636622161621105,
+        ),
+      },
+    ),
+    4294967262: (
+      components: {
+        "bevy_ecs::name::Name": "Saw -> Mill",
+        "line::Conveyor": (
+          capacity: 4,
+          transit_s: 20.0,
+          load: [
+            (
+              part: 4294967156,
+              entered_at_s: 6876.5,
+            ),
+            (
+              part: 4294967155,
+              entered_at_s: 6924.5,
+            ),
+            (
+              part: 4294967154,
+              entered_at_s: 6983.0,
+            ),
+            (
+              part: 4294967153,
+              entered_at_s: 7182.5,
+            ),
+          ],
+        ),
+        "line::FromStation": (4294967264),
+        "line::ToStation": (4294967263),
+      },
+    ),
+    4294967263: (
+      components: {
+        "bevy_ecs::name::Name": "Mill",
+        "line::CycleTimeRng": ((
+          state: b"6\x81\xb2\xdc\xcdQ\xe8\x94\xd6\x8f\x9e}\x95+\xda~Zq\x9ei\xfcJ\x15$\x9al]\xb7Dl\x89\xf1\x00\x00\x00\x00\x00\x00\x00\x00\xda\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::FailureRng": ((
+          state: b"\x91\x04L\x0f\xb4\x00\xba\x85\xa3\x1a\x86\xb3q\x1fO\xf8(<\x92\xfa\x8b\xbd\x12{\xd41\xa2DZ\x1cg\xca\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::Infeed": (4294967262),
+        "line::Outfeed": (4294967260),
+        "line::QualityRng": ((
+          state: b"&\x19\xdc\xf7\xbf\x08\xcf\x83\xc9\x0ek.zs\xd0\xb6\xcf\x88\x83\xcdo\x1a4\xde\xea\xa0^\x97\xefx+3\x00\x00\x00\x00\x00\x00\x00\x00\xc6\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::Reliability": (
+          until_failure_s: 2481.0249991681944,
+          repair_left_s: -0.49042694765608985,
+        ),
+        "line::RepairRng": ((
+          state: b"\x1bJ\xd3\xe9\xe3\x9a\xce\x02\xe9\x91\xd4\xb80\x1f.\xf0\xfc\x97\xd4\x9cNU\xaf\xedS\x04\x9f\x883\x9c\x99D\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::Station": (
+          index: 1,
+        ),
+        "line::StationOf": (4294967265),
+        "line::StationParams": (
+          mean_cycle_s: 55.0,
+          cycle_cv: 0.2,
+          mtbf_s: 5400.0,
+          mttr_s: 600.0,
+          scrap_rate: 0.01,
+        ),
+        "line::StationStats": (
+          starved_s: 239.0,
+          working_s: 5504.5,
+          blocked_s: 0.0,
+          down_s: 1456.5,
+          good: 99,
+          scrapped: 0,
+          failures: 2,
+        ),
+        "line::StationStatus": Working,
+        "line::WorkSlot": (
+          part: Some(4294967157),
+          remaining_s: 45.7416703726239,
+        ),
+      },
+    ),
+    4294967264: (
+      components: {
+        "bevy_ecs::name::Name": "Saw",
+        "line::CycleTimeRng": ((
+          state: b"\x0c.\xbb\xcbjb\xca;pp W\x1c\xa6\x86\x8a\xb2\x85\x9f\x13PA\x18\xd9HU7&\xce\xb5\x11\xcb\x00\x00\x00\x00\x00\x00\x00\x00\xda\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::FailureRng": ((
+          state: b"\xfdYz9\x9aF\xba\\\xff\xed]}\x1d4\x9f\x15\xb4\x80\xc6F\xf6\xc3\xe4\x9fi#-\xf5\x00\xcf\xb1\xb7\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::Outfeed": (4294967262),
+        "line::QualityRng": ((
+          state: b"a\x12\xff0\xc3w\x85\xd2\xd0w\xad)\x02\x95\x13W\\pJ\x04\x89{\xfbU\x8e\xe4=\xd88\x8c&\x99\x00\x00\x00\x00\x00\x00\x00\x00\xd0\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::Reliability": (
+          until_failure_s: 6689.127108328381,
+          repair_left_s: -0.4107201540404617,
+        ),
+        "line::RepairRng": ((
+          state: b"4\xfd\x9f\xbb\xd3:\xdbm\x9eCos\xef\xefV\x8c\xb2\xe8\xae\\P\x04v\xc8\xeef\x12f\xcf\rQf\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00",
+        )),
+        "line::Station": (
+          index: 0,
+        ),
+        "line::StationOf": (4294967265),
+        "line::StationParams": (
+          mean_cycle_s: 40.0,
+          cycle_cv: 0.2,
+          mtbf_s: 7200.0,
+          mttr_s: 360.0,
+          scrap_rate: 0.005,
+        ),
+        "line::StationStats": (
+          starved_s: 0.5,
+          working_s: 4178.0,
+          blocked_s: 2510.5,
+          down_s: 511.0,
+          good: 104,
+          scrapped: 0,
+          failures: 2,
+        ),
+        "line::StationStatus": Working,
+        "line::WorkSlot": (
+          part: Some(4294967152),
+          remaining_s: 27.211262924642682,
+        ),
+      },
+    ),
+    4294967265: (
+      components: {
+        "bevy_ecs::name::Name": "demo line",
+        "line::Line": (),
+        "line::LineCounters": (
+          released: 105,
+          completed: 97,
+          scrapped: 1,
+          wip_area: 44485.5,
+        ),
+        "line::LineStations": ([
+          4294967264,
+          4294967263,
+          4294967261,
+        ]),
+        "line::RunState": Paused,
+        "line::SimClock": (
+          now_s: 7200.0,
+        ),
+      },
+    ),
+  },
+)

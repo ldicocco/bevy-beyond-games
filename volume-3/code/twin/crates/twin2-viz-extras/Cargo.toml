@@ -1,0 +1,39 @@
+[package]
+name = "twin2-viz-extras"
+description = "The twin as an engineering tool: additions to Volume 2's 3D view (Volume 3, Chapters 4, 7, 10, 12 and 13)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Bevy with the workspace's features, and PCSS for the soft sun shadows of
+# the presentation look's highest quality (Chapter 13).
+bevy = { workspace = true, features = ["experimental_pbr_pcss"] }
+twin2-core = { workspace = true }
+# Volume 2's view, as plugins: this crate replaces some of them (the camera's
+# mouse mapping, the station boxes, the selection) and keeps the rest.
+twin2-viz = { workspace = true }
+# The stations' alarms, which the highlight shows.
+twin2-commands = { workspace = true }
+# Colliders for the station models, built by the loader, and picking by
+# them (Chapters 7 and 10). The features of Chapter 7's crate; Volume 2's
+# physical mode, when the app has it, adds its own.
+avian3d = { workspace = true, features = [
+    "3d",
+    "parry-f32",
+    "parallel",
+    "collider-from-mesh",
+    "bevy_picking",
+] }
+# Chapter 7's parsers.
+stl_io = "0.11.0"
+tobj = "4.0.5"
+thiserror = "2.0"
+serde = { workspace = true }
+# The view configuration is TOML, like Volume 2's line files.
+toml = { workspace = true }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

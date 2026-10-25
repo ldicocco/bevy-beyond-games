@@ -1,0 +1,6 @@
+// Line 1 with milling split over two stations. It shares the tag map.
+({
+    "line": File(path: "plant/line1-mill2.line.toml"),
+    "layout": File(path: "plant/line1-mill2.layout.toml"),
+    "tags": File(path: "plant/line1.tags.csv"),
+})

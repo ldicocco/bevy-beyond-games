@@ -1,0 +1,67 @@
+# Line 1 with rules (Volume 2, Chapter 4): parts have due dates, the drill
+# takes the part due first, and the mill, whose tools wear, stops for a
+# short planned service before a breakdown becomes likely.
+name = "Line 1 - pump housings"
+seed = 42
+initial_parts_per_conveyor = 2
+# ANCHOR: due_dates
+# Parts are due 6 to 15 minutes after their release.
+due_window_min = [6.0, 15.0]
+# ANCHOR_END: due_dates
+
+# Conveyors connect stations by name. They come before the stations because
+# every key after a [[stations]] header would belong to that station.
+conveyors = [
+    { from = "Saw", to = "Mill", capacity = 4, transit_s = 20.0 },
+    { from = "Mill", to = "Drill", capacity = 4, transit_s = 20.0 },
+    { from = "Drill", to = "Wash", capacity = 4, transit_s = 20.0 },
+    { from = "Wash", to = "Inspect", capacity = 4, transit_s = 20.0 },
+]
+
+[[stations]]
+name = "Saw"
+mean_cycle_s = 40.0
+cycle_cv = 0.15
+mtbf_h = 2.0
+mttr_min = 6.0
+scrap_rate = 0.005
+
+# ANCHOR: mill
+[[stations]]
+name = "Mill"
+mean_cycle_s = 55.0
+cycle_cv = 0.20
+mtbf_h = 1.5
+mttr_min = 10.0
+scrap_rate = 0.01
+# Failures come with the tools' age (a Weibull shape of 3, the same mean of
+# 1.5 h); a planned service takes 4 minutes, a repair 10 on average.
+wear_shape = 3.0
+service_min = 4.0
+service = "rules/mill_service.rhai"
+# ANCHOR_END: mill
+
+[[stations]]
+name = "Drill"
+mean_cycle_s = 45.0
+cycle_cv = 0.20
+mtbf_h = 3.0
+mttr_min = 5.0
+scrap_rate = 0.005
+dispatch = "rules/edd.rhai"
+
+[[stations]]
+name = "Wash"
+mean_cycle_s = 35.0
+cycle_cv = 0.10
+mtbf_h = 4.0
+mttr_min = 8.0
+# No scrap_rate: washing scraps nothing, and the default is 0.
+
+[[stations]]
+name = "Inspect"
+mean_cycle_s = 30.0
+cycle_cv = 0.25
+mtbf_h = 6.0
+mttr_min = 4.0
+scrap_rate = 0.02

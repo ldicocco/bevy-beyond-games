@@ -1,0 +1,30 @@
+[package]
+name = "ch10-spatial-queries"
+description = "Spatial queries: rays and shapes as sensors, neighbor search, collider picking (Chapter 10)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# Avian with its default features: debug rendering, and the collider
+# picking backend (`bevy_picking`).
+avian3d = { workspace = true, features = ["default"] }
+# ANCHOR: crates
+# Belts and barriers (Chapter 8), and this chapter's sensors from spatial
+# queries, written for the twin's physical mode; the signal layer of
+# Chapter 6.
+twin2-physics = { path = "../twin2-physics" }
+twin2-signals = { path = "../twin2-signals" }
+# ANCHOR_END: crates
+# The feeders' random parts and intervals: streams of their own (Chapter 2).
+bevy_rand = { workspace = true, features = ["chacha20"] }
+rand = { workspace = true }
+rand_distr = { workspace = true }
+# Volume 1, Chapter 12's points, from the same generator and seed.
+chacha20 = { workspace = true }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

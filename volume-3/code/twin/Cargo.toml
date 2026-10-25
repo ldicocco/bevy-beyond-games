@@ -1,0 +1,74 @@
+[workspace]
+resolver = "3"
+# Volume 3's pieces of the twin: the crates that turn Volume 2's twin into an
+# engineering tool. A workspace of its own, beside the chapters' (one
+# directory up), because these crates depend on Volume 2's twin and the
+# chapters' crates do not. They depend on a tagged release of it, never on
+# Volume 2's working tree: `tools/twin_release.py` exports the release named
+# below into a directory of the same name, which the path dependencies point
+# into (decision 30 of the plan).
+members = ["crates/*"]
+# Path dependencies inside a workspace's directory become its members, and
+# would inherit this manifest's dependencies; the release's crates must keep
+# Volume 2's.
+exclude = ["volume-2-twin-0.1.0"]
+# Commands without `-p` select only the engineering tool's binaries.
+default-members = ["crates/twin2-commands"]
+
+[workspace.metadata.twin2]
+release = "volume-2-twin-0.1.0"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+# Volume 2's twin, at its release. Its crates keep their own dependencies,
+# from Volume 2's workspace manifest inside the release.
+twin2-core = { path = "volume-2-twin-0.1.0/crates/twin2-core" }
+twin2-scenarios = { path = "volume-2-twin-0.1.0/crates/twin2-scenarios" }
+twin2-control = { path = "volume-2-twin-0.1.0/crates/twin2-control" }
+twin2-signals = { path = "volume-2-twin-0.1.0/crates/twin2-signals" }
+twin2-physics = { path = "volume-2-twin-0.1.0/crates/twin2-physics" }
+twin2-recording = { path = "volume-2-twin-0.1.0/crates/twin2-recording" }
+twin2-viz = { path = "volume-2-twin-0.1.0/crates/twin2-viz" }
+twin2-app = { path = "volume-2-twin-0.1.0/crates/twin2-app", default-features = false }
+
+# This workspace's own crates.
+twin2-commands = { path = "crates/twin2-commands" }
+twin2-viz-extras = { path = "crates/twin2-viz-extras" }
+
+# Bevy with the extra features of the chapters' workspace, which are Volume
+# 2's too.
+bevy = { version = "0.20.0", features = [
+    "dev",
+    "bevy_remote",
+    "pan_orbit_camera",
+    "bevy_feathers",
+    "serialize",
+    "bevy_settings",
+] }
+
+# The egui family, pinned together as in the chapters' workspace (Chapter 2).
+bevy_egui = "0.43.1"
+egui_plot = "0.37.0"
+egui_dock = "0.21.1"
+egui_table = "0.10.0"
+egui_extras = "0.36.2"
+
+avian3d = { version = "0.8.0", default-features = false }
+
+serde = { version = "1", features = ["derive"] }
+ron = "0.12"
+toml = "1.1"
+
+# As in the other workspaces: our code at opt-level 1, every dependency,
+# Bevy included, optimized (Volume 1, Appendix A).
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

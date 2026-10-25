@@ -1,0 +1,26 @@
+[package]
+name = "twin2-io"
+description = "Production-line digital twin, version 2: the I/O layer (tokio runtime, drivers, link state; from Chapter 5)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Bevy without rendering: the same features as `twin2-core` (see its
+# manifest), so that a headless build of the twin stays slim (Volume 2,
+# Chapter 16).
+bevy = { version = "0.20.0", default-features = false, features = [
+    "default_app",              # assets, log, states, executor, type registry
+    "std",
+    "multi_threaded",
+    "serialize",                # serde for Bevy's types (saved scenarios)
+    "bevy_world_serialization", # world snapshots (saved scenarios)
+] }
+# On crates.io the crate is `bevy-tokio-tasks`, with hyphens; its library is
+# `bevy_tokio_tasks`. Cargo needs the published name.
+bevy_tokio_tasks = { package = "bevy-tokio-tasks", version = "0.20.0" }
+tokio = { workspace = true }
+# CancellationToken, to stop driver tasks.
+tokio-util = { workspace = true }

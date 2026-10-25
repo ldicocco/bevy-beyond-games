@@ -1,0 +1,54 @@
+[package]
+name = "ch14-esp32"
+description = "ESP32 nodes linked to the application by USB serial, MQTT and Bluetooth LE, and a simulated and an emulated node for readers without a board (Chapter 14)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# The I/O and signal layers of Chapters 5 and 6.
+twin2-io = { path = "../twin2-io" }
+twin2-signals = { path = "../twin2-signals" }
+# The messages, shared with the firmware.
+twin2-messages = { path = "../twin2-messages" }
+# The node's logic, from the firmware's workspace: the simulated node runs it
+# on the computer, MQTT session included.
+ch14-node-logic = { path = "../../firmware/ch14-node-logic", features = ["mqtt"] }
+# ANCHOR_END: crates
+tokio = { workspace = true }
+postcard = { workspace = true }
+serialport = { workspace = true }
+rand = { workspace = true }
+# The node drivers (serial, MQTT) and the mapping onto the device source,
+# which live with the twin's protocols since its turn of Chapter 14.
+twin2-protocols = { path = "../twin2-protocols", features = ["serial"] }
+# The temperature sensor's driver, blocking flavor: the simulated node reads
+# a simulated sensor through it, as Chapter 16 reads a real one on a Pi.
+sht4x = "0.2.0"
+embedded-hal = "1.0.0"
+# The node's MQTT session on the computer: a time driver for `minimq`, its
+# channels, and tokio's sockets as `embedded-io-async` streams.
+embassy-time = { version = "0.5.1", features = ["std", "generic-queue-64"] }
+embassy-sync = "0.8.0"
+embedded-io-adapters = { version = "0.7.0", features = ["tokio-1"] }
+# The application's side of MQTT, and a broker in the process.
+rumqttc = { workspace = true }
+rumqttd = { workspace = true }
+# Bluetooth LE as a central (only built on this book's machines: no board).
+btleplug = "0.13.5"
+uuid = "1.26.1"
+futures-util = "0.3"
+# The panel (Volume 1, Chapter 23).
+bevy_egui = { workspace = true }
+egui_plot = { workspace = true }
+# The firmware itself in an emulator of the ESP32-S3 (esp32sim, from GitHub).
+esp32s3 = { workspace = true }
+esp-soc = { workspace = true }
+esp-periph = { workspace = true }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

@@ -1,0 +1,106 @@
+{
+  "meta": { "name": "cell-sequence", "type": "plc-project" },
+  "data": {
+    "pous": [],
+    "dataTypes": [
+      {
+        "name": "CellStep",
+        "derivation": "enumerated",
+        "initialValue": "WaitPart",
+        "values": [
+          { "description": "WaitPart" },
+          { "description": "Down" },
+          { "description": "Grip" },
+          { "description": "Up" },
+          { "description": "WaitPlace" },
+          { "description": "ToPlace" },
+          { "description": "PlaceDown" },
+          { "description": "Release" },
+          { "description": "Leave" },
+          { "description": "Fault" }
+        ]
+      }
+    ],
+    "libraries": [],
+    "configuration": {
+      "resource": {
+        "tasks": [
+          { "name": "task0", "triggering": "Cyclic", "interval": "T#10ms", "priority": 1 }
+        ],
+        "instances": [
+          { "name": "instance0", "program": "main", "task": "task0" }
+        ],
+        "globalVariables": []
+      }
+    },
+    "remoteDevices": [
+      {
+        "name": "twin",
+        "protocol": "modbus-tcp",
+        "modbusTcpConfig": {
+          "transport": "tcp",
+          "host": "host.docker.internal",
+          "port": 5020,
+          "slaveId": 1,
+          "timeout": 1000,
+          "ioGroups": [
+            {
+              "id": "switches",
+              "name": "switches",
+              "functionCode": "2",
+              "cycleTime": 50,
+              "offset": "64",
+              "length": 6,
+              "errorHandling": "set-to-zero",
+              "ioPoints": [
+                { "id": "1", "name": "part_at_pick", "type": "BOOL", "iecLocation": "%IX100.0" },
+                { "id": "2", "name": "place_occupied", "type": "BOOL", "iecLocation": "%IX100.1" },
+                { "id": "3", "name": "quill_up", "type": "BOOL", "iecLocation": "%IX100.2" },
+                { "id": "4", "name": "quill_down", "type": "BOOL", "iecLocation": "%IX100.3" },
+                { "id": "5", "name": "vacuum", "type": "BOOL", "iecLocation": "%IX100.4" },
+                { "id": "6", "name": "reset_button", "type": "BOOL", "iecLocation": "%IX100.5" }
+              ]
+            },
+            {
+              "id": "arm_feedback",
+              "name": "arm feedback",
+              "functionCode": "3",
+              "cycleTime": 50,
+              "offset": "64",
+              "length": 1,
+              "errorHandling": "set-to-zero",
+              "ioPoints": [
+                { "id": "7", "name": "arm_at", "type": "INT", "iecLocation": "%IW100" }
+              ]
+            },
+            {
+              "id": "valves",
+              "name": "valves",
+              "functionCode": "15",
+              "cycleTime": 50,
+              "offset": "64",
+              "length": 2,
+              "errorHandling": "keep-last-value",
+              "ioPoints": [
+                { "id": "8", "name": "quill", "type": "BOOL", "iecLocation": "%QX100.0" },
+                { "id": "9", "name": "vacuum_valve", "type": "BOOL", "iecLocation": "%QX100.1" }
+              ]
+            },
+            {
+              "id": "arm_command",
+              "name": "arm command",
+              "functionCode": "6",
+              "cycleTime": 50,
+              "offset": "64",
+              "length": 1,
+              "errorHandling": "keep-last-value",
+              "ioPoints": [
+                { "id": "10", "name": "arm", "type": "INT", "iecLocation": "%QW100" }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

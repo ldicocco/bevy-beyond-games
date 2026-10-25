@@ -1,0 +1,21 @@
+[package]
+name = "ch03-scenarios"
+description = "Saving, loading and branching scenarios with moonshine-save (Chapter 3)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+moonshine-save = { workspace = true }
+# Generators that reflect and serialize (Chapter 2), and the chapter's
+# seeds keyed on names and its statistics.
+bevy_rand = { workspace = true, features = ["chacha20"] }
+ch02-randomness = { path = "../ch02-randomness" }
+rand = { workspace = true }
+rand_distr = { workspace = true }
+# Reading scenario files as documents, before reflection sees them.
+serde = { workspace = true }
+ron = { workspace = true }

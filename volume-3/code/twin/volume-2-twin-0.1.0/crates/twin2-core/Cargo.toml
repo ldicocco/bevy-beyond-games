@@ -1,0 +1,47 @@
+[package]
+name = "twin2-core"
+description = "Production-line digital twin, version 2: the pure simulation model (from Volume 1, Chapter 27)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# ANCHOR: slim_bevy
+# Bevy with what the model needs, and no rendering, windows or audio: the
+# crate runs under `MinimalPlugins` (Volume 1, Chapter 27), and a headless
+# build of the twin, such as the Raspberry Pi's (Volume 2, Chapter 16),
+# should compile none of them either. Not the workspace's entry, whose
+# features (rendering, `dev`, `bevy_feathers`, ...) every user inherits. The
+# windowed binary gets the rest through `twin2-viz`: Cargo unifies the
+# features of one build, so `-p twin2-app` builds the full Bevy and
+# `-p twin2-edge` this one.
+bevy = { version = "0.20.0", default-features = false, features = [
+    "default_app",              # assets, log, states, executor, type registry
+    "std",
+    "multi_threaded",
+    "serialize",                # serde for Bevy's types (saved scenarios)
+    "bevy_world_serialization", # world snapshots (saved scenarios)
+] }
+# ANCHOR_END: slim_bevy
+# Random streams (Volume 2, Chapter 2): bevy_prng's ChaCha8Rng, Volume 1's
+# generator as a reflectable, serializable component, and the samplers of
+# rand_distr instead of Volume 1's hand-written ones.
+bevy_rand = { workspace = true, features = ["chacha20"] }
+rand = { workspace = true }
+rand_distr = { workspace = true }
+# The signal layer (Volume 2, Chapter 6): every station's sensors and
+# actuators as entities, fed by the simulation.
+twin2-signals = { path = "../twin2-signals" }
+
+[dev-dependencies]
+# The tests shuffle the schedules' system order (`ScheduleBuildSettings::
+# shuffle_seed`), which Bevy offers only with its `debug` feature.
+bevy = { version = "0.20.0", default-features = false, features = ["debug"] }
+# The streams test writes a saved world as RON text and reads it back.
+ron = { workspace = true }
+serde = { workspace = true }
+# The golden recording test records a run to MCAP and compares it with a
+# committed recording (Volume 2, Chapter 17).
+twin2-recording = { path = "../twin2-recording" }

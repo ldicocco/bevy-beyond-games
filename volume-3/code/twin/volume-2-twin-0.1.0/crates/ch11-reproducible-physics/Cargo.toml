@@ -1,0 +1,30 @@
+[package]
+name = "ch11-reproducible-physics"
+description = "Reproducible physics: determinism, physics state in scenarios, calibration (Chapter 11)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# Avian with its default features.
+avian3d = { workspace = true, features = ["default"] }
+# ANCHOR: crates
+# Belts (Chapter 8) and the twin's physics constants; the stream seeds of
+# Chapter 2; saving with moonshine-save (Chapter 3).
+twin2-physics = { path = "../twin2-physics" }
+twin2-signals = { path = "../twin2-signals" }
+moonshine-save = { workspace = true }
+# ANCHOR_END: crates
+bevy_rand = { workspace = true, features = ["chacha20"] }
+rand = { workspace = true }
+rand_distr = { workspace = true }
+
+# ANCHOR: features
+[features]
+# Avian's cross-platform deterministic math: `libm` instead of the
+# platform's math library for trigonometry and other functions.
+enhanced-determinism = ["avian3d/enhanced-determinism"]
+# ANCHOR_END: features

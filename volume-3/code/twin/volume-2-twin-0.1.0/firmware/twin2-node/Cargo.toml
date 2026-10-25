@@ -1,0 +1,48 @@
+[package]
+name = "twin2-node"
+description = "Production-line digital twin, version 2: the firmware of the station node that measures a real station for shadow mode (from Chapter 14)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "twin2-node"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+twin2-node-logic = { path = "../twin2-node-logic" }
+twin2-messages = { path = "../../crates/twin2-messages" }
+esp-hal = { workspace = true }
+esp-rtos = { workspace = true }
+esp-bootloader-esp-idf = { workspace = true }
+esp-println = { workspace = true }
+esp-backtrace = { workspace = true }
+embassy-executor = { workspace = true }
+embassy-time = { workspace = true }
+embassy-sync = { workspace = true }
+embedded-io-async = { workspace = true }
+static_cell = { workspace = true }
+log = { workspace = true }
+# The MQTT link: Wi-Fi, TCP/IP and the node's MQTT session.
+esp-radio = { workspace = true, optional = true }
+esp-alloc = { workspace = true, optional = true }
+embassy-net = { workspace = true, optional = true }
+
+[features]
+default = ["serial"]
+# The link: exactly one, as for Chapter 14's node.
+serial = ["esp-println/uart"]
+mqtt = [
+    "dep:esp-radio",
+    "dep:esp-alloc",
+    "esp-radio/wifi",
+    "esp-rtos/esp-radio",
+    "esp-rtos/esp-alloc",
+    "esp-println/auto",
+    "dep:embassy-net",
+    "twin2-node-logic/mqtt",
+]

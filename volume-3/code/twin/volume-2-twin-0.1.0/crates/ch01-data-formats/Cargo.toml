@@ -1,0 +1,36 @@
+[package]
+name = "ch01-data-formats"
+description = "Configuration formats as assets and loading flows (Chapter 1)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+serde = { workspace = true }
+# ANCHOR: crates
+# One cargo feature per file format. `yaml` pulls in `serde_yaml` 0.9, which is
+# no longer maintained; the chapter explains why the twin uses TOML instead.
+bevy_common_assets = { workspace = true, features = [
+    "toml",
+    "yaml",
+    "ron",
+    "json",
+    "csv",
+] }
+# `standard_dynamic_assets` reads asset keys from `.assets.ron` files;
+# `progress_tracking` reports loading progress to `iyes_progress`.
+bevy_asset_loader = { workspace = true, features = [
+    "standard_dynamic_assets",
+    "progress_tracking",
+] }
+iyes_progress = { workspace = true }
+# ANCHOR_END: crates
+
+[dev-dependencies]
+# The tests parse the plant files directly, with the same parsers that
+# `bevy_common_assets` uses for TOML and CSV.
+toml = { workspace = true }
+csv = { workspace = true }

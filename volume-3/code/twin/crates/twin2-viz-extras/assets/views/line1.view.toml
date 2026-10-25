@@ -1,0 +1,31 @@
+# The view of line 1, Volume 3's settings beside Volume 2's line files: a
+# model per station type, the type of each station, materials for models
+# that bring none, and the light of the presentation look. Paths are
+# relative to this file.
+
+[models]
+saw = { file = "../models/saw.stl", material = "paint" }
+mill = { file = "../models/mill.obj" }
+drill = { file = "../models/drill.obj" }
+wash = { file = "../models/wash.stl", material = "stainless" }
+inspect = { file = "../models/inspect.obj" }
+
+[stations]
+Saw = "saw"
+Mill = "mill"
+Drill = "drill"
+Wash = "wash"
+Inspect = "inspect"
+
+[materials]
+paint = { color = "#C9CCC4", roughness = 0.55 }
+stainless = { color = "#B4B8BC", roughness = 0.3, metallic = 1.0 }
+
+# Munich, on the morning of midsummer (10:30 local time); north is the
+# hall's -z, so the line runs from west to east.
+[lighting]
+latitude_deg = 48.14
+longitude_deg = 11.58
+north_deg = 0.0
+time = "2026-06-21T08:30Z"
+quality = "medium"

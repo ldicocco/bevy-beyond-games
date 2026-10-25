@@ -1,0 +1,7 @@
+tag,station,kind,unit,address,scale,offset,period_s,timeout_s,deadband,low,high
+mill.spindle_temp,Mill,sensor,degC,ir:100,0.1,,1,,1,,70
+mill.spindle_speed,Mill,sensor,rpm,ir:101,,,1,,,,
+wash.tank_temp,Wash,sensor,degC,ir:102,0.1,,1,,1,50,
+mill.good_count,Mill,sensor,count,line1-mill/parts,,,,,,,
+mill.busy,Mill,sensor,bool,line1-mill/busy,,,,,,,
+mill.exit_barrier,Mill,sensor,bool,line1-mill/barrier,,,,,,,

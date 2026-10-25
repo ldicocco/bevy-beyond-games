@@ -1,0 +1,14 @@
+# The OpenPLC Editor's command line, headless (`openplc-cli`, Editor 4.x),
+# from its Linux AppImage. Chromium needs these libraries even without a
+# display; the AppImage's squashfs starts where its ELF runtime ends.
+FROM debian:12
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libgtk-3-0 libnss3 libasound2 libgbm1 libxss1 libxtst6 \
+      libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 \
+      libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+      libpango-1.0-0 libcairo2 libatspi2.0-0 ca-certificates \
+      squashfs-tools python3 \
+ && rm -rf /var/lib/apt/lists/*
+COPY editor.AppImage /opt/editor.AppImage
+RUN cd /opt && OFFSET=$(python3 -c "import struct;d=open('editor.AppImage','rb').read(64);shoff,=struct.unpack_from('<Q',d,0x28);shentsize,shnum=struct.unpack_from('<HH',d,0x3A);print(shoff+shentsize*shnum)") \
+ && unsquashfs -q -o $OFFSET -d /opt/openplc-editor editor.AppImage && rm editor.AppImage
