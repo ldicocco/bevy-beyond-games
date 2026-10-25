@@ -712,8 +712,9 @@ Particles are an optional piece of Volume 3's capstone (Chapter 15): flows at th
 stations of Volume 2's line, such as the coolant at the Mill and the spray in the Wash
 station, active only while the station works. The piece goes into `twin2-viz-extras`,
 the plugins beside `twin2-viz` that add to the 3D view, since Volume 2's crates stay as
-released (decision 30 of the plan). Like the other chapters' pieces, it is built later,
-on the tagged release of Volume 2's twin, so this section describes it.
+released (decision 30 of the plan). The other chapters' pieces are built, on the tagged
+release of Volume 2's twin; this one waits for Hanabi's release, since a pinned commit of
+its main is no dependency for the twin's tool, so this section describes it.
 
 The view is 3D, so `bevy_hanabi` gets the `3d` feature. Each station gets one effect
 instance, placed at the spindle or the nozzles, with a cone spawner

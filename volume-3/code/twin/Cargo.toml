@@ -42,6 +42,7 @@ twin2-commands = { path = "crates/twin2-commands" }
 twin2-viz-extras = { path = "crates/twin2-viz-extras" }
 twin2-workbench = { path = "crates/twin2-workbench" }
 twin2-studio = { path = "crates/twin2-studio" }
+twin2-net = { path = "crates/twin2-net" }
 
 # Bevy with the extra features of the chapters' workspace, which are Volume
 # 2's too.

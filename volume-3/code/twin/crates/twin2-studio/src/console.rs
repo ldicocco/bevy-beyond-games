@@ -4,6 +4,7 @@
 //! at once. The backquote key opens it.
 
 use bevy::prelude::*;
+use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use bevy_console::{
     AddConsoleCommand, Command, ConsoleCommand, ConsoleConfiguration, ConsolePlugin,
     ConsoleSet, PrintConsoleLine,
@@ -37,6 +38,7 @@ impl Plugin for TwinConsolePlugin {
         .add_console_command::<TakeLine, _>(forward::<TakeLine>)
         .add_console_command::<ReleaseLine, _>(forward::<ReleaseLine>)
         .add_console_command::<KpiLine, _>(kpi)
+        .add_console_command::<StillLine, _>(still)
         // The console's commands before the desk sends, its output after
         // the desk settles (Chapter 6's ordering, with this layer's sets).
         .configure_sets(
@@ -80,6 +82,27 @@ fn kpi(mut console: ConsoleCommand<KpiLine>, mut commands: Commands) {
         });
     }
 }
+
+// ANCHOR: still
+/// A still of the window, as it is drawn (Chapter 13). The path-traced
+/// still of Chapter 13's photo mode needs Solari's plugins beside the
+/// twin's forward camera, which Bevy 0.20 does not allow (Chapter 13's
+/// pitfalls): it is not built.
+fn still(
+    mut console: ConsoleCommand<StillLine>,
+    time: Res<Time<Real>>,
+    mut commands: Commands,
+) {
+    if let Some(Ok(StillLine { file })) = console.take() {
+        let path =
+            file.unwrap_or_else(|| format!("still-{:.0}.png", time.elapsed_secs()));
+        commands
+            .spawn(Screenshot::primary_window())
+            .observe(save_to_disk(path.clone()));
+        console.reply(format!("saving {path}"));
+    }
+}
+// ANCHOR_END: still
 
 /// Prints every command the desk settled since the last frame: the
 /// console's own, and those of the shortcuts and menus.

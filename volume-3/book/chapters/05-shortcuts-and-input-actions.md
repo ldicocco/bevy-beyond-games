@@ -1957,19 +1957,128 @@ Step's new chord.
 
 ## The twin, version 2
 
-The shortcuts are part of `twin2-workbench`, Volume 3's workbench for the twin (Chapter
-2). They replace the twin's hard-coded keys, such as `keyboard_pause` in `twin2-viz`,
-which reads `KeyCode::Space`, with `bevy_enhanced_input` contexts built from the twin's
-shortcut table: Workbench (save and load scenarios, open configurations), Operator (run,
-step, speed), Scene (views and selection), the station and alarm tables, and dialogs.
+The shortcuts are part of `twin2-workbench`, beside the workbench of Chapter 2. They
+replace the twin's hard-coded keys, such as `keyboard_pause` in `twin2-viz`, which reads
+`KeyCode::Space`, with this chapter's design: a table of shortcuts as data, contexts that
+follow who has the keyboard, and the `bevy_enhanced_input` adapter, which builds one
+context entity per context and one action per shortcut.
 
-The command layer is the one this chapter built. Shortcuts, menus, the console of Chapter
-6 and BRP methods send the same requests, and the run commands write the line entity's
-`RunState`, never `NextState<SimState>` (Volume 2, Chapter 1), so that a paused twin is
-paused for every front end and in every saved scenario. Chapter 4's camera input joins
-the Scene context, and the user's changes are a settings group next to the workbench's
-layout. The crate is built on the twin's tagged release, with the other pieces of the
-capstone.
+```rust
+/// Every shortcut of the workbench. Commands that change the line from a
+/// single key live in the Operator context, which is off while the user
+/// types; the scene's keys work while its tab has the focus.
+pub const SHORTCUTS: &[ShortcutSpec] = &[
+    spec(
+        "save",
+        A::SaveScenario,
+        Workbench,
+        &[Chord::primary(K::KeyS)],
+    ),
+    spec(
+        "save-as",
+        A::SaveScenarioAs,
+        Workbench,
+        &[Chord::primary(K::KeyS).shift()],
+    ),
+    spec(
+        "open",
+        A::OpenScenario,
+        Workbench,
+        &[Chord::primary(K::KeyO)],
+    ),
+    spec(
+        "load-newest",
+        A::LoadNewest,
+        Workbench,
+        &[Chord::primary(K::KeyL)],
+    ),
+    spec(
+        "export",
+        A::ExportAlarms,
+        Workbench,
+        &[Chord::primary(K::KeyE)],
+    ),
+    spec(
+        "shortcuts",
+        A::ShowShortcuts,
+        Workbench,
+        &[Chord::key(K::F1)],
+    ),
+    spec("quit", A::Quit, Workbench, &[Chord::primary(K::KeyQ)]),
+    spec("pause", A::TogglePause, Operator, &[Chord::key(K::Space)]),
+    spec(
+        "faster",
+        A::Faster,
+        Operator,
+        &[Chord::key(K::BracketRight), Chord::key(K::NumpadAdd)],
+    ),
+    spec(
+        "slower",
+        A::Slower,
+        Operator,
+        &[Chord::key(K::BracketLeft), Chord::key(K::NumpadSubtract)],
+    ),
+    spec(
+        "acknowledge",
+        A::Acknowledge,
+        Operator,
+        &[Chord::key(K::KeyA)],
+    ),
+    spec("frame", A::FrameSelection, Scene, &[Chord::key(K::KeyF)]),
+    spec("line-view", A::LineView, Scene, &[Chord::key(K::Home)]),
+    spec("top-view", A::TopView, Scene, &[Chord::key(K::KeyT)]),
+    spec("side-view", A::SideView, Scene, &[Chord::key(K::KeyS)]),
+    spec("look", A::ToggleLook, Scene, &[Chord::key(K::KeyV)]),
+    spec(
+        "scene-next",
+        A::NextStation,
+        Scene,
+        &[Chord::key(K::ArrowRight)],
+    ),
+    spec(
+        "scene-previous",
+        A::PreviousStation,
+        Scene,
+        &[Chord::key(K::ArrowLeft)],
+    ),
+    spec(
+        "scene-clear",
+        A::ClearSelection,
+        Scene,
+        &[Chord::key(K::Escape)],
+    ),
+    spec(
+        "table-next",
+        A::NextStation,
+        Table,
+        &[Chord::key(K::ArrowDown)],
+    ),
+    spec(
+        "table-previous",
+        A::PreviousStation,
+        Table,
+        &[Chord::key(K::ArrowUp)],
+    ),
+    spec(
+        "table-clear",
+        A::ClearSelection,
+        Table,
+        &[Chord::key(K::Escape)],
+    ),
+];
+```
+
+The command layer of this chapter became a crate of its own, `twin2-commands`, because
+more than the workbench uses it: Chapter 6's console and BRP methods and Chapter 14's
+operators send the same commands, and the headless server, which has no egui, must carry
+them out. A shortcut or a menu writes a `WorkbenchAction`; what changes the twin becomes a
+`TwinCommand` for the desk, which the authority checks against the user's role and who
+controls the line, and the run commands write the line entity's `RunState`, never
+`NextState<SimState>` (Volume 2, Chapter 1), so that a paused twin is paused for every
+front end and in every saved scenario. What changes only the window (the view, the
+selection, a dialog) is carried out at once. Chapter 4's camera keys are the Scene
+context's. The twin's workbench has no rebinding dialog yet: its shortcuts are the
+defaults, and the settings group of this chapter would carry a user's changes.
 
 ## When not to use an input crate
 

@@ -693,23 +693,30 @@ machines in each state and the cost of the chosen backend.
 
 ## The twin, version 2
 
-Plan:
-- Volume 2's twin already picks its station boxes by their colliders in the physical
-  mode (Volume 2, Chapter 10). This chapter's highlighting goes into
-  `twin2-viz-extras`, the crate of additions to the 3D view, beside Chapter 4's touch
-  input and Chapter 7's station models; Chapter 15 assembles it. Like the other
-  chapters' pieces, it is built on the tagged release of Volume 2's twin.
-- The stations become machines: `Machine` and `Hovered` on each station entity, whose
-  models are its children. `Status` is the station's state from `twin2-core`, alarms
-  come from the twin's alarm log, and `Highlight` is derived as here.
-- Picking by the station models' triangle-mesh colliders in both modes, with
-  `PhysicsPlugins` running and only static colliders in the discrete mode, as measured
-  above; Volume 2's station boxes give way to the models.
-- The selection is shared with the workbench (Chapter 2), the inspector (Chapter 1) and
-  the schematic (Chapter 8). In a multi-user session (Chapter 14) each operator's
-  selection is local, not replicated.
-- Outlines replace the boxes when `bevy_mod_outline` is released; until then, and if it
-  misses the cutoff, the twin uses the channels of this chapter.
+The highlighting is in `twin2-viz-extras`, beside Chapter 4's touch input and Chapter 7's
+station models. Every station becomes a machine whose parts are its model's. Status is the
+surface color of the station's own material, in the engineering look of Chapter 13; alarms
+are the marker that pulses until acknowledged; hover and selection are this chapter's
+boxes. The alarm is new: Volume 2's twin logs breakdowns but keeps no state that anyone
+could acknowledge, so `twin2-commands` raises a `StationAlarm` on the station when it
+breaks down and keeps it until it is both repaired and acknowledged, the usual rule in
+plant alarm systems. Acknowledging is a command, and a client of Chapter 14 receives the
+alarm with the station.
+
+Stations are picked by their models' triangle-mesh colliders in both modes: the discrete
+mode adds Avian's plugins, with static colliders only. Selection is the `Selected` marker,
+by click, toggle and box, and the first station selected is also Volume 2's
+`SelectedStation`, which its views, the workbench's tables and the inspector read. When
+something else sets it, a click on a body of the physical mode or a row of the station
+table, the markers follow:
+
+```rust
+{{#include ../../code/twin/crates/twin2-viz-extras/src/highlight.rs:follow}}
+```
+
+Each window keeps its own selection; a client of Chapter 14 replicates none. Outlines
+replace the boxes when `bevy_mod_outline` is released; until then, and if it misses the
+cutoff, the twin keeps this chapter's channels.
 
 ## When not to use these techniques
 

@@ -8,13 +8,18 @@
 //! are Volume 2's, number for number. `--serve` runs the twin in scaled real
 //! time and serves it over BRP on localhost, with the methods `twin/status`
 //! and `twin/command` (a console line, as the local user, who holds control),
-//! read-only with `--read-only`; builds with `dev-tools` add
-//! `bevy_brp_extras`.
+//! read-only with `--read-only`; and it serves operators in windows elsewhere
+//! (`twin2-studio --connect 127.0.0.1:5720 --name Omar --role operator`) on
+//! `--port` (5720), whose identities come from their connect tokens (Chapter
+//! 14). The server's own user, which BRP's commands act as, takes control
+//! like anyone else. `bevy_brp_extras` needs a window, so the window has it,
+//! in builds with `dev-tools`.
 //!
 //! Run with: `cargo run -p twin2-studio --bin twin2-studio-headless`
 //! Options:  `-- --plant line1 --seed 7 --hours 8 --csv FILE`,
-//!           `--serve --speed 60 [--read-only]`
+//!           `--serve --speed 60 [--read-only] [--port 5720]`
 
+use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -23,6 +28,7 @@ use bevy::prelude::*;
 use twin2_app::{history_csv, kpi_report};
 use twin2_commands::prelude::*;
 use twin2_core::prelude::*;
+use twin2_net::prelude::{TwinProtocolPlugin, TwinServerPlugin, start_server};
 use twin2_studio::lines::kpi_lines;
 use twin2_studio::remote::RemoteTwinPlugin;
 use twin2_studio::{PLANT_ASSETS, batch_app, run_batch};
@@ -35,6 +41,7 @@ struct Options {
     serve: bool,
     speed: f64,
     read_only: bool,
+    port: u16,
 }
 
 fn options() -> Result<Options, String> {
@@ -46,6 +53,7 @@ fn options() -> Result<Options, String> {
         serve: false,
         speed: 60.0,
         read_only: false,
+        port: twin2_net::PORT,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -70,6 +78,10 @@ fn options() -> Result<Options, String> {
                             value.parse().map_err(|_| format!("{flag}: {value}"))?
                     }
                     "--csv" => out.csv = PathBuf::from(&value),
+                    "--port" => {
+                        out.port =
+                            value.parse().map_err(|_| format!("{flag}: {value}"))?
+                    }
                     _ => return Err(format!("unknown option {flag}")),
                 }
             }
@@ -142,21 +154,34 @@ fn serve(options: &Options) -> AppExit {
             seed: options.seed,
         },
         twin2_control::TwinControlPlugin,
+        // The server's own user, for BRP: an engineer who takes control
+        // like any operator.
         LocalCommandsPlugin {
             name: "server".into(),
             role: Role::Engineer,
-            control: true,
+            control: false,
         },
         RemoteTwinPlugin {
             read_only: options.read_only,
+            extras: false,
         },
+        // Operators in windows elsewhere (Chapter 14).
+        TwinProtocolPlugin,
+        TwinServerPlugin,
     ))
     .add_systems(
         Update,
         report_every_minute.run_if(in_state(AppState::Ready)),
     );
+    let port = options.port;
+    app.add_systems(Startup, move |world: &mut World| {
+        let public = SocketAddr::new(Ipv4Addr::LOCALHOST.into(), port);
+        if let Err(error) = start_server(world, port, public) {
+            error!("cannot serve operators on port {port}: {error}");
+        }
+    });
     println!(
-        "serving {} over BRP on 127.0.0.1:15702 at {}x{}",
+        "serving {} at {}x: operators on port {port}, BRP on 127.0.0.1:15702{}",
         options.plant,
         options.speed,
         if options.read_only { ", read-only" } else { "" }

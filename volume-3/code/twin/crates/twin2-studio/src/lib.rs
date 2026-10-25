@@ -6,6 +6,7 @@
 //! and the developer tools. This module holds what they share: their
 //! options and the twin's plugins.
 
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -50,6 +51,9 @@ pub struct StudioArgs {
     pub role: Role,
     pub select: Option<String>,
     pub layout: Option<PathBuf>,
+    /// Join the twin served at this address, as `--name` with `--role`,
+    /// instead of running one (Chapter 14).
+    pub connect: Option<SocketAddr>,
 }
 
 impl Default for StudioArgs {
@@ -67,6 +71,7 @@ impl Default for StudioArgs {
             role: Role::Engineer,
             select: None,
             layout: None,
+            connect: None,
         }
     }
 }
@@ -105,6 +110,11 @@ impl StudioArgs {
                 "--role" => out.role = parse_role(&value)?,
                 "--select" => out.select = Some(value),
                 "--layout" => out.layout = Some(PathBuf::from(value)),
+                "--connect" => {
+                    let address =
+                        value.parse().map_err(|_| format!("{flag}: {value}"))?;
+                    out.connect = Some(address);
+                }
                 _ => return Err(format!("unknown option {flag}")),
             }
         }
@@ -175,6 +185,7 @@ impl Plugin for DevToolsPlugin {
             console::TwinConsolePlugin,
             remote::RemoteTwinPlugin {
                 read_only: self.read_only,
+                extras: true,
             },
         ));
     }
@@ -236,3 +247,33 @@ pub fn run_batch(app: &mut App, hours: f64) -> Result<Duration, Vec<String>> {
     Ok(started.elapsed())
 }
 // ANCHOR_END: headless
+
+// ANCHOR: join
+/// A window that joins a twin served elsewhere: the model's types, the
+/// network's client and this user's desk, never the simulation (Chapter
+/// 14). A physical twin's parts arrive at the size of their bodies.
+pub fn add_client(app: &mut App, args: &StudioArgs, server: SocketAddr) {
+    let who = Operator {
+        name: args.name.clone(),
+        role: args.role,
+    };
+    app.add_plugins((
+        twin2_net::prelude::TwinProtocolPlugin,
+        twin2_net::prelude::TwinClientPlugin { who: who.clone() },
+    ));
+    if args.physical {
+        app.insert_resource(twin2_viz::PartLook {
+            size: twin2_physics::transport::PART_SIZE,
+        });
+    }
+    // Any number will do, as long as each client has its own.
+    let id = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(1, |d| d.as_nanos() as u64);
+    app.add_systems(Startup, move |world: &mut World| {
+        if let Err(error) = twin2_net::prelude::connect(world, server, id, &who) {
+            error!("cannot connect to {server}: {error}");
+        }
+    });
+}
+// ANCHOR_END: join

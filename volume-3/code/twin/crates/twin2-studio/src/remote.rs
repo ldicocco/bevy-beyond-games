@@ -1,8 +1,10 @@
 //! The twin over the Bevy Remote Protocol (Chapter 6): `twin/command`,
-//! which takes a console line, and `twin/status`; with the `dev-tools`
-//! feature, the methods of `bevy_brp_extras` and descriptions of the twin's
-//! own methods for agents. A server can be read-only, for a twin that
-//! watches real equipment.
+//! which takes a console line, and `twin/status`; in a window of a build
+//! with the `dev-tools` feature, also the methods of `bevy_brp_extras` and
+//! descriptions of the twin's own methods for agents. The extras inject
+//! keys, mouse and gamepad events and take screenshots: they need a
+//! window's plugins, so the headless server leaves them out. A server can
+//! be read-only, for a twin that watches real equipment.
 //!
 //! A BRP method runs between frames with the world to itself, so
 //! `twin/command` carries its command out at once, through the authority's
@@ -28,6 +30,9 @@ use crate::lines::{parse_line, resolve};
 pub struct RemoteTwinPlugin {
     /// Refuse every method that changes the application.
     pub read_only: bool,
+    /// `bevy_brp_extras` and the agents' descriptions: for a window, in
+    /// builds with `dev-tools`.
+    pub extras: bool,
 }
 
 impl Plugin for RemoteTwinPlugin {
@@ -38,11 +43,12 @@ impl Plugin for RemoteTwinPlugin {
                 .with_method_main("twin/status", twin_status),
         );
         #[cfg(feature = "dev-tools")]
-        {
+        if self.extras {
+            // The extras bring the HTTP transport along.
             app.add_plugins(bevy_brp_extras::BrpExtrasPlugin);
             register_agent_tools(app);
+            return;
         }
-        #[cfg(not(feature = "dev-tools"))]
         app.add_plugins(bevy::remote::http::RemoteHttpPlugin::default());
     }
 

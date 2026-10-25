@@ -9,7 +9,9 @@
 //! Options:  `-- --plant line1 --seed 7 --speed 60 --warmup-hours 2`
 //!           `--physical` (Volume 2's physical mode), `--look presentation`,
 //!           `--lang de`, `--role viewer|operator|engineer --name NAME`,
-//!           `--select STATION`, `--layout FILE`, `--view line1`
+//!           `--select STATION`, `--layout FILE`, `--view line1`,
+//!           `--connect HOST:PORT` to join `twin2-studio-headless --serve`
+//!           as `--name` with `--role` (Chapter 14)
 //!
 //! Keys: F1 lists them. Space pauses, [ and ] change the speed, A
 //! acknowledges the selected station's alarm, Cmd or Ctrl and S saves a
@@ -23,7 +25,7 @@
 use bevy::prelude::*;
 use twin2_app::{add_physics, exit_on_failure};
 use twin2_core::prelude::*;
-use twin2_studio::{PLANT_ASSETS, StudioArgs, add_twin, warm_up};
+use twin2_studio::{PLANT_ASSETS, StudioArgs, add_client, add_twin, warm_up};
 use twin2_viz::{
     PhysicalViewStart, SelectedStation, TwinKeysPlugin, TwinPanelsPlugin,
     TwinPhysicsViewPlugin,
@@ -57,19 +59,32 @@ fn main() -> AppExit {
                 ..default()
             }),
     );
-    // The physical mode and its view before the twin's view, which sizes
-    // its parts when it is built (as in Volume 2's window).
-    if let Err(error) = add_physics(&mut app, args.physical) {
-        eprintln!("{error}");
-        return AppExit::error();
+    match args.connect {
+        // A client of a twin served elsewhere (Chapter 14).
+        Some(server) => {
+            add_client(&mut app, &args, server);
+            app.add_plugins(DiscreteColliderPickingPlugin);
+        }
+        None => {
+            // The physical mode and its view before the twin's view, which
+            // sizes its parts when it is built (as in Volume 2's window).
+            if let Err(error) = add_physics(&mut app, args.physical) {
+                eprintln!("{error}");
+                return AppExit::error();
+            }
+            if args.physical {
+                app.add_plugins(TwinPhysicsViewPlugin)
+                    .insert_resource(PhysicalViewStart::Hall);
+            } else {
+                app.add_plugins(DiscreteColliderPickingPlugin);
+            }
+            add_twin(&mut app, &args);
+            app.add_systems(
+                OnEnter(AppState::Ready),
+                warm_up(&args).after(TwinStartup),
+            );
+        }
     }
-    if args.physical {
-        app.add_plugins(TwinPhysicsViewPlugin)
-            .insert_resource(PhysicalViewStart::Hall);
-    } else {
-        app.add_plugins(DiscreteColliderPickingPlugin);
-    }
-    add_twin(&mut app, &args);
     app.add_plugins(
         // Volume 2's scene; its panels and keys give way to the workbench.
         twin_view()
@@ -89,10 +104,7 @@ fn main() -> AppExit {
     .insert_resource(args.clone())
     // Chapter 6's console and BRP, in developer builds.
     .add_plugins(DevTools)
-    .add_systems(
-        OnEnter(AppState::Ready),
-        (warm_up(&args), select).chain().after(TwinStartup),
-    )
+    .add_systems(OnEnter(AppState::Ready), select.after(TwinStartup))
     .add_systems(OnEnter(AppState::Failed), exit_on_failure);
     app.run()
 }

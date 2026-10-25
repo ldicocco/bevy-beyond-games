@@ -762,19 +762,27 @@ Step's new chord.
 
 ## The twin, version 2
 
-The shortcuts are part of `twin2-workbench`, Volume 3's workbench for the twin (Chapter
-2). They replace the twin's hard-coded keys, such as `keyboard_pause` in `twin2-viz`,
-which reads `KeyCode::Space`, with `bevy_enhanced_input` contexts built from the twin's
-shortcut table: Workbench (save and load scenarios, open configurations), Operator (run,
-step, speed), Scene (views and selection), the station and alarm tables, and dialogs.
+The shortcuts are part of `twin2-workbench`, beside the workbench of Chapter 2. They
+replace the twin's hard-coded keys, such as `keyboard_pause` in `twin2-viz`, which reads
+`KeyCode::Space`, with this chapter's design: a table of shortcuts as data, contexts that
+follow who has the keyboard, and the `bevy_enhanced_input` adapter, which builds one
+context entity per context and one action per shortcut.
 
-The command layer is the one this chapter built. Shortcuts, menus, the console of Chapter
-6 and BRP methods send the same requests, and the run commands write the line entity's
-`RunState`, never `NextState<SimState>` (Volume 2, Chapter 1), so that a paused twin is
-paused for every front end and in every saved scenario. Chapter 4's camera input joins
-the Scene context, and the user's changes are a settings group next to the workbench's
-layout. The crate is built on the twin's tagged release, with the other pieces of the
-capstone.
+```rust
+{{#include ../../code/twin/crates/twin2-workbench/src/shortcuts.rs:table}}
+```
+
+The command layer of this chapter became a crate of its own, `twin2-commands`, because
+more than the workbench uses it: Chapter 6's console and BRP methods and Chapter 14's
+operators send the same commands, and the headless server, which has no egui, must carry
+them out. A shortcut or a menu writes a `WorkbenchAction`; what changes the twin becomes a
+`TwinCommand` for the desk, which the authority checks against the user's role and who
+controls the line, and the run commands write the line entity's `RunState`, never
+`NextState<SimState>` (Volume 2, Chapter 1), so that a paused twin is paused for every
+front end and in every saved scenario. What changes only the window (the view, the
+selection, a dialog) is carried out at once. Chapter 4's camera keys are the Scene
+context's. The twin's workbench has no rebinding dialog yet: its shortcuts are the
+defaults, and the settings group of this chapter would carry a user's changes.
 
 ## When not to use an input crate
 

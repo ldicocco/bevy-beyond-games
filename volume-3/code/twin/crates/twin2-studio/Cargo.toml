@@ -30,6 +30,10 @@ twin2-viz = { workspace = true, features = ["physics"] }
 twin2-viz-extras = { workspace = true }
 twin2-workbench = { workspace = true }
 twin2-commands = { workspace = true }
+# Several operators (Chapter 14), and the physical mode's part size for a
+# client, which has no physics of its own.
+twin2-net = { workspace = true }
+twin2-physics = { workspace = true }
 # Command lines, for the console and BRP (Chapter 6).
 clap = { version = "4.6", features = ["derive"] }
 shlex = "1.3"

@@ -3,8 +3,8 @@ resolver = "3"
 # Every chapter keeps its programs in a crate of its own (`crates/chNN-*`), so a
 # third-party crate that falls behind a Bevy release blocks one chapter, not the
 # whole build. The crates that turn Volume 2's twin into an engineering tool
-# (`twin2-workbench`, `twin2-studio` and the others) will join them, on a tagged
-# release of Volume 2's `twin2-*` crates.
+# (`twin2-workbench`, `twin2-studio` and the others) are a workspace of their
+# own, in `twin/`, on a tagged release of Volume 2's `twin2-*` crates.
 members = ["crates/*"]
 # Commands without `-p` select only this crate. Without this, Cargo would unify
 # Bevy's features across every crate in the workspace and recompile Bevy whenever

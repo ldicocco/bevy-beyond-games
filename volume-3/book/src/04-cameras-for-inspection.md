@@ -872,12 +872,21 @@ Volume 2's twin keeps the mouse-only mapping it inherited from Volume 1. Volume 
 twin replaces it with this chapter's input, in `twin2-viz-extras`, the crate of
 additions to the 3D view: the twin is a scene, not one object, so it keeps the built-in
 camera, orbiting what the operator touches, and gains touch, so that it runs on a tablet
-beside the line. The camera listens only when the workbench's scene tab lets the pointer
-through, which the tab's response decides, as for this chapter's 3D view, and the Views
-buttons become the tab's top and side views. Chapter 5 later
-moves the camera's keys into input actions of the Scene context. The piece is built on
-the tagged release of Volume 2's twin, with the other pieces of the capstone
-(Chapter 15).
+beside the line. The gesture recognizer is this chapter's, unchanged, and the camera's
+system is `drive_cameras` for the twin's one camera, which Volume 2's views of the
+physical mode still find and move.
+
+The camera listens only when the workbench's scene tab lets the pointer through, which
+the tab's response decides, as for this chapter's 3D view. In the twin, the gate decides
+picking too: a picking backend of the crate's own reports a hit on an invisible blocker,
+in front of every other backend's hits, wherever the gate is closed.
+
+```rust
+{{#include ../../code/twin/crates/twin2-viz-extras/src/picking.rs:gate}}
+```
+
+The Views buttons became `SetView` messages (the whole line, the top and the side view,
+the selection), which Chapter 5's actions and the workbench's View menu send.
 
 ## When not to use a pan-orbit camera
 

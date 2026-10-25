@@ -2176,28 +2176,54 @@ for less memory and no view-dependent shine.
 
 ## The twin, version 2
 
-The realistic view is a piece of Volume 3's capstone (Chapter 15). It goes into
-`twin2-viz-extras`, the plugins beside Volume 2's `twin2-viz`, since Volume 2's crates
-stay as released (decision 30 of the plan). Like the other chapters' pieces, it is built
-on the tagged release of Volume 2's twin, so this section describes it.
+The realistic view is in `twin2-viz-extras`, the plugins beside Volume 2's `twin2-viz`,
+since Volume 2's crates stay as released (decision 30 of the plan).
 
-- **Two looks.** The view's stations get their schematic and presentation children on
-  two render layers, as here; the station entity and its status stay Volume 2's.
-  Chapter 10's highlights belong to the engineering layer, or to both.
-- **A presentation camera plugin** with `Quality` and the camera bundle of this chapter,
-  and a lighting section in Volume 3's view configuration: the site's latitude and
-  longitude (Chapter 11's site reference), the hall's north, a time of day or "now", and
-  the quality level.
-- **Station models.** Chapter 7's loaders produce meshes without UVs or tangents;
-  `make_ready_for_rays` gives them what Solari needs, and the view configuration gives
-  each station type its materials.
-- **A still on request.** `twin2-studio` gets a console command that renders the current
-  view through the photo mode and saves it, when `probe_ray_tracing` allows it; elsewhere
-  it saves the rasterized view.
-- **Optionally, the scanned hall** of the previous section, as a backdrop: the scan's
-  file and the `[scan]` section that `ch13_register` prints go into the view
-  configuration, and the crop boxes come from the line's layout, so that a station
-  moved in the layout is cut out of the scan where it now stands.
+- **Two looks.** Each station's model is drawn twice: on the engineering layer in the
+  station's status color, on the presentation layer in its own materials, with a stack
+  lamp in the status color on top. Volume 2's floor, belts and parts are on layer 0, which
+  both looks show. A look is a set of components on the twin's one scene camera, which
+  the workbench's View menu switches, and each look has its light: Volume 2's for the
+  drawing, the sun for the presentation.
+- **The presentation** has this chapter's sun, placed by the `[lighting]` section of
+  Chapter 7's view configuration (the site, where north is, a time in UTC or `now`), the
+  sky's light, AgX and `Exposure::SUNLIGHT`: the twin's line stands in daylight, with no
+  hall around it, on a concrete floor of the presentation layer. Two of the Bevy 0.20 bugs
+  in the pitfalls shape it. The twin's camera renders into the workbench's tab, a
+  viewport, where TAA draws wrong, so the medium and high qualities smooth edges with SMAA
+  and soften shadows with Gaussian rather than temporal filtering. And the camera is
+  inactive while no tab shows it, so the atmosphere's light is on it only while it is
+  active:
+
+  ```rust
+  /// The atmosphere's light on the camera only while the camera is active and
+  /// shows the presentation: in Bevy 0.20, an inactive camera with it panics.
+  fn guard_environment_light(
+      look: Res<Look>,
+      camera: Single<
+          (Entity, &Camera, Has<AtmosphereEnvironmentMapLight>),
+          With<TwinSceneCamera>,
+      >,
+      mut commands: Commands,
+  ) {
+      let (entity, camera, has) = *camera;
+      let wanted = *look == Look::Presentation && camera.is_active;
+      if wanted && !has {
+          commands
+              .entity(entity)
+              .insert(AtmosphereEnvironmentMapLight::default());
+      } else if !wanted && has {
+          commands
+              .entity(entity)
+              .remove::<AtmosphereEnvironmentMapLight>();
+      }
+  }
+  ```
+- **A still on request.** The console of `twin2-studio` has `still`, which saves the
+  window as it is drawn. The path-traced still of this chapter's photo mode is not built:
+  it needs a camera and plugins of its own, added before the app is built when
+  `probe_ray_tracing` allows it, and the models made ready for rays.
+- **The scanned hall**, optional, is not built either.
 
 The headless twin is unaffected: it has no cameras, and nothing in the model depends on
 how the view looks.

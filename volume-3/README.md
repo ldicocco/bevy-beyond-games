@@ -39,11 +39,14 @@ scope. The plan behind the volume, with the order in which its chapters are writ
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter
-(`crates/chNN-*`). The crates that turn the twin into an engineering tool will join
-them, on a tagged release of Volume 2's `twin2-*` crates, the first of which is
-`volume-2-twin-0.1.0` (Volume 2, Chapter 20, preliminary). Run everything from
-`volume-3/code/`, for example
-`cargo run -p ch02-workbench --example ch02_workbench`.
+(`crates/chNN-*`). Run the chapters' programs from `volume-3/code/`, for example
+`cargo run -p ch02-workbench --example ch02_workbench`. The crates that turn the twin
+into an engineering tool are a second workspace, [`code/twin/`](code/twin/), on a tagged
+release of Volume 2's `twin2-*` crates, the first of which is `volume-2-twin-0.1.0`
+(Volume 2, Chapter 20, preliminary): `twin2-commands`, `twin2-workbench`,
+`twin2-viz-extras`, `twin2-net` and `twin2-studio`. They never build against Volume 2's
+working tree: `python3 tools/twin_release.py` exports the release once, then
+`cargo run -p twin2-studio` in `volume-3/code/twin/` runs the engineering tool.
 
 ## Contents
 

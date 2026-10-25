@@ -190,6 +190,15 @@ impl From<ReleaseLine> for Named {
     }
 }
 
+/// Save the window as an image (the 3D view as it is drawn)
+#[derive(Parser)]
+#[cfg_attr(feature = "dev-tools", derive(ConsoleCommand))]
+#[command(name = "still")]
+pub struct StillLine {
+    /// The image file; without one, `still-<seconds>.png`
+    pub file: Option<String>,
+}
+
 /// Print the line's KPIs and every station's state
 #[derive(Parser)]
 #[cfg_attr(feature = "dev-tools", derive(ConsoleCommand))]

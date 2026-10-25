@@ -57,15 +57,19 @@ chapters of this volume build one piece of a new one, in crates beside Volume 2'
 tagged release of Volume 2's `twin2-*` crates (the first, `volume-2-twin-0.1.0`, is the
 release that Volume 2, Chapter 20 describes):
 
+- `twin2-commands`, one command layer for every front end: what a shortcut, a menu, the
+  console, a BRP method or a remote operator asks, checked against the user's role and
+  who controls the line (Chapters 5, 6 and 14);
 - `twin2-workbench`, the docked workbench, with the inspector, tables and plots, file
   dialogs, localization and input actions (Chapters 1, 2 and 5);
 - `twin2-schematic`, a 2D schematic of the line with vector shapes and scenes
   (Chapters 8 and 9);
 - `twin2-viz-extras`, additions to the 3D view: touch input for the camera, station
-  models from CAD files with colliders, outlines (Chapters 4, 7 and 10);
+  models from CAD files with colliders, highlighting, and a realistic look beside the
+  engineering one (Chapters 4, 7, 10 and 13);
 - `twin2-net`, several operators with roles (Chapter 14);
 - `twin2-studio`, the engineering tool's binaries, with a console and the developer
-  tools (Chapters 6 and 15).
+  tools (Chapters 6, 13 and 15).
 
 Volume 2's crates stay exactly as Volume 2 describes them. The capstone (Chapter 15)
 assembles the pieces, and closes the circle: every piece of interface Volume 1 built by
@@ -110,8 +114,10 @@ with draft prose where the content was already defined, the programs it will bui
 the open questions to settle before writing. Each sketch says so on its first lines.
 Several chapters wait for crates that had no Bevy 0.20 release when this edition was
 produced (the vector-graphics crates, outlines, maps, Gaussian splatting); each of their
-sketches names a fallback. The pieces of the twin are built once Volume 2's twin is
-released, and the capstone is written last.
+sketches names a fallback. The pieces of the twin are built, on Volume 2's preliminary
+release `volume-2-twin-0.1.0`, except those whose crates are missing (the schematic, the
+outlines) and the optional ones (the particles, the scanned hall, the node-graph editor,
+the site map); the capstone, which assembles them, is written last.
 
 ## Conventions
 
@@ -126,10 +132,13 @@ volume:
 ```text
 volume-3/code/
 ├── Cargo.toml        the workspace: Bevy and every shared dependency, defined once
-└── crates/
-    ├── ch03-node-graphs/   one crate per chapter: src/, examples/, assets/, tests/
-    ├── ...
-    └── twin2-*/            the twin's new pieces, once Volume 2's twin is tagged
+├── crates/
+│   ├── ch03-node-graphs/   one crate per chapter: src/, examples/, assets/, tests/
+│   └── ...
+└── twin/             the twin's pieces, a workspace of their own
+    ├── Cargo.toml          names the release of Volume 2's twin it builds on
+    ├── crates/twin2-*/     the pieces: commands, workbench, 3D extras, network, binaries
+    └── volume-2-twin-0.1.0/  that release, exported by tools/twin_release.py
 ```
 
 All commands are run from `volume-3/code/`. You run a chapter's program by naming its
@@ -137,6 +146,15 @@ crate and example:
 
 ```sh
 cargo run -p ch03-node-graphs --example ch03_signal_graph
+```
+
+The twin's pieces depend on Volume 2's twin as it was tagged, never on Volume 2's
+working tree, which moves on. Export the release once, then run the engineering tool
+from `volume-3/code/twin/`:
+
+```sh
+python3 tools/twin_release.py     # from the repository's root
+cargo run -p twin2-studio         # in volume-3/code/twin/
 ```
 
 Paths in the text, such as `code/crates/ch03-node-graphs/src/compile.rs`, are relative to

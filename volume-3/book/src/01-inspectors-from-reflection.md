@@ -793,37 +793,42 @@ cargo test -p ch01-inspectors
 
 ## The twin, version 2
 
-The inspector is part of `twin2-workbench`, the docked workbench that Volume 3
-builds for the twin (Chapter 2). It replaces the station inspector that Volume 2's twin
-keeps from Volume 1, a Feathers panel of formatted text, with two tabs.
+The inspector is part of `twin2-workbench`, the docked workbench that Volume 3 builds
+for the twin (Chapter 2), in the workspace of the twin's pieces, `code/twin/`. It
+replaces the station inspector that Volume 2's twin keeps from Volume 1, a Feathers panel
+of formatted text, with two tabs.
 
-The **station tab** is `machine_panel` with the twin's types. Every model type of the
-twin has `#[type_path = "twin"]`, so `MODEL_CRATE` becomes `"twin"`, and the tab shows
-the selected station's `StationParams` editable and its `StationStatus`, `StationStats`,
-`Reliability`, `WorkSlot` and `Placement` read-only, since the simulation or the
-configuration writes them. The station statistics count seconds in `f64`, so their
-options are `NumberOptions<f64>`, the earlier mistake the other way round. The line
-entity's `RunState` is editable, and that is how to pause the twin from an inspector:
-`follow_run_state` reacts to `Changed<RunState>`, which the inspector sets only on a
-real choice, and keeps `SimState` in step (Volume 2, Chapter 1). A
-`StateInspectorPlugin<SimState>` would be wrong here: it would pause the simulation
-behind the line's back, leaving `RunState` saying the line runs. The KPI view stays a
-formatted panel above the components, with the OEE computed by the headless report's
-method.
+The **inspector tab** shows the selected station: its name and status, its OEE,
+utilization and good parts, and the model's components through the crate's widgets.
+Every model type of Volume 2's twin has `#[type_path = "twin"]`, and Volume 3's additions
+`"twin3"`, so the panel keeps exactly those, as `machine_panel` keeps this chapter's:
 
-Refactoring 1 of Volume 2's twin makes this clean. `TwinModelPlugin` registers the
-model's types, resources and messages without running the simulation, and the
-workbench's registration plugin, the twin's `CellInspectorPlugin`, adds the widgets,
-options and read-only marks after it. A test can build an app with just these two
-plugins and drive the station tab with `egui_kittest` as this chapter's tests do,
-without a window or a tick. Scenarios (Volume 2, Chapter 3) and, later, the replication
-clients of Chapter 14 share the same registration.
+```rust
+{{#include ../../code/twin/crates/twin2-workbench/src/inspector.rs:is_model}}
+```
 
-The **developer tab** holds the world inspector, behind the twin's development
-feature; Chapter 6 bundles it with the console and the remote tools. It is the tab to
-open when a station behaves strangely.
-Like the rest of the workbench, the crate is built once Volume 2's twin has its tagged
-release, and it needs the view split into plugins that Chapter 2 asks for.
+The registration plugin, `TwinInspectorPlugin`, gives the parameters and the statistics
+their units; the statistics count seconds in `f64`, so their options are
+`NumberOptions<f64>`, the earlier mistake the other way round. Unlike this chapter's
+panel, the twin's shows every component read-only. What the simulation writes must not be
+edited, as here; but what a user may change must not be edited in place either, because
+the twin has several front ends and, with Chapter 14, several users. A change goes
+through the command layer that Chapters 5, 6 and 14 share, `twin2-commands`, so that it
+is checked against the user's role, logged, and the same on every client: the tab's mean
+cycle time is a field that an engineer may change, and a change becomes a
+`SetCycleTime` command. Pausing is the same. The workbench's run controls send `Pause`
+and `Resume`, which write the line entity's `RunState`, as Volume 2, Chapter 1 asks,
+never `SimState`.
+
+Refactoring 1 of Volume 2's twin makes this clean: `TwinModelPlugin` registers the
+model's types without running the simulation, so the inspector works the same on a
+client of Chapter 14, whose world has the model and never its tick. There the components
+are replicas that the next update overwrites, and read-only is the only honest way to
+show them.
+
+The **developer tab** holds the world inspector, behind the `dev-tools` feature of
+`twin2-workbench` and `twin2-studio`; Chapter 6 bundles it with the console and the
+remote tools. It is the tab to open when a station behaves strangely.
 
 ## When not to use a reflection inspector
 

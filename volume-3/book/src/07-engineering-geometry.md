@@ -767,31 +767,29 @@ first only when the result is good enough, and look at it with Avian's debug ren
 
 ## The twin, version 2
 
-The station models go into `twin2-viz-extras`, the crate of additions to Volume 2's 3D
-view, beside Chapter 4's touch input; Chapter 15 assembles it. Volume 2's line
-configuration stays as released, so Volume 3 gets a view configuration of its own, a TOML
-asset loaded like Volume 2, Chapter 1's line files, which names a model per station type
-and assigns the types to stations:
+The station models are in `twin2-viz-extras`, the crate of additions to Volume 2's 3D
+view, beside Chapter 4's touch input. Volume 2's line configuration stays as released, so
+Volume 3 has a view configuration of its own, a TOML asset that names a model per station
+type, assigns the types to stations, and gives the models that bring no materials one:
 
 ```toml
-# line1.view.toml: planned, not yet built
-[models]
-saw = { file = "models/saw_station.stl" }
-mill = { file = "models/mill_station.obj" }
-
-[stations]
-Saw = "saw"
-Mill = "mill"
+{{#include ../../code/twin/crates/twin2-viz-extras/assets/views/line1.view.toml}}
 ```
 
-The layout places each model where it places the station's box today, and a station
-without a model stays a box. The loader converts to meters, Y up, from each model's
-`.meta` file, and builds the colliders itself, a triangle mesh for every station body,
-so that no decomposition stalls a frame and the meshes may live in the render world only.
-The colliders take the place of the hand-placed boxes in two roles: the station bodies of
-Volume 2, Chapter 10, in `FlowLayer::Station`, which collider picking and the twin's
-queries test, and the fixtures of the physical mode (Volume 2, Chapters 8 and 9). Like
-the other chapters' pieces, it is built on the tagged release of Volume 2's twin.
+The models are line 1's five stations, written by `twin2_make_models` the way CAD tools
+export, in millimeters with Z up: the Saw and the Wash as STL files, the others as OBJ
+files with named parts and materials. The loaders are this chapter's, with one collider
+shape: the loader builds a triangle mesh for every part, on its own thread. A station
+stands where Volume 2's layout puts it, its model centered on the footprint, and a
+station without a model, or whose model is still loading, stays a box.
+
+The plan was for these colliders to take the place of Volume 2's boxes in two roles:
+picking, and the station bodies and fixtures of the physical mode. Only the first is
+done. The physical mode's bodies are Volume 2's, and replacing them would change its
+results; the models' colliders are in a collision layer of their own that filters no
+other, so picking finds them and no part ever touches them. A test runs the physical mode
+for four simulated minutes with and without them and compares every part's position, bit
+for bit; with the colliders in the default layer, the same test fails.
 
 ## When not to write a loader
 

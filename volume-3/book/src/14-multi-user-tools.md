@@ -818,18 +818,35 @@ The pieces above are `twin2-net`, the networking crate of the twin's engineering
 
 - the protocol: Volume 2's model types with their replication rules, registered by one
   function on both sides, and the command messages;
-- a server plugin: identities from connect tokens, the authority's checks with roles
-  and a control token, the command log, and replication on a timer of real time;
-- a client plugin: connection, the desk, the view clock, and the snapshot buffer for
-  the physical mode.
+- a server plugin: identities from connect tokens, the commands handed to the authority
+  of `twin2-commands`, which checks roles and the control token, and replication on a
+  timer of real time, ten times a second;
+- a client plugin: connection, the desk, the view clock, and the snapshot buffer for the
+  physical mode.
 
-It needs no refactoring of its own. Volume 2 already split the model from the simulation
-(refactoring 1), gave `WorkSlot` and `Carried` entity mapping (5), split the view into
-plugins (7) and moved line-wide state onto the line entity (10), and decision 20 made
-discrete positions a function of conveyor loads and the clock, which is what makes the
-discrete mode cheap to replicate. The authority's commands are Chapter 5's command layer
-with a sender attached, and its log joins Volume 2, Chapter 17's recording. The crate is
-built on the twin's tagged release with the other pieces of the capstone (Chapter 15).
+One thing was new. Volume 2's model types derive `Reflect`, not serde's traits, and its
+crates stay as released, so they cannot travel as this chapter's model does. Replicon
+lets a rule bring its own functions: a typed reflection serializer writes a component
+with postcard, and the client builds it back from its type registry and maps the
+entities it names, which refactoring 5 marked with `#[entities]`.
+
+```rust
+{{#include ../../code/twin/crates/twin2-net/src/protocol.rs:reflect_fns}}
+```
+
+Volume 3's own components, `LineControl` and `StationAlarm`, and Bevy's `Name` derive serde
+and travel as here. The view clock is this chapter's, fed by a receive function that keeps
+the server's `SimClock` aside, so that the client's clock runs on smoothly between updates;
+in the physical mode, a part's transform travels and is played back from snapshots. A
+client has the model's types, never its simulation: its state turns `Ready` once the line
+arrives, and its views wait for that as they wait for a plant to load.
+
+The server is `twin2-studio-headless --serve`, which serves BRP too; a window joins it with
+`twin2-studio --connect 127.0.0.1:5720 --name Omar --role operator`, and its workbench
+offers what the role allows. A test runs a server and two clients in one process over
+localhost: the viewer's pause is refused, the operator takes control and pauses, and the
+viewer's line stops. Two things wait: the command log does not join Volume 2, Chapter
+17's recording yet, and the signals stay on the server, where its protocols serve them.
 
 ## When not to use replication
 

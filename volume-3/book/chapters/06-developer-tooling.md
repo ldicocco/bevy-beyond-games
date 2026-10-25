@@ -2042,24 +2042,48 @@ next to the signals, so that a replay shows what the agent did and when.
 
 ## The twin, version 2
 
-This chapter's tools go into `twin2-studio`, the engineering tool's binaries
-(Volume 3's capstone, Chapter 15, assembles them). Volume 2's twin already serves BRP
-in `twin2-headless`, with the methods `twin/kpis`, `twin/save` and `twin/load`, behind
-its `brp` feature. `twin2-studio` adds the console, with commands for the twin's
-operations (run control, speed, seeds, KPIs, loading and saving scenarios), a
-`twin/command` method that takes the same lines, `bevy_brp_extras`, and records for
-agents, so that an assistant with `bevy_brp_mcp` sees the twin's own operations next to
-the generic ones.
+This chapter's tools are in `twin2-studio`, the engineering tool's binaries. Their
+command lines are one grammar, parsed with `clap` as here, which the console and BRP
+share: `pause`, `resume`, `speed`, `ack`, `cycle`, `save`, `load`, `restart`, `take` and
+`release`, and the queries `kpi` and `still`. A line names stations; `resolve` finds their
+entities, so that the command a line becomes is the one a shortcut sends.
 
-Shortcuts in `twin2-workbench` (Chapter 5), the console, BRP methods and agents all
-send the same requests, and the run commands write the line entity's `RunState`
-(Volume 2, Chapter 1), never the clock directly. A `dev-tools` feature bundles the
-console, the extras and Chapter 1's inspector, and the twin's documentation carries
-the schedule graphs of its physical mode (`twin2-physics`, from Volume 2), drawn with
-this chapter's settings. With a device source active (Volume 2, Chapter 6), the twin's
-BRP server is read-only, with this chapter's allow-list, and its commands go through
-the device source's write mode. Like the rest of the capstone, these pieces build on
-the tagged release of Volume 2's twin.
+BRP's `twin/command` takes such a line. A method runs between frames with the world to
+itself, so it carries the command out at once, through the authority's `execute`, and
+answers with the outcome: the same check and the same log as for a command from the
+workbench or a remote operator.
+
+```rust
+/// `twin/command`: one console line, checked and carried out as the local
+/// user's, with the outcome as the answer.
+fn twin_command(In(params): In<Option<Value>>, world: &mut World) -> BrpResult {
+    let CommandParams { line } = parse_some(params)?;
+    let invalid = |message: String| BrpError {
+        code: error_codes::INVALID_PARAMS,
+        message,
+        data: None,
+    };
+    let named = parse_line(&line).map_err(invalid)?;
+    let command = resolve(named, world).map_err(invalid)?;
+    let mut users = world.query_filtered::<Entity, With<LocalUser>>();
+    let user = users
+        .iter(world)
+        .next()
+        .ok_or_else(|| invalid("this process has no local user".into()))?;
+    match execute(world, user, &command) {
+        Outcome::Applied => Ok(json!({ "applied": command.verb() })),
+        Outcome::Rejected(reason) => Err(invalid(reason)),
+    }
+}
+```
+
+`twin/status` answers with the run, the KPIs, who controls the line, and every station
+with its alarm; with `--read-only`, every other method is refused, with this chapter's
+allow-list. The `dev-tools` feature adds the console, Chapter 1's world inspector and, in
+the window, `bevy_brp_extras`, with descriptions of the twin's two methods for agents. The
+extras stay out of the headless server: they inject keys, mouse and gamepad events and
+take screenshots, and their systems need the input and window plugins, without which they
+fail in the first frame. The schedule graphs of the physical mode are not drawn yet.
 
 ## When not to use these tools
 

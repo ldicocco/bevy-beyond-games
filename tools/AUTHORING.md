@@ -90,6 +90,15 @@ generated: edit `book/src/` and rebuild them (see the README). A chapter listed 
   preliminary release of Volume 2, Chapter 20); no other Volume 3 crate depends on
   Volume 2. A change to a `twin2-*` crate that Volume 3 needs becomes a new release
   and a new tag.
+- Volume 3's twin pieces are a workspace of their own, `volume-3/code/twin/`. Its
+  manifest names the release (`[workspace.metadata.twin2] release`), and its path
+  dependencies point into a folder of that name, which `tools/twin_release.py`
+  exports from the tag (`git archive`; not committed, `--check` compares it with the
+  tag). The export is in the workspace's `exclude`: Cargo would otherwise make its
+  crates members, and they would inherit the wrong dependencies. To move to a new
+  release, change the name in the manifest and in the path dependencies, run the
+  tool, and rerun the twin's tests and programs. `run_examples.py` exports the
+  release itself before it builds that workspace.
 - Code follows the workspace's `rustfmt.toml` (`max_width = 88`, so that lines fit
   on a printed page). Run `cargo fmt` from the volume's `code/`; CI checks it.
 - Shared fonts (OFL licensed) are in `code/examples/assets/fonts/`.
@@ -119,7 +128,10 @@ tests in `tests/`; readers run `cargo run -p chNN-<slug> --example chNN_<name>`.
 twin's version 2 is in Volume 2's `twin2-*` crates. The `default-members` are
 `crates/twin2-app` in Volume 2 and `crates/ch03-node-graphs` in Volume 3. Volume 2's
 ESP32 firmware builds for another target and is a workspace of its own in
-`code/firmware/`.
+`code/firmware/`; Volume 3's twin pieces are one in `code/twin/`, whose
+`default-members` is `crates/twin2-studio`, the engineering tool. A chapter includes
+their code like any other, `{{#include ../../code/twin/crates/<crate>/src/<file>:anchor}}`,
+and `tools/screenshot.py --workspace twin` runs their windows.
 
 The volume's `code/Cargo.toml` defines Bevy once, with the extra features the
 volume needs, together with the other shared dependencies. An example that needs

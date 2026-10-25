@@ -2125,23 +2125,61 @@ cargo run -p ch02-workbench --example ch02_tiles
 
 ## The twin, version 2
 
-The workbench is Volume 3's first piece of the twin's new interface, `twin2-workbench`.
-It replaces the KPI dashboard and the alarm list (Feathers and BSN) that Volume 2's
-twin keeps from Volume 1 with a docked workbench: the 3D view in a tab, `egui_plot`
-trends of throughput, work in progress and buffer levels, `egui_table` station and
-alarm lists, and an inspector tab built with Chapter 1's `bevy-inspector-egui`. A File
-menu opens line configurations (Volume 2, Chapter 1) and
-scenarios (Volume 2, Chapter 3) through the same dialogs and `FileChosen` message, and
-its texts come in English and German.
+The workbench is Volume 3's first piece of the twin's new interface, `twin2-workbench`, in
+the workspace of the twin's pieces (`code/twin/`), on the tagged release of Volume 2's
+twin. It replaces the KPI dashboard and the alarm list (Feathers and BSN) that Volume 2's
+twin keeps from Volume 1 with this chapter's design: a view enum, view functions, a
+versioned layout file, the scene tab, and the localization module. Its tabs are the 3D
+view, the stations in an `egui_table`, `egui_plot` trends of throughput, work in progress
+and the belts' loads, the alarms, Chapter 1's inspector, the selected station's signals
+with their quality (Volume 2, Chapter 6), and the commands this window sent.
 
-The crate is built once Volume 2's twin has its tagged release, which Volume 3's crates
-depend on; the capstone (Chapter 15) assembles it with the other tools. What this
-chapter's crate establishes carries over unchanged: a view enum, view functions over a
-`ViewData` of the twin's queries, a versioned layout file, the scene tab, and the
-localization module. It relies on one of the refactorings of Volume 2's twin, the view
-split into plugins: `TwinVizPlugins` is a plugin group, and the workbench takes the
-scene and leaves the Feathers panels and the keys out
-(`TwinVizPlugins.build().disable::<TwinPanelsPlugin>()`).
+Three things differ from this chapter's workbench. The layout has a default for each
+role, and each role's arrangement is saved in a file of its own, so that an engineer who
+also operates keeps both:
+
+```rust
+/// The layout a new user sees, and the one "Reset layout" restores: the
+/// scene with trends below it on the left, stations over alarms on the
+/// right. A viewer gets no desk; an engineer gets the inspector and the
+/// signals beside the stations and the alarms.
+pub fn default_layout(role: Role) -> DockState<View> {
+    let engineer = role >= Role::Engineer;
+    let mut dock = DockState::new(vec![View::Scene]);
+    let tree = dock.main_surface_mut();
+    let right = match engineer {
+        true => vec![View::Stations, View::Inspector],
+        false => vec![View::Stations],
+    };
+    let [left, right] = tree.split_right(NodeIndex::root(), 0.62, right);
+    let below = match role {
+        Role::Viewer => vec![View::Trends],
+        _ => vec![View::Trends, View::Desk],
+    };
+    tree.split_below(left, 0.64, below);
+    let alarms = match engineer {
+        true => vec![View::Alarms, View::Signals],
+        false => vec![View::Alarms],
+    };
+    tree.split_below(right, 0.55, alarms);
+    dock
+}
+```
+
+The File menu opens and saves scenarios (Volume 2, Chapter 3) through the same dialogs
+and `FileChosen` message, but not line configurations: Volume 2's release follows its
+plant's files as they change, and has no way to switch to another plant while it runs, so
+the plant is chosen when the tool starts. And the workbench compiles its two languages
+in, instead of loading them as assets, so that it needs no asset folder of its own.
+
+The workbench relies on one of the refactorings of Volume 2's twin, the view split into
+plugins: the tool takes Volume 2's scene and leaves out its Feathers panels and keys
+(`twin_view().disable::<TwinPanelsPlugin>().disable::<TwinKeysPlugin>()`). One detail
+needed care. The dock covers the whole window, so egui wants the pointer everywhere, and
+bevy_egui would block picking in the scene too: the workbench switches egui's pointer
+capture off (`EguiContextSettings::capture_pointer_input`), and the scene tab's gate of
+Chapter 4 decides instead, for picking as for the camera. `twin2-studio` assembles the
+workbench with the other pieces (Chapter 15).
 
 ## When not to build a workbench
 
