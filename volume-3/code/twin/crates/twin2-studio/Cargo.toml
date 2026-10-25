@@ -43,6 +43,10 @@ serde_json = "1"
 bevy_console = { version = "0.19.0", optional = true }
 bevy_brp_extras = { version = "0.23.0", optional = true }
 
+[dev-dependencies]
+# The recording example reads a recording itself (Chapter 15).
+twin2-recording = { workspace = true }
+
 [features]
 # The developer tools: the console, BRP extras and agent descriptions, and
 # the workbench's developer tab (Chapters 1 and 6). An operator build

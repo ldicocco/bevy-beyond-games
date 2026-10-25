@@ -61,7 +61,8 @@ release that Volume 2, Chapter 20 describes):
   console, a BRP method or a remote operator asks, checked against the user's role and
   who controls the line (Chapters 5, 6 and 14);
 - `twin2-workbench`, the docked workbench, with the inspector, tables and plots, file
-  dialogs, localization and input actions (Chapters 1, 2 and 5);
+  dialogs, localization, input actions and a recording of the signals on a timeline
+  (Chapters 1, 2, 5 and 15);
 - `twin2-schematic`, a 2D schematic of the line with vector shapes and scenes
   (Chapters 8 and 9);
 - `twin2-viz-extras`, additions to the 3D view: touch input for the camera, station
@@ -101,7 +102,8 @@ whole volume.
 ## The status of this edition
 
 This is a preliminary edition. Chapters 1 to 7 and 12 to 14 are written, and Chapters
-10 and 11 in part. Chapters 6, 7, 10 and 14 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
+10 and 11 in part. Chapter 15, the capstone, is written in a preliminary version before
+the volume's cutoff for crates, and follows the other chapters as they change. Chapters 6, 7, 10 and 14 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
 `bevy_hanabi` from a commit of its main after the port to Bevy 0.20, because its release for
 Bevy 0.20 was not out when the chapter was written. Chapter 7 writes its own loaders for
 STL and OBJ files, because the crates that load them had no Bevy 0.20 release. Chapter
@@ -113,11 +115,12 @@ section, on scanned halls, which draws a stand-in scan made in code with
 with draft prose where the content was already defined, the programs it will build, and
 the open questions to settle before writing. Each sketch says so on its first lines.
 Several chapters wait for crates that had no Bevy 0.20 release when this edition was
-produced (the vector-graphics crates, outlines, maps, Gaussian splatting); each of their
-sketches names a fallback. The pieces of the twin are built, on Volume 2's preliminary
+produced (the vector-graphics crates, outlines, maps); each of their sketches names a
+fallback. The pieces of the twin are built, on Volume 2's preliminary
 release `volume-2-twin-0.1.0`, except those whose crates are missing (the schematic, the
 outlines) and the optional ones (the particles, the scanned hall, the node-graph editor,
-the site map); the capstone, which assembles them, is written last.
+the site map); the capstone assembles them as they are, and is revised after the
+cutoff.
 
 ## Conventions
 

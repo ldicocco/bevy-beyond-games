@@ -122,7 +122,7 @@ pub fn add_view(dock: &mut DockState<View>, view: View) {
         View::Alarms => Some(View::Signals),
         View::Signals => Some(View::Alarms),
         View::Trends => Some(View::Desk),
-        View::Desk => Some(View::Trends),
+        View::Desk | View::Recording => Some(View::Trends),
     };
     match neighbor.and_then(|n| dock.find_tab(&n)) {
         Some(path) => {

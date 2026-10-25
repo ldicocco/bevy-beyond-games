@@ -23,10 +23,12 @@ pub enum View {
     Desk,
     /// The whole world, for developers (feature `dev-tools`).
     Developer,
+    /// A recording of the signals on a timeline (Chapter 15).
+    Recording,
 }
 
 impl View {
-    pub const ALL: [View; 8] = [
+    pub const ALL: [View; 9] = [
         View::Scene,
         View::Stations,
         View::Trends,
@@ -34,6 +36,7 @@ impl View {
         View::Inspector,
         View::Signals,
         View::Desk,
+        View::Recording,
         View::Developer,
     ];
 
@@ -48,6 +51,7 @@ impl View {
             View::Signals => "view-signals",
             View::Desk => "view-desk",
             View::Developer => "view-developer",
+            View::Recording => "view-recording",
         }
     }
 

@@ -134,9 +134,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   38): `twin2-commands` (one command layer, new), `twin2-viz-extras`, `twin2-workbench`,
   `twin2-net` and `twin2-studio`, 10,339 lines and 21 tests. The tool runs Volume 2's
   twin unchanged: its headless run writes `twin2-headless`'s hourly CSV byte for byte
-  (Appendix C).
-- **What is left** (Section 10.2): three chapters are still sketches, Volume 3's 8, 9 and
-  15, and Volume 2's Chapter 20 is preliminary. Volume 2's Chapters 12 and 18 and Volume
+  (Appendix C). **On 26 October** Chapter 15, the capstone, in a preliminary version
+  before the cutoff (decision 39), with the recording view on a timeline, a measured
+  balance of hand-built against crate (lines, crates, build time, binary size, frame
+  time, days to 0.20) and a walkthrough (Appendix C).
+- **What is left** (Section 10.2): two chapters are still sketches, Volume 3's 8 and 9,
+  and both capstones, Volume 2's Chapter 20 and Volume 3's Chapter 15, are preliminary. Volume 2's Chapters 12 and 18 and Volume
   3's Chapters 10, 11 and 13 are partly written, each waiting for a crate in one or two
   sections, and Volume 3's Chapter 12 is pinned to an unreleased commit. Of Volume 3's
   twin pieces, those whose crates are missing (the schematic, the outlines, the
@@ -167,8 +170,8 @@ the trial in Volume 3, Chapter 5, and 4 on 22 October by the trial in Volume 3,
 Chapter 14. 32 places realistic rendering (23 October). 14 was revised and 34 added
 the same day: the ESP32-S3, and an emulator for the firmware. 35 to 38 were decided on
 25 October: the capstone before the cutoff, the twin's tags, the bounds between the
-two modes, and how Volume 3's code reaches a tag. The remaining questions
-are in Section 13. Chapter
+two modes, and how Volume 3's code reaches a tag; 39 on 26 October, Volume 3's capstone
+before its cutoff. The remaining questions are in Section 13. Chapter
 numbers below are the current ones, per volume.
 
 | # | Decision |
@@ -209,6 +212,7 @@ numbers below are the current ones, per volume.
 | 36 | The twin's releases are **tagged `volume-2-twin-<version>`**, with the workspace's version: `0.1.0` is Chapter 20's preliminary release, a fix that Volume 3 needs becomes `0.1.1`, and the release after the cutoff `1.0.0`. Volume 3's twin pieces depend on a tag, never on Volume 2's working tree. |
 | 37 | The two modes **agree within the margins of the comparison with Volume 1**: throughput 2 %, lead time 5 %, WIP 5 % of the discrete mode's mean, tested on pairs of runs with the same seed (Volume 2, Chapter 20, `twin2-compare modes`; proposed and accepted on 25 October). |
 | 38 | Volume 3's twin pieces are **a workspace of their own**, `volume-3/code/twin/`, whose path dependencies point into **an export of the tag** that `tools/twin_release.py` makes (`git archive`, not committed). Chosen on 25 October over a git dependency on the repository, which Cargo would clone (455 MiB packed) for every reader, even to build a chapter's crate, and over path dependencies from the chapters' workspace, which would make the export a setup step for the whole volume. |
+| 39 | Volume 3's capstone is **written in a preliminary version before the cutoff** (26 October), on the twin's release 0.1.0, as asked by the author after decision 35's example; whenever a Volume 3 chapter is written or changed, Chapter 15 is checked and updated with it, and it is revised after the spring 2027 cutoff. Capstones may be substantially longer than other chapters. |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Volume 1's Chapter 27 includes.
@@ -1374,7 +1378,7 @@ in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
 | Crate | Contents | Built in Volume 3, chapters |
 |---|---|---|
 | `twin2-commands` | one command layer for every front end: the commands, roles and the control token, the authority's check and `execute`, the stations' alarms, the desk, and a standalone twin's local user (added on 25 October: the workbench, the console, BRP and the server all need it, and the server has no egui) | 5, 6, 14 |
-| `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions with `bevy_enhanced_input` | 1, 2, 5 |
+| `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions with `bevy_enhanced_input`, and the recording view (Chapter 15) | 1, 2, 5, 15 |
 | `twin2-schematic` | the 2D schematic with lyon and Vello | 8, 9 |
 | `twin2-net` | replication with `bevy_replicon` and renet2 (decision 4), several operators with roles | 14 |
 | `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, highlighting (outlines once released), the engineering and presentation looks on two render layers; the view configuration | 4, 7, 10, 13 |
@@ -1393,6 +1397,16 @@ in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
   and keeps the atmosphere's light off an inactive camera; the stations' alarms are a
   `StationAlarm` of `twin2-commands`, raised on a breakdown and kept until repaired and
   acknowledged. Volume 2's twin needed no change: no release 0.1.1.
+- **Chapter 15, preliminary, on 26 October** (decision 39; Appendix C). The recording
+  timeline of the notes was built differently: a recording holds signals, not the
+  model, and a replay source would replace the live twin's readings, so the recording
+  view (`twin2-workbench`'s `timeline`) reads the MCAP file itself, as Volume 2,
+  Chapter 17's replay panel does, and shows the stations as their sensors saw them at
+  its cursor, with breakdowns as marks; seeking back costs a few milliseconds through
+  the index (`state_at`). The window's assembly moved into `twin2-studio`'s library
+  (`studio_app`), the headless batch records with `--record-signals`, and two programs
+  measure: `twin2_timeline` (the costs of moving the cursor) and `twin2_frame_time`
+  (the main app's time per frame, Volume 2's interface against the tool's).
 
 - **Volume 2's refactorings prepare it:** the model split from the simulation (1),
   entity mapping (5), the view split into plugins (7) and line-wide state on the line
@@ -1496,7 +1510,8 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   release, with `bevy_ecs_tilemap` 0.20.0, and Chapter 10 up to its outline section
   (Appendix C). **On 25 October** the twin pieces of the written chapters, on the tag
   `volume-2-twin-0.1.0`, in `volume-3/code/twin/` (Section 10.1, step 10; decision 38;
-  Appendix C). **Ready next in Volume 3:** the optional pieces that need no missing
+  Appendix C). **On 26 October** Chapter 15, the capstone, in a preliminary version
+  (decision 39; Appendix C). **Ready next in Volume 3:** the optional pieces that need no missing
   crate (Chapter 3's node-graph editor, Chapter 13's path-traced still and scanned
   hall); the other chapters wait for their crates or come last.
   Checked again on 19 October with the rule below, and once more that evening, with
@@ -1557,6 +1572,14 @@ Other rules:
   must change too, update it in the same piece of work, and say so in the Appendix C
   entry. A change to a `twin2-*` crate that Volume 3 depends on also needs a new tag
   (decision 36).
+- **Chapter 15 follows the chapters** (the author's direction, 26 October), as Volume
+  2's Chapter 20 does: Volume 3's capstone is written before its cutoff (decision 39).
+  Whenever a part of a Volume 3 chapter is written or changed (a section that waited for
+  a crate, such as the schematic, the outlines or the particles; a changed piece of the
+  tool; new measurements), check whether Chapter 15 must change too (its replacement
+  table, the balance's numbers, the crate table, the walkthrough's outputs), update it in
+  the same piece of work, and say so in the Appendix C entry. A new release of Volume 2's
+  twin means a new export and every program and test of `volume-3/code/twin/` rerun.
 - **Vector graphics are Volume 3's weakest point.** The inspector and
   `bevy_mod_debugdump`, which share a maintainer and had seen no push since June, were
   both released for 0.20 on 17 October. lyon and Vello have no 0.20 work at all, and
@@ -1608,7 +1631,7 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
 | 11 Maps, grids | `bevy_ecs_tilemap` 0.20.0 (21 October); `big_space` rc on Bevy's rc, draft PR #83; slippy tiles: no work | Avian `f64` (to check) | section by section: written on 22 October up to `big_space` and the slippy-tiles half of the map tiles |
 | 13 Realistic views | Bevy only; the scanned-hall section on `bevy_gaussian_splatting` 9.0.0 (25 October) | decision 32 | written on 23 October up to the scanned hall, and the scanned hall on 25 October |
-| 15 Capstone | all of the above | the twin's tagged release (`volume-2-twin-0.1.0` since 25 October) | last |
+| 15 Capstone | all of the above | the twin's tagged release (`volume-2-twin-0.1.0` since 25 October) | written in a preliminary version on 26 October (decision 39); revised after the cutoff |
 
 Suggested order:
 
@@ -1669,31 +1692,34 @@ Suggested order:
     (decision 38): `twin2-commands`, `twin2-viz-extras`, `twin2-workbench`, `twin2-net`
     and `twin2-studio` (Section 9.7, Appendix C). Not built: the pieces whose crates are
     missing (the schematic of Chapters 8 and 9, the outlines of Chapter 10, Chapter 12's
-    particles until Hanabi's release) and the optional ones. Chapter 15 still comes last.
+    particles until Hanabi's release) and the optional ones. **On 26 October** Chapter 15
+    itself, in a preliminary version (decision 39), with the recording view and the
+    measurements (Appendix C); it follows the chapters until the cutoff (Section 10).
 
 ### 10.2 Chapter status on 23 October
 
 What is left to write, from the chapters' files and code on 23 October 2026, with
 Volume 3, Chapter 13, Volume 2, Chapter 20 and Volume 3's twin pieces updated on 25
-October. A chapter
+October, and Volume 3, Chapter 15 on 26 October. A chapter
 is **missing** when its file is still the sketch of 15 October and it has no code; it is
 **partly written** when its text and code exist but a section or a pinned crate still
 waits. Sections 10 and 10.1 have the details.
 
-**Missing: three chapters** (Volume 3, Chapter 13 and Volume 2, Chapter 18 moved to the
-next table on 23 October, Volume 2, Chapter 20 on 25 October).
+**Missing: two chapters** (Volume 3, Chapter 13 and Volume 2, Chapter 18 moved to the
+next table on 23 October, Volume 2, Chapter 20 on 25 October, Volume 3, Chapter 15 on
+26 October).
 
 | Chapter | Waiting for | Fallback, and when |
 |---|---|---|
 | Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
 | Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, open) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
-| Vol. 3: 15 Capstone | the chapters above (11, 12 and Chapter 13's scans only for optional pieces) and the tagged twin of Volume 2, Chapter 20 | last in Volume 3, cutoff in spring 2027 |
 
-**Partly written, or written with a fallback: eight chapters.**
+**Partly written, or written with a fallback: nine chapters.**
 
 | Chapter | Written | Still waiting for |
 |---|---|---|
 | Vol. 2: 20 Capstone | in a preliminary version (decision 35, 25 October): the assembled twin, the twelve refactorings (7 and 10 described here), the two modes, the four choices of the signal layer, version 2 against Volume 1 and the modes against each other (`twin2-compare`), the profile and its fix, a walkthrough, the crates and the tag `volume-2-twin-0.1.0` | the January cutoff, then a revision: whatever Chapters 12 and 18 gain (neither adds a piece), the Draft boxes of Chapters 13 to 16 once filled, and any crate update. It follows every change of a Volume 2 chapter (Section 10) |
+| Vol. 3: 15 Capstone | in a preliminary version (decision 39, 26 October): the tool on the release, its assembly, the replacement table, one command layer, the workbench, the recording view (new: marks, jumps and steps, their costs measured), one selection, several operators, run for run, the balance measured (lines per piece, crates, first builds, binary sizes, frame time, days to 0.20, fallbacks), a walkthrough, the crates | the spring 2027 cutoff, then a revision: the schematic (Chapters 8 and 9), the outlines (Chapter 10), the particles on Hanabi's release (Chapter 12), any optional piece built, and any crate update. It follows every change of a Volume 3 chapter (Section 10) |
 | Vol. 2: 12 Vehicles | everything but navigation meshes: vehicles as kinematic bodies with a differential drive, a track network with a `petgraph` cache, reservations and the deadlock they avoid, scanner fields, the hall on `avian2d` and a fleet study, and the twin's tote carriers in both modes | `bevy_landmass` (draft #195 on rc.1) or `vleue_navigator` (main on 0.19.1) for the navigation-mesh section and `ch12_mobile_robots`. Dropped at Volume 2's cutoff in mid-January 2027 if neither is ready; the chapter stands without it |
 | Vol. 2: 18 Robots | everything but Copper: robots as devices; Zenoh as a source of the signal layer (liveliness as the link, queries as commands, the application as a queryable); the robot as an entity hierarchy; ROS 2 in one section; the twin as a ROS 2 node through `ros2-client` on DDS and through Zenoh by hand, tested against ROS 2 Lyrical (23 October) | Copper (`cu29` 1.3.1 and `cu-bevymon` 1.3.0 on Bevy 0.19; no 0.20 PR) for its section. Dropped at Volume 2's cutoff in mid-January 2027 if still missing; the chapter stands without it |
 | Vol. 3: 10 Selection | everything but outlines: the highlight derived from hover, selection, alarm and status, drawn with gizmos and materials; click, toggle and box selection; mesh against collider picking, measured; colliders with physics paused | `bevy_mod_outline` (no 0.20 work: no branch, PR or commit since 0.13.0 of 9 July) for the outline section and `ch10_outline_modes`. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
@@ -1888,7 +1914,7 @@ Still open:
 
 ## 13. Open decisions
 
-Decisions 1 to 9, 11 to 32 and 34 to 38 are made (Section 2). Still open: 10 and 33.
+Decisions 1 to 9, 11 to 32 and 34 to 39 are made (Section 2). Still open: 10 and 33.
 
 - **10. Further scope** (from decision 6): XR (`bevy_mod_openxr`, PR #212, reported
   working on SteamVR) as a chapter of Volume 3, and agent behaviors with state
@@ -2132,6 +2158,92 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 26 October 2026: Volume 3, Chapter 15, preliminary
+
+Asked whether a preliminary version of Volume 3's capstone was possible, the author chose
+to write it now with what exists (decision 39): the chapter from the five built crates,
+with the recording timeline and the measurements built, and the pieces whose crates are
+missing marked as waiting; the author added that capstones may be substantially longer
+than other chapters (Chapter 15 has about 8,700 words with its listings). Chapter 15
+replaces its sketch of 15 October. Begun on the evening of 25 October.
+
+- **The recording view** (new, `twin2-workbench/src/timeline.rs`, 576 lines; `View::Recording`,
+  added at the end of the enum, so earlier layouts still load). The sketch's plan, a
+  timeline played through the replay source "so the other tabs show the replayed line",
+  was dropped: a recording holds signals, not the model, so only the signals tab would
+  follow it, and a replay source would replace the live twin's own readings. The view
+  reads the MCAP file instead, as Volume 2, Chapter 17's replay panel does: marks for the
+  rising edges of the stations' `fault` and `maintenance` sensors and for signals whose
+  quality turned bad; the stations as their sensors saw them at the cursor (`station_at`);
+  a click selects the station in the live twin. Two findings: the tag map keeps no line
+  order (the stations follow the live line's, once it exists, which may be after the
+  recording opened) and belts carry signals too (stations are what has a `busy` sensor).
+  Moves: forward by less than ten minutes, the samples in between; otherwise
+  `state_at`. Opened from the File menu (`FileRequest::OpenRecording`, `rfd`), or with
+  `--recording FILE.mcap [--recording-at SECONDS]`, as a `FileChosen` message; the view
+  comes to the front (`Reveal`). English and German texts. The default layouts are
+  unchanged (Chapter 2 includes them).
+- **What a jump costs** (`twin2_timeline`, seed 7, 8 h): 96,955 samples of 55 signals in
+  481 chunks, 3,048 KiB; opened in 11 ms; a jump 1.0 ms at the start and 3.9 ms at hour
+  7, growing with the chunks before the target (a probe found rarely changing signals the
+  cheapest, not the dearest, as first guessed); a minute in 60 one-second steps 2.2 ms;
+  reading from the start to the last breakdown 96,562 samples in 41 ms. Seeking back
+  costs what seeking forward does, as long as the file has its index.
+- **A test** (`twin2-studio/tests/timeline.rs`): every breakdown of a recorded four-hour
+  run is a mark at a station shown down, and a jump and 300 one-second steps land on the
+  same state.
+- **Code also changed:** `twin2-studio`'s window assembly moved from `main.rs` into
+  `window.rs` (`studio_app`), so that the frame-time program measures the binary's app;
+  `twin2-studio-headless` records with `--record-signals` (Volume 2's `add_signal_files`
+  and `finish_signal_files`) and, with `--serve`, prints who joins and leaves and every
+  command the authority logs (the server has no log plugin, so `twin2-net`'s `info!`
+  was invisible); `WorkbenchAction::OpenRecording` and a File menu entry; the
+  workbench's `status_color` crate-visible; `twin2-recording` a dependency of the
+  workbench and a dev-dependency of the studio; `.gitignore` (`night.mcap`).
+- **Programs:** `twin2_timeline` (headless) and `twin2_frame_time` (build-only: it needs
+  the display awake and prints the machine's numbers).
+- **First builds** (one at a time, each into an empty target directory, the studio's in a
+  scratch folder): dev, Volume 2's `twin2-app` 309 s and 682 units, `twin2-studio` 324 s
+  and 742; release (Cargo's default profile), 210 s and 218 s; release binaries 228 MB
+  and 247 MB, stripped 142 MB and 153 MB. The first timed build of the studio was
+  stopped and redone, since the code was being edited while it ran.
+- **Crates** (`cargo tree -e normal`, macOS): 634 in Volume 2's window, 689 in the tool;
+  56 only in the tool (the inspector, `bevy_enhanced_input`, Replicon with renet2 and
+  netcode's cryptography, `egui_dock`, `egui_table`, `egui_extras`, Fluent, `rfd`, `clap`,
+  `stl_io`, `tobj`, the five crates), `fsevent-sys` only in Volume 2's.
+- **Frame time** (`twin2_frame_time`, the main app from `First` to `Last`, 1,200 frames
+  after 300, vsync on, 60 frames per second for all): Volume 2's interface 1.76 ms, the
+  tool's engineering look 2.04 ms, its presentation look 1.71 ms (repeated runs within
+  0.1 ms). Turning vsync off from
+  a startup system did not work reliably on macOS (the present mode changed after the
+  surface existed: some runs uncapped, some at 60), so the program measures the main
+  app's time instead of the frame interval.
+- **Lines per piece** (Volume 2's `twin2-viz` against this volume's): inspector 164 and
+  242; dashboard, alarms and signal panel 767 and 2,186; camera input 116 and 634; keys 52
+  and 638; selection 50 (and the boxes) against models, colliders and channels, 1,680.
+  The five crates: 11,434 lines, 22 tests.
+- **The walkthrough's runs:** the night (`twin2-studio-headless --seed 7 --hours 8
+  --record-signals night.mcap`), whose CSV `cmp` finds equal to Volume 2's
+  `twin2-headless` with the same seed, and whose report `diff` finds equal; the morning:
+  `--serve --speed 60`, Erin's window as an engineer with the recording at the night's
+  last breakdown (`--recording-at 28681.5`: a jump takes the samples before the cursor,
+  and 28681 landed on the Drill's fault sample), Vera's as a viewer, and four BRP calls
+  (the server's user acknowledged the Saw's cleared alarm; its pause was refused until it
+  took control). Screenshots `ch15_recording.png` and `ch15_viewer.png`; a client's
+  trends start when it joins. The KPIs of `twin/status` early in a run show a line OEE
+  above 1 (Volume 2's arithmetic in the first minutes); the chapter shows no status
+  from then.
+- **Text:** Volume 3, Chapter 15 (new; figures `ch15-architecture` and `ch15-commands`),
+  Chapter 2 (its section on the twin: the recording view and the File menu), the
+  preface (the workbench's chapters, the status; Gaussian splatting left the list of
+  waiting crates) and the README.
+- **Checks:** `cargo test` for the five crates (22 tests pass); `cargo clippy
+  --all-targets -D warnings` with and without `dev-tools`; `cargo fmt --check`;
+  `run_examples.py --volume 3` for `twin2-studio`, `twin2-workbench` and
+  `twin2-viz-extras` (6 passed); `build_book.py check` and `all --volume 3`.
+- **Changed in the plan:** Sections 1, 2 (decision 39), 9.7, 10 (the rule "Chapter 15
+  follows the chapters"), 10.1, 10.2 and 13.
 
 ### 25 October 2026: Volume 3's twin pieces
 

@@ -5,18 +5,24 @@
 //!
 //! A batch run (the default) runs `--hours` flat out and prints Volume 2's
 //! report, and writes the hourly KPIs as CSV: with the model untouched, both
-//! are Volume 2's, number for number. `--serve` runs the twin in scaled real
+//! are Volume 2's, number for number; `--record-signals FILE.mcap` records
+//! the signals as Volume 2's recorder does, for the window's recording view
+//! (Chapter 15). `--serve` runs the twin in scaled real
 //! time and serves it over BRP on localhost, with the methods `twin/status`
 //! and `twin/command` (a console line, as the local user, who holds control),
 //! read-only with `--read-only`; and it serves operators in windows elsewhere
 //! (`twin2-studio --connect 127.0.0.1:5720 --name Omar --role operator`) on
 //! `--port` (5720), whose identities come from their connect tokens (Chapter
 //! 14). The server's own user, which BRP's commands act as, takes control
-//! like anyone else. `bevy_brp_extras` needs a window, so the window has it,
-//! in builds with `dev-tools`.
+//! like anyone else. The server prints who joins and leaves, and every
+//! command the authority logs, from BRP or an operator, with who sent it
+//! and what came of it.
+//! `bevy_brp_extras` needs a window, so the window has it, in builds with
+//! `dev-tools`.
 //!
 //! Run with: `cargo run -p twin2-studio --bin twin2-studio-headless`
 //! Options:  `-- --plant line1 --seed 7 --hours 8 --csv FILE`,
+//!           `--record-signals FILE.mcap`,
 //!           `--serve --speed 60 [--read-only] [--port 5720]`
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -25,6 +31,7 @@ use std::time::Duration;
 
 use bevy::app::{ScheduleRunnerPlugin, TerminalCtrlCHandlerPlugin};
 use bevy::prelude::*;
+use twin2_app::signal_files::{add_signal_files, finish_signal_files};
 use twin2_app::{history_csv, kpi_report};
 use twin2_commands::prelude::*;
 use twin2_core::prelude::*;
@@ -38,6 +45,7 @@ struct Options {
     seed: Option<u64>,
     hours: f64,
     csv: PathBuf,
+    record: Option<PathBuf>,
     serve: bool,
     speed: f64,
     read_only: bool,
@@ -50,6 +58,7 @@ fn options() -> Result<Options, String> {
         seed: None,
         hours: 8.0,
         csv: PathBuf::from("twin2_studio_kpis.csv"),
+        record: None,
         serve: false,
         speed: 60.0,
         read_only: false,
@@ -78,6 +87,7 @@ fn options() -> Result<Options, String> {
                             value.parse().map_err(|_| format!("{flag}: {value}"))?
                     }
                     "--csv" => out.csv = PathBuf::from(&value),
+                    "--record-signals" => out.record = Some(PathBuf::from(&value)),
                     "--port" => {
                         out.port =
                             value.parse().map_err(|_| format!("{flag}: {value}"))?
@@ -109,6 +119,12 @@ fn main() -> AppExit {
 fn batch(options: &Options) -> AppExit {
     let mut app = batch_app(&options.plant, options.seed, true);
     app.add_plugins(TerminalCtrlCHandlerPlugin);
+    // Volume 2's recorder, as its headless binary adds it (Volume 2,
+    // Chapter 17).
+    if let Err(error) = add_signal_files(&mut app, options.record.as_deref(), None) {
+        eprintln!("{error}");
+        return AppExit::error();
+    }
     let wall = match run_batch(&mut app, options.hours) {
         Ok(wall) => wall,
         Err(errors) => {
@@ -131,6 +147,13 @@ fn batch(options: &Options) -> AppExit {
         return AppExit::error();
     }
     println!("\nHourly KPIs written to {}", options.csv.display());
+    match finish_signal_files(app.world_mut()) {
+        Ok(lines) => lines.iter().for_each(|line| println!("{line}")),
+        Err(error) => {
+            eprintln!("{error}");
+            return AppExit::error();
+        }
+    }
     AppExit::Success
 }
 // ANCHOR_END: batch
@@ -172,7 +195,10 @@ fn serve(options: &Options) -> AppExit {
     .add_systems(
         Update,
         report_every_minute.run_if(in_state(AppState::Ready)),
-    );
+    )
+    .add_systems(Last, print_commands)
+    .add_observer(print_join)
+    .add_observer(print_leave);
     let port = options.port;
     app.add_systems(Startup, move |world: &mut World| {
         let public = SocketAddr::new(Ipv4Addr::LOCALHOST.into(), port);
@@ -203,4 +229,55 @@ fn report_every_minute(world: &mut World) {
 
 #[derive(Resource)]
 struct NextReport(f64);
+
+/// A run's time as hours, minutes and seconds.
+fn clock(seconds: f64) -> String {
+    let s = seconds.max(0.0) as u64;
+    format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+}
+
+/// The run's time now, once there is a line.
+fn now(line: &Option<Single<(&SimClock, &LineRun)>>) -> String {
+    line.as_ref()
+        .map_or_else(String::new, |l| clock(l.0.now_s - l.1.started_at_s))
+}
+
+/// Each command the authority logged since the last frame.
+fn print_commands(log: Res<CommandLog>, mut printed: Local<usize>) {
+    for entry in &log.0[*printed..] {
+        let outcome = match &entry.outcome {
+            Outcome::Applied => "applied".to_string(),
+            Outcome::Rejected(reason) => format!("refused: {reason}"),
+        };
+        println!(
+            "{} {} ({:?}) {}: {outcome}",
+            clock(entry.at_s),
+            entry.who,
+            entry.role,
+            entry.command.verb()
+        );
+    }
+    *printed = log.0.len();
+}
+
+/// An operator joined: a connected client whose identity was accepted.
+fn print_join(
+    add: On<Add<Operator>>,
+    users: Query<&Operator, Without<LocalUser>>,
+    line: Option<Single<(&SimClock, &LineRun)>>,
+) {
+    if let Ok(who) = users.get(add.entity) {
+        println!("{} {} joined as {:?}", now(&line), who.name, who.role);
+    }
+}
+
+fn print_leave(
+    remove: On<Remove<Operator>>,
+    users: Query<&Operator, Without<LocalUser>>,
+    line: Option<Single<(&SimClock, &LineRun)>>,
+) {
+    if let Ok(who) = users.get(remove.entity) {
+        println!("{} {} left", now(&line), who.name);
+    }
+}
 // ANCHOR_END: serve

@@ -110,6 +110,16 @@ pub fn menu_bar(
                 choices,
             );
             ui.separator();
+            // Reading a recording changes nothing in the line: anyone may.
+            entry(
+                ui,
+                l,
+                shortcuts,
+                "menu-open-recording",
+                A::OpenRecording,
+                true,
+                choices,
+            );
             entry(
                 ui,
                 l,

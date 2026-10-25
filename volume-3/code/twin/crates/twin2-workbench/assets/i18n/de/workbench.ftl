@@ -11,6 +11,7 @@ view-inspector = Inspektor
 view-signals = Signale
 view-desk = Befehle
 view-developer = Entwicklung
+view-recording = Aufzeichnung
 
 ## Stationen
 
@@ -54,6 +55,17 @@ inspector-none = Wählen Sie eine Station in der Szene oder der Tabelle.
 inspector-gone = Diese Station gibt es nicht mehr.
 inspector-cycle = Mittlere Taktzeit
 
+## Aufzeichnung
+
+recording-none = Keine Aufzeichnung geöffnet: Datei, Aufzeichnung öffnen...
+recording-play = Abspielen
+recording-pause = Anhalten
+recording-previous = < Ausfall
+recording-next = Ausfall >
+recording-jump = Sprung
+recording-step = Schritt
+recording-samples = Werte
+
 ## Befehle
 
 desk-pending = wartet
@@ -67,6 +79,8 @@ dialog-save-scenario = Szenario speichern unter
 dialog-export-alarms = Alarme exportieren
 filter-scenario = Szenarien
 filter-csv = CSV-Dateien
+dialog-open-recording = Aufzeichnung öffnen
+filter-recording = Aufzeichnungen
 
 ## Menüs
 
@@ -75,6 +89,7 @@ menu-save = Szenario speichern
 menu-save-as = Szenario speichern unter...
 menu-open = Szenario öffnen...
 menu-load-newest = Neuestes Szenario laden
+menu-open-recording = Aufzeichnung öffnen...
 menu-export-alarms = Alarme exportieren...
 menu-quit = Beenden
 menu-run = Betrieb

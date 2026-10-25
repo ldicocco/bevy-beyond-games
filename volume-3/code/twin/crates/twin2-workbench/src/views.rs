@@ -27,6 +27,7 @@ pub fn show(view: View, ui: &mut egui::Ui, world: &mut World) {
         View::Inspector => crate::inspector::station_tab(world, ui),
         View::Signals => signals(ui, world),
         View::Desk => desk(ui, world),
+        View::Recording => crate::timeline::recording_view(ui, world),
         #[cfg(feature = "dev-tools")]
         View::Developer => crate::inspector::developer_tab(world, ui),
         #[cfg(not(feature = "dev-tools"))]
@@ -45,7 +46,7 @@ pub fn status_id(status: StationStatus) -> &'static str {
 }
 
 /// The color of a status in tables: Chapter 10's, as in the 3D view.
-fn status_color(status: StationStatus) -> egui::Color32 {
+pub(crate) fn status_color(status: StationStatus) -> egui::Color32 {
     let [r, g, b, _] = twin2_viz_extras::highlight::status_color(status)
         .to_srgba()
         .to_u8_array();

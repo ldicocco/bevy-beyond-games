@@ -12,6 +12,7 @@ view-inspector = Inspector
 view-signals = Signals
 view-desk = Commands
 view-developer = Developer
+view-recording = Recording
 
 ## Stations
 
@@ -55,6 +56,17 @@ inspector-none = Select a station in the scene or the table.
 inspector-gone = This station no longer exists.
 inspector-cycle = Mean cycle time
 
+## Recording
+
+recording-none = No recording is open: File, Open recording...
+recording-play = Play
+recording-pause = Pause
+recording-previous = < Breakdown
+recording-next = Breakdown >
+recording-jump = jump
+recording-step = step
+recording-samples = samples
+
 ## Commands
 
 desk-pending = waiting
@@ -68,6 +80,8 @@ dialog-save-scenario = Save scenario as
 dialog-export-alarms = Export alarms
 filter-scenario = Scenarios
 filter-csv = CSV files
+dialog-open-recording = Open recording
+filter-recording = Recordings
 
 ## Menus
 
@@ -76,6 +90,7 @@ menu-save = Save scenario
 menu-save-as = Save scenario as...
 menu-open = Open scenario...
 menu-load-newest = Load newest scenario
+menu-open-recording = Open recording...
 menu-export-alarms = Export alarms...
 menu-quit = Quit
 menu-run = Run

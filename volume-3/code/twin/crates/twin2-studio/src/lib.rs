@@ -2,9 +2,9 @@
 //!
 //! The binaries that assemble Volume 3's pieces around Volume 2's twin,
 //! which they use as released: `twin2-studio`, the window with the
-//! workbench, and, with this crate's other modules, the headless authority
-//! and the developer tools. This module holds what they share: their
-//! options and the twin's plugins.
+//! workbench (`window`), and, with this crate's other modules, the headless
+//! authority and the developer tools. This module holds what they share:
+//! their options and the twin's plugins.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -21,6 +21,9 @@ use twin2_viz_extras::prelude::Look;
 pub mod console;
 pub mod lines;
 pub mod remote;
+pub mod window;
+
+pub use window::studio_app;
 
 /// Volume 2's plants, in the release this workspace depends on: the asset
 /// folder of `twin2-app`.
@@ -54,6 +57,10 @@ pub struct StudioArgs {
     /// Join the twin served at this address, as `--name` with `--role`,
     /// instead of running one (Chapter 14).
     pub connect: Option<SocketAddr>,
+    /// A recording of the signals to open in the recording view, and where
+    /// its cursor starts, in seconds (Chapter 15).
+    pub recording: Option<PathBuf>,
+    pub recording_at: Option<f64>,
 }
 
 impl Default for StudioArgs {
@@ -72,6 +79,8 @@ impl Default for StudioArgs {
             select: None,
             layout: None,
             connect: None,
+            recording: None,
+            recording_at: None,
         }
     }
 }
@@ -115,6 +124,8 @@ impl StudioArgs {
                         value.parse().map_err(|_| format!("{flag}: {value}"))?;
                     out.connect = Some(address);
                 }
+                "--recording" => out.recording = Some(PathBuf::from(value)),
+                "--recording-at" => out.recording_at = Some(number(&value)?),
                 _ => return Err(format!("unknown option {flag}")),
             }
         }

@@ -24,6 +24,8 @@ pub enum FileRequest {
     OpenScenario,
     SaveScenarioAs,
     ExportAlarms,
+    /// A recording of the signals, for the recording view (`timeline`).
+    OpenRecording,
 }
 
 /// Asks for a file dialog.
@@ -103,6 +105,13 @@ fn show_dialogs(
                     .save_file();
                 pool.spawn(async move { chosen.await.map(|f| f.path().to_owned()) })
             }
+            FileRequest::OpenRecording => {
+                let chosen = dialog
+                    .set_title(l("dialog-open-recording"))
+                    .add_filter(l("filter-recording"), &["mcap"])
+                    .pick_file();
+                pool.spawn(async move { chosen.await.map(|f| f.path().to_owned()) })
+            }
         };
         pending.0 = Some((request, task));
     }
@@ -177,6 +186,8 @@ fn handle_files(
                     Err(reason) => reason,
                 };
             }
+            // The recording view opens it (`timeline`).
+            FileRequest::OpenRecording => {}
         }
     }
 }

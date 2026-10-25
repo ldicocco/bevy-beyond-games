@@ -2132,7 +2132,8 @@ twin keeps from Volume 1 with this chapter's design: a view enum, view functions
 versioned layout file, the scene tab, and the localization module. Its tabs are the 3D
 view, the stations in an `egui_table`, `egui_plot` trends of throughput, work in progress
 and the belts' loads, the alarms, Chapter 1's inspector, the selected station's signals
-with their quality (Volume 2, Chapter 6), and the commands this window sent.
+with their quality (Volume 2, Chapter 6), the commands this window sent, and, since
+Chapter 15, a recording of the signals on a timeline.
 
 Three things differ from this chapter's workbench. The layout has a default for each
 role, and each role's arrangement is saved in a file of its own, so that an engineer who
@@ -2166,8 +2167,9 @@ pub fn default_layout(role: Role) -> DockState<View> {
 }
 ```
 
-The File menu opens and saves scenarios (Volume 2, Chapter 3) through the same dialogs
-and `FileChosen` message, but not line configurations: Volume 2's release follows its
+The File menu opens and saves scenarios (Volume 2, Chapter 3), and opens recordings for
+the recording view, through the same dialogs and `FileChosen` message, but not line
+configurations: Volume 2's release follows its
 plant's files as they change, and has no way to switch to another plant while it runs, so
 the plant is chosen when the tool starts. And the workbench compiles its two languages
 in, instead of loading them as assets, so that it needs no asset folder of its own.

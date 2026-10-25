@@ -29,6 +29,7 @@ pub enum WorkbenchAction {
     OpenScenario,
     LoadNewest,
     ExportAlarms,
+    OpenRecording,
     FrameSelection,
     LineView,
     TopView,
@@ -104,6 +105,9 @@ pub(crate) fn apply_actions(
             }
             WorkbenchAction::ExportAlarms => {
                 dialogs.write(OpenDialog(FileRequest::ExportAlarms));
+            }
+            WorkbenchAction::OpenRecording => {
+                dialogs.write(OpenDialog(FileRequest::OpenRecording));
             }
             WorkbenchAction::FrameSelection => {
                 views.write(SetView::Selection);

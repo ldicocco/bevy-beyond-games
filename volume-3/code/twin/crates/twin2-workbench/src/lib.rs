@@ -4,8 +4,9 @@
 //! inspector panel of formatted text, and keys read directly. This crate
 //! replaces them with this volume's: a docked egui workbench (Chapter 2)
 //! with the 3D view in a tab, trends, station and alarm tables, the
-//! inspector for the selected station (Chapter 1), its signals, and the
-//! desk of commands; native dialogs for scenarios; English and German; and
+//! inspector for the selected station (Chapter 1), its signals, the desk
+//! of commands, and a recording of the signals on a timeline (Chapter 15);
+//! native dialogs for scenarios and recordings; English and German; and
 //! input actions for its shortcuts (Chapter 5).
 //!
 //! Every action, from a shortcut or a menu, goes through one path
@@ -44,6 +45,7 @@ pub mod inspector;
 pub mod layout;
 pub mod menu;
 pub mod shortcuts;
+pub mod timeline;
 pub mod trend;
 pub mod view;
 pub mod views;
@@ -58,6 +60,7 @@ pub mod prelude {
     pub use crate::actions::WorkbenchAction;
     pub use crate::files::{FileChosen, FileRequest};
     pub use crate::i18n::{Localization, RequestedLanguage};
+    pub use crate::timeline::{RecordingStart, RecordingTimeline};
     pub use crate::view::View;
     pub use crate::{StatusLine, WorkbenchLayout, WorkbenchPlugin};
 }
@@ -94,6 +97,7 @@ impl Plugin for WorkbenchPlugin {
             inspector::TwinInspectorPlugin,
             enhanced::EnhancedShortcutsPlugin,
             files::FileDialogPlugin,
+            timeline::TimelinePlugin,
         ))
         .add_message::<WorkbenchAction>()
         .insert_resource(Localization::new(&self.language))
@@ -280,6 +284,7 @@ fn workbench(world: &mut World) {
     let Some(mut layout) = world.remove_resource::<WorkbenchLayout>() else {
         return;
     };
+    reveal(world, &mut layout);
     let role = user_role(world);
     let me = user_name(world);
     let line = line_summary(world);
@@ -340,6 +345,19 @@ fn workbench(world: &mut World) {
     world.insert_resource(layout);
 }
 // ANCHOR_END: workbench
+
+/// Brings a view to the front that something outside the pass asked for:
+/// the recording view, when a recording opens.
+fn reveal(world: &mut World, layout: &mut WorkbenchLayout) {
+    let Some(view) = world.resource_mut::<timeline::Reveal>().0.take() else {
+        return;
+    };
+    layout::add_view(&mut layout.dock, view);
+    if let Some(path) = layout.dock.find_tab(&view) {
+        layout.dock.set_focused_node_and_surface(path.node_path());
+        let _ = layout.dock.set_active_tab(path);
+    }
+}
 
 fn line_summary(world: &mut World) -> Option<LineSummary> {
     let mut lines = world.query::<(

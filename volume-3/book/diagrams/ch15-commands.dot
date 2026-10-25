@@ -1,0 +1,32 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.45, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  keys    [label="shortcut\nSpace", shape=plaintext, style=""];
+  menu    [label="menu, button\nPause", shape=plaintext, style=""];
+  console [label="console line\npause", shape=plaintext, style=""];
+  brp     [label="BRP client\ntwin/command", shape=plaintext, style=""];
+
+  action  [label="WorkbenchAction", fillcolor="#fee2e2", color="#b91c1c"];
+  lines   [label="command lines\nclap grammar, resolve", fillcolor="#ffedd5", color="#c2410c"];
+  issue   [label="Issue(TwinCommand)", fillcolor="#fee2e2", color="#b91c1c"];
+  desk    [label="desk\nid, pending", fillcolor="#f3e8ff", color="#7e22ce"];
+  hop     [label="local hop\nor renet2", fillcolor="#f1f5f9"];
+  execute [label="authority: check, execute\nrole, control, range", fillcolor="#ffedd5", color="#c2410c"];
+  model   [label="line entity, stations\nRunState, SimSpeed, ...", fillcolor="#dbeafe", color="#1d4ed8"];
+  log     [label="CommandLog\nwho, what, outcome", fillcolor="#f3e8ff", color="#7e22ce"];
+
+  keys -> action; menu -> action;
+  action -> issue [label=" changes the line"];
+  console -> lines -> issue;
+  issue -> desk -> hop;
+  hop -> execute [label=" ReceivedCommand"];
+  execute -> hop [label=" ReplyTo", style=dashed];
+  brp -> lines [label=" HTTP"];
+  lines -> execute [label=" between frames,\n directly", style=dotted];
+  execute -> model;
+  execute -> log;
+  {rank=same; keys; menu; console; brp;}
+}

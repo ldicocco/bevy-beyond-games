@@ -11,7 +11,8 @@ engineering tool. Where Volume 1 built an interface by hand, this volume uses th
 that does the job in full.
 
 **Status:** preliminary edition, being written. Chapters 1 to 7 and 12 to 14 are
-written, and Chapters 10 and 11 in part.
+written, Chapters 10 and 11 in part, and Chapter 15, the capstone, in a preliminary
+version that follows the chapters until the volume's cutoff.
 Their crates depend on egui (`bevy-inspector-egui`, `egui_dock`, `egui_tiles`,
 `egui_table`, `egui_extras`, `egui-snarl`), which works with Bevy 0.20 through
 `bevy_egui`, on the developer tools released for Bevy 0.20 (`bevy_console`,
@@ -34,8 +35,8 @@ light, the sun placed by site and date, plant materials, and path-traced stills 
 Bevy's Solari, which need a GPU with ray tracing (on a Mac, an M3 or newer); its section
 on scanned halls uses `bevy_gaussian_splatting` 9.0, released for Bevy 0.20 on 25
 October, with a stand-in scan made in code. The other chapters wait for crates
-without a Bevy 0.20 release, are written next, or come last (the capstone); until then the book prints their **sketches**, which fix their
-scope. The plan behind the volume, with the order in which its chapters are written, is
+without a Bevy 0.20 release; until then the book prints their **sketches**, which fix
+their scope. The plan behind the volume, with the order in which its chapters are written, is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter

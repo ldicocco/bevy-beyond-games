@@ -1,0 +1,36 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5, rankdir=BT];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_bins {
+    label="twin2-studio (binaries)"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    window   [label="twin2-studio\nwindow | --connect"];
+    headless [label="twin2-studio-headless\nbatch | --serve"];
+  }
+
+  workbench [label="twin2-workbench\ndock | inspector | tables\nshortcuts | recording view", fillcolor="#dbeafe", color="#1d4ed8"];
+  extras    [label="twin2-viz-extras\ntouch camera | CAD models\nhighlight | two looks", fillcolor="#dbeafe", color="#1d4ed8"];
+  net       [label="twin2-net\nReplicon + renet2\nserver | client", fillcolor="#dbeafe", color="#1d4ed8"];
+  commands  [label="twin2-commands\nTwinCommand | roles | control\nauthority | desk | alarms", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  subgraph cluster_release {
+    label="Volume 2's twin at volume-2-twin-0.1.0 (unchanged)"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#15803d";
+    viz      [label="twin2-viz\nTwinVizPlugins", fillcolor="#dcfce7", color="#15803d"];
+    app      [label="twin2-app (library)\nphysics | reports | recorder", fillcolor="#dcfce7", color="#15803d"];
+    core     [label="twin2-core and the rest\nmodel | tick | signals", fillcolor="#dcfce7", color="#15803d"];
+  }
+
+  window -> workbench; window -> extras; window -> net;
+  headless -> net; headless -> app;
+  window -> app;
+  workbench -> commands; net -> commands; extras -> commands [label=" alarms"];
+
+  extras -> viz [label=" disables camera,\n boxes, selection", color="#b91c1c", fontcolor="#b91c1c"];
+  workbench -> viz [label=" disables panels,\n keys", color="#b91c1c", fontcolor="#b91c1c"];
+  commands -> core [label=" writes RunState, SimSpeed,\n StationParams; adds LineControl,\n StationAlarm", color="#b91c1c", fontcolor="#b91c1c"];
+  net -> core [label=" replicates the\n model's types", color="#b91c1c", fontcolor="#b91c1c"];
+  viz -> core [label=" reads"];
+  app -> core;
+}

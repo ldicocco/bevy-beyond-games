@@ -91,6 +91,7 @@ fn every_message_the_code_asks_for_exists() {
         include_str!("../src/inspector.rs"),
         include_str!("../src/files.rs"),
         include_str!("../src/view.rs"),
+        include_str!("../src/timeline.rs"),
     ];
     // Ids are written as string literals: "view-scene", "menu-save", ...
     let mut asked = BTreeSet::new();
@@ -110,6 +111,7 @@ fn every_message_the_code_asks_for_exists() {
                 "look-",
                 "quality-",
                 "run-",
+                "recording-",
             ];
             if prefixes.iter().any(|p| literal.starts_with(p))
                 && literal.chars().all(|c| c.is_ascii_lowercase() || c == '-')
