@@ -13,7 +13,7 @@ members = ["crates/*"]
 # Volume 2's.
 exclude = ["volume-2-twin-0.1.0"]
 # Commands without `-p` select only the engineering tool's binaries.
-default-members = ["crates/twin2-commands"]
+default-members = ["crates/twin2-studio"]
 
 [workspace.metadata.twin2]
 release = "volume-2-twin-0.1.0"
@@ -40,6 +40,8 @@ twin2-app = { path = "volume-2-twin-0.1.0/crates/twin2-app", default-features = 
 # This workspace's own crates.
 twin2-commands = { path = "crates/twin2-commands" }
 twin2-viz-extras = { path = "crates/twin2-viz-extras" }
+twin2-workbench = { path = "crates/twin2-workbench" }
+twin2-studio = { path = "crates/twin2-studio" }
 
 # Bevy with the extra features of the chapters' workspace, which are Volume
 # 2's too.

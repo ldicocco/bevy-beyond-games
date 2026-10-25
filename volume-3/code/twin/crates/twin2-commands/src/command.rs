@@ -19,18 +19,29 @@ pub enum TwinCommand {
     /// Simulated seconds per real second: the line's `SimSpeed`.
     SetSpeed(f64),
     /// Acknowledges the station's alarm: someone has seen it.
-    Acknowledge { station: Entity },
+    Acknowledge {
+        station: Entity,
+    },
     /// The station's mean cycle time, in its `StationParams`.
-    SetCycleTime { station: Entity, seconds: f32 },
+    SetCycleTime {
+        station: Entity,
+        seconds: f32,
+    },
     /// Saves the twin's state as a scenario (Volume 2, Chapter 3); an empty
     /// name lets the twin choose one.
-    SaveScenario { name: String },
+    SaveScenario {
+        name: String,
+    },
     /// Replaces the twin's state with a saved scenario; an empty name loads
     /// the newest.
-    LoadScenario { name: String },
+    LoadScenario {
+        name: String,
+    },
     /// Starts a new run of the same line, with another seed if one is given
     /// (Volume 2, Chapter 2).
-    Restart { seed: Option<u64> },
+    Restart {
+        seed: Option<u64>,
+    },
 }
 // ANCHOR_END: command
 
@@ -67,7 +78,9 @@ impl TwinCommand {
                 "load the newest scenario".into()
             }
             TwinCommand::LoadScenario { name } => format!("load scenario {name}"),
-            TwinCommand::Restart { seed: Some(seed) } => format!("restart with seed {seed}"),
+            TwinCommand::Restart { seed: Some(seed) } => {
+                format!("restart with seed {seed}")
+            }
             TwinCommand::Restart { seed: None } => "restart".into(),
         }
     }

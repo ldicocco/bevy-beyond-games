@@ -22,12 +22,42 @@ fn cuboid(min: [f32; 3], max: [f32; 3]) -> Vec<Face> {
     let (a, b) = (Vec3::from(min), Vec3::from(max));
     let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
     vec![
-        vec![p(a.x, a.y, a.z), p(a.x, b.y, a.z), p(b.x, b.y, a.z), p(b.x, a.y, a.z)],
-        vec![p(a.x, a.y, b.z), p(b.x, a.y, b.z), p(b.x, b.y, b.z), p(a.x, b.y, b.z)],
-        vec![p(a.x, a.y, a.z), p(b.x, a.y, a.z), p(b.x, a.y, b.z), p(a.x, a.y, b.z)],
-        vec![p(a.x, b.y, a.z), p(a.x, b.y, b.z), p(b.x, b.y, b.z), p(b.x, b.y, a.z)],
-        vec![p(a.x, a.y, a.z), p(a.x, a.y, b.z), p(a.x, b.y, b.z), p(a.x, b.y, a.z)],
-        vec![p(b.x, a.y, a.z), p(b.x, b.y, a.z), p(b.x, b.y, b.z), p(b.x, a.y, b.z)],
+        vec![
+            p(a.x, a.y, a.z),
+            p(a.x, b.y, a.z),
+            p(b.x, b.y, a.z),
+            p(b.x, a.y, a.z),
+        ],
+        vec![
+            p(a.x, a.y, b.z),
+            p(b.x, a.y, b.z),
+            p(b.x, b.y, b.z),
+            p(a.x, b.y, b.z),
+        ],
+        vec![
+            p(a.x, a.y, a.z),
+            p(b.x, a.y, a.z),
+            p(b.x, a.y, b.z),
+            p(a.x, a.y, b.z),
+        ],
+        vec![
+            p(a.x, b.y, a.z),
+            p(a.x, b.y, b.z),
+            p(b.x, b.y, b.z),
+            p(b.x, b.y, a.z),
+        ],
+        vec![
+            p(a.x, a.y, a.z),
+            p(a.x, a.y, b.z),
+            p(a.x, b.y, b.z),
+            p(a.x, b.y, a.z),
+        ],
+        vec![
+            p(b.x, a.y, a.z),
+            p(b.x, b.y, a.z),
+            p(b.x, b.y, b.z),
+            p(b.x, a.y, b.z),
+        ],
     ]
 }
 
@@ -80,24 +110,76 @@ fn saw() -> Vec<Face> {
 
 fn mill() -> Parts {
     vec![
-        ("base", "paint", cuboid([-1150.0, -850.0, 0.0], [1150.0, 850.0, 700.0])),
-        ("table", "steel", cuboid([-800.0, -450.0, 700.0], [800.0, 350.0, 820.0])),
-        ("column", "paint", cuboid([-400.0, 400.0, 700.0], [400.0, 850.0, 1700.0])),
-        ("head", "paint", cuboid([-300.0, -150.0, 1350.0], [300.0, 850.0, 1750.0])),
-        ("spindle", "steel", cylinder([0.0, -50.0, 1350.0], Vec3::NEG_Z, 70.0, 300.0)),
-        ("guard", "glass", cuboid([-1100.0, -870.0, 700.0], [1100.0, -850.0, 1500.0])),
-        ("panel", "dark", cuboid([1150.0, -600.0, 800.0], [1300.0, -200.0, 1500.0])),
+        (
+            "base",
+            "paint",
+            cuboid([-1150.0, -850.0, 0.0], [1150.0, 850.0, 700.0]),
+        ),
+        (
+            "table",
+            "steel",
+            cuboid([-800.0, -450.0, 700.0], [800.0, 350.0, 820.0]),
+        ),
+        (
+            "column",
+            "paint",
+            cuboid([-400.0, 400.0, 700.0], [400.0, 850.0, 1700.0]),
+        ),
+        (
+            "head",
+            "paint",
+            cuboid([-300.0, -150.0, 1350.0], [300.0, 850.0, 1750.0]),
+        ),
+        (
+            "spindle",
+            "steel",
+            cylinder([0.0, -50.0, 1350.0], Vec3::NEG_Z, 70.0, 300.0),
+        ),
+        (
+            "guard",
+            "glass",
+            cuboid([-1100.0, -870.0, 700.0], [1100.0, -850.0, 1500.0]),
+        ),
+        (
+            "panel",
+            "dark",
+            cuboid([1150.0, -600.0, 800.0], [1300.0, -200.0, 1500.0]),
+        ),
     ]
 }
 
 fn drill() -> Parts {
     vec![
-        ("base", "paint", cuboid([-1000.0, -700.0, 0.0], [1000.0, 700.0, 800.0])),
-        ("table", "steel", cuboid([-500.0, -450.0, 800.0], [500.0, 250.0, 900.0])),
-        ("column", "steel", cylinder([0.0, 500.0, 800.0], Vec3::Z, 130.0, 1000.0)),
-        ("head", "safety", cuboid([-250.0, -150.0, 1450.0], [250.0, 650.0, 1800.0])),
-        ("spindle", "steel", cylinder([0.0, 0.0, 1450.0], Vec3::NEG_Z, 40.0, 350.0)),
-        ("panel", "dark", cuboid([1000.0, -500.0, 700.0], [1150.0, -150.0, 1300.0])),
+        (
+            "base",
+            "paint",
+            cuboid([-1000.0, -700.0, 0.0], [1000.0, 700.0, 800.0]),
+        ),
+        (
+            "table",
+            "steel",
+            cuboid([-500.0, -450.0, 800.0], [500.0, 250.0, 900.0]),
+        ),
+        (
+            "column",
+            "steel",
+            cylinder([0.0, 500.0, 800.0], Vec3::Z, 130.0, 1000.0),
+        ),
+        (
+            "head",
+            "safety",
+            cuboid([-250.0, -150.0, 1450.0], [250.0, 650.0, 1800.0]),
+        ),
+        (
+            "spindle",
+            "steel",
+            cylinder([0.0, 0.0, 1450.0], Vec3::NEG_Z, 40.0, 350.0),
+        ),
+        (
+            "panel",
+            "dark",
+            cuboid([1000.0, -500.0, 700.0], [1150.0, -150.0, 1300.0]),
+        ),
     ]
 }
 
@@ -112,13 +194,41 @@ fn wash() -> Vec<Face> {
 
 fn inspect() -> Parts {
     vec![
-        ("base", "dark", cuboid([-1100.0, -900.0, 0.0], [1100.0, 900.0, 750.0])),
-        ("table", "steel", cuboid([-700.0, -500.0, 750.0], [700.0, 500.0, 820.0])),
-        ("post_left", "paint", cuboid([-1000.0, -150.0, 750.0], [-850.0, 0.0, 1600.0])),
-        ("post_right", "paint", cuboid([850.0, -150.0, 750.0], [1000.0, 0.0, 1600.0])),
-        ("beam", "paint", cuboid([-1000.0, -150.0, 1600.0], [1000.0, 0.0, 1750.0])),
-        ("camera", "dark", cuboid([-100.0, -250.0, 1400.0], [100.0, -50.0, 1600.0])),
-        ("lens", "glass", cylinder([0.0, -150.0, 1400.0], Vec3::NEG_Z, 50.0, 60.0)),
+        (
+            "base",
+            "dark",
+            cuboid([-1100.0, -900.0, 0.0], [1100.0, 900.0, 750.0]),
+        ),
+        (
+            "table",
+            "steel",
+            cuboid([-700.0, -500.0, 750.0], [700.0, 500.0, 820.0]),
+        ),
+        (
+            "post_left",
+            "paint",
+            cuboid([-1000.0, -150.0, 750.0], [-850.0, 0.0, 1600.0]),
+        ),
+        (
+            "post_right",
+            "paint",
+            cuboid([850.0, -150.0, 750.0], [1000.0, 0.0, 1600.0]),
+        ),
+        (
+            "beam",
+            "paint",
+            cuboid([-1000.0, -150.0, 1600.0], [1000.0, 0.0, 1750.0]),
+        ),
+        (
+            "camera",
+            "dark",
+            cuboid([-100.0, -250.0, 1400.0], [100.0, -50.0, 1600.0]),
+        ),
+        (
+            "lens",
+            "glass",
+            cylinder([0.0, -150.0, 1400.0], Vec3::NEG_Z, 50.0, 60.0),
+        ),
     ]
 }
 // ANCHOR_END: stations
@@ -222,7 +332,9 @@ fn files() -> Vec<(&'static str, Vec<u8>)> {
     let stl = |name: &str, faces: &[Face]| {
         binary_stl(&format!("{name}, {credit}"), &triangles(faces))
     };
-    let obj = |name: &str, parts: Parts| obj(&format!("{name}, {credit}"), &parts).into_bytes();
+    let obj = |name: &str, parts: Parts| {
+        obj(&format!("{name}, {credit}"), &parts).into_bytes()
+    };
     let stl_meta = meta("stl::StlLoader").into_bytes();
     let obj_meta = meta("obj::ObjLoader").into_bytes();
     vec![

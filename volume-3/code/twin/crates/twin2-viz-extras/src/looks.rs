@@ -111,9 +111,28 @@ impl Plugin for LooksPlugin {
     }
 }
 
-fn spawn_sky(mut commands: Commands, mut media: ResMut<Assets<ScatteringMedium>>) {
+fn spawn_sky(
+    mut commands: Commands,
+    mut media: ResMut<Assets<ScatteringMedium>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
     commands.spawn(Atmosphere::earth(
         media.add(ScatteringMedium::earth(256, 256)),
+    ));
+    // A concrete floor for the presentation, 2 mm above Volume 2's floor,
+    // which both looks show.
+    commands.spawn((
+        Name::new("Concrete floor"),
+        Mesh3d(meshes.add(Plane3d::default().mesh().size(400.0, 400.0))),
+        MeshMaterial3d(materials.add(StandardMaterial {
+            base_color: Color::srgb(0.56, 0.56, 0.54),
+            perceptual_roughness: 0.9,
+            ..default()
+        })),
+        Transform::from_xyz(0.0, 0.002, 0.0),
+        RenderLayers::layer(PRESENTATION),
+        Pickable::IGNORE,
     ));
     commands.spawn((
         Name::new("Sun"),
@@ -178,8 +197,12 @@ fn read_lighting(
 
 /// Volume 2's light lights the drawing: the scene's layer and the
 /// engineering layer.
+#[allow(clippy::type_complexity)]
 fn layer_volume2_lights(
-    lights: Query<Entity, (With<DirectionalLight>, Without<Sun>, Without<RenderLayers>)>,
+    lights: Query<
+        Entity,
+        (With<DirectionalLight>, Without<Sun>, Without<RenderLayers>),
+    >,
     mut commands: Commands,
 ) {
     for light in &lights {
@@ -198,7 +221,7 @@ fn place_sun(clock: Res<SkyClock>, mut sun: Single<&mut Transform, With<Sun>>) {
 // ANCHOR: apply_look
 /// Puts the look on the camera and switches the lights, whenever the look
 /// or the quality changes.
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn apply_look(
     look: Res<Look>,
     quality: Res<Quality>,
@@ -282,7 +305,10 @@ fn apply_look(
 /// shows the presentation: in Bevy 0.20, an inactive camera with it panics.
 fn guard_environment_light(
     look: Res<Look>,
-    camera: Single<(Entity, &Camera, Has<AtmosphereEnvironmentMapLight>), With<TwinSceneCamera>>,
+    camera: Single<
+        (Entity, &Camera, Has<AtmosphereEnvironmentMapLight>),
+        With<TwinSceneCamera>,
+    >,
     mut commands: Commands,
 ) {
     let (entity, camera, has) = *camera;

@@ -1,0 +1,46 @@
+[package]
+name = "twin2-workbench"
+description = "The twin as an engineering tool: the docked workbench (Volume 3, Chapters 1, 2 and 5)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+twin2-core = { workspace = true }
+twin2-signals = { workspace = true }
+twin2-scenarios = { workspace = true }
+twin2-viz = { workspace = true }
+twin2-viz-extras = { workspace = true }
+twin2-commands = { workspace = true }
+# The egui family of Chapter 2, pinned together in the workspace.
+bevy_egui = { workspace = true }
+egui_dock = { workspace = true, features = ["serde"] }
+egui_plot = { workspace = true }
+egui_table = { workspace = true }
+egui_extras = { workspace = true }
+# Chapter 1's inspector, with the features its chapter names.
+bevy-inspector-egui = { version = "0.38.0", default-features = false, features = [
+    "bevy",
+    "documentation",
+] }
+# Chapter 2's dialogs and localization.
+rfd = "0.17.2"
+fluent-bundle = "0.16.0"
+fluent-langneg = "0.13"
+unic-langid = "0.9"
+# Chapter 5's input actions (decision 5 of the plan).
+bevy_enhanced_input = "0.27.0"
+serde = { workspace = true }
+ron = { workspace = true }
+csv = "1.3"
+
+[dev-dependencies]
+egui_kittest = "0.36.2"
+
+[features]
+# The developer tab: the whole world in Chapter 1's world inspector.
+dev-tools = []
+screenshots = ["bevy/bevy_ci_testing"]

@@ -37,3 +37,10 @@ toml = { workspace = true }
 
 [features]
 screenshots = ["bevy/bevy_ci_testing"]
+
+[dev-dependencies]
+# The physical mode, to show that the models' colliders leave it alone.
+twin2-physics = { workspace = true }
+# The example's twin: the plant from its files, with its rules.
+twin2-scenarios = { workspace = true }
+twin2-control = { workspace = true }

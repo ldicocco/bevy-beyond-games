@@ -108,9 +108,15 @@ fn make_machine(add: On<Add<Station>>, mut commands: Commands) {
 // ANCHOR: derive
 /// Every machine's highlight, every frame, written only when it differs: a
 /// `Changed` filter would miss a removed `Selected` or alarm.
+#[allow(clippy::type_complexity)]
 fn derive_highlights(
     mut machines: Query<
-        (&Hovered, Has<Selected>, Option<&StationAlarm>, &mut Highlight),
+        (
+            &Hovered,
+            Has<Selected>,
+            Option<&StationAlarm>,
+            &mut Highlight,
+        ),
         With<Machine>,
     >,
 ) {
@@ -346,8 +352,16 @@ fn draw_alarm_markers(
         let up = rotation * Vec3::Y;
         gizmos.line(top, center - up * radius, color);
         gizmos.circle(Isometry3d::new(center, rotation), radius, color);
-        gizmos.line(center + up * radius * 0.6, center - up * radius * 0.1, color);
-        gizmos.line(center - up * radius * 0.35, center - up * radius * 0.5, color);
+        gizmos.line(
+            center + up * radius * 0.6,
+            center - up * radius * 0.1,
+            color,
+        );
+        gizmos.line(
+            center - up * radius * 0.35,
+            center - up * radius * 0.5,
+            color,
+        );
     }
 }
 

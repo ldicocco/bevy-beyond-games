@@ -19,6 +19,7 @@ fn app_as(name: &str, role: Role) -> App {
         .add_plugins(LocalCommandsPlugin {
             name: name.into(),
             role,
+            control: true,
         })
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             100,
@@ -111,7 +112,12 @@ fn an_operator_may_not_change_the_line() {
         },
     );
     assert!(matches!(state, DeskState::Rejected { .. }));
-    let state = issue(&mut app, TwinCommand::SaveScenario { name: "../x".into() });
+    let state = issue(
+        &mut app,
+        TwinCommand::SaveScenario {
+            name: "../x".into(),
+        },
+    );
     assert_eq!(
         state,
         DeskState::Rejected {

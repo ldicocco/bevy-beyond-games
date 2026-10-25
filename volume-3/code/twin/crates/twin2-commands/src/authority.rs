@@ -2,6 +2,8 @@
 //! the twin. It runs where the simulation runs, in a standalone twin or in
 //! the server of `twin2-net`.
 
+use bevy::ecs::component::Mutable;
+use bevy::ecs::system::{Command, SystemState};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 use twin2_core::prelude::*;
@@ -34,7 +36,9 @@ pub struct Operator {
 /// it; the others watch, acknowledge alarms, or take control when it is
 /// free. Volume 3's own component, inserted when the line spawns, since
 /// Volume 2's model stays as released.
-#[derive(Component, Serialize, Deserialize, Reflect, Clone, Debug, Default, PartialEq)]
+#[derive(
+    Component, Serialize, Deserialize, Reflect, Clone, Debug, Default, PartialEq,
+)]
 #[reflect(Component, Default)]
 #[type_path = "twin3"]
 pub struct LineControl {
@@ -146,111 +150,147 @@ fn add_line_control(add: On<Add<ProductionLine>>, mut commands: Commands) {
     commands.entity(add.entity).insert(LineControl::default());
 }
 
-type Line<'a> = (
-    &'a mut RunState,
-    &'a mut SimSpeed,
-    &'a mut LineControl,
-    &'a SimClock,
-    &'a LineRun,
-);
-
 // ANCHOR: apply
-/// Checks every received request, applies the ones that pass, and logs and
-/// answers all of them.
-#[allow(clippy::too_many_arguments)]
+/// Checks every received request, applies it if it passes, and logs and
+/// answers it. An exclusive system: each command is carried out by
+/// `execute`, which the BRP methods call too.
 fn apply_commands(
-    mut commands: Commands,
-    mut received: MessageReader<ReceivedCommand>,
-    mut replies: MessageWriter<ReplyTo>,
-    mut log: ResMut<CommandLog>,
-    mut config: Option<ResMut<LineConfig>>,
-    users: Query<&Operator>,
-    mut line: Query<Line, With<ProductionLine>>,
-    mut stations: Query<(&mut StationParams, Option<&mut StationAlarm>), With<Station>>,
+    world: &mut World,
+    received: &mut SystemState<MessageReader<'static, 'static, ReceivedCommand>>,
 ) {
-    for ReceivedCommand { user, request } in received.read() {
-        // A user without an identity cannot command anything.
-        let Ok(who) = users.get(*user) else {
-            continue;
-        };
-        let Ok((mut run, mut speed, mut control, clock, line_run)) = line.single_mut()
-        else {
-            replies.write(ReplyTo {
-                user: *user,
-                reply: CommandReply {
-                    id: request.id,
-                    outcome: Outcome::Rejected("the line is not ready".into()),
-                },
-            });
-            continue;
-        };
-        let mut outcome = match check(who, &control, &request.command) {
-            Ok(()) => Outcome::Applied,
-            Err(reason) => Outcome::Rejected(reason),
-        };
-        let reject = |reason: &str| Outcome::Rejected(reason.to_string());
-        if outcome == Outcome::Applied {
-            match &request.command {
-                TwinCommand::TakeControl => control.holder = Some(who.name.clone()),
-                TwinCommand::ReleaseControl => control.holder = None,
-                // The model's own run control (Volume 2, Chapter 1): the
-                // line's `RunState`, which the clock follows.
-                TwinCommand::Pause => *run = RunState::Paused,
-                TwinCommand::Resume => *run = RunState::Running,
-                TwinCommand::SetSpeed(value) => speed.0 = *value,
-                TwinCommand::Acknowledge { station } => {
-                    match stations.get_mut(*station) {
-                        Ok((_, Some(mut alarm))) => {
-                            if alarm.acknowledge(&who.name) {
-                                commands.entity(*station).remove::<StationAlarm>();
-                            }
-                        }
-                        Ok((_, None)) => outcome = reject("no alarm to acknowledge"),
-                        Err(_) => outcome = reject("no such station"),
-                    }
-                }
-                TwinCommand::SetCycleTime { station, seconds } => {
-                    match stations.get_mut(*station) {
-                        Ok((mut params, _)) => params.mean_cycle_s = *seconds,
-                        Err(_) => outcome = reject("no such station"),
-                    }
-                }
-                // The twin's own requests (Volume 2, Chapter 3), which
-                // `twin2-scenarios` carries out; `ScenarioStatus` says how.
-                TwinCommand::SaveScenario { name } => {
-                    commands.trigger(SaveScenario {
-                        name: name.clone(),
-                        note: format!("saved by {}", who.name),
-                    });
-                }
-                TwinCommand::LoadScenario { name } => {
-                    commands.trigger(LoadScenario { name: name.clone() });
-                }
-                // A new seed changes the line's structure, so the core
-                // rebuilds the line as a new run; the same seed needs the
-                // rebuild asked for.
-                TwinCommand::Restart { seed } => match (&mut config, seed) {
-                    (Some(config), Some(seed)) if config.seed != *seed => {
-                        config.seed = *seed;
-                    }
-                    _ => commands.queue(RebuildLine),
-                },
-            }
-        }
-        log.0.push(LogEntry {
-            at_s: clock.now_s - line_run.started_at_s,
-            who: who.name.clone(),
-            role: who.role,
-            command: request.command.clone(),
-            outcome: outcome.clone(),
-        });
-        replies.write(ReplyTo {
-            user: *user,
+    let Ok(mut reader) = received.get_mut(world) else {
+        return;
+    };
+    let requests: Vec<ReceivedCommand> = reader.read().cloned().collect();
+    for ReceivedCommand { user, request } in requests {
+        let outcome = execute(world, user, &request.command);
+        world.write_message(ReplyTo {
+            user,
             reply: CommandReply {
                 id: request.id,
                 outcome,
             },
         });
+    }
+}
+
+/// Carries out one command for `user`, if the check lets it, and logs it.
+/// The one place where commands change the twin.
+pub fn execute(world: &mut World, user: Entity, command: &TwinCommand) -> Outcome {
+    // A user without an identity cannot command anything.
+    let Some(who) = world.get::<Operator>(user).cloned() else {
+        return Outcome::Rejected("unknown user".into());
+    };
+    let mut lines = world
+        .query_filtered::<(Entity, &LineControl, &SimClock, &LineRun), With<ProductionLine>>();
+    let Some((line, control, now_s)) =
+        lines.iter(world).next().map(|(line, control, clock, run)| {
+            (line, control.clone(), clock.now_s - run.started_at_s)
+        })
+    else {
+        return Outcome::Rejected("the line is not ready".into());
+    };
+    let outcome = match check(&who, &control, command) {
+        Ok(()) => apply(world, line, &who, command),
+        Err(reason) => Outcome::Rejected(reason),
+    };
+    world.resource_mut::<CommandLog>().0.push(LogEntry {
+        at_s: now_s,
+        who: who.name.clone(),
+        role: who.role,
+        command: command.clone(),
+        outcome: outcome.clone(),
+    });
+    outcome
+}
+
+/// What a command that passed the check does to the twin.
+fn apply(
+    world: &mut World,
+    line: Entity,
+    who: &Operator,
+    command: &TwinCommand,
+) -> Outcome {
+    let reject = |reason: &str| Outcome::Rejected(reason.to_string());
+    match command {
+        TwinCommand::TakeControl => set(world, line, |c: &mut LineControl| {
+            c.holder = Some(who.name.clone())
+        }),
+        TwinCommand::ReleaseControl => {
+            set(world, line, |c: &mut LineControl| c.holder = None)
+        }
+        // The model's own run control (Volume 2, Chapter 1): the line's
+        // `RunState`, which the clock follows.
+        TwinCommand::Pause => {
+            set(world, line, |r: &mut RunState| *r = RunState::Paused)
+        }
+        TwinCommand::Resume => {
+            set(world, line, |r: &mut RunState| *r = RunState::Running)
+        }
+        TwinCommand::SetSpeed(value) => {
+            set(world, line, |s: &mut SimSpeed| s.0 = *value)
+        }
+        TwinCommand::Acknowledge { station } => {
+            if world.get::<Station>(*station).is_none() {
+                return reject("no such station");
+            }
+            let Some(mut alarm) = world.get_mut::<StationAlarm>(*station) else {
+                return reject("no alarm to acknowledge");
+            };
+            if alarm.acknowledge(&who.name) {
+                world.entity_mut(*station).remove::<StationAlarm>();
+            }
+            Outcome::Applied
+        }
+        TwinCommand::SetCycleTime { station, seconds } => {
+            match world.get_mut::<StationParams>(*station) {
+                Some(mut params) => {
+                    params.mean_cycle_s = *seconds;
+                    Outcome::Applied
+                }
+                None => reject("no such station"),
+            }
+        }
+        // The twin's own requests (Volume 2, Chapter 3), which
+        // `twin2-scenarios` carries out; `ScenarioStatus` says how.
+        TwinCommand::SaveScenario { name } => {
+            world.trigger(SaveScenario {
+                name: name.clone(),
+                note: format!("saved by {}", who.name),
+            });
+            Outcome::Applied
+        }
+        TwinCommand::LoadScenario { name } => {
+            world.trigger(LoadScenario { name: name.clone() });
+            Outcome::Applied
+        }
+        // A new seed changes the line's structure, so the core rebuilds the
+        // line as a new run; the same seed needs the rebuild asked for.
+        TwinCommand::Restart { seed } => {
+            let current = world.get_resource::<LineConfig>().map(|c| c.seed);
+            match (current, seed) {
+                (Some(current), Some(seed)) if current != *seed => {
+                    world.resource_mut::<LineConfig>().seed = *seed;
+                }
+                _ => RebuildLine.apply(world),
+            }
+            Outcome::Applied
+        }
+    }
+}
+
+/// Changes one component of the line.
+fn set<C: Component<Mutability = Mutable>>(
+    world: &mut World,
+    line: Entity,
+    change: impl FnOnce(&mut C),
+) -> Outcome {
+    match world.get_mut::<C>(line) {
+        Some(mut component) => {
+            change(&mut component);
+            Outcome::Applied
+        }
+        None => Outcome::Rejected("the line is not ready".into()),
     }
 }
 // ANCHOR_END: apply

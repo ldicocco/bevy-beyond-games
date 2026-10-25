@@ -92,7 +92,8 @@ impl Default for Lighting {
 
 impl MaterialEntry {
     pub fn material(&self) -> Result<StandardMaterial, String> {
-        let color = Srgba::hex(&self.color).map_err(|e| format!("{}: {e}", self.color))?;
+        let color =
+            Srgba::hex(&self.color).map_err(|e| format!("{}: {e}", self.color))?;
         Ok(StandardMaterial {
             base_color: color.into(),
             perceptual_roughness: self.roughness,
@@ -167,10 +168,13 @@ impl AssetLoader for ViewConfigLoader {
         }
         let mut models = BTreeMap::new();
         for (kind, entry) in &config.models {
-            let path = load_context
-                .path()
-                .resolve_embed_str(&entry.file)
-                .map_err(|e| ViewConfigError::Invalid(format!("{}: {e}", entry.file)))?;
+            let path =
+                load_context
+                    .path()
+                    .resolve_embed_str(&entry.file)
+                    .map_err(|e| {
+                        ViewConfigError::Invalid(format!("{}: {e}", entry.file))
+                    })?;
             models.insert(kind.clone(), load_context.load(path));
             if let Some(material) = &entry.material
                 && !config.materials.contains_key(material)
@@ -183,7 +187,8 @@ impl AssetLoader for ViewConfigLoader {
         let mut materials = BTreeMap::new();
         for (name, entry) in &config.materials {
             let material = entry.material().map_err(ViewConfigError::Invalid)?;
-            let handle = load_context.add_labeled_asset(format!("Material/{name}"), material);
+            let handle =
+                load_context.add_labeled_asset(format!("Material/{name}"), material);
             materials.insert(name.clone(), handle);
         }
         Ok(TwinViewConfig {

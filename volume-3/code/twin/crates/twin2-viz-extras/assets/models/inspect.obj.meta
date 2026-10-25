@@ -1,0 +1,10 @@
+(
+    meta_format_version: "1.0",
+    asset: Load(
+        loader: "twin2_viz_extras::cad::obj::ObjLoader",
+        settings: (
+            unit: Millimeter,
+            up: Z,
+        ),
+    ),
+)

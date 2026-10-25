@@ -38,10 +38,8 @@ pub struct GatePickingPlugin;
 
 impl Plugin for GatePickingPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, spawn_blocker).add_systems(
-            PreUpdate,
-            block_where_gated.in_set(PickingSystems::Backend),
-        );
+        app.add_systems(Startup, spawn_blocker)
+            .add_systems(PreUpdate, block_where_gated.in_set(PickingSystems::Backend));
     }
 }
 

@@ -11,6 +11,7 @@ Usage (from anywhere; `--volume` may be left out inside a volume's directory):
     tools/screenshot.py --volume 1 ch19_oscilloscope
     tools/screenshot.py --volume 1 ch19_oscilloscope --frame 240 --out /tmp/x.png
     tools/screenshot.py --volume 1 --package twin-app --bin twin-app --name ch27_twin_app
+    tools/screenshot.py --volume 3 --workspace twin --package twin2-viz-extras twin2_view
 
 Honours CARGO_TARGET_DIR like any cargo invocation.
 """
@@ -33,6 +34,7 @@ def main() -> int:
     p.add_argument("example", nargs="?", help="example name (in the volume's examples package)")
     volumes.add_argument(p, help="the volume whose workspace has the program (default: the one around the current directory)")
     p.add_argument("--package", "-p", help="workspace package that owns the binary/example")
+    p.add_argument("--workspace", help="the workspace's folder in the volume's code/, if not code/ itself (`twin`)")
     p.add_argument("--bin", help="binary name (instead of an example)")
     p.add_argument("--name", help="output base name (default: example or bin name)")
     p.add_argument("--frame", type=int, default=120, help="frame at which to take the screenshot")
@@ -60,7 +62,8 @@ def main() -> int:
 
     target = ["--example", a.example] if a.example else ["--bin", a.bin]
     pkg = ["-p", a.package] if a.package else []
-    cargo = ["cargo", "run", "--manifest-path", str(vol.manifest), *pkg, "--features", "screenshots", *target]
+    manifest = vol.code / a.workspace / "Cargo.toml" if a.workspace else vol.manifest
+    cargo = ["cargo", "run", "--manifest-path", str(manifest), *pkg, "--features", "screenshots", *target]
 
     with tempfile.TemporaryDirectory(prefix="bevy-shot-") as tmp:
         tmpdir = Path(tmp)

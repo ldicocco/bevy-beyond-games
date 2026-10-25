@@ -1,0 +1,27 @@
+# Materials of the station models. Kd is the color (sRGB), d the opacity;
+# Pr and Pm, from the PBR extension of MTL, are roughness and metallic.
+newmtl paint
+Kd 0.79 0.80 0.77
+Pr 0.55
+Pm 0.0
+
+newmtl steel
+Kd 0.62 0.63 0.65
+Pr 0.3
+Pm 1.0
+
+newmtl dark
+Kd 0.16 0.17 0.18
+Pr 0.6
+Pm 0.0
+
+newmtl safety
+Kd 0.96 0.66 0.05
+Pr 0.5
+Pm 0.0
+
+newmtl glass
+Kd 0.55 0.70 0.80
+d 0.35
+Pr 0.05
+Pm 0.0

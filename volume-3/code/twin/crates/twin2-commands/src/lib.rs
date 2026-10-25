@@ -32,17 +32,17 @@ pub mod desk;
 pub mod local;
 
 pub mod prelude {
+    pub use crate::CommandSystems;
     pub use crate::alarms::{AlarmPlugin, StationAlarm};
     pub use crate::authority::{
         AuthorityPlugin, CommandLog, LineControl, LogEntry, Operator, ReceivedCommand,
-        ReplyTo, Role, check,
+        ReplyTo, Role, check, execute,
     };
     pub use crate::command::{
         CommandReply, CommandRequest, Outcome, SPEEDS, TwinCommand, faster, slower,
     };
     pub use crate::desk::{Desk, DeskEntry, DeskPlugin, DeskState, Issue};
     pub use crate::local::{LocalCommandsPlugin, LocalUser};
-    pub use crate::CommandSystems;
 }
 
 /// The systems that carry out commands, in `Update`. A front end that

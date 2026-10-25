@@ -11,16 +11,22 @@ use twin2_core::prelude::*;
 
 use crate::CommandSystems;
 use crate::alarms::AlarmPlugin;
-use crate::authority::{AuthorityPlugin, LineControl, Operator, ReceivedCommand, ReplyTo, Role};
+use crate::authority::{
+    AuthorityPlugin, LineControl, Operator, ReceivedCommand, ReplyTo, Role,
+};
 use crate::command::{CommandReply, CommandRequest};
 use crate::desk::DeskPlugin;
 
 // ANCHOR: local_plugin
 /// The command layer of a standalone twin, for one local user who controls
-/// every line from the moment it spawns.
+/// every line from the moment it spawns. A server for remote operators
+/// (`twin2-net`) has a local user too, for its console and BRP, who takes
+/// control like anyone else.
 pub struct LocalCommandsPlugin {
     pub name: String,
     pub role: Role,
+    /// Whether the local user holds control of every new line.
+    pub control: bool,
 }
 
 impl Default for LocalCommandsPlugin {
@@ -28,6 +34,7 @@ impl Default for LocalCommandsPlugin {
         Self {
             name: "local".into(),
             role: Role::Engineer,
+            control: true,
         }
     }
 }
@@ -43,6 +50,7 @@ impl Plugin for LocalCommandsPlugin {
             role: self.role,
         };
         app.add_plugins((DeskPlugin, AuthorityPlugin, AlarmPlugin))
+            .insert_resource(LocalControl(self.control))
             .add_systems(
                 Update,
                 (
@@ -89,14 +97,19 @@ fn to_desk(
 }
 // ANCHOR_END: hop
 
+#[derive(Resource)]
+struct LocalControl(bool);
+
 /// Alone at the twin, the local user holds control of every line, unless
 /// they are a viewer.
 fn control_new_lines(
     add: On<Add<LineControl>>,
+    local: Res<LocalControl>,
     user: Single<&Operator, With<LocalUser>>,
     mut lines: Query<&mut LineControl, With<ProductionLine>>,
 ) {
-    if user.role > Role::Viewer
+    if local.0
+        && user.role > Role::Viewer
         && let Ok(mut control) = lines.get_mut(add.entity)
     {
         control.holder = Some(user.name.clone());

@@ -1,0 +1,51 @@
+[package]
+name = "twin2-studio"
+description = "The twin as an engineering tool: its binaries (Volume 3, Chapters 6, 13 and 15)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The windowed engineering tool, with the workbench:
+#   cargo run -p twin2-studio --bin twin2-studio
+[[bin]]
+name = "twin2-studio"
+path = "src/main.rs"
+
+# The headless authority: batch runs, and the twin served over BRP:
+#   cargo run -p twin2-studio --bin twin2-studio-headless
+[[bin]]
+name = "twin2-studio-headless"
+path = "src/bin/twin2-studio-headless.rs"
+
+[dependencies]
+bevy = { workspace = true }
+twin2-core = { workspace = true }
+twin2-scenarios = { workspace = true }
+twin2-control = { workspace = true }
+# Volume 2's binaries' library: the physical mode, loading a plant, reports.
+twin2-app = { workspace = true, features = ["physics", "brp"] }
+twin2-viz = { workspace = true, features = ["physics"] }
+twin2-viz-extras = { workspace = true }
+twin2-workbench = { workspace = true }
+twin2-commands = { workspace = true }
+# Command lines, for the console and BRP (Chapter 6).
+clap = { version = "4.6", features = ["derive"] }
+shlex = "1.3"
+serde = { workspace = true }
+serde_json = "1"
+# The developer tools of Chapter 6, in builds with `dev-tools`.
+bevy_console = { version = "0.19.0", optional = true }
+bevy_brp_extras = { version = "0.23.0", optional = true }
+
+[features]
+# The developer tools: the console, BRP extras and agent descriptions, and
+# the workbench's developer tab (Chapters 1 and 6). An operator build
+# leaves them out.
+dev-tools = [
+    "dep:bevy_console",
+    "dep:bevy_brp_extras",
+    "twin2-workbench/dev-tools",
+]
+screenshots = ["bevy/bevy_ci_testing"]

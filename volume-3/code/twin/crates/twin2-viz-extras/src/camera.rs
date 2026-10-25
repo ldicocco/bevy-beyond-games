@@ -175,7 +175,8 @@ fn drive_camera(
     for event in events {
         match event {
             GestureEvent::Begin { kind, at } => {
-                let anchor = anchor_at(at, camera, transform, &controller, &mut ray_cast);
+                let anchor =
+                    anchor_at(at, camera, transform, &controller, &mut ray_cast);
                 match kind {
                     GestureKind::Orbit => controller.start_orbit(anchor),
                     GestureKind::PanZoom => controller.start_pan(anchor),

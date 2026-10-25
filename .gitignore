@@ -5,10 +5,16 @@ target/
 /volume-*/book/.build/
 /volume-*/sketches/.build/
 
+# The release of Volume 2's twin that Volume 3's twin pieces build on,
+# exported by tools/twin_release.py
+/volume-3/code/twin/volume-2-twin-*/
+
 # Files the examples write when run from a volume's code/
 /volume-*/code/screenshots/
 /volume-1/code/twin_kpis.csv
 /volume-2/code/twin2_kpis.csv
+/volume-3/code/twin2_studio_kpis.csv
+/volume-3/code/twin/twin2_studio_kpis.csv
 # Flash images the firmware's chapters save with `espflash save-image`
 /volume-2/code/firmware/*.bin
 /volume-3/code/signal_graph.ron

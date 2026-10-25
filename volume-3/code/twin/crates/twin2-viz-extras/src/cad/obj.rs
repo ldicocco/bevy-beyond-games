@@ -111,18 +111,22 @@ fn part(
     let mesh = model.mesh;
     let positions: Vec<Vec3> = mesh
         .positions
-        .chunks_exact(3)
-        .map(Vec3::from_slice)
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|p| Vec3::from_array(*p))
         .collect();
-    let indices: Vec<[u32; 3]> = mesh
-        .indices
-        .chunks_exact(3)
-        .map(|t| [t[0], t[1], t[2]])
-        .collect();
+    let indices: Vec<[u32; 3]> = mesh.indices.as_chunks::<3>().0.to_vec();
     let material = mesh.material_id.and_then(|id| materials.get(id).cloned());
     let material_name = mesh.material_id.and_then(|id| names.get(id).cloned());
     if !mesh.normals.is_empty() && mesh.normals.len() == mesh.positions.len() {
-        let normals = mesh.normals.chunks_exact(3).map(Vec3::from_slice).collect();
+        let normals = mesh
+            .normals
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(|n| Vec3::from_array(*n))
+            .collect();
         let triangles = Triangles { positions, indices };
         return ParsedPart {
             name: model.name,

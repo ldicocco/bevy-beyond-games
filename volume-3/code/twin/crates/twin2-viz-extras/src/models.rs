@@ -87,6 +87,10 @@ impl FromWorld for LookAssets {
     }
 }
 
+/// The systems that dress the stations, in `Update`.
+#[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct DressSystems;
+
 pub struct StationModelsPlugin;
 
 impl Plugin for StationModelsPlugin {
@@ -95,14 +99,19 @@ impl Plugin for StationModelsPlugin {
             Update,
             (give_materials, dress_stations)
                 .chain()
+                .in_set(DressSystems)
                 .run_if(in_state(AppState::Ready)),
         );
     }
 }
 
 /// Every new station gets its own status and lamp materials.
+#[allow(clippy::type_complexity)]
 fn give_materials(
-    stations: Query<(Entity, &StationStatus), (With<Station>, Without<StationMaterials>)>,
+    stations: Query<
+        (Entity, &StationStatus),
+        (With<Station>, Without<StationMaterials>),
+    >,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut commands: Commands,
 ) {
@@ -127,7 +136,7 @@ fn give_materials(
 /// Puts the right look below every station: its model once the model and
 /// the view configuration are loaded, boxes until then, and again when the
 /// station's size or model changes.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn dress_stations(
     mut commands: Commands,
     view: Option<Res<TwinView>>,
@@ -177,9 +186,19 @@ fn dress_stations(
         let top = match model {
             Some((_, model)) => {
                 let material = config.and_then(|config| config.material_of(name));
-                spawn_model(&mut commands, root, model, material, materials, &assets, &colliders)
+                spawn_model(
+                    &mut commands,
+                    root,
+                    model,
+                    material,
+                    materials,
+                    &assets,
+                    &colliders,
+                )
             }
-            None => spawn_boxes(&mut commands, root, placement.size, materials, &assets),
+            None => {
+                spawn_boxes(&mut commands, root, placement.size, materials, &assets)
+            }
         };
         commands.spawn((
             StackLamp,
@@ -251,7 +270,8 @@ fn spawn_boxes(
     materials: &StationMaterials,
     assets: &LookAssets,
 ) -> f32 {
-    let transform = Transform::from_translation(Vec3::Y * size.y / 2.0).with_scale(size);
+    let transform =
+        Transform::from_translation(Vec3::Y * size.y / 2.0).with_scale(size);
     commands.spawn((
         Name::new("box"),
         PickedPart,
