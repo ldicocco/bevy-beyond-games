@@ -2189,6 +2189,57 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 26 October 2026: Volume 3, Chapter 14, a preview of real-time ray tracing
+
+After the MetalFX trial (the next entry), the author asked for a chapter in Volume 3 that
+shows, as a preview in this edition, how realistic views will probably look on Apple
+Silicon once Bevy 0.21 is out: a new Chapter 14, rendering both Bevy's Solari demo room
+and Chapter 13's hall, with no length rule (decision 40). This entry uses the new
+numbers; the entries below keep those of their time.
+
+- **Renumbering.** Multi-User Tools became Chapter 15 and the capstone Chapter 16: the
+  files (`15-multi-user-tools.md`, `16-capstone-...`; the generated ones rebuilt), the
+  crate `ch14-multi-user` as `ch15-multi-user` with its six examples, the figures
+  `ch15-session`, `ch15-stacks`, `ch16-architecture`, `ch16-commands` and the screenshots
+  `ch15_*` and `ch16_*`; 68 prose references in Volume 3's chapters, its README and the
+  code comments of `ch15-multi-user` and the twin (four of them by hand, which a nearby
+  "Volume 2" had hidden from the script), three in Volume 2 (Chapters 11 and 20),
+  `tools/AUTHORING.md`, `.gitignore`, and 43 edits in this plan's sections (not in this
+  appendix, nor in `review-2026-10-16.md`). Volume 2's own Chapters 14 and 15 were left
+  alone, line by line.
+- **The workspace** `volume-3/code/preview/`: Bevy from git at `1d8c5af` (pull request
+  #26306), `metalfx_wgpu` at `128d0c1` through `Cargo.lock`, the chapters' Bevy features
+  without `dev`, `metal_fx` only for Apple targets; the crate `ch14-ray-tracing-preview`
+  compiles Chapter 13's `hall`, `looks`, `photo`, `sky` and `sun` from their files
+  (`#[path]`), unchanged and without a warning, and adds `denoise` (quality modes, MetalFX's
+  limits, `usable`), `realtime` (`RealtimeCamera`, `RealtimePlugin`, the denoiser applied
+  and removed at run time), `hall_rays` (rect lights for Solari, panels out of the scene
+  for rays), `room` (Bevy's demo room), `measure` (offscreen timing) and `controls`. Three
+  programs, `ch14_solari_room` and `ch14_hall_realtime` (windows) and `ch14_measure`
+  (offscreen; `--all` runs 30 configurations in child processes); seven tests.
+  First build from scratch, with Bevy's repository fetched: 3 min 25 s, 9.5 GB.
+- **Measured** on the M4 Pro, offscreen with a wait for the GPU: MetalFX at the output's
+  size costs about 8 ms per million output pixels (hall at 1920×1080: 16.7 ms without a
+  denoiser, 34.5 ms with it); `Balanced` costs what the raw image costs (14.0 ms); with
+  ReSTIR, `Balanced` matches the path tracer's brightness (whole image 169.4 against
+  169.8, sunlit floor 239.5 against 240.0) at 16.8 ms. Chapter 13's photo mode on this
+  Bevy gives the same still as on 0.20 (19.4 ms per sample at 1280×720, 18.3 ms on 0.20).
+- **Found:** `Performance` mode panics in the pull request at sizes one above a multiple
+  of 3 and below about 3,000 pixels (2560×1440, 1600, 1366, 1024); the crate guards with
+  `denoise::usable`, a test documents it, and it is not reported upstream (the author's
+  call). Bevy's free camera uses D and M, which the first controls also used; they are
+  1, 2 and R. `tools/screenshot.py` scales captures to 1600 pixels both up and down
+  (`sips -Z`), which keeps all screenshots of the series at one width; its help says
+  "downscale".
+- **Text changed elsewhere:** Volume 3's preface (Part II's range and description, the
+  status), Part II's introduction, `SUMMARY.md`, the README (Chapter 14, the third
+  workspace), the capstone ("what the capstone leaves out"), `tools/volumes.py`,
+  `tools/AUTHORING.md`, `tools/screenshot.py`'s help; `realistic-rendering-proposal.md`
+  (header, Section 9.1, step 5). In this plan: Sections 1, 2 (decision 40 and its
+  effects), 6.2, 10, 10.1 and 10.2.
+- **Not done:** the twin gets no real-time look (it stays on Bevy 0.20); CI does not build
+  the preview (Linux, and the workspace is not `volume-N/code/`).
+
 ### 26 October 2026: MetalFX ray reconstruction tried
 
 Asked whether Bevy 0.21 brings much better realistic rendering on Apple Silicon, I

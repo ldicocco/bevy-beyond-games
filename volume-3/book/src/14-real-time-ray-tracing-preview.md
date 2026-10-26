@@ -168,7 +168,9 @@ The chapter's crate adds the features it needs, and one more on Apple's systems 
 
 A target-specific dependency on the same crate adds its features on the targets it
 names, and Cargo unifies them with the others: on a Mac, Bevy is built with `metal_fx`;
-anywhere else, without it, and the crate still builds, with Solari's noisy image.
+anywhere else, without it, and the crate still builds, with Solari's noisy image. Bevy's
+MetalFX module is compiled for Apple's systems only in any case; the target-specific
+feature also keeps `metalfx_wgpu` out of other builds altogether.
 
 The hall is Chapter 13's, and so is its code. Copying `hall.rs` and its neighbors would
 make two versions that drift apart; instead, the crate compiles Chapter 13's own files:
@@ -185,9 +187,11 @@ hall, sky, looks and photo mode use changed between Bevy 0.20.0 and the main bra
 
 ![The two workspaces. Chapter 13's source files belong to the chapters' workspace, on Bevy 0.20.0; the preview's crate compiles the same files against Bevy at the pull request's commit, next to its own modules.](../images/ch14-workspaces.svg)
 
-The first build fetches Bevy's repository and compiles it: ⟪BUILD⟫. Change nothing in
-the workspace's features casually: each feature set is a new build of Bevy, and a
-preview's target directory is not shared with the chapters' (Volume 1, Chapter 28).
+The first build fetches Bevy's repository and compiles it. With the repository already
+fetched, a build of the crate and its programs from an empty target directory took 3
+minutes 25 seconds on the book's Mac and left 9.5 GB in the target directory. Change
+nothing in the workspace's features casually: each feature set is a new build of Bevy,
+and a preview's target directory is not shared with the chapters' (Volume 1, Chapter 28).
 
 ## Solari in real time, on a camera
 
@@ -314,20 +318,29 @@ cd code/preview
 cargo run -p ch14-ray-tracing-preview --example ch14_solari_room
 ```
 
-⟪ROOM WINDOW SCREENSHOT⟫
+![`ch14_solari_room` after 900 frames, with MetalFX at the window's size. The robot is walking past the shelves on the left, and its yellow lights light the doorway's arch and the floor around it: light from a moving source, bouncing, in real time. The overlay's frame time is a window's with vsync, which cannot be shorter than the display's refresh period.](../images/screens/ch14_solari_room.png)
 
-The same frame without the denoiser and with it, rendered offscreen by `ch14_measure`
-(below) at 1280×720:
+The same view without the denoiser and with it, rendered offscreen by `ch14_measure`
+(below) at 1280×720; the robot has walked on between the two runs:
 
-⟪ROOM IMAGES⟫
+![The room without a denoiser: Solari's real-time image, 8.2 ms per frame offscreen.](../images/ch14-room-noisy.png)
 
-⟪ROOM DISCUSSION: trail⟫
+![The same view with MetalFX ray reconstruction at the output's size: 16.2 ms per frame offscreen. The robot, on its patrol at the right, lights the floor around it.](../images/ch14-room-denoised.png)
+
+The denoiser turns salt and pepper into a picture: the handwriting on the poster, the
+clock, the shelves' shadows and the bounced light under the console are all there, as in
+a path-traced still after thousands of samples, but in every frame. It is not free, as
+the section on costs shows, and it has one characteristic weakness: what moves. Each
+pixel's history follows the motion vectors, and where the robot was a moment ago, the
+history still holds its light for a few frames; on the floor behind it, its yellow glow
+trails by a short distance. A fast camera move smears the same way, for a moment. In
+the modes that render fewer pixels, the trail was more visible.
 
 ## The hall in real time
 
-Chapter 13's luminaires are two things at once: a rect light, which the rasterizer
-draws, and a glowing panel of the right luminance, which Bevy 0.20's path tracer sees
-instead, since Solari 0.20 ignores rect lights. On the main branch Solari reads rect
+Chapter 13's luminaires are two things at once: a rect light, which lights the hall for
+the rasterizer, and a glowing panel of the right luminance, which Bevy 0.20's path tracer
+sees instead, since Solari 0.20 ignores rect lights. On the main branch Solari reads rect
 lights too. If both stayed in the scene for rays, every luminaire would shine twice.
 
 One of the two must go, and there is a choice to make:
@@ -363,15 +376,38 @@ The program is Chapter 13's hall with the real-time lighting:
 cargo run -p ch14-ray-tracing-preview --example ch14_hall_realtime
 ```
 
-⟪HALL WINDOW SCREENSHOT⟫
+![`ch14_hall_realtime` after 900 frames, from Chapter 13's photo position, with MetalFX at the window's size. Light from the skylights and the windows reaches the floor, the walls and the shaded sides of the machines, in a window that holds 60 frames per second.](../images/screens/ch14_hall_realtime.png)
 
 From Chapter 13's photo position, at 1280×720, the raw real-time image, the denoised
 one, and the path tracer's, rendered on the same Bevy by Chapter 13's photo mode,
 unchanged:
 
-⟪HALL IMAGES⟫
+![The hall without a denoiser, 9.8 ms per frame offscreen at 1280×720.](../images/ch14-hall-noisy.png)
 
-⟪HALL DISCUSSION⟫
+![With MetalFX at the output's size: 17.9 ms per frame.](../images/ch14-hall-denoised.png)
+
+![The reference: Chapter 13's photo mode on this Bevy, 3,000 samples at 19.4 ms each, lit by the luminaires' panels. The grain is the path tracer's own, after a minute of accumulating.](../images/ch14-hall-path.png)
+
+The denoised image is clean and close to the reference, and how close can be measured.
+The mean brightness of a few regions of the saved images, on their 0 to 255 scale:
+
+| Region | Path tracer | MetalFX | No denoiser |
+|---|---|---|---|
+| back wall | 172.2 | 172.1 | 134.8 |
+| floor in the sun from the skylights | 240.0 | 221.2 | 156.1 |
+| floor in the sun from the windows | 163.9 | 155.7 | 119.6 |
+| side of the nearest machine | 205.6 | 190.2 | 127.7 |
+| whole image | 169.8 | 164.1 | 121.7 |
+
+The back wall, lit only by light that bounced, agrees to a tenth of a step, although the
+reference is lit by the luminaires' panels and the real-time image by their rect lights:
+Chapter 13 made the two the same light. Where the sun shines directly, the real-time
+image is 5 to 8 percent darker and the sun patches have soft edges, and the side of the
+machine, which the sunlit floor lights, follows. The raw image looks a quarter darker
+still, which is not missing light: averaging noise after the sRGB curve, with the
+brightest samples clipped at white, gives a lower number than averaging the light
+(Common pitfalls). ReSTIR closes most of the remaining gap, as the section on costs
+shows.
 
 ## What it costs
 
@@ -386,8 +422,9 @@ measuring for this chapter, three things got in the way:
 - **A window in front still locked to the display's 60 Hz for stretches**, even with
   vsync off and `WinitSettings::continuous()`. The cause was not found.
 - **The first seconds measure nothing.** While the scene downloads and pipelines
-  compile, a frame has almost nothing to draw: the first 700 frames of the demo room
-  took about 2.4 ms each, offscreen, and the frames after them 12.5 ms.
+  compile, a frame has almost nothing to draw: offscreen at 1920×1080 without a
+  denoiser, the first 700 frames of the demo room took about 2.4 ms each, and the frames
+  after them 12.5 ms.
 
 `ch14_measure` therefore renders into an image, without a window, and makes the CPU
 wait for the GPU at the end of every frame:
@@ -414,7 +451,7 @@ cargo run -p ch14-ray-tracing-preview --example ch14_measure
 ```
 
 ```text
-⟪MEASURE OUTPUT⟫
+room 1280x720 MetalFX native (1280x720): mean 15.83 ms, median 15.79, p10 15.15, p90 16.57 (1000 frames)
 ```
 
 ### Three sizes, five modes
@@ -443,7 +480,8 @@ Mean frame time in ms; * ran as the next finer mode, which MetalFX accepts.
 
 The 30 runs took 13 minutes 40 seconds. Read across a row, the table says three things.
 
-**At the output's size, the denoiser costs more than the ray tracing.** `native` minus
+**At the output's size, the denoiser costs as much as the rest of the frame, or more.**
+`native` minus
 `none` is what MetalFX adds: 7.9, 16.8 and 28.4 ms for the room at the three sizes, 8.4,
 17.8 and 31.3 ms for the hall. That is about 8 ms per million output pixels, on both
 scenes and at every size: at 1280×720 nearly as much as the whole rest of the frame,
@@ -457,9 +495,10 @@ modes cost in sharpness is the next section's question.
 
 **A frame at 60 Hz has 16.7 ms.** Offscreen, with the CPU and the GPU taking turns, the
 hall fits in `Balanced` at 1280×720 and 1920×1080 and not at 2560×1440, and in `Native`
-not at all; in a window in front, where they overlap, every number is lower (the room's
-15.2 ms became 11.5 ms). A 30 Hz view has 33.3 ms: enough for the room in `Native` at
-1920×1080 (29.9 ms), not quite for the hall (34.5 ms).
+not at all; in a window in front, where they overlap, every number is lower (Bevy's own
+example of the room: 15.2 ms offscreen, 11.5 ms in a window). A 30 Hz view has 33.3
+ms: enough for the room in `Native` at 1920×1080 (29.9 ms), not quite for the hall
+(34.5 ms).
 
 For scale, and no more: Solari's author measured DLSS ray reconstruction at about 6 ms
 on an NVIDIA RTX 3080, for a 3200×1800 output rendered at 1600×900, on Bevy 0.18. That
@@ -468,11 +507,67 @@ the denoiser is a large part of the frame on both, not which one is faster.
 
 ### What the modes look like
 
-⟪CROPS⟫
+The same region of the hall at 1920×1080 in each mode, with the path tracer's reference
+first (3,000 samples, still grainy at this size):
+
+![The path tracer, 3,000 samples per pixel.](../images/ch14-modes-path.png)
+
+![`Native`: 34.7 ms per frame.](../images/ch14-modes-native.png)
+
+![`Balanced`, rendered at 960×540: 13.7 ms.](../images/ch14-modes-balanced.png)
+
+![`Performance`, rendered at 640×360: 9.5 ms.](../images/ch14-modes-performance.png)
+
+Every mode keeps the edges of the machines, the columns and the window frames, which the
+G-buffer draws sharply at any size. What the modes lose is direct light, whose edges must
+be reconstructed from noise: `Native`'s sun patches are soft but whole, `Balanced`'s
+fainter, and the sun from the windows half gone; `Performance` loses most of both, and
+the window frames show specks. The bounced light, smooth anyway, looks the same in all
+four.
 
 ### ReSTIR
 
-⟪RESTIR⟫
+ReSTIR has been off by default since Bevy 0.20. Without a denoiser it is expensive: the
+hall at 1920×1080 goes from 16.7 to 30.4 ms per frame, the room from 13.1 to 24.0 ms. It
+works at the render size, so with MetalFX its price depends on the mode:
+
+| At 1920×1080 | Without ReSTIR | With ReSTIR |
+|---|---|---|
+| room, no denoiser | 13.1 ms | 24.0 ms |
+| room, `Native` | 29.9 ms | 39.1 ms |
+| room, `Balanced` | 12.7 ms | 14.7 ms |
+| hall, no denoiser | 16.7 ms | 30.4 ms |
+| hall, `Native` | 34.5 ms | 47.3 ms |
+| hall, `Balanced` | 14.0 ms | 16.8 ms |
+
+The left column is `--all`'s, the right one six runs with `--restir`, for example:
+
+```sh
+cargo run -p ch14-ray-tracing-preview --example ch14_measure -- \
+    --scene hall --size 1920x1080 --denoiser balanced --restir
+```
+
+What ReSTIR buys is direct light. Each pixel reuses the samples of the sun and the
+luminaires that its neighbors and its own past found, so its estimate of the light that
+arrives directly is better before the denoiser starts, and the denoiser has less to
+guess:
+
+![`Balanced` with ReSTIR, the same region: 16.8 ms per frame. The sun patches are back with their edges, and so is the sun from the windows.](../images/ch14-modes-balanced-restir.png)
+
+| Region, at 1920×1080 | Path tracer | `Native` | `Native`, ReSTIR | `Balanced` | `Balanced`, ReSTIR |
+|---|---|---|---|---|---|
+| floor, sun from the skylights | 240.0 | 222.6 | 239.6 | 219.8 | 239.5 |
+| floor, sun from the windows | 162.9 | 155.4 | 167.4 | 157.2 | 173.8 |
+| back wall | 172.2 | 171.6 | 178.3 | 172.0 | 178.3 |
+| side of the nearest machine | 205.5 | 190.9 | 196.4 | 190.2 | 196.3 |
+| whole image | 169.8 | 164.5 | 169.8 | 164.0 | 169.4 |
+
+With ReSTIR the sunlit floor and the whole image agree with the path tracer to within
+half a step; the walls come out a little brighter than the reference, the machines'
+sides a little darker. For the hall, `Balanced` with ReSTIR is the setting to choose:
+the picture closest to the reference of all the settings measured here, at 16.8 ms per
+frame offscreen at 1920×1080, about one frame of a 60 Hz display (a window in front,
+where CPU and GPU overlap, is faster; this setting was not measured there).
 
 ## When MetalFX refuses a size
 
@@ -568,7 +663,8 @@ path tracer.
   Bevy's main branch, which reads rect lights. Keep one of the two in the scene for rays.
 - **A window's size is in logical pixels.** On a display with a scale factor of 2, a
   1280×720 window is 2560×1440 physical pixels, and MetalFX denoises four times as many:
-  the demo room takes 16.3 ms per frame at 1280×720 and 49.5 ms at 2560×1440, offscreen. The overlay shows the physical sizes.
+  the demo room takes 16.3 ms per frame at 1280×720 and 49.5 ms at 2560×1440, offscreen.
+  The overlay shows the physical sizes.
 - **`MetalFx` leaves `TemporalJitter` and `MipBias` behind** when it is removed. The raw
   image then still shakes by a fraction of a pixel; remove them with it.
 - **TAA and MetalFX each jitter the camera.** Remove `TemporalAntiAliasing` from a camera
@@ -586,6 +682,9 @@ path tracer.
   but no overlap.
 - **Warm up in seconds, not frames.** While assets download, frames take 2 ms, and a
   warm-up of a few hundred frames is over before the scene is there.
+- **Keys collide with Bevy's free camera,** which flies sideways with D and grabs the
+  cursor with M (and looks around while the right mouse button is held). This chapter's
+  controls are 1, 2 and R.
 - **An unfocused window updates at 60 Hz** with Bevy's default `WinitSettings::game()`.
   Measure offscreen, or use `WinitSettings::continuous()` and keep the window in front.
 - **Pin a commit, not a branch,** for an unreleased dependency, and commit `Cargo.lock`,
@@ -608,7 +707,10 @@ path tracer.
   26 October it was open; Bevy 0.21 may or may not have it.
 - An unreleased Bevy gets a workspace of its own, pinned to a commit, with `Cargo.lock`
   committed. `#[path]` modules compile another workspace's files without copying them.
-- On an M4 Pro, ⟪SUMMARY COSTS⟫.
+- On an M4 Pro, MetalFX at the output's size costs about 8 ms per million output
+  pixels; `Balanced` costs what the raw image costs and keeps the picture's edges; with
+  ReSTIR it matches the path tracer's light, at 16.8 ms per frame for the hall at
+  1920×1080, offscreen.
 - Chapter 13's hall runs in real time with rect lights as Solari's light sources, close
   to the path tracer's image; its luminaires' panels leave the scene for rays.
 - Measure offscreen with a wait for the GPU and a warm-up in seconds; expect a window in

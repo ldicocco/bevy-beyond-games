@@ -1042,7 +1042,7 @@ symbol. None of them knows about the others, and a selection made in one shows i
 The same is true of the other direction: a list that selects a machine when its row is
 clicked only inserts `Selected`.
 
-In a session with several users (Chapter 14), selection is the one piece of this state
+In a session with several users (Chapter 15), selection is the one piece of this state
 that stays local. Each operator selects for themselves; replicating `Selected` would
 make one operator's click change every screen. Status and alarms come from the
 authority, hover and selection never leave the client.
@@ -1819,7 +1819,7 @@ are the marker that pulses until acknowledged; hover and selection are this chap
 boxes. The alarm is new: Volume 2's twin logs breakdowns but keeps no state that anyone
 could acknowledge, so `twin2-commands` raises a `StationAlarm` on the station when it
 breaks down and keeps it until it is both repaired and acknowledged, the usual rule in
-plant alarm systems. Acknowledging is a command, and a client of Chapter 14 receives the
+plant alarm systems. Acknowledging is a command, and a client of Chapter 15 receives the
 alarm with the station.
 
 Stations are picked by their models' triangle-mesh colliders in both modes: the discrete
@@ -1858,7 +1858,7 @@ fn follow_selected_station(
 }
 ```
 
-Each window keeps its own selection; a client of Chapter 14 replicates none. Outlines
+Each window keeps its own selection; a client of Chapter 15 replicates none. Outlines
 replace the boxes when `bevy_mod_outline` is released; until then, and if it misses the
 cutoff, the twin keeps this chapter's channels.
 

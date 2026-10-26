@@ -42,16 +42,18 @@ fn spawn_overlay(mut commands: Commands) {
 }
 
 // ANCHOR: keys
-/// D: denoiser on or off; M: the next quality mode; R: ReSTIR on or off.
+/// 1: denoiser on or off; 2: the next quality mode; R: ReSTIR on or off.
+/// Not D or M: Bevy's free camera flies sideways with D and grabs the
+/// cursor with M.
 fn keys(input: Res<ButtonInput<KeyCode>>, mut cameras: Query<&mut RealtimeCamera>) {
     for mut camera in &mut cameras {
-        if input.just_pressed(KeyCode::KeyD) {
+        if input.just_pressed(KeyCode::Digit1) {
             camera.denoiser = match camera.denoiser {
                 Denoiser::None => Denoiser::MetalFx,
                 Denoiser::MetalFx => Denoiser::None,
             };
         }
-        if input.just_pressed(KeyCode::KeyM) {
+        if input.just_pressed(KeyCode::Digit2) {
             camera.upscale = camera.upscale.next();
         }
         if input.just_pressed(KeyCode::KeyR) {
@@ -79,7 +81,7 @@ fn overlay(
         Some(applied) if applied.denoiser == Denoiser::MetalFx => {
             let render = applied.upscale.render_size(applied.output);
             lines.push(format!(
-                "[D] MetalFX {} : {}x{} -> {}x{}",
+                "[1] MetalFX {} : {}x{} -> {}x{}",
                 applied.upscale.name(),
                 render.x,
                 render.y,
@@ -91,11 +93,11 @@ fn overlay(
             lines.push("no denoiser on this machine".into());
         }
         _ => lines.push(format!(
-            "[D] no denoiser (MetalFX {})",
+            "[1] no denoiser (MetalFX {})",
             settings.upscale.name()
         )),
     }
-    lines.push("[M] next quality mode".into());
+    lines.push("[2] next quality mode".into());
     lines.push(format!(
         "[R] ReSTIR {}",
         if settings.restir { "on" } else { "off" }

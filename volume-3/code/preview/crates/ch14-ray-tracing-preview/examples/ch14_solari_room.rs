@@ -3,9 +3,9 @@
 //! cleaned up by MetalFX ray reconstruction, in a window you can fly through.
 //!
 //! Run with: `cargo run -p ch14-ray-tracing-preview --example ch14_solari_room`
-//! Keys:     D denoiser on or off, M next quality mode, R ReSTIR on or off;
-//!           Bevy's free camera: drag with the left button to look, WASD to
-//!           move, Shift to run.
+//! Keys:     1 denoiser on or off, 2 next quality mode, R ReSTIR on or off;
+//!           Bevy's free camera: hold the right mouse button to look, WASD
+//!           to move, E and Q up and down, Shift to run.
 
 use bevy::camera_controller::free_camera::{FreeCamera, FreeCameraPlugin};
 use bevy::prelude::*;

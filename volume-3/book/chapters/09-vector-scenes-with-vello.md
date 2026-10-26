@@ -175,7 +175,7 @@ Plan:
 Plan:
 - In `twin2-schematic`, new in this volume, Vello draws the standard symbols for
   station types (SVG) and the annotation layer: names, per-station KPIs, dimension
-  lines and the legend (plan, Section 9.5). Chapter 15 assembles it.
+  lines and the legend (plan, Section 9.5). Chapter 16 assembles it.
 - The view configuration (Chapter 7) names a symbol file per station type, so
   a new symbol is a data change, hot reloaded.
 - The annotation layer is a switch in the view, like Volume 1's gizmo config groups.

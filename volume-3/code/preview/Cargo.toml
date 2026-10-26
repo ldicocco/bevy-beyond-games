@@ -17,6 +17,10 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [workspace.dependencies]
+# wgpu itself, at the version this Bevy uses, to ask the GPU what it can do
+# before the app exists (Chapter 13's `photo::probe_ray_tracing`).
+wgpu = { version = "30.0.1", default-features = false }
+
 # ANCHOR: bevy
 # Bevy at one commit, never at a branch: the pull request's branch moves as it
 # is reviewed. The version inside is still called 0.20.0-dev. Cargo.lock pins
@@ -24,17 +28,17 @@ publish = false
 # chapter was tested with). The features are the chapters' workspace's,
 # without `dev`: its file watcher wants an `assets` folder this crate does
 # not have.
-bevy = { git = "https://github.com/bevyengine/bevy", rev = "1d8c5af35f8c372fb7586b2d5c32dcd29f90322e", features = [
+[workspace.dependencies.bevy]
+git = "https://github.com/bevyengine/bevy"
+rev = "1d8c5af35f8c372fb7586b2d5c32dcd29f90322e"
+features = [
     "bevy_remote",
     "pan_orbit_camera",
     "bevy_feathers",
     "serialize",
     "bevy_settings",
-] }
+]
 # ANCHOR_END: bevy
-# wgpu itself, at the version this Bevy uses, to ask the GPU what it can do
-# before the app exists (Chapter 13's `photo::probe_ray_tracing`).
-wgpu = { version = "30.0.1", default-features = false }
 
 # Bevy is slow in a fully unoptimized build. These settings keep our own code
 # quick to compile (opt-level 1) while optimizing all dependencies, including

@@ -154,6 +154,7 @@ fn enter_realtime_mode(
 /// The quality mode needs the output size, which a camera knows only once
 /// its target exists, and which a window can change; a mode MetalFX would
 /// refuse at that size is replaced by `usable`'s.
+#[allow(clippy::type_complexity)]
 fn apply_denoiser(
     mut commands: Commands,
     mut cameras: Query<(

@@ -59,20 +59,20 @@ release that Volume 2, Chapter 20 describes):
 
 - `twin2-commands`, one command layer for every front end: what a shortcut, a menu, the
   console, a BRP method or a remote operator asks, checked against the user's role and
-  who controls the line (Chapters 5, 6 and 14);
+  who controls the line (Chapters 5, 6 and 15);
 - `twin2-workbench`, the docked workbench, with the inspector, tables and plots, file
   dialogs, localization, input actions and a recording of the signals on a timeline
-  (Chapters 1, 2, 5 and 15);
+  (Chapters 1, 2, 5 and 16);
 - `twin2-schematic`, a 2D schematic of the line with vector shapes and scenes
   (Chapters 8 and 9);
 - `twin2-viz-extras`, additions to the 3D view: touch input for the camera, station
   models from CAD files with colliders, highlighting, and a realistic look beside the
   engineering one (Chapters 4, 7, 10 and 13);
-- `twin2-net`, several operators with roles (Chapter 14);
+- `twin2-net`, several operators with roles (Chapter 15);
 - `twin2-studio`, the engineering tool's binaries, with a console and the developer
-  tools (Chapters 6, 13 and 15).
+  tools (Chapters 6, 13 and 16).
 
-Volume 2's crates stay exactly as Volume 2 describes them. The capstone (Chapter 15)
+Volume 2's crates stay exactly as Volume 2 describes them. The capstone (Chapter 16)
 assembles the pieces, and closes the circle: every piece of interface Volume 1 built by
 hand, next to the crate that replaced it, with what each cost in dependencies and in
 waiting for releases.
@@ -84,26 +84,28 @@ crates the ecosystem maintains: an inspector generated from reflection, docked e
 workbenches, node graphs, cameras that work with mouse and touch, input actions instead
 of hard-coded keys, and the developer tools that look inside a running application.
 
-**Part II — Geometry and Visualization** (Chapters 7–13) is about what the screen can
+**Part II — Geometry and Visualization** (Chapters 7–14) is about what the screen can
 show: meshes from CAD files, 2D shapes as entities and vector scenes, selection and
 highlighting, maps, grids and worlds too large for `f32`, flow fields drawn with GPU
 particles, and realistic views: physical light, a sky and a sun placed by site and date,
-materials, path-traced stills and scanned halls.
+materials, path-traced stills and scanned halls. It ends with a preview of the next
+step, the hall ray traced and denoised in real time on a Mac, on a Bevy that is not
+released yet.
 
-**Part III — Many Users, and a Capstone** (Chapters 14–15) brings several users into one
+**Part III — Many Users, and a Capstone** (Chapters 15–16) brings several users into one
 tool, and assembles the twin as an engineering tool.
 
 Read Chapters 1 and 2 first: Chapter 2's workbench shows Chapter 1's inspector in a
 tab, and later chapters put their tools into the workbench. Part II
 is largely independent of Part I, and its chapters of each other, except where a chapter
-says it builds on another. Chapter 14 assumes Volume 2's physics; Chapter 15 assumes the
+says it builds on another. Chapter 15 assumes Volume 2's physics; Chapter 16 assumes the
 whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapters 1 to 7 and 12 to 14 are written, and Chapters
-10 and 11 in part. Chapter 15, the capstone, is written in a preliminary version before
-the volume's cutoff for crates, and follows the other chapters as they change. Chapters 6, 7, 10 and 14 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
+This is a preliminary edition. Chapters 1 to 7 and 12 to 15 are written, and Chapters
+10 and 11 in part. Chapter 16, the capstone, is written in a preliminary version before
+the volume's cutoff for crates, and follows the other chapters as they change. Chapters 6, 7, 10 and 15 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
 `bevy_hanabi` from a commit of its main after the port to Bevy 0.20, because its release for
 Bevy 0.20 was not out when the chapter was written. Chapter 7 writes its own loaders for
 STL and OBJ files, because the crates that load them had no Bevy 0.20 release. Chapter
@@ -111,7 +113,9 @@ STL and OBJ files, because the crates that load them had no Bevy 0.20 release. C
 remain sketches. Chapter 10 highlights with gizmos and materials, and its section on
 outlines waits for `bevy_mod_outline`. Chapter 13 uses nothing but Bevy, except in its last
 section, on scanned halls, which draws a stand-in scan made in code with
-`bevy_gaussian_splatting`. The other chapters appear as **sketches**: a short plan of the chapter,
+`bevy_gaussian_splatting`. Chapter 14 is the one chapter not on Bevy 0.20: a preview on
+Bevy at the head of its pull request #26306, which adds MetalFX ray reconstruction, in a
+workspace of its own; it moves to Bevy 0.21 when that is released. The other chapters appear as **sketches**: a short plan of the chapter,
 with draft prose where the content was already defined, the programs it will build, and
 the open questions to settle before writing. Each sketch says so on its first lines.
 Several chapters wait for crates that had no Bevy 0.20 release when this edition was

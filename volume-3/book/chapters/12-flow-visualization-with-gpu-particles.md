@@ -1392,7 +1392,7 @@ it, and neither case was tried.
 
 ## The twin, version 2
 
-Particles are an optional piece of Volume 3's capstone (Chapter 15): flows at the
+Particles are an optional piece of Volume 3's capstone (Chapter 16): flows at the
 stations of Volume 2's line, such as the coolant at the Mill and the spray in the Wash
 station, active only while the station works. The piece goes into `twin2-viz-extras`,
 the plugins beside `twin2-viz` that add to the 3D view, since Volume 2's crates stay as

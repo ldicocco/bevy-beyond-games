@@ -1299,7 +1299,7 @@ first part of the chapter.
 ## The twin, version 2
 
 Plan:
-- Optional piece of the capstone (Chapter 15; plan, Section 9.5): the plant on a site
+- Optional piece of the capstone (Chapter 16; plan, Section 9.5): the plant on a site
   map, with `big_space` and `bevy_slippy_tiles`, once both are released.
 - The view configuration (Chapter 7) gains a geographic reference point for the plant,
   a `SiteOrigin` in `f64`; the factor of the map tiles follows from it.

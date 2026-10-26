@@ -1428,8 +1428,8 @@ their units; the statistics count seconds in `f64`, so their options are
 `NumberOptions<f64>`, the earlier mistake the other way round. Unlike this chapter's
 panel, the twin's shows every component read-only. What the simulation writes must not be
 edited, as here; but what a user may change must not be edited in place either, because
-the twin has several front ends and, with Chapter 14, several users. A change goes
-through the command layer that Chapters 5, 6 and 14 share, `twin2-commands`, so that it
+the twin has several front ends and, with Chapter 15, several users. A change goes
+through the command layer that Chapters 5, 6 and 15 share, `twin2-commands`, so that it
 is checked against the user's role, logged, and the same on every client: the tab's mean
 cycle time is a field that an engineer may change, and a change becomes a
 `SetCycleTime` command. Pausing is the same. The workbench's run controls send `Pause`
@@ -1438,7 +1438,7 @@ never `SimState`.
 
 Refactoring 1 of Volume 2's twin makes this clean: `TwinModelPlugin` registers the
 model's types without running the simulation, so the inspector works the same on a
-client of Chapter 14, whose world has the model and never its tick. There the components
+client of Chapter 15, whose world has the model and never its tick. There the components
 are replicas that the next update overwrites, and read-only is the only honest way to
 show them.
 

@@ -1250,7 +1250,7 @@ bevy_enhanced_input's `require_reset` waits for the release. The rule is a resou
 ### The verdict
 
 The trial chose **bevy_enhanced_input** for this volume's tools and for the twin
-(Chapter 15):
+(Chapter 16):
 
 - **Contexts are its model.** Priority, activity and input consumption work across
   contexts in one pass, which is exactly what a workbench of tabs, fields and dialogs
@@ -2069,7 +2069,7 @@ pub const SHORTCUTS: &[ShortcutSpec] = &[
 ```
 
 The command layer of this chapter became a crate of its own, `twin2-commands`, because
-more than the workbench uses it: Chapter 6's console and BRP methods and Chapter 14's
+more than the workbench uses it: Chapter 6's console and BRP methods and Chapter 15's
 operators send the same commands, and the headless server, which has no egui, must carry
 them out. A shortcut or a menu writes a `WorkbenchAction`; what changes the twin becomes a
 `TwinCommand` for the desk, which the authority checks against the user's role and who

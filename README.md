@@ -19,7 +19,7 @@ around programs that compile and run. This first edition targets **Bevy 0.20**.
 |---|---|---|---|
 | [1](volume-1/README.md) | Foundations | 28 chapters, 7 appendices | [PDF](volume-1/book/Bevy-Beyond-Games-Volume-1.pdf) · [chapters](volume-1/README.md#contents) |
 | [2](volume-2/README.md) | Simulation, Physics and Devices | 20 chapters | [PDF](volume-2/book/Bevy-Beyond-Games-Volume-2.pdf) · [chapters](volume-2/README.md#contents) |
-| [3](volume-3/README.md) | Engineering Tools and Visualization | 15 chapters | [PDF](volume-3/book/Bevy-Beyond-Games-Volume-3.pdf) · [chapters](volume-3/README.md#contents) |
+| [3](volume-3/README.md) | Engineering Tools and Visualization | 16 chapters | [PDF](volume-3/book/Bevy-Beyond-Games-Volume-3.pdf) · [chapters](volume-3/README.md#contents) |
 <!-- volumes:end -->
 
 - **Volume 1, *Foundations*,** teaches Bevy itself: the ECS, the app and its

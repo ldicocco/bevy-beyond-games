@@ -82,11 +82,12 @@ example `cargo run -p ch14-ray-tracing-preview --example ch14_hall_realtime`.
 | 11 | [Maps, Grids and Large Worlds](book/chapters/11-maps-grids-and-large-worlds.md) |
 | 12 | [Flow Visualization with GPU Particles](book/chapters/12-flow-visualization-with-gpu-particles.md) |
 | 13 | [Realistic Views](book/chapters/13-realistic-views.md) |
+| 14 | [Real-Time Ray Tracing: A Preview](book/chapters/14-real-time-ray-tracing-preview.md) |
 
 **Part III — Many Users, and a Capstone**
 
 | | Chapter |
 |---|---|
-| 14 | [Multi-User Tools](book/chapters/14-multi-user-tools.md) |
-| 15 | [Capstone: The Twin as an Engineering Tool](book/chapters/15-capstone-the-twin-as-an-engineering-tool.md) |
+| 15 | [Multi-User Tools](book/chapters/15-multi-user-tools.md) |
+| 16 | [Capstone: The Twin as an Engineering Tool](book/chapters/16-capstone-the-twin-as-an-engineering-tool.md) |
 <!-- toc:end -->

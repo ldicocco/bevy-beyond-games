@@ -224,7 +224,7 @@ home of things there is one of, and in one process there is one line. Three piec
 version 2 disagreed. A scenario (Chapter 3) saves entities, and its resources would be
 a second, separate part of the file with their own migrations. The terminal dashboard
 (Chapter 15) and remote clients want the line's whole state in one place. And Volume 3,
-Chapter 14 replicates the twin with `bevy_replicon`, which replicates entities and
+Chapter 15 replicates the twin with `bevy_replicon`, which replicates entities and
 their components, not resources. So the state moved onto the line entity, as
 components that the line requires:
 
