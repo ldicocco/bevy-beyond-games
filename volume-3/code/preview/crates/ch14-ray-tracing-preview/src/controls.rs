@@ -90,7 +90,10 @@ fn overlay(
         _ if support.is_some_and(|s| !s.0) => {
             lines.push("no denoiser on this machine".into());
         }
-        _ => lines.push(format!("[D] no denoiser (MetalFX {})", settings.upscale.name())),
+        _ => lines.push(format!(
+            "[D] no denoiser (MetalFX {})",
+            settings.upscale.name()
+        )),
     }
     lines.push("[M] next quality mode".into());
     lines.push(format!(

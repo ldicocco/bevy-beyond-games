@@ -131,7 +131,12 @@ ESP32 firmware builds for another target and is a workspace of its own in
 `code/firmware/`; Volume 3's twin pieces are one in `code/twin/`, whose
 `default-members` is `crates/twin2-studio`, the engineering tool. A chapter includes
 their code like any other, `{{#include ../../code/twin/crates/<crate>/src/<file>:anchor}}`,
-and `tools/screenshot.py --workspace twin` runs their windows.
+and `tools/screenshot.py --workspace twin` runs their windows. Volume 3, Chapter 14 is a
+preview on an unreleased Bevy (the head of Bevy's pull request #26306), so its crate
+is a workspace of its own too, `code/preview/`, with Bevy pinned to one commit; it
+compiles Chapter 13's hall from Chapter 13's source files (`#[path]` modules), and
+`tools/screenshot.py --workspace preview` runs its windows. It is the only code in the
+series that is not on a released Bevy, and moves to Bevy 0.21 when that is released.
 
 The volume's `code/Cargo.toml` defines Bevy once, with the extra features the
 volume needs, together with the other shared dependencies. An example that needs

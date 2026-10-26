@@ -84,11 +84,13 @@ crates the ecosystem maintains: an inspector generated from reflection, docked e
 workbenches, node graphs, cameras that work with mouse and touch, input actions instead
 of hard-coded keys, and the developer tools that look inside a running application.
 
-**Part II — Geometry and Visualization** (Chapters 7–13) is about what the screen can
+**Part II — Geometry and Visualization** (Chapters 7–14) is about what the screen can
 show: meshes from CAD files, 2D shapes as entities and vector scenes, selection and
 highlighting, maps, grids and worlds too large for `f32`, flow fields drawn with GPU
 particles, and realistic views: physical light, a sky and a sun placed by site and date,
-materials, path-traced stills and scanned halls.
+materials, path-traced stills and scanned halls. It ends with a preview of the next
+step, the hall ray traced and denoised in real time on a Mac, on a Bevy that is not
+released yet.
 
 **Part III — Many Users, and a Capstone** (Chapters 15–16) brings several users into one
 tool, and assembles the twin as an engineering tool.
@@ -111,7 +113,9 @@ STL and OBJ files, because the crates that load them had no Bevy 0.20 release. C
 remain sketches. Chapter 10 highlights with gizmos and materials, and its section on
 outlines waits for `bevy_mod_outline`. Chapter 13 uses nothing but Bevy, except in its last
 section, on scanned halls, which draws a stand-in scan made in code with
-`bevy_gaussian_splatting`. The other chapters appear as **sketches**: a short plan of the chapter,
+`bevy_gaussian_splatting`. Chapter 14 is the one chapter not on Bevy 0.20: a preview on
+Bevy at the head of its pull request #26306, which adds MetalFX ray reconstruction, in a
+workspace of its own; it moves to Bevy 0.21 when that is released. The other chapters appear as **sketches**: a short plan of the chapter,
 with draft prose where the content was already defined, the programs it will build, and
 the open questions to settle before writing. Each sketch says so on its first lines.
 Several chapters wait for crates that had no Bevy 0.20 release when this edition was

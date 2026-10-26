@@ -806,6 +806,10 @@ and every test and program of the workspace run again.
   10), the particles (Chapter 12); the optional ones, the node-graph editor of Chapter
   3, the site map of Chapter 11 and the scanned hall of Chapter 13; and the path-traced
   still of Chapter 13, which needs its camera and plugins before the app is built.
+- **A real-time ray-traced look.** Chapter 14 runs the hall with Solari's real-time
+  lighting and MetalFX ray reconstruction, as a preview on an unreleased Bevy. The tool
+  stays on Bevy 0.20; its presentation look can gain the real-time one, from Chapter
+  14's `RealtimeCamera`, once a Bevy release has the denoiser.
 - **Smaller pieces of earlier chapters:** Chapter 5's rebinding dialog, Chapter 6's
   schedule graphs of the physical mode, and signals on clients, which stay on the
   server, where its protocols serve them.

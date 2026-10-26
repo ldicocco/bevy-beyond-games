@@ -9,7 +9,10 @@ D1 and D2 as proposed, so Volume 3's Chapter 13 became *Realistic Views* and was
 to its scans (the main plan, decision 32 and Appendix C); D5, the author's hardware, stays
 the Mac. D3, D4, D6 and D7, which concern Volume 4, are open. **Corrected on 26 October:**
 a denoiser for Solari on the Mac is in progress after all, Bevy PR #26306 (MetalFX ray
-reconstruction, opened on 25 October), and was tried on the same Mac (Section 5.2).
+reconstruction, opened on 25 October), and was tried on the same Mac (Section 5.2). **The
+same day** the author added Volume 3, Chapter 14, *Real-Time Ray Tracing: A Preview*, on
+Bevy at that pull request's head (decision 40 of the main plan), which renumbered
+Volume 3's Chapters 14 and 15 to 15 and 16.
 
 ## Contents
 
@@ -665,7 +668,7 @@ changes in the outline of Section 8.2:
 - **Chapter 4, Solari,** teaches real-time ray tracing from its algorithms and the path
   tracer, and shows real-time output only if a denoiser that runs on the Mac exists by
   then. As of 26 October one does, as PR #26306 (MetalFX ray reconstruction), and it
-  runs on the author's M4 Pro (Section 5.2); if it is in the Bevy version Volume 4
+  runs on the author's M4 Pro (Section 5.2; Volume 3, Chapter 14 previews it); if it is in the Bevy version Volume 4
   targets, the chapter shows clean real-time Solari from real runs, with the upscaling
   modes as part of the frame budget. Otherwise its real-time section shows the noisy
   picture honestly, as Section 5.1 measured it.
@@ -691,7 +694,9 @@ itself (Volume 3, Chapter 13, and the main plan's Appendix C). Step 3 is dropped
    one; the main plan's Sections 6.2, 10 and 13 updated; and, for Volume 4, a
    `volume-4/sketches/` folder per `tools/SKETCHES.md`, with a plan of its own.
 5. **Follow PR #26306** (added on 26 October): run Section 5.2 again when it changes or
-   merges, and check its milestone when 0.21's release candidate is cut. The
+   merges, and check its milestone when 0.21's release candidate is cut. Volume 3,
+   Chapter 14 depends on it since the same day: rerun its programs and tests in
+   `volume-3/code/preview/` when the pull request changes. The
    `Performance` panic of Section 5.2 is not reported yet; reporting it on the PR is
    the author's call.
 

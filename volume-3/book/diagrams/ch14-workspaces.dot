@@ -1,0 +1,25 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_code {
+    label="volume-3/code/: Bevy 0.20.0 from crates.io"; fontname="Helvetica"; fontsize=11;
+    color="#94a3b8"; style="rounded";
+    ch13 [label="crates/ch13-realistic-views/src/\nhall.rs, looks.rs, photo.rs, sky.rs, sun.rs"];
+    rest [label="the other chapters' crates", fillcolor="#f8fafc"];
+  }
+
+  subgraph cluster_preview {
+    label="volume-3/code/preview/: Bevy at commit 1d8c5af\n(pull request #26306)"; fontname="Helvetica"; fontsize=11;
+    color="#1d4ed8"; style="rounded";
+    lib  [label="crates/ch14-ray-tracing-preview/src/lib.rs\n#[path] modules: hall, looks, photo, sky, sun", fillcolor="#dbeafe", color="#1d4ed8"];
+    own  [label="its own modules: denoise, realtime,\nhall_rays, room, measure, controls", fillcolor="#dbeafe", color="#1d4ed8"];
+    lock [label="Cargo.lock: metalfx_wgpu\nfrom git, commit 128d0c1", fillcolor="#f8fafc"];
+  }
+
+  ch13 -> lib [label="  the same files,\n  compiled against each Bevy"];
+  lib -> own [style=invis];
+  lib -> lock [style=invis];
+}

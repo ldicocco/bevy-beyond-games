@@ -52,7 +52,9 @@ pub struct DenoiserSupport(pub bool);
 #[cfg(target_vendor = "apple")]
 fn detect_support(
     mut commands: Commands,
-    supported: Option<Res<bevy::anti_alias::metal_fx::MetalFxTemporalDenoisedScalerSupported>>,
+    supported: Option<
+        Res<bevy::anti_alias::metal_fx::MetalFxTemporalDenoisedScalerSupported>,
+    >,
 ) {
     commands.insert_resource(DenoiserSupport(supported.is_some()));
 }

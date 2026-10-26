@@ -37,8 +37,12 @@ use ch14_ray_tracing_preview::looks::{LooksPlugin, Quality, presentation_camera}
 use ch14_ray_tracing_preview::measure::{
     FrameTimer, FrameTimerPlugin, WaitForGpuPlugin, offscreen_target,
 };
-use ch14_ray_tracing_preview::photo::{PhotoCamera, PhotoModePlugin};
-use ch14_ray_tracing_preview::realtime::{DenoiserSupport, RealtimeCamera, RealtimePlugin};
+use ch14_ray_tracing_preview::photo::{
+    PhotoCamera, PhotoModePlugin, probe_ray_tracing,
+};
+use ch14_ray_tracing_preview::realtime::{
+    DenoiserSupport, RealtimeCamera, RealtimePlugin,
+};
 use ch14_ray_tracing_preview::room::{RoomPlugin, room_camera_transform};
 use ch14_ray_tracing_preview::sky::SkyPlugin;
 
@@ -62,6 +66,11 @@ struct Run {
 }
 
 fn main() {
+    let support = probe_ray_tracing();
+    if !support.is_supported() {
+        println!("No real-time ray tracing on this machine: {support:?}");
+        return;
+    }
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--all") {
         run_all(args.iter().any(|a| a == "--restir"));
@@ -274,9 +283,11 @@ fn finish(
             commands
                 .spawn(Screenshot::image(target.0.clone()))
                 .observe(save_to_disk(path.clone()))
-                .observe(|_: On<ScreenshotCaptured>, mut exit: MessageWriter<AppExit>| {
-                    exit.write(AppExit::Success);
-                });
+                .observe(
+                    |_: On<ScreenshotCaptured>, mut exit: MessageWriter<AppExit>| {
+                        exit.write(AppExit::Success);
+                    },
+                );
         }
         None => {
             exit.write(AppExit::Success);
@@ -327,6 +338,8 @@ fn run_all(restir: bool) {
             println!("{row}");
         }
     }
-    println!("Mean frame time in ms; * ran as the next finer mode, which MetalFX accepts.");
+    println!(
+        "Mean frame time in ms; * ran as the next finer mode, which MetalFX accepts."
+    );
 }
 // ANCHOR_END: run_all

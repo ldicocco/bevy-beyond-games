@@ -137,7 +137,11 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   (Appendix C). **On 26 October** Chapter 16, the capstone, in a preliminary version
   before the cutoff (decision 39), with the recording view on a timeline, a measured
   balance of hand-built against crate (lines, crates, build time, binary size, frame
-  time, days to 0.20) and a walkthrough (Appendix C).
+  time, days to 0.20) and a walkthrough (Appendix C). The same day, at the author's
+  request, a new Chapter 14, *Real-Time Ray Tracing: A Preview*: Solari's real-time
+  lighting with MetalFX ray reconstruction on Bevy at the head of its pull request
+  #26306, in a workspace of its own, on Bevy's Solari demo room and Chapter 13's hall;
+  Multi-User Tools and the capstone became Chapters 15 and 16 (decision 40).
 - **What is left** (Section 10.2): two chapters are still sketches, Volume 3's 8 and 9,
   and both capstones, Volume 2's Chapter 20 and Volume 3's Chapter 16, are preliminary. Volume 2's Chapters 12 and 18 and Volume
   3's Chapters 10, 11 and 13 are partly written, each waiting for a crate in one or two
@@ -171,7 +175,9 @@ Chapter 15. 32 places realistic rendering (23 October). 14 was revised and 34 ad
 the same day: the ESP32-S3, and an emulator for the firmware. 35 to 38 were decided on
 25 October: the capstone before the cutoff, the twin's tags, the bounds between the
 two modes, and how Volume 3's code reaches a tag; 39 on 26 October, Volume 3's capstone
-before its cutoff. The remaining questions are in Section 13. Chapter
+before its cutoff, and 40 the same day, a preview chapter on real-time ray tracing,
+Volume 3's Chapter 14, which renumbered the two chapters after it. The remaining
+questions are in Section 13. Chapter
 numbers below are the current ones, per volume.
 
 | # | Decision |
@@ -213,6 +219,7 @@ numbers below are the current ones, per volume.
 | 37 | The two modes **agree within the margins of the comparison with Volume 1**: throughput 2 %, lead time 5 %, WIP 5 % of the discrete mode's mean, tested on pairs of runs with the same seed (Volume 2, Chapter 20, `twin2-compare modes`; proposed and accepted on 25 October). |
 | 38 | Volume 3's twin pieces are **a workspace of their own**, `volume-3/code/twin/`, whose path dependencies point into **an export of the tag** that `tools/twin_release.py` makes (`git archive`, not committed). Chosen on 25 October over a git dependency on the repository, which Cargo would clone (455 MiB packed) for every reader, even to build a chapter's crate, and over path dependencies from the chapters' workspace, which would make the export a setup step for the whole volume. |
 | 39 | Volume 3's capstone is **written in a preliminary version before the cutoff** (26 October), on the twin's release 0.1.0, as asked by the author after decision 35's example; whenever a Volume 3 chapter is written or changed, Chapter 16 is checked and updated with it, and it is revised after the spring 2027 cutoff. Capstones may be substantially longer than other chapters. |
+| 40 | Volume 3 gets **Chapter 14, *Real-Time Ray Tracing: A Preview*** (26 October, the author's request after the MetalFX trial of `realistic-rendering-proposal.md`, Section 5.2): Solari's real-time lighting with MetalFX ray reconstruction, on Bevy at the head of its pull request #26306 (commit `1d8c5af`), in a workspace of its own, `volume-3/code/preview/`; it renders both Bevy's Solari demo room and Chapter 13's hall, and no length rule applies to it. Multi-User Tools becomes Chapter 15 and the capstone Chapter 16 (crate `ch15-multi-user`; Appendix C keeps the numbers of its time). It is the series' only code on an unreleased Bevy: when Bevy 0.21 is released the workspace moves to it, and if 0.21 has no MetalFX denoiser, the author decides at the spring 2027 cutoff whether the chapter stays a pinned preview or waits for a later edition. |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Volume 1's Chapter 27 includes.
@@ -455,6 +462,22 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   ray tracing (an M3 Mac or newer, or a ray-tracing GPU elsewhere) and falls back to the
   rasterized view without it. No RTX machine is planned, so Volume 4 describes DLSS
   without running it (the proposal, Section 9.1).
+
+**Decision 40 (a preview chapter):**
+
+- **Renumbering.** Chapters 14 and 15 became 15 and 16: their files, the crate
+  `ch15-multi-user` and its examples, their figures and screenshots, and every
+  reference in the three volumes, the twin's code, the tools and this plan's sections;
+  Appendix C's entries and the review of 16 October keep the numbers of their time.
+- **A third workspace in Volume 3.** `volume-3/code/preview/` pins Bevy to a commit, and
+  `Cargo.lock` pins `metalfx_wgpu` from git. Chapter 13's `hall`, `looks`, `photo`, `sky`
+  and `sun` are compiled from Chapter 13's own files (`#[path]` modules), unchanged.
+  `tools/volumes.py` lists the workspace; CI, which builds `volume-N/code/` on Linux,
+  does not (the denoiser is macOS only).
+- **The twin is unchanged.** It stays on Bevy 0.20; the capstone names the real-time look
+  among what it leaves out.
+- **Hardware.** The denoiser needs macOS 26 or later; Solari on a Mac an M3 or newer. The
+  chapter was run on the author's M4 Pro only.
 
 **Decision 31 (run state and loading):**
 
@@ -713,6 +736,9 @@ twin.
 13. **Realistic views:** Bevy's physical light, atmosphere, materials and Solari's
     path tracer; the scanned hall with `bevy_gaussian_splatting` [18, 24, 25]
     (decision 32)
+14. **Real-time ray tracing, a preview:** Solari's real-time lighting with MetalFX ray
+    reconstruction, on Bevy at the head of its pull request #26306, in a workspace of
+    its own; Bevy's Solari demo room and Chapter 13's hall, measured (decision 40)
 
 **Part III. Many users, and a capstone**
 
@@ -1482,7 +1508,9 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
 
 - **Only released crates.** Published code depends only on crates.io releases for
   0.20 (for crates without a Bevy dependency, on their current releases). PR branches
-  and forks are for drafting.
+  and forks are for drafting. The one exception is by design: Volume 3, Chapter 14, a
+  preview on Bevy at a commit of its pull request #26306 (decision 40), which moves to
+  Bevy 0.21 when that is released.
 - **One crate per chapter** in the volume's own Cargo workspace (decisions 9 and 30),
   as `tools/AUTHORING.md` already recommends for code
   with extra dependencies, plus the `twin2-*` crates (Section 9.6). A crate that falls
@@ -1612,7 +1640,7 @@ Other rules:
 
 ### 10.1 The order of writing Volume 3
 
-From the surveys of 16, 19 and 22 October (Appendix C). Chapters 1 to 7, 12 and 15 are
+From the surveys of 16, 19 and 22 October (Appendix C). Chapters 1 to 7, 12, 14 and 15 are
 written, and Chapters 10 and 11 up to their crates without a release; for the others, three things decide when they can be written: a crate release or a merged
 port (Section 10), Avian's merged port and Volume 2's physics chapters (Chapters 7 to
 11, written on 19 October), and the tagged release of Volume 2's twin, which every
@@ -1626,6 +1654,7 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example (0.8.0, 20 October) | written on 19 October on Avian's merge commit; on 0.8.0 since 20 October |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October |
 | 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | written on 22 October up to its outline section |
+| 14 Ray tracing preview | Bevy itself, at its pull request #26306 (`1d8c5af`), with `metalfx_wgpu` from git | an M3 Mac or newer with macOS 26 | written on 26 October (decision 40); moves to Bevy 0.21 when released |
 | 15 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and `bevy_replicon_quinnet` 0.21; `lightyear` 0.31.0 (21 October) | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | written on 22 October; its trial settled decision 4 |
 | 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; the bug reports #577, #578 and #582 fixed on main on 24 October (#579, #580, #583) | — | written on 19 October, on the merge commit `77630ff1`, pinned; on main's `d277555d` since 25 October |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
@@ -1714,12 +1743,13 @@ next table on 23 October, Volume 2, Chapter 20 on 25 October, Volume 3, Chapter 
 | Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
 | Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, open) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
 
-**Partly written, or written with a fallback: nine chapters.**
+**Partly written, or written with a fallback: ten chapters.**
 
 | Chapter | Written | Still waiting for |
 |---|---|---|
 | Vol. 2: 20 Capstone | in a preliminary version (decision 35, 25 October): the assembled twin, the twelve refactorings (7 and 10 described here), the two modes, the four choices of the signal layer, version 2 against Volume 1 and the modes against each other (`twin2-compare`), the profile and its fix, a walkthrough, the crates and the tag `volume-2-twin-0.1.0` | the January cutoff, then a revision: whatever Chapters 12 and 18 gain (neither adds a piece), the Draft boxes of Chapters 13 to 16 once filled, and any crate update. It follows every change of a Volume 2 chapter (Section 10) |
 | Vol. 3: 16 Capstone | in a preliminary version (decision 39, 26 October): the tool on the release, its assembly, the replacement table, one command layer, the workbench, the recording view (new: marks, jumps and steps, their costs measured), one selection, several operators, run for run, the balance measured (lines per piece, crates, first builds, binary sizes, frame time, days to 0.20, fallbacks), a walkthrough, the crates | the spring 2027 cutoff, then a revision: the schematic (Chapters 8 and 9), the outlines (Chapter 10), the particles on Hanabi's release (Chapter 12), any optional piece built, and any crate update. It follows every change of a Volume 3 chapter (Section 10) |
+| Vol. 3: 14 Ray tracing preview | in full on 26 October (decision 40), as a preview: Bevy at the head of pull request #26306 (MetalFX ray reconstruction) in `volume-3/code/preview/`; Bevy's Solari demo room and Chapter 13's hall in real time, the costs of three sizes and five modes measured offscreen, a guard for the pull request's `Performance`-mode panic | Bevy 0.21, to move to it and rerun everything; whether 0.21 has the denoiser is open (the pull request was open on 26 October, and `metalfx_wgpu` needs a crates.io release first) |
 | Vol. 2: 12 Vehicles | everything but navigation meshes: vehicles as kinematic bodies with a differential drive, a track network with a `petgraph` cache, reservations and the deadlock they avoid, scanner fields, the hall on `avian2d` and a fleet study, and the twin's tote carriers in both modes | `bevy_landmass` (draft #195 on rc.1) or `vleue_navigator` (main on 0.19.1) for the navigation-mesh section and `ch12_mobile_robots`. Dropped at Volume 2's cutoff in mid-January 2027 if neither is ready; the chapter stands without it |
 | Vol. 2: 18 Robots | everything but Copper: robots as devices; Zenoh as a source of the signal layer (liveliness as the link, queries as commands, the application as a queryable); the robot as an entity hierarchy; ROS 2 in one section; the twin as a ROS 2 node through `ros2-client` on DDS and through Zenoh by hand, tested against ROS 2 Lyrical (23 October) | Copper (`cu29` 1.3.1 and `cu-bevymon` 1.3.0 on Bevy 0.19; no 0.20 PR) for its section. Dropped at Volume 2's cutoff in mid-January 2027 if still missing; the chapter stands without it |
 | Vol. 3: 10 Selection | everything but outlines: the highlight derived from hover, selection, alarm and status, drawn with gizmos and materials; click, toggle and box selection; mesh against collider picking, measured; colliders with physics paused | `bevy_mod_outline` (no 0.20 work: no branch, PR or commit since 0.13.0 of 9 July) for the outline section and `ch10_outline_modes`. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |

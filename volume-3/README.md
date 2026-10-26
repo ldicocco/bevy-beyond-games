@@ -5,8 +5,8 @@ engineering tool. Part I builds the tools around an application: inspectors from
 reflection, a docked workbench, node graphs, cameras for inspection, input actions
 and developer tooling. Part II is about what the screen can show: engineering
 geometry, shapes and vector scenes, selection and highlighting, maps and large
-worlds, GPU particles, and realistic views with path-traced stills and scanned halls.
-Part III brings several users into one tool, and the capstone assembles the twin as an
+worlds, GPU particles, realistic views with path-traced stills and scanned halls, and
+a preview of real-time ray tracing on a Mac. Part III brings several users into one tool, and the capstone assembles the twin as an
 engineering tool. Where Volume 1 built an interface by hand, this volume uses the crate
 that does the job in full.
 
@@ -34,7 +34,9 @@ its section on outlines waits for `bevy_mod_outline`. Chapter 13 uses Bevy for p
 light, the sun placed by site and date, plant materials, and path-traced stills with
 Bevy's Solari, which need a GPU with ray tracing (on a Mac, an M3 or newer); its section
 on scanned halls uses `bevy_gaussian_splatting` 9.0, released for Bevy 0.20 on 25
-October, with a stand-in scan made in code. The other chapters wait for crates
+October, with a stand-in scan made in code. Chapter 14 is a preview on an unreleased
+Bevy, the head of Bevy's pull request #26306 (MetalFX ray reconstruction), and runs on a
+Mac with an M3 or newer and macOS 26 or later. The other chapters wait for crates
 without a Bevy 0.20 release; until then the book prints their **sketches**, which fix
 their scope. The plan behind the volume, with the order in which its chapters are written, is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
@@ -47,7 +49,10 @@ release of Volume 2's `twin2-*` crates, the first of which is `volume-2-twin-0.1
 (Volume 2, Chapter 20, preliminary): `twin2-commands`, `twin2-workbench`,
 `twin2-viz-extras`, `twin2-net` and `twin2-studio`. They never build against Volume 2's
 working tree: `python3 tools/twin_release.py` exports the release once, then
-`cargo run -p twin2-studio` in `volume-3/code/twin/` runs the engineering tool.
+`cargo run -p twin2-studio` in `volume-3/code/twin/` runs the engineering tool. Chapter
+14's preview is a third workspace, [`code/preview/`](code/preview/), with Bevy pinned to
+a commit of its pull request #26306; run its programs from `volume-3/code/preview/`, for
+example `cargo run -p ch14-ray-tracing-preview --example ch14_hall_realtime`.
 
 ## Contents
 

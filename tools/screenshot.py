@@ -34,7 +34,7 @@ def main() -> int:
     p.add_argument("example", nargs="?", help="example name (in the volume's examples package)")
     volumes.add_argument(p, help="the volume whose workspace has the program (default: the one around the current directory)")
     p.add_argument("--package", "-p", help="workspace package that owns the binary/example")
-    p.add_argument("--workspace", help="the workspace's folder in the volume's code/, if not code/ itself (`twin`)")
+    p.add_argument("--workspace", help="the workspace's folder in the volume's code/, if not code/ itself (`twin`, `preview`)")
     p.add_argument("--bin", help="binary name (instead of an example)")
     p.add_argument("--name", help="output base name (default: example or bin name)")
     p.add_argument("--frame", type=int, default=120, help="frame at which to take the screenshot")

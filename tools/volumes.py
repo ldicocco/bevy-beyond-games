@@ -10,6 +10,7 @@ The course is one series in three volumes, and every volume has the same layout:
     volume-N/book/Bevy-Beyond-Games-Volume-N.pdf   generated: the whole volume
     volume-N/code/              the volume's own Cargo workspace
     volume-N/code/twin/         Volume 3: the twin's pieces, a workspace of their own
+    volume-N/code/preview/      Volume 3: Chapter 14's preview on an unreleased Bevy
     volume-N/sketches/          chapter sketches, while the volume is planned (optional)
 
 Every tool takes `--volume N`; without it, it works on every volume. Paths inside a
@@ -96,10 +97,11 @@ class Volume:
     def workspaces(self) -> list[Path]:
         """The volume's Cargo workspaces: `code/`, and in Volume 3 also `code/twin/`,
         whose crates depend on a tagged release of Volume 2's twin
-        (`tools/twin_release.py`). Volume 2's firmware builds for another target and
-        is not listed."""
-        twin = self.code / "twin"
-        return [self.code] + ([twin] if (twin / "Cargo.toml").exists() else [])
+        (`tools/twin_release.py`), and `code/preview/`, Chapter 14's preview on an
+        unreleased Bevy. Volume 2's firmware builds for another target and is not
+        listed."""
+        extra = [self.code / name for name in ("twin", "preview")]
+        return [self.code] + [w for w in extra if (w / "Cargo.toml").exists()]
 
     @property
     def fonts(self) -> Path:

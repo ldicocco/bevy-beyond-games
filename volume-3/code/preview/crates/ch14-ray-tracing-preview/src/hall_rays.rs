@@ -39,7 +39,10 @@ pub struct HallRaysPlugin;
 impl Plugin for HallRaysPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<LuminaireLight>()
-            .add_systems(PostStartup, (rays_for_hall, luminaires_for_rays, sun_for_rays))
+            .add_systems(
+                PostStartup,
+                (rays_for_hall, luminaires_for_rays, sun_for_rays),
+            )
             .add_systems(PostUpdate, camera_for_rays);
     }
 }
@@ -100,7 +103,10 @@ fn sun_for_rays(mut sun: Query<&mut DirectionalLight, With<Sun>>) {
 /// that bounces off floor, walls and roof.
 fn camera_for_rays(
     mut commands: Commands,
-    cameras: Query<Entity, (Added<RealtimeCamera>, With<AtmosphereEnvironmentMapLight>)>,
+    cameras: Query<
+        Entity,
+        (Added<RealtimeCamera>, With<AtmosphereEnvironmentMapLight>),
+    >,
 ) {
     for camera in &cameras {
         commands.entity(camera).insert((

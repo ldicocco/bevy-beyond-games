@@ -14,8 +14,7 @@ use bevy::world_serialization::WorldInstanceReady;
 
 use crate::photo::make_ready_for_rays;
 
-const ASSETS: &str =
-    "https://github.com/bevyengine/bevy_asset_files/raw/2a5950295a8b6d9d051d59c0df69e87abcda58c3/pica_pica";
+const ASSETS: &str = "https://github.com/bevyengine/bevy_asset_files/raw/2a5950295a8b6d9d051d59c0df69e87abcda58c3/pica_pica";
 
 /// Spawns the room, the robot and the sun; the camera is the program's.
 pub struct RoomPlugin;
@@ -49,7 +48,8 @@ fn spawn_room(mut commands: Commands, assets: Res<AssetServer>) {
         .spawn((
             WorldAssetRoot(
                 assets.load(
-                    GltfAssetLabel::Scene(0).from_asset(format!("{ASSETS}/mini_diorama_01.glb")),
+                    GltfAssetLabel::Scene(0)
+                        .from_asset(format!("{ASSETS}/mini_diorama_01.glb")),
                 ),
             ),
             Transform::from_scale(Vec3::splat(10.0)),
@@ -59,14 +59,17 @@ fn spawn_room(mut commands: Commands, assets: Res<AssetServer>) {
     let corners = vec![
         (Vec3::new(-2.0, 0.05, -2.1), Quat::from_rotation_y(PI / 2.0)),
         (Vec3::new(2.2, 0.05, -2.1), Quat::from_rotation_y(0.0)),
-        (Vec3::new(2.2, 0.05, 2.1), Quat::from_rotation_y(3.0 * PI / 2.0)),
+        (
+            Vec3::new(2.2, 0.05, 2.1),
+            Quat::from_rotation_y(3.0 * PI / 2.0),
+        ),
         (Vec3::new(-2.0, 0.05, 2.1), Quat::from_rotation_y(PI)),
     ];
     commands
         .spawn((
-            WorldAssetRoot(
-                assets.load(GltfAssetLabel::Scene(0).from_asset(format!("{ASSETS}/robot_01.glb"))),
-            ),
+            WorldAssetRoot(assets.load(
+                GltfAssetLabel::Scene(0).from_asset(format!("{ASSETS}/robot_01.glb")),
+            )),
             Transform::from_scale(Vec3::splat(2.0))
                 .with_translation(corners[0].0)
                 .with_rotation(corners[0].1),
@@ -114,7 +117,9 @@ fn ready_for_rays(
         if let Some(mut asset) = meshes.get_mut(&mesh.0) {
             make_ready_for_rays(&mut asset);
         }
-        commands.entity(part).insert(RaytracingMesh3d(mesh.0.clone()));
+        commands
+            .entity(part)
+            .insert(RaytracingMesh3d(mesh.0.clone()));
         let Some(mut material) = materials.get_mut(&material.0) else {
             continue;
         };

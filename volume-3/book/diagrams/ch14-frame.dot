@@ -1,0 +1,21 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  prepass [label="prepasses, rasterized at the render size:\ndeferred G-buffer, depth, motion vectors\n(TemporalJitter shifts the camera a little each frame)"];
+  light   [label="Solari's real-time lighting, at the render size:\nworld cache, direct light, indirect light,\noptional ReSTIR; one sample per pixel", fillcolor="#f3e8ff", color="#7e22ce"];
+  guides  [label="guides: diffuse and specular albedo,\nnormals, roughness, depth, motion vectors", fillcolor="#ffedd5", color="#c2410c"];
+  history [label="history: the scaler's\nearlier frames", fillcolor="#f8fafc", style="rounded,dashed,filled"];
+  scaler  [label="MetalFX temporal denoised scaler\nMetalFx<MetalFxTemporalDenoisedScalerFeature>:\ndenoises, and scales up to the output size", fillcolor="#dbeafe", color="#1d4ed8"];
+  out     [label="at the output size: tonemapping, post-processing,\nthen the window or an image"];
+
+  prepass -> light;
+  prepass -> guides;
+  light -> scaler [label="noisy color"];
+  guides -> scaler;
+  history -> scaler [style=dashed, label="reprojected along\nthe motion vectors"];
+  scaler -> out;
+  scaler -> history [style=dashed, label="kept"];
+}
