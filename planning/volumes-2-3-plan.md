@@ -2159,6 +2159,26 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 26 October 2026: MetalFX ray reconstruction tried
+
+Asked whether Bevy 0.21 brings much better realistic rendering on Apple Silicon, I
+found that `realistic-rendering-proposal.md` was out of date: it said no denoiser for
+Solari was in progress besides DLSS, but Bevy PR #26306 (MetalFX ray reconstruction,
+with issue #26307) was opened on 25 October. The author asked for the correction and a
+trial on the M4 Pro.
+
+- **Trial** (the proposal's Section 5.2): the PR's `solari` example at `1d8c5af` in a
+  scratch crate outside the repository (3 min 20 s, 16 GB of target directory). It
+  works: the real-time image is clean. At native resolution the denoiser costs about
+  7 ms at 720p and 16 ms at 1080p, more than Solari itself; `Balanced` mode (half
+  resolution per axis) costs what noisy Solari costs and is nearly as sharp. One panic
+  in `Performance` mode at sizes such as 2560×1440, not reported upstream.
+- **Unchanged:** Volume 3, Chapter 13 says that Bevy's only denoiser for Solari is DLSS
+  ray reconstruction, which is still true of 0.20, the version it targets. Decisions D3
+  to D7 stay open; D3's proposal and Section 9.1 now name the PR.
+- **Changed:** `realistic-rendering-proposal.md` (header, Sections 1, 3.2, 3.3, 4, 5.2,
+  8.5, 9, 9.1, 10 and Appendix A) and six images in `rendering-trial/`.
+
 ### 26 October 2026: Volume 3, Chapter 15, preliminary
 
 Asked whether a preliminary version of Volume 3's capstone was possible, the author chose

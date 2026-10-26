@@ -7,7 +7,9 @@ on **23 October 2026**, against Bevy 0.20.0 (released on 8 October), with a tria
 Solari on the author's Mac the same day (Section 5). **Decided the same day** (Section 9):
 D1 and D2 as proposed, so Volume 3's Chapter 13 became *Realistic Views* and was written up
 to its scans (the main plan, decision 32 and Appendix C); D5, the author's hardware, stays
-the Mac. D3, D4, D6 and D7, which concern Volume 4, are open.
+the Mac. D3, D4, D6 and D7, which concern Volume 4, are open. **Corrected on 26 October:**
+a denoiser for Solari on the Mac is in progress after all, Bevy PR #26306 (MetalFX ray
+reconstruction, opened on 25 October), and was tried on the same Mac (Section 5.2).
 
 ## Contents
 
@@ -44,6 +46,13 @@ the Mac. D3, D4, D6 and D7, which concern Volume 4, are open.
   reference path tracer, on the other hand, gives a clean still in about 20 seconds
   (3,000 samples), with the bounced light the rasterizer lacks. So on a Mac, Solari is
   a tool for still images and offline renders today, not for an interactive view.
+- **A Mac denoiser is on its way, not yet in a release.** PR #26306 (25 October, open,
+  no milestone) adds MetalFX ray reconstruction, Apple's counterpart of DLSS ray
+  reconstruction. Tried on 26 October on the M4 Pro (Section 5.2): it works, and the
+  real-time image becomes clean. At native resolution it costs more than Solari itself
+  (about 7 ms at 1280×720, 16 ms at 1920×1080); its upscaling modes pay for it
+  (`Balanced` at 1080p: 12.0 ms per frame, the cost of noisy Solari alone, and nearly
+  as sharp). Whether it ships in 0.21 is not known.
 - **DLSS does not run on this Mac, and it makes the real-time image usable.** It needs
   an NVIDIA RTX GPU on Windows or Linux with Vulkan, NVIDIA's SDK at build time
   (`DLSS_SDK`, `VULKAN_SDK`, clang) and NVIDIA's DLLs and license text shipped with
@@ -150,7 +159,8 @@ instead of shadow maps and probes. Per its source and docs in 0.20:
   "non-realtime, for validation purposes": it accumulates one sample per frame until
   the camera moves. It is what a ray-traced still is made with.
 - **Denoising** is left to DLSS ray reconstruction (Section 3.3). There is no other
-  denoiser in Bevy.
+  denoiser in Bevy 0.20; MetalFX ray reconstruction for the Mac is an open PR
+  (#26306, Section 3.3).
 
 **What it requires** (all checked in the source):
 
@@ -179,10 +189,12 @@ from the survey of 23 October; the merged PRs checked on GitHub):
 | 0.18 (13 January 2026) | specular materials and reflections, faster-reacting light, soft directional shadows, large scenes faster; same GPU: 8.0 ms and 14.1 ms, of which DLSS ray reconstruction is about 6.1 ms |
 | 0.19 (19 June 2026) | mirrors and non-metals fixed, "greatly increased temporal stability" |
 | 0.20 (8 October 2026) | mostly unbiased ReSTIR, now off by default; lit by `Atmosphere` and `EnvironmentMapLight`; DLSS ray reconstruction 4.5; Metal without a denoiser; no new performance figures |
-| main, for 0.21 | point, spot and rect lights (#25913), alpha-masked materials (#25996), double-sided materials (#25930), non-opaque BLAS, `uv_transform`. Open: a Metal dispatch fix, emissive and specular fixes, 16-bit indices. Still listed as not yet supported (#20203): transparency, thin-wall transmission, skinned and morphed meshes |
+| main, for 0.21 | point, spot and rect lights (#25913), alpha-masked materials (#25996), double-sided materials (#25930), non-opaque BLAS, `uv_transform`. Open: a Metal dispatch fix, emissive and specular fixes, 16-bit indices, MetalFX ray reconstruction (#26306, opened 25 October). Still listed as not yet supported (#20203): transparency, thin-wall transmission, skinned and morphed meshes |
 
-No denoiser for other GPUs is in progress: no PR or issue for Open Image Denoise, and
-MetalFX ray reconstruction is only named as a possibility.
+**Corrected on 26 October.** On 23 October this section said that no denoiser for other
+GPUs was in progress, which was true when surveyed; on 25 October PR #26306 and issue
+#26307 brought MetalFX ray reconstruction for the Mac (Section 3.3). Nothing is in
+progress for Open Image Denoise, so AMD and Intel GPUs still have no denoiser.
 
 ### 3.3 DLSS
 
@@ -215,6 +227,29 @@ has an issue open since 2022 and a work-in-progress FSR 3 PR closed unmerged in 
 upscaling by calling Metal underneath wgpu. It upscales; it does not denoise Solari. The
 release note of Solari on Metal names MetalFX ray reconstruction and Open Image Denoise
 as "promising paths" for later.
+
+**MetalFX ray reconstruction, PR #26306** (added on 26 October). Opened on 25 October by
+mate-h (the commits date from August), with issue #26307; open, no milestone, waiting
+for review, with a release note. It follows the DLSS integration closely:
+
+- **Feature and components:** cargo feature `metal_fx` (and `force_disable_metal_fx`);
+  `MetalFx<MetalFxTemporalDenoisedScalerFeature>` on the camera, with a `quality_mode`:
+  `Native` (no upscaling), `Quality` (render at 2/3 of the output per axis), `Balanced`
+  and `Auto` (1/2), `Performance` (1/3); the app checks the
+  `MetalFxTemporalDenoisedScalerSupported` resource at run time. Solari's
+  ray-reconstruction guides (albedo, normals, roughness, depth, motion vectors) are
+  shared between DLSS and MetalFX, which moves code in `bevy_solari` and
+  `bevy_anti_alias`.
+- **Requirements:** macOS 26 or later and a GPU that supports Apple's temporal denoised
+  scaler; Solari itself needs an M3 or newer. No SDK, no DLL, no license file: MetalFX
+  is part of macOS. Its own Solari example turns it on when supported.
+- **Before it can ship:** it calls MetalFX through a new crate, `metalfx_wgpu`, which is
+  a git dependency on the author's account. A crate published on crates.io cannot
+  depend on git, so `metalfx_wgpu` must be released first; the issue asks for it to
+  move to the bevyengine organization, as `dlss_wgpu` did. The issue says the approach
+  was agreed with Solari's maintainer (JMS55).
+- **Tried on the M4 Pro** (Section 5.2): works; one panic in `Performance` mode at
+  common sizes, not yet reported.
 
 ### 3.4 Crates around realism
 
@@ -275,7 +310,7 @@ Bevy's `Lightmap`.
 
 | Platform | Rasterizer tier | Solari real-time | Solari path tracer | DLSS |
 |---|---|---|---|---|
-| Mac, M3 or newer, macOS 15+ (the author's M4 Pro) | yes | runs, noisy (no denoiser) | yes, clean stills | no |
+| Mac, M3 or newer, macOS 15+ (the author's M4 Pro) | yes | runs, noisy (no denoiser in 0.20); clean with PR #26306's MetalFX ray reconstruction, macOS 26+ (Section 5.2) | yes, clean stills | no |
 | Mac, M1 or M2 | yes | no: fails with validation errors instead of falling back (#26131) | no | no |
 | Windows or Linux, NVIDIA RTX | yes | yes | yes | yes (Vulkan) |
 | Windows or Linux, AMD or Intel GPU with ray tracing | yes | expected through Vulkan or DX12 ray query, noisy; not verified | expected; not verified | no |
@@ -292,7 +327,8 @@ Consequences:
   Macs, Bevy's own check does not catch the problem in 0.20, so the program has to
   (or the issue gets fixed first).
 - **The author.** Every output shown must come from a real run. The Mac covers the
-  rasterizer, the path tracer and noisy real-time Solari. DLSS, the Vulkan path and
+  rasterizer, the path tracer and noisy real-time Solari, and clean real-time Solari
+  once MetalFX ray reconstruction is in a release (Section 5.2). DLSS, the Vulkan path and
   AMD or Intel GPUs need other machines: a Windows or Linux desktop with an RTX card,
   or a rented cloud instance (check that its GPU supports DLSS; consumer and
   workstation RTX cards do).
@@ -303,6 +339,8 @@ Consequences:
   directory for the trial below).
 
 ## 5. Trial: Solari on an M4 Pro
+
+### 5.1 Bevy 0.20 (23 October)
 
 Run on 23 October 2026 on the author's Mac: Apple M4 Pro, 20-core GPU, macOS 27.0.1,
 Bevy 0.20.0, Metal backend, a 1280×720 window. The program is Bevy's own `solari`
@@ -335,6 +373,66 @@ the repository.
   another backend or Xcode's GPU tools.
 - **Build:** 2 min 51 s from scratch with the dependencies already downloaded, 7.2 GB
   of target directory.
+
+### 5.2 MetalFX ray reconstruction, PR #26306 (26 October)
+
+Run on 26 October 2026 on the same Mac (macOS 27.0.1) against PR #26306 at its head
+`1d8c5af` (on Bevy's main of 24 October, so with Solari's point, spot and rect lights)
+and `metalfx_wgpu` at `128d0c1`. The program is the PR's own `solari` example, which
+turns MetalFX on at `Native` when it is supported, with Section 5.1's probe and switches
+to remove MetalFX, change its mode, and render offscreen. It is not in the repository.
+Build: 3 min 20 s from scratch, 16 GB of target directory.
+
+**It works on the M4 Pro.** `MetalFxTemporalDenoisedScalerSupported` is present, there
+are no validation errors, and the real-time image is clean
+([image](rendering-trial/solari-metalfx-native.jpg); compare Section 5.1's
+[noisy one](rendering-trial/solari-realtime.jpg)), with ReSTIR too
+([image](rendering-trial/solari-metalfx-restir.jpg)). With MetalFX removed, the same
+build is as noisy as 0.20, so the difference is the denoiser and not the rest of main.
+The moving robot leaves a short, faint trail.
+
+**Cost.** Offscreen: the camera renders into an image, there is no window, and the CPU
+waits for the GPU at the end of every frame. Mean of 1,000 frames after 8 s of warm-up;
+each run is flat from start to end, and repeated runs agree within 0.1 ms. Because the
+CPU and GPU do not overlap, these times are higher than Section 5.1's windowed ones (the
+default real-time mode: 7.8 ms here, 6.6 ms in a window).
+
+| Mode (render size per axis) | 1280×720 | 1920×1080 | 2560×1440 |
+|---|---|---|---|
+| No denoiser (noisy) | 7.8 ms | 12.7 ms | 19.5 ms |
+| MetalFX `Native` (1) | 15.2 ms | 28.8 ms | 47.4 ms |
+| MetalFX `Quality` (2/3) | 9.8 ms | 16.4 ms | 25.4 ms |
+| MetalFX `Balanced` (1/2) | 8.0 ms | 12.0 ms | 17.6 ms |
+| MetalFX `Performance` (1/3) | 6.3 ms | 8.8 ms | panics (below) |
+| ReSTIR, no denoiser | 13.1 ms | 24.3 ms | not run |
+| ReSTIR, MetalFX `Native` | 20.4 ms | 43.6 ms | not run |
+
+- **At native resolution the denoiser costs more than Solari:** about 7 ms at 720p,
+  16 ms at 1080p and 28 ms at 1440p. DLSS ray reconstruction took about 6.1 ms on an RTX
+  3080 for a 3200×1800 output (Section 3.2).
+- **The upscaling modes pay for it.** `Balanced` costs what noisy Solari alone costs and
+  looks nearly as sharp as `Native`; `Performance` is cheaper still but shows
+  stair-stepped edges and blotchy surfaces. The same region at 1080p:
+  [`Native`](rendering-trial/metalfx-1080-native-crop.jpg),
+  [`Balanced`](rendering-trial/metalfx-1080-balanced-crop.jpg),
+  [`Performance`](rendering-trial/metalfx-1080-performance-crop.jpg), and the path
+  tracer's [reference](rendering-trial/pathtracer-1080-crop.jpg) (about 2,900 frames,
+  45 s). The denoised image keeps the reference's light, shadows and bounced light,
+  and has less grain than the reference has after 45 s.
+- **A bug in the PR.** `Performance` panics when a side of the output is one more than a
+  multiple of 3 and below about 3,000 pixels (2560, 1600, 1366, 1024): `metalfx_wgpu`
+  rounds the render size (2560 / 3 to 853), the scale becomes 3.0012, MetalFX allows
+  3.0 with a tolerance of 0.001, and Bevy's `prepare_metal_fx` calls `expect` on the
+  error ("Failed to create MetalFxRenderContext: UnsupportedScale"). Rounding the render
+  size up, or falling back instead of panicking, would fix it. Not yet reported
+  upstream.
+- **Measuring on macOS, three traps** (they apply to the books' own measurements too):
+  Bevy's default `WinitSettings::game()` holds an unfocused window to 60 updates per
+  second, so a run loses its numbers when the author clicks elsewhere
+  (`WinitSettings::continuous()` fixes it); even then, a window on top with vsync off
+  was held at 60 Hz for stretches of some runs; and offscreen, the first seconds run at
+  about 2 ms per frame while the scene downloads, so the warm-up must be counted in
+  seconds, not frames.
 
 ## 6. Why a reader who builds no games wants it
 
@@ -538,7 +636,7 @@ alternative, a volume that openly teaches games, would be a different series.
   since 0.17, but its algorithms, defaults and tuning have changed in every release
   (Section 1), and on the Mac the missing denoiser decides whether real-time ray
   tracing can be taught at all, so a later Bevy version is worth waiting for (Section
-  9, D3).
+  9, D3). PR #26306 would supply that denoiser (Section 5.2).
 
 ## 9. Decisions for the author
 
@@ -546,7 +644,7 @@ alternative, a volume that openly teaches games, would be a different series.
 |---|---|---|---|
 | D1 | Where does realistic rendering go? | A. Volume 3 only; B. Volume 4 only; C. both, split by readiness | **C** (Section 7.1). **Decided on 23 October: C** |
 | D2 | Where does Volume 3's chapter go? | C1. Chapter 13 becomes *Realistic Views*; C2. a new Chapter 13, renumbering 13 to 15 | **C1** (Section 7.2). **Decided on 23 October: C1** |
-| D3 | Which Bevy version does Volume 4 target? | 0.20, like Volumes 1 to 3; the next version, starting the series' second edition | **The next version** (0.21 already brings Solari's point, spot and rect lights and alpha masks), decided when Volume 3 is finished, after checking Solari's state then |
+| D3 | Which Bevy version does Volume 4 target? | 0.20, like Volumes 1 to 3; the next version, starting the series' second edition | **The next version** (0.21 already brings Solari's point, spot and rect lights and alpha masks, and may bring MetalFX ray reconstruction, #26306), decided when Volume 3 is finished, after checking Solari's state then |
 | D4 | The "no game examples" rule in Volume 4 | keep as is; reword to "game technology, non-game purpose"; drop | **Reword** (Section 8.3) |
 | D5 | Hardware for the author | Mac only (no DLSS, no Vulkan path); plus an NVIDIA RTX machine, owned or rented | **Settled on 23 October: the Mac only**; the author has no plans for an RTX machine. Volume 4 therefore shows no DLSS program, and real-time Solari only as the Mac renders it (Section 9.1) |
 | D6 | Assets | CC0 libraries, fetched; modeled twin stations; Chapter 7's CAD models with generated UVs | **CC0, fetched, never committed**; the twin's stations decided in a trial |
@@ -560,12 +658,17 @@ changes in the outline of Section 8.2:
 - **Chapter 5, upscaling and denoising,** becomes a section: DLSS described from Bevy's
   sources and documentation, with a note that it was not run, and no program. The
   portable route (TAA, sharpening, `bevy_metalfx` if it is maintained by then) carries
-  the chapter's examples.
+  the chapter's examples. If PR #26306 is released by then, MetalFX ray reconstruction
+  carries them instead and the chapter can stay a chapter: DLSS and MetalFX read the
+  same guides from Solari, so the program runs on the Mac and DLSS is described next to
+  it.
 - **Chapter 4, Solari,** teaches real-time ray tracing from its algorithms and the path
   tracer, and shows real-time output only if a denoiser that runs on the Mac exists by
-  then (MetalFX ray reconstruction or Open Image Denoise, both only named in Bevy's
-  0.20 notes). Otherwise its real-time section shows the noisy picture honestly, as
-  Section 5 measured it.
+  then. As of 26 October one does, as PR #26306 (MetalFX ray reconstruction), and it
+  runs on the author's M4 Pro (Section 5.2); if it is in the Bevy version Volume 4
+  targets, the chapter shows clean real-time Solari from real runs, with the upscaling
+  modes as part of the frame budget. Otherwise its real-time section shows the noisy
+  picture honestly, as Section 5.1 measured it.
 - **The Vulkan and DirectX 12 paths, AMD and Intel GPUs** are described, not verified.
 - **Offline renders (Chapter 7) and the path tracer** gain weight: they are what the Mac
   does well.
@@ -587,6 +690,10 @@ itself (Volume 3, Chapter 13, and the main plan's Appendix C). Step 3 is dropped
 4. **After D1 and D2:** the new sketch of Volume 3, Chapter 13 in place of the current
    one; the main plan's Sections 6.2, 10 and 13 updated; and, for Volume 4, a
    `volume-4/sketches/` folder per `tools/SKETCHES.md`, with a plan of its own.
+5. **Follow PR #26306** (added on 26 October): run Section 5.2 again when it changes or
+   merges, and check its milestone when 0.21's release candidate is cut. The
+   `Performance` panic of Section 5.2 is not reported yet; reporting it on the PR is
+   the author's call.
 
 ## Appendix A. Sources checked
 
@@ -619,3 +726,10 @@ On 23 October 2026, in the Cargo registry unless a URL is given:
   github.com/bevyengine/dlss_wgpu. The survey was delegated and its key claims (the
   three PRs, #26131, `bevy_zeroverse`, `bevy_metalfx`, the texture compressor) checked
   again directly.
+
+On 26 October 2026: PR #26306 at `1d8c5af` (fetched from GitHub; its diff against main
+`fd9e760`: `bevy_anti_alias/src/metal_fx/`, the shared `ray_reconstruction.rs`,
+`bevy_solari`'s realtime node and guides, the `solari` example, and the release note
+`metal_fx_ray_reconstruction.md`), issue #26307, and `metalfx_wgpu` at `128d0c1`
+(`temporal_denoised_scaler.rs`: the quality modes and the scale check). The trial of
+Section 5.2, in a scratch crate outside the repository.
