@@ -516,7 +516,7 @@ and a twin that sends its signals to a real plant never needs a bit-identical tw
 another platform. A build that must agree across platforms, CI on several systems or a
 scenario shared between an engineer's laptop and a server, turns it on, and must then use it
 everywhere: a scenario's physics, continued in a build with the feature, is not the run that
-saved it. Volume 3, Chapter 14, where several users share one simulation, builds on this
+saved it. Volume 3, Chapter 15, where several users share one simulation, builds on this
 decision; it does not need the feature either, because one process runs the physics and the
 others receive its results.
 
@@ -668,7 +668,7 @@ difference the table can show.
   nobody replays a drag of a mouse.
 - **Batch studies on one machine.** Same-machine determinism is enough; skip the feature
   and keep the tests that check what you rely on.
-- **Several users with one authority** (Volume 3, Chapter 14). Clients that display what
+- **Several users with one authority** (Volume 3, Chapter 15). Clients that display what
   the authority computed need no determinism of their own.
 - **Across versions.** Never promise it. This volume was written on the commit that
   ported Avian to Bevy 0.20 and moved to the 0.8.0 release seven pull requests later.

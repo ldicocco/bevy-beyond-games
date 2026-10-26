@@ -15,19 +15,19 @@
 //! again with `--serve` as a separate process; without it, it connects to
 //! 127.0.0.1:5715, where `--serve` listens.
 //!
-//! Run with: `cargo run -p ch14-multi-user --example ch14_chute_view -- --demo`
+//! Run with: `cargo run -p ch15-multi-user --example ch15_chute_view -- --demo`
 
 use std::collections::VecDeque;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Instant;
 
 use bevy::prelude::*;
-use ch14_multi_user::chute::*;
-use ch14_multi_user::chute_trial::{self, Method, RATE_HZ, chute_rules};
-use ch14_multi_user::commands::{Operator, Role};
-use ch14_multi_user::local::{ChildServer, serve_forever};
-use ch14_multi_user::net_replicon::{self, Backend, RepliconProtocolPlugin};
-use ch14_multi_user::smooth::{SmoothPlugin, Snapshots};
+use ch15_multi_user::chute::*;
+use ch15_multi_user::chute_trial::{self, Method, RATE_HZ, chute_rules};
+use ch15_multi_user::commands::{Operator, Role};
+use ch15_multi_user::local::{ChildServer, serve_forever};
+use ch15_multi_user::net_replicon::{self, Backend, RepliconProtocolPlugin};
+use ch15_multi_user::smooth::{SmoothPlugin, Snapshots};
 
 const PORT: u16 = 5715;
 const TRAIL: usize = 40;

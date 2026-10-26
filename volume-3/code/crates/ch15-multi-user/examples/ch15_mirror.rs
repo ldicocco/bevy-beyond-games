@@ -9,7 +9,7 @@
 //! frame: the client runs no simulation, so its world changes only when an
 //! update arrives.
 //!
-//! Run with: `cargo run -p ch14-multi-user --example ch14_mirror`
+//! Run with: `cargo run -p ch15-multi-user --example ch15_mirror`
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
@@ -17,10 +17,10 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy_replicon::prelude::*;
 use bevy_replicon::shared::server_entity_map::ServerEntityMap;
-use ch14_multi_user::commands::{Operator, Role};
-use ch14_multi_user::local::{run_for, run_together};
-use ch14_multi_user::model::*;
-use ch14_multi_user::stack::{self, Stack};
+use ch15_multi_user::commands::{Operator, Role};
+use ch15_multi_user::local::{run_for, run_together};
+use ch15_multi_user::model::*;
+use ch15_multi_user::stack::{self, Stack};
 
 const PORT: u16 = 5713;
 

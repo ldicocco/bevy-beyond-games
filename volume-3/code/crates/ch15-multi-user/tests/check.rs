@@ -1,9 +1,9 @@
 //! The authority's rules, without a network: who may do what.
 
 use bevy::prelude::*;
-use ch14_multi_user::commands::{LineCommand, Operator, Role, check};
-use ch14_multi_user::identity::{decode_user_data, encode_user_data};
-use ch14_multi_user::model::LineControl;
+use ch15_multi_user::commands::{LineCommand, Operator, Role, check};
+use ch15_multi_user::identity::{decode_user_data, encode_user_data};
+use ch15_multi_user::model::LineControl;
 
 fn who(name: &str, role: Role) -> Operator {
     Operator {

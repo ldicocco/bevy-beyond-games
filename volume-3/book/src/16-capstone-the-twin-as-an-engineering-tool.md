@@ -1,4 +1,4 @@
-# Chapter 15 · Capstone: The Twin as an Engineering Tool
+# Capstone: The Twin as an Engineering Tool
 
 > [!NOTE]
 > **Preliminary, 26 October 2026.** Part III, second and last chapter. This chapter is
@@ -125,13 +125,13 @@ no change for any of the pieces: there is no release 0.1.1.
 
 The engineering tool is five crates and about 11,400 lines with their tests:
 
-- `twin2-commands`: one command layer for every front end (Chapters 5, 6 and 14);
+- `twin2-commands`: one command layer for every front end (Chapters 5, 6 and 15);
 - `twin2-workbench`: the docked egui workbench, with the inspector, tables, trends,
   dialogs, two languages, input actions and the recording view (Chapters 1, 2, 5 and
   this one);
 - `twin2-viz-extras`: the touch camera, CAD station models with colliders, the
   highlight and the two looks (Chapters 4, 7, 10 and 13);
-- `twin2-net`: several operators sharing one twin (Chapter 14);
+- `twin2-net`: several operators sharing one twin (Chapter 15);
 - `twin2-studio`: the binaries, with the console and BRP (Chapters 6 and 13).
 
 The window shows how they meet. `studio_app`, in `twin2-studio/src/window.rs`, builds
@@ -139,85 +139,11 @@ it for the binary `twin2-studio` and for the frame-time program at the end of th
 chapter:
 
 ```rust
-/// The window: the twin (or a client of one), Volume 2's scene, this
-/// volume's pieces of the 3D view, the workbench, and in developer builds
-/// Chapter 6's tools.
-pub fn studio_app(args: &StudioArgs) -> Result<App, String> {
-    let mut app = App::new();
-    add_view_assets(&mut app);
-    app.add_plugins(
-        DefaultPlugins
-            .set(AssetPlugin {
-                file_path: PLANT_ASSETS.into(),
-                ..default()
-            })
-            .set(WindowPlugin {
-                primary_window: Some(Window {
-                    title: "Production line digital twin - engineering tool".into(),
-                    resolution: (1600, 900).into(),
-                    ..default()
-                }),
-                ..default()
-            }),
-    );
-    match args.connect {
-        // A client of a twin served elsewhere (Chapter 14).
-        Some(server) => {
-            add_client(&mut app, args, server);
-            app.add_plugins(DiscreteColliderPickingPlugin);
-        }
-        None => {
-            // The physical mode and its view before the twin's view, which
-            // sizes its parts when it is built (as in Volume 2's window).
-            add_physics(&mut app, args.physical)?;
-            if args.physical {
-                app.add_plugins(TwinPhysicsViewPlugin)
-                    .insert_resource(PhysicalViewStart::Hall);
-            } else {
-                app.add_plugins(DiscreteColliderPickingPlugin);
-            }
-            add_twin(&mut app, args);
-            app.add_systems(OnEnter(AppState::Ready), warm_up(args).after(TwinStartup));
-        }
-    }
-    app.add_plugins(
-        // Volume 2's scene; its panels and keys give way to the workbench.
-        twin_view()
-            .disable::<TwinPanelsPlugin>()
-            .disable::<TwinKeysPlugin>(),
-    )
-    .add_plugins(TwinVizExtrasPlugins)
-    .add_plugins(WorkbenchPlugin {
-        language: args.language.clone(),
-        layout: args.layout.clone(),
-    })
-    .insert_resource(ViewConfigPath(format!(
-        "{VIEW_ASSETS}://views/{}.view.toml",
-        args.view
-    )))
-    .insert_resource(args.look)
-    .insert_resource(args.clone())
-    // Chapter 6's console and BRP, in developer builds.
-    .add_plugins(DevTools)
-    .add_systems(OnEnter(AppState::Ready), select.after(TwinStartup))
-    .add_systems(OnEnter(AppState::Failed), exit_on_failure);
-    // A recording named on the command line opens as if chosen in the File
-    // menu's dialog.
-    if let Some(path) = args.recording.clone() {
-        app.insert_resource(RecordingStart(args.recording_at))
-            .add_systems(Startup, move |world: &mut World| {
-                world.write_message(FileChosen {
-                    request: FileRequest::OpenRecording,
-                    path: path.clone(),
-                });
-            });
-    }
-    Ok(app)
-}
+{{#include ../../code/twin/crates/twin2-studio/src/window.rs:studio_app}}
 ```
 
 Read it from the top. The window has a twin of its own, or joins one served elsewhere
-with `--connect` (Chapter 14), in which case it has the model's types and never its
+with `--connect` (Chapter 15), in which case it has the model's types and never its
 tick. A twin of its own is Volume 2's, assembled as Volume 2's binaries assemble it,
 in `add_twin`: the core, the plant from its files, the stations' rules, plus this
 volume's command layer for the local user. The physical mode comes from Volume 2's
@@ -229,31 +155,7 @@ Then comes the view, and with it the seam that made the rest possible. `twin_vie
 Volume 2's `TwinVizPlugins` without the three plugins that `twin2-viz-extras` replaces:
 
 ```rust
-/// Volume 2's view without the plugins this crate replaces: the scene stays,
-/// with its panels and keys unless the caller leaves them out too.
-pub fn twin_view() -> PluginGroupBuilder {
-    TwinVizPlugins
-        .build()
-        .disable::<TwinCameraPlugin>()
-        .disable::<TwinStationBoxesPlugin>()
-        .disable::<TwinSelectionPlugin>()
-}
-
-/// This volume's pieces of the 3D view.
-pub struct TwinVizExtrasPlugins;
-
-impl PluginGroup for TwinVizExtrasPlugins {
-    fn build(self) -> PluginGroupBuilder {
-        PluginGroupBuilder::start::<Self>()
-            .add(camera::TouchCameraPlugin)
-            .add(cad::CadPlugin)
-            .add(config::ViewConfigPlugin)
-            .add(models::StationModelsPlugin)
-            .add(highlight::HighlightPlugin)
-            .add(picking::GatePickingPlugin)
-            .add(looks::LooksPlugin)
-    }
-}
+{{#include ../../code/twin/crates/twin2-viz-extras/src/lib.rs:twin_view}}
 ```
 
 The studio disables two more, the Feathers panels and the keys, which the workbench
@@ -265,7 +167,7 @@ lines add the developer tools in builds with `dev-tools` (Chapter 6), select the
 station that `--select` names once the line exists, and open a recording that
 `--recording` names, as if it had been chosen in a dialog.
 
-![The engineering tool on Volume 2's release: the binaries add this volume's four crates, which meet Volume 2's twin at a few places (red). Two crates disable plugins of Volume 2's view; the command layer is the only code that writes the model, through its run control and parameters, and it adds two components of its own; replication carries the model's types as they are.](../images/ch15-architecture.svg)
+![The engineering tool on Volume 2's release: the binaries add this volume's four crates, which meet Volume 2's twin at a few places (red). Two crates disable plugins of Volume 2's view; the command layer is the only code that writes the model, through its run control and parameters, and it adds two components of its own; replication carries the model's types as they are.](../images/ch16-architecture.svg)
 
 The red edges are everything this volume does to Volume 2's twin. Two of them take
 plugins out of its view. One writes the model: the authority of `twin2-commands`,
@@ -314,110 +216,23 @@ end. A command, such as pausing, setting the speed or acknowledging an alarm, is
 value:
 
 ```rust
-/// Everything the twin does on request, whoever asks. The variants say what
-/// the user wants, not which key, button, console line or client sent it.
-/// Commands that name a station carry its entity; a client of `twin2-net`
-/// names it by its own entity, which the network maps to the server's.
-#[derive(Serialize, Deserialize, Reflect, Clone, Debug, PartialEq)]
-pub enum TwinCommand {
-    /// Become the one operator who runs the line (Chapter 14).
-    TakeControl,
-    ReleaseControl,
-    Pause,
-    Resume,
-    /// Simulated seconds per real second: the line's `SimSpeed`.
-    SetSpeed(f64),
-    /// Acknowledges the station's alarm: someone has seen it.
-    Acknowledge {
-        station: Entity,
-    },
-    /// The station's mean cycle time, in its `StationParams`.
-    SetCycleTime {
-        station: Entity,
-        seconds: f32,
-    },
-    /// Saves the twin's state as a scenario (Volume 2, Chapter 3); an empty
-    /// name lets the twin choose one.
-    SaveScenario {
-        name: String,
-    },
-    /// Replaces the twin's state with a saved scenario; an empty name loads
-    /// the newest.
-    LoadScenario {
-        name: String,
-    },
-    /// Starts a new run of the same line, with another seed if one is given
-    /// (Volume 2, Chapter 2).
-    Restart {
-        seed: Option<u64>,
-    },
-}
+{{#include ../../code/twin/crates/twin2-commands/src/command.rs:command}}
 ```
 
 The variants say what the user wants, not which key, button, console line or client
 sent it. Commands that name a station carry its entity, and `TwinCommand` implements
-`MapEntities`, so that a command from a client of Chapter 14, which names the station
+`MapEntities`, so that a command from a client of Chapter 15, which names the station
 by the client's entity, arrives naming the server's.
 
 Five front ends produce these values, and one function decides whether each may run:
 
 ```rust
-/// Whether `who` may run `command` now. The one place that decides, and
-/// pure, so that it can be tested without an app.
-pub fn check(
-    who: &Operator,
-    control: &LineControl,
-    command: &TwinCommand,
-) -> Result<(), String> {
-    let needs = match command {
-        TwinCommand::TakeControl
-        | TwinCommand::ReleaseControl
-        | TwinCommand::Acknowledge { .. }
-        | TwinCommand::Pause
-        | TwinCommand::Resume
-        | TwinCommand::SetSpeed(_)
-        | TwinCommand::SaveScenario { .. } => Role::Operator,
-        TwinCommand::SetCycleTime { .. }
-        | TwinCommand::LoadScenario { .. }
-        | TwinCommand::Restart { .. } => Role::Engineer,
-    };
-    if who.role < needs {
-        return Err(format!("{:?} may not {}", who.role, command.verb()));
-    }
-    let holds_control = control.holder.as_deref() == Some(who.name.as_str());
-    match command {
-        TwinCommand::TakeControl => match &control.holder {
-            Some(holder) if *holder != who.name => Err(format!("{holder} has control")),
-            _ => Ok(()),
-        },
-        TwinCommand::ReleaseControl if !holds_control => {
-            Err("you do not have control".into())
-        }
-        // Acknowledging says that someone saw the alarm; it changes nothing
-        // in the line, so it needs no control.
-        TwinCommand::Acknowledge { .. } | TwinCommand::ReleaseControl => Ok(()),
-        _ if !holds_control => Err("take control first".into()),
-        TwinCommand::SetSpeed(speed) if !(0.1..=1200.0).contains(speed) => {
-            Err(format!("speed {speed} is outside 0.1 to 1200"))
-        }
-        TwinCommand::SetCycleTime { seconds, .. }
-            if !(1.0..=3600.0).contains(seconds) =>
-        {
-            Err(format!("cycle time {seconds} s is outside 1 to 3600 s"))
-        }
-        TwinCommand::SaveScenario { name } | TwinCommand::LoadScenario { name }
-            if name.contains(['/', '\\', '.']) =>
-        {
-            Err(format!("{name}: a scenario's name, not a path"))
-        }
-        _ => Ok(()),
-    }
-}
+{{#include ../../code/twin/crates/twin2-commands/src/authority.rs:check}}
 ```
 
 `check` is pure: it takes who asks, who controls the line and the command, and
 answers. The role comes first, a viewer watches, an operator runs the line, an engineer
-also changes it; then control, which only one user holds at a time (Chapter 14), and
+also changes it; then control, which only one user holds at a time (Chapter 15), and
 which acknowledging an alarm does not need, because acknowledging changes nothing in
 the line, it says that someone has seen the alarm; then the ranges. Being pure, it is
 tested without an app, and it is the only place where those rules live.
@@ -433,7 +248,7 @@ connected user's. The reply comes back the same way, and the desk settles the en
 A pause from a shortcut is therefore checked, logged and answered exactly as a pause
 from a remote operator, and the status bar shows the outcome of either.
 
-![One command layer, five front ends. Shortcuts and menus become workbench actions; those that change the line, and console lines, become an Issue for the desk, which sends a request to the authority, through a local hop or the network, and settles the reply. A BRP method runs between frames with the world to itself, so it calls the authority's execute directly. Every command is checked, applied or refused, and logged.](../images/ch15-commands.svg)
+![One command layer, five front ends. Shortcuts and menus become workbench actions; those that change the line, and console lines, become an Issue for the desk, which sends a request to the authority, through a local hop or the network, and settles the reply. A BRP method runs between frames with the world to itself, so it calls the authority's execute directly. Every command is checked, applied or refused, and logged.](../images/ch16-commands.svg)
 
 The exception is BRP. A BRP method runs between frames, with the world to itself
 (Chapter 6), so `twin/command` parses its console line, resolves the station names to
@@ -518,54 +333,7 @@ and the inspector too. The whole piece is one module, `twin2-workbench/src/timel
 and one resource:
 
 ```rust
-/// An open recording, its moments, and where the cursor stands.
-#[derive(Resource)]
-pub struct RecordingTimeline {
-    pub recording: McapRecording,
-    /// The file's name, for the view's title.
-    pub name: String,
-    /// The stations in the recording: the equipment with a `busy` sensor.
-    pub stations: Vec<String>,
-    /// The moments worth a jump, in the recording's time.
-    pub marks: Vec<Mark>,
-    /// Good parts out of the last station, for the overview.
-    pub output: Vec<[f64; 2]>,
-    /// The cursor, in the recording's time: seconds since its start.
-    pub cursor_s: f64,
-    /// Every signal's last sample before the cursor, by tag.
-    pub state: BTreeMap<String, RecordedSample>,
-    pub playing: bool,
-    /// Recorded seconds per real second while playing.
-    pub speed: f64,
-    /// What the last move of the cursor cost.
-    pub last_move: Option<Move>,
-}
-
-/// A moment in the recording: a station broke down, went into maintenance,
-/// or one of its signals lost its quality.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Mark {
-    pub at_s: f64,
-    pub station: String,
-    pub kind: MarkKind,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MarkKind {
-    Breakdown,
-    Maintenance,
-    BadSignal,
-}
-
-/// How the cursor got where it is, and what that cost.
-#[derive(Clone, Copy, Debug)]
-pub struct Move {
-    /// A step reads the samples between the old and the new cursor; a jump
-    /// reads the state of every signal at the new one.
-    pub jump: bool,
-    pub samples: usize,
-    pub took: Duration,
-}
+{{#include ../../code/twin/crates/twin2-workbench/src/timeline.rs:timeline}}
 ```
 
 Opening a recording reads its summary and its tag map, and then two signals per
@@ -574,78 +342,7 @@ breakdown, and a mark on the timeline; a signal whose quality turned uncertain o
 after its first value is a mark too:
 
 ```rust
-/// Opens a recording made by Volume 2's recorder and finds its moments:
-/// the rising edges of the stations' `fault` and `maintenance` sensors,
-/// and every signal that turned uncertain or bad after its first value.
-pub fn open(path: &Path) -> Result<Self, String> {
-    let failed = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
-    let recording = McapRecording::open(path).map_err(|e| failed(&e))?;
-    let mut stations: Vec<String> = Vec::new();
-    let mut station_of = HashMap::new();
-    for row in recording.tag_rows() {
-        // Belts carry signals too; stations are what can be busy.
-        let busy = format!("{}.{}", station_prefix(&row.station), suffix::BUSY);
-        if row.tag == busy && !stations.contains(&row.station) {
-            stations.push(row.station.clone());
-        }
-        station_of.insert(row.tag.clone(), row.station.clone());
-    }
-    let start = recording.start_s();
-    let tags = |end: &str| -> Vec<String> {
-        let tags = stations
-            .iter()
-            .map(|s| format!("{}.{end}", station_prefix(s)));
-        tags.filter(|tag| recording.signal(tag).is_some()).collect()
-    };
-    let mut marks = Vec::new();
-    for (end, kind) in [
-        (suffix::FAULT, MarkKind::Breakdown),
-        (suffix::MAINTENANCE, MarkKind::Maintenance),
-    ] {
-        let selection = Selection::all().tags(tags(end));
-        let samples = recording.samples(&selection).map_err(|e| failed(&e))?;
-        let mut on: HashMap<&str, bool> = HashMap::new();
-        for sample in &samples {
-            let now = sample.value.as_bool() == Some(true);
-            let was = on.insert(&sample.tag, now).unwrap_or(false);
-            if now && !was {
-                marks.push(Mark {
-                    at_s: sample.arrived_s - start,
-                    station: station_of[&sample.tag].clone(),
-                    kind,
-                });
-            }
-        }
-    }
-    let events = recording.quality_events(&Selection::all());
-    for event in events.map_err(|e| failed(&e))? {
-        if event.from != Quality::Bad(Cause::NoValue) && !event.to.is_good() {
-            marks.push(Mark {
-                at_s: event.at_s - start,
-                station: station_of.get(&event.tag).cloned().unwrap_or_default(),
-                kind: MarkKind::BadSignal,
-            });
-        }
-    }
-    marks.sort_by(|a, b| a.at_s.total_cmp(&b.at_s));
-    let name = path
-        .file_name()
-        .map_or_else(String::new, |f| f.to_string_lossy().into_owned());
-    let mut timeline = Self {
-        recording,
-        name,
-        stations,
-        marks,
-        output: Vec::new(),
-        cursor_s: 0.0,
-        state: BTreeMap::new(),
-        playing: false,
-        speed: 60.0,
-        last_move: None,
-    };
-    timeline.order_like(&[]).map_err(|e| failed(&e))?;
-    Ok(timeline)
-}
+{{#include ../../code/twin/crates/twin2-workbench/src/timeline.rs:open}}
 ```
 
 The stations are whatever has a `busy` sensor: belts carry signals too, and the tag
@@ -657,26 +354,7 @@ What a station "is" at the cursor comes from its sensors, by the model's names, 
 that the table colors them as the live tables do:
 
 ```rust
-/// A station as its sensors saw it at the cursor: its status, by the
-/// model's names, and its good parts.
-pub fn station_at(&self, station: &str) -> (StationStatus, u64) {
-    let prefix = station_prefix(station);
-    let sample = |end: &str| self.state.get(&format!("{prefix}.{end}"));
-    let on = |end: &str| sample(end).and_then(|s| s.value.as_bool()) == Some(true);
-    let status = if on(suffix::FAULT) {
-        StationStatus::Down
-    } else if on(suffix::MAINTENANCE) {
-        StationStatus::Maintenance
-    } else if on(suffix::BLOCKED) {
-        StationStatus::Blocked
-    } else if on(suffix::BUSY) {
-        StationStatus::Working
-    } else {
-        StationStatus::Starved
-    };
-    let good = sample(suffix::GOOD_COUNT).map_or(0.0, |s| s.value.to_f64());
-    (status, good as u64)
-}
+{{#include ../../code/twin/crates/twin2-workbench/src/timeline.rs:station_at}}
 ```
 
 ### What a jump costs
@@ -688,37 +366,7 @@ signal, read backwards from the target time and stop at the first sample. The vi
 uses both:
 
 ```rust
-/// Moves the cursor. A short move forward reads only the samples in
-/// between, as playing does; a move back, or far ahead, asks the file
-/// for the state of every signal at the new cursor: one read backwards
-/// through the index per signal, which stops at its last sample.
-pub fn seek(&mut self, to_s: f64) -> Result<Move, RecordingError> {
-    let to_s = to_s.clamp(0.0, self.length_s());
-    let start = self.recording.start_s();
-    let started = Instant::now();
-    let ahead = to_s - self.cursor_s;
-    let jump = !(0.0..STEP_LIMIT_S).contains(&ahead) || self.state.is_empty();
-    let samples = if jump {
-        let state = self.recording.state_at(start + to_s, &Selection::all())?;
-        self.state.clear();
-        state
-    } else {
-        let between = Selection::between(start + self.cursor_s, start + to_s);
-        self.recording.samples(&between)?
-    };
-    let count = samples.len();
-    for sample in samples {
-        self.state.insert(sample.tag.clone(), sample);
-    }
-    self.cursor_s = to_s;
-    let moved = Move {
-        jump,
-        samples: count,
-        took: started.elapsed(),
-    };
-    self.last_move = Some(moved);
-    Ok(moved)
-}
+{{#include ../../code/twin/crates/twin2-workbench/src/timeline.rs:seek}}
 ```
 
 A short move forward, which is what playing does, reads the samples in between and
@@ -773,50 +421,7 @@ same state, and every breakdown of a recorded run must be a mark, at a station t
 recording shows down:
 
 ```rust
-#[test]
-fn the_timeline_shows_what_the_twin_recorded() {
-    let file = std::env::temp_dir().join(format!("twin2-{}.mcap", std::process::id()));
-    let mut app = batch_app("line1", Some(7), true);
-    add_signal_files(&mut app, Some(&file), None).unwrap();
-    run_batch(&mut app, 4.0).unwrap();
-    finish_signal_files(app.world_mut()).unwrap();
-    let world = app.world_mut();
-    let failures: u32 = (world.query::<&StationStats>().iter(world))
-        .map(|stats| stats.failures)
-        .sum();
-
-    // Every breakdown of the run is a mark, at a station that was down.
-    let mut jumped = RecordingTimeline::open(&file).unwrap();
-    let breakdowns: Vec<_> = (jumped.marks.iter())
-        .filter(|m| m.kind == MarkKind::Breakdown)
-        .cloned()
-        .collect();
-    assert!(failures > 0);
-    assert_eq!(breakdowns.len(), failures as usize);
-    for mark in &breakdowns {
-        jumped.seek(mark.at_s + LAND_AFTER_S).unwrap();
-        let (status, _) = jumped.station_at(&mark.station);
-        assert_eq!(
-            status,
-            StationStatus::Down,
-            "{} at {}",
-            mark.station,
-            mark.at_s
-        );
-    }
-
-    // A jump reads the state at the cursor from the index; steps add up
-    // the samples in between. Both must land on the same state.
-    let at = 0.75 * jumped.length_s();
-    let mut stepped = RecordingTimeline::open(&file).unwrap();
-    assert!(stepped.seek(at - 300.0).unwrap().jump);
-    for second in 1..=300 {
-        assert!(!stepped.seek(at - 300.0 + second as f64).unwrap().jump);
-    }
-    assert!(jumped.seek(at).unwrap().jump);
-    assert_eq!(stepped.state, jumped.state);
-    std::fs::remove_file(&file).unwrap();
-}
+{{#include ../../code/twin/crates/twin2-studio/tests/timeline.rs:timeline_test}}
 ```
 
 The recording opens from the File menu, through the same asynchronous `rfd` dialog as
@@ -826,7 +431,7 @@ cursor. The view comes to the front when a recording opens, next to the trends, 
 the batch run of the headless binary writes recordings with `--record-signals`, using
 Volume 2's recorder as Volume 2's headless binary does.
 
-![The engineer's window, a client of the server of this chapter's walkthrough, with last night's recording open at its last breakdown, the Drill's, at 07:58: the overview with the good parts and the twelve breakdowns, the stations as their sensors saw them then, and the Drill's signals, its fault set. The scene, the station table and the alarms above show the live line, eighteen minutes into the morning's run, with the Drill selected in all of them; the Saw's alarm waits to be acknowledged.](../images/screens/ch15_recording.png)
+![The engineer's window, a client of the server of this chapter's walkthrough, with last night's recording open at its last breakdown, the Drill's, at 07:58: the overview with the good parts and the twelve breakdowns, the stations as their sensors saw them then, and the Drill's signals, its fault set. The scene, the station table and the alarms above show the live line, eighteen minutes into the morning's run, with the Drill selected in all of them; the Saw's alarm waits to be acknowledged.](../images/screens/ch16_recording.png)
 
 What the view cannot show is as instructive. It cannot show the parts on the belts at
 07:58, because no signal carries them; the belts' `infeed_count` sensors say how many,
@@ -872,7 +477,7 @@ the line arrives, and its views wait for that as they wait for a plant to load.
 Replication carries Volume 2's model components as they are: they derive `Reflect`,
 not serde's traits, and the release cannot change, so `twin2-net` gives each of them a
 replication rule with functions of its own, which serialize through the type registry
-and map the entities a component names (Chapter 14). Selection, camera, layout and
+and map the entities a component names (Chapter 15). Selection, camera, layout and
 language stay in each window; only the model travels, ten times a second on a timer of
 real time, since the twin speeds up virtual time.
 
@@ -880,53 +485,7 @@ The session test of `twin2-net` runs a server and two clients in one process, ov
 real sockets on localhost:
 
 ```rust
-#[test]
-fn a_viewer_watches_and_an_operator_runs_the_twin() {
-    let mut server = server();
-    let mut vera = client("Vera", Role::Viewer, 1);
-    let mut omar = client("Omar", Role::Operator, 2);
-    let mut apps = [&mut server, &mut vera, &mut omar];
-
-    // Both clients mirror the line: its stations, by name and in order.
-    run_until(&mut apps, Duration::from_secs(10), |apps| {
-        apps[1..].iter_mut().all(|app| stations(app).len() == 5)
-    });
-    let names = stations(apps[0]);
-    assert_eq!(stations(apps[1]), names);
-    assert_eq!(
-        *apps[1].world().resource::<State<AppState>>().get(),
-        AppState::Ready
-    );
-
-    // The viewer may not pause; the operator takes control and does.
-    issue(apps[1], TwinCommand::Pause);
-    issue(apps[2], TwinCommand::TakeControl);
-    run_until(&mut apps, Duration::from_secs(5), |apps| {
-        apps[1].world().resource::<Desk>().pending() == 0
-            && apps[2].world().resource::<Desk>().pending() == 0
-    });
-    assert_eq!(
-        last_outcome(apps[1]),
-        DeskState::Rejected {
-            reason: "Viewer may not pause".into()
-        }
-    );
-    assert!(matches!(last_outcome(apps[2]), DeskState::Applied { .. }));
-    issue(apps[2], TwinCommand::Pause);
-    run_until(&mut apps, Duration::from_secs(5), |apps| {
-        run_state(apps[1]) == RunState::Paused
-    });
-    assert_eq!(run_state(apps[0]), RunState::Paused);
-
-    // Who controls the line travels too, and the authority logged all
-    // three commands, with who sent them.
-    let world = apps[1].world_mut();
-    let control = world.query::<&LineControl>().single(world).unwrap().clone();
-    assert_eq!(control.holder.as_deref(), Some("Omar"));
-    let log = apps[0].world().resource::<CommandLog>();
-    let who: Vec<&str> = log.0.iter().map(|e| e.who.as_str()).collect();
-    assert_eq!(who, ["Vera", "Omar", "Omar"]);
-}
+{{#include ../../code/twin/crates/twin2-net/tests/session.rs:session}}
 ```
 
 The viewer's pause is refused with the authority's reason; the operator takes control
@@ -938,7 +497,7 @@ Here a viewer has joined the served twin of the walkthrough below: no Run menu, 
 buttons on the run bar, no Acknowledge, and the same alarms, figures and stations as
 everyone else.
 
-![A viewer's window joined to the served twin: the same line and alarm as the engineer's, with no Run menu, no run controls and a disabled Acknowledge button; the layout is the viewer's default, without the desk. Its trends begin at 0.38 h, when it joined: a client samples the replicated figures from the moment it arrives.](../images/screens/ch15_viewer.png)
+![A viewer's window joined to the served twin: the same line and alarm as the engineer's, with no Run menu, no run controls and a disabled Acknowledge button; the layout is the viewer's default, without the desk. Its trends begin at 0.38 h, when it joined: a client samples the replicated figures from the moment it arrives.](../images/screens/ch16_viewer.png)
 
 Two questions of the plan have answers now. On a client, the inspector would edit a
 replica that the next update overwrites; the inspector is read-only everywhere, and
@@ -980,16 +539,7 @@ seeds, with and without the command layer, which adds observers and a component 
 the line and must change nothing:
 
 ```rust
-#[test]
-fn the_twin_runs_as_volume_2_runs_it() {
-    for seed in [7, 42] {
-        let (report, csv) = run(seed, false);
-        let (with_commands, csv_with_commands) = run(seed, true);
-        assert_eq!(csv, csv_with_commands, "seed {seed}");
-        assert_eq!(report, with_commands, "seed {seed}");
-        assert_eq!(csv.lines().count(), 9, "a header and eight hours");
-    }
-}
+{{#include ../../code/twin/crates/twin2-studio/tests/studio.rs:run_for_run}}
 ```
 
 The physical mode needed a test of its own, because the station models bring colliders
@@ -1263,7 +813,7 @@ and every test and program of the workspace run again.
   2's recorder knows only signals, and the release cannot learn more; Exercise 1 writes
   the log beside the recording.
 - **Any change to the model,** the turntable camera (decision 23), client-side
-  prediction (Chapter 14), authentication beyond roles, and XR (open decision 10).
+  prediction (Chapter 15), authentication beyond roles, and XR (open decision 10).
 
 ## When not to build an engineering tool
 

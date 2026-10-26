@@ -1,6 +1,6 @@
 //! The recording view: a recording of the twin's signals (Volume 2, Chapter
 //! 17) on a timeline, with the moments where stations broke down, and the
-//! line as its sensors saw it at any moment (Chapter 15).
+//! line as its sensors saw it at any moment (Chapter 16).
 //!
 //! A recording holds the plant's signals, not the model: every sample of
 //! every sensor and actuator, the changes of their quality, the actuators'

@@ -55,10 +55,10 @@ pub struct StudioArgs {
     pub select: Option<String>,
     pub layout: Option<PathBuf>,
     /// Join the twin served at this address, as `--name` with `--role`,
-    /// instead of running one (Chapter 14).
+    /// instead of running one (Chapter 15).
     pub connect: Option<SocketAddr>,
     /// A recording of the signals to open in the recording view, and where
-    /// its cursor starts, in seconds (Chapter 15).
+    /// its cursor starts, in seconds (Chapter 16).
     pub recording: Option<PathBuf>,
     pub recording_at: Option<f64>,
 }

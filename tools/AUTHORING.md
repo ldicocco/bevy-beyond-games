@@ -318,7 +318,7 @@ The tool drives the window through Bevy's CI testing plugin (`bevy_ci_testing`),
 reads the script named by `CI_TESTING_CONFIG`. With the feature on, `MinimalPlugins`
 contains that plugin too: a second `App` in the same process, such as a demo's server,
 reads the same script and exits at the same frame. Run such a server as a child process
-with the variable removed, as Volume 3, Chapter 14's `local::ChildServer` does.
+with the variable removed, as Volume 3, Chapter 15's `local::ChildServer` does.
 `python3 tools/run_examples.py --volume N --screens` refreshes every screenshot of a
 volume.
 

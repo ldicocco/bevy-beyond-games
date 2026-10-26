@@ -7,7 +7,7 @@
 //! report, and writes the hourly KPIs as CSV: with the model untouched, both
 //! are Volume 2's, number for number; `--record-signals FILE.mcap` records
 //! the signals as Volume 2's recorder does, for the window's recording view
-//! (Chapter 15). `--serve` runs the twin in scaled real
+//! (Chapter 16). `--serve` runs the twin in scaled real
 //! time and serves it over BRP on localhost, with the methods `twin/status`
 //! and `twin/command` (a console line, as the local user, who holds control),
 //! read-only with `--read-only`; and it serves operators in windows elsewhere
@@ -188,7 +188,7 @@ fn serve(options: &Options) -> AppExit {
             read_only: options.read_only,
             extras: false,
         },
-        // Operators in windows elsewhere (Chapter 14).
+        // Operators in windows elsewhere (Chapter 15).
         TwinProtocolPlugin,
         TwinServerPlugin,
     ))

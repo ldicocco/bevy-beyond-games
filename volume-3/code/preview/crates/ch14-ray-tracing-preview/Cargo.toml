@@ -1,0 +1,31 @@
+[package]
+name = "ch14-ray-tracing-preview"
+description = "Real-time ray tracing on the Mac, a preview: Solari with MetalFX ray reconstruction (Chapter 14)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# ANCHOR: features
+# Chapter 13's features for the hall (area lights, soft shadows, the fly
+# camera, Solari), and `https`, for the demo room's scene, which Bevy's own
+# example downloads.
+bevy = { workspace = true, features = [
+    "area_light_luts",
+    "experimental_pbr_pcss",
+    "free_camera",
+    "bevy_solari",
+    "https",
+] }
+wgpu = { workspace = true }
+
+# MetalFX exists only on Apple's systems. On other machines the crate builds
+# without it, and Solari's real-time image stays noisy there.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+bevy = { workspace = true, features = ["metal_fx"] }
+# ANCHOR_END: features
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

@@ -3,14 +3,14 @@
 //!
 //! Serves the line over Replicon and renet2 on 127.0.0.1:5714 and prints
 //! every connection and every command with what the server decided. Clients
-//! are `ch14_line_client` windows, each with its own name and role.
+//! are `ch15_line_client` windows, each with its own name and role.
 //!
 //! With `--demo`, three scripted clients run in the same process (a viewer,
 //! an operator and an engineer) and the program stops after their script;
 //! the operator leaves halfway, and the server releases the control they
 //! held.
 //!
-//! Run with: `cargo run -p ch14-multi-user --example ch14_line_server`
+//! Run with: `cargo run -p ch15-multi-user --example ch15_line_server`
 //! (add `-- --demo` for the scripted session).
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -18,11 +18,11 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy_replicon_renet2::renet2::RenetClient;
-use ch14_multi_user::commands::{CommandLog, LineCommand, Operator, Outcome, Role};
-use ch14_multi_user::desk::{Desk, Issue};
-use ch14_multi_user::local::{run_for, run_together};
-use ch14_multi_user::model::*;
-use ch14_multi_user::stack::{self, Stack};
+use ch15_multi_user::commands::{CommandLog, LineCommand, Operator, Outcome, Role};
+use ch15_multi_user::desk::{Desk, Issue};
+use ch15_multi_user::local::{run_for, run_together};
+use ch15_multi_user::model::*;
+use ch15_multi_user::stack::{self, Stack};
 
 const PORT: u16 = 5714;
 const FPS: f64 = 60.0;

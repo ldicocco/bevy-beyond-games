@@ -23,7 +23,7 @@ pub enum View {
     Desk,
     /// The whole world, for developers (feature `dev-tools`).
     Developer,
-    /// A recording of the signals on a timeline (Chapter 15).
+    /// A recording of the signals on a timeline (Chapter 16).
     Recording,
 }
 

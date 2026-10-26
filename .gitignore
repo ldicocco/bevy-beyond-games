@@ -15,7 +15,7 @@ target/
 /volume-2/code/twin2_kpis.csv
 /volume-3/code/twin2_studio_kpis.csv
 /volume-3/code/twin/twin2_studio_kpis.csv
-# The recording of a night that Volume 3, Chapter 15's programs write
+# The recording of a night that Volume 3, Chapter 16's programs write
 /volume-3/code/night.mcap
 /volume-3/code/twin/night.mcap
 # Flash images the firmware's chapters save with `espflash save-image`

@@ -1,0 +1,46 @@
+[workspace]
+resolver = "3"
+# Chapter 14's preview of real-time ray tracing on the Mac. A workspace of its
+# own, beside the chapters' (one directory up), because it builds Bevy at an
+# unreleased revision: the head of Bevy's pull request #26306, which adds
+# MetalFX ray reconstruction on top of Bevy's main branch of 24 October 2026.
+# Nothing else in Volume 3 depends on it, and when Bevy 0.21 is released this
+# workspace moves to the release (or the chapter changes with it).
+members = ["crates/*"]
+default-members = ["crates/ch14-ray-tracing-preview"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+# ANCHOR: bevy
+# Bevy at one commit, never at a branch: the pull request's branch moves as it
+# is reviewed. The version inside is still called 0.20.0-dev. Cargo.lock pins
+# what Bevy pulls in from git as well (`metalfx_wgpu`, at the commit the
+# chapter was tested with). The features are the chapters' workspace's,
+# without `dev`: its file watcher wants an `assets` folder this crate does
+# not have.
+bevy = { git = "https://github.com/bevyengine/bevy", rev = "1d8c5af35f8c372fb7586b2d5c32dcd29f90322e", features = [
+    "bevy_remote",
+    "pan_orbit_camera",
+    "bevy_feathers",
+    "serialize",
+    "bevy_settings",
+] }
+# ANCHOR_END: bevy
+# wgpu itself, at the version this Bevy uses, to ask the GPU what it can do
+# before the app exists (Chapter 13's `photo::probe_ray_tracing`).
+wgpu = { version = "30.0.1", default-features = false }
+
+# Bevy is slow in a fully unoptimized build. These settings keep our own code
+# quick to compile (opt-level 1) while optimizing all dependencies, including
+# Bevy itself (opt-level 3). See Volume 1, Appendix A.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

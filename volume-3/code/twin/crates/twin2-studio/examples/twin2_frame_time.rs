@@ -6,7 +6,7 @@
 //! app's, from the start of `First` to the end of `Last`: the systems of
 //! the twin, the interface and Bevy's own, without the wait for the display
 //! and without the render world, which runs beside it. The first 300 frames
-//! after the warm-up are skipped, the next 1,200 timed (Chapter 15). A
+//! after the warm-up are skipped, the next 1,200 timed (Chapter 16). A
 //! measurement, not a demo: it needs the display awake and the window in
 //! front, and its numbers are the machine's.
 //!

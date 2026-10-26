@@ -5,7 +5,7 @@
 //! replaces them with this volume's: a docked egui workbench (Chapter 2)
 //! with the 3D view in a tab, trends, station and alarm tables, the
 //! inspector for the selected station (Chapter 1), its signals, the desk
-//! of commands, and a recording of the signals on a timeline (Chapter 15);
+//! of commands, and a recording of the signals on a timeline (Chapter 16);
 //! native dialogs for scenarios and recordings; English and German; and
 //! input actions for its shortcuts (Chapter 5).
 //!

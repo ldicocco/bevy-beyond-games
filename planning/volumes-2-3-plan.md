@@ -39,7 +39,7 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
 - **Two volumes** (decision 28). The plan grew to 34 chapters, about 800 pages at
   Volume 1's density (28 chapters in 674 pages), so it is split. **Volume 2,
   *Simulation, Physics and Devices*** (20 chapters) comes first; **Volume 3,
-  *Engineering Tools and Visualization*** (15 chapters) builds on it and on its twin.
+  *Engineering Tools and Visualization*** (16 chapters) builds on it and on its twin.
   Every planned chapter stays (Section 6).
 - **Volume 1 is almost entirely first-party.** The only third-party Bevy crates are
   `bevy_egui` and `egui_plot` (Chapter 23, crate `code/crates/egui-tools`).
@@ -93,7 +93,7 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   commit of its main, with the first fixes, since 25 October).
   `bevy_panorbit_camera` 0.36.0 was released for 0.20 on 20 October, and Chapter 4's
   comparison now runs on it. On 21 October lightyear 0.31.0 and `bevy_ecs_tilemap`
-  0.20.0 followed; Chapter 14 and Chapter 11's tilemap section were written on 22
+  0.20.0 followed; Chapter 15 and Chapter 11's tilemap section were written on 22
   October, and so was Chapter 10 up to its outlines (Appendix C). `bevy_gaussian_splatting`
   9.0.0 followed on 25 October, and Chapter 13's scanned hall was written the same day.
   Still without a release: vector graphics (lyon and Vello, with
@@ -125,7 +125,7 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   chose `bevy_enhanced_input` for input actions (decision 5); Chapter 4 gives the
   built-in camera touch input and, since 20 October, puts the same bench and scripted
   gestures under `bevy_panorbit_camera` 0.36.0 (`ch04_turntable`,
-  `ch04_turntable_trace`). On 22 October Chapter 14 followed, whose trial chose
+  `ch04_turntable_trace`). On 22 October Chapter 15 followed, whose trial chose
   `bevy_replicon` with renet2 for the twin (decision 4), Chapter 11 up to its crates
   without a release, and Chapter 10 up to its outline section, highlighting with gizmos
   and materials and measuring mesh against collider picking on Chapter 7's models.
@@ -134,12 +134,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   38): `twin2-commands` (one command layer, new), `twin2-viz-extras`, `twin2-workbench`,
   `twin2-net` and `twin2-studio`, 10,339 lines and 21 tests. The tool runs Volume 2's
   twin unchanged: its headless run writes `twin2-headless`'s hourly CSV byte for byte
-  (Appendix C). **On 26 October** Chapter 15, the capstone, in a preliminary version
+  (Appendix C). **On 26 October** Chapter 16, the capstone, in a preliminary version
   before the cutoff (decision 39), with the recording view on a timeline, a measured
   balance of hand-built against crate (lines, crates, build time, binary size, frame
   time, days to 0.20) and a walkthrough (Appendix C).
 - **What is left** (Section 10.2): two chapters are still sketches, Volume 3's 8 and 9,
-  and both capstones, Volume 2's Chapter 20 and Volume 3's Chapter 15, are preliminary. Volume 2's Chapters 12 and 18 and Volume
+  and both capstones, Volume 2's Chapter 20 and Volume 3's Chapter 16, are preliminary. Volume 2's Chapters 12 and 18 and Volume
   3's Chapters 10, 11 and 13 are partly written, each waiting for a crate in one or two
   sections, and Volume 3's Chapter 12 is pinned to an unreleased commit. Of Volume 3's
   twin pieces, those whose crates are missing (the schematic, the outlines, the
@@ -167,7 +167,7 @@ the plan made for them on 15 October (Appendix C). 28 splits the plan into two
 volumes; 29 and 30 accept the suggestions made the same day for Volume 3's version and
 code; 31 settles a conflict between two refactorings. 5 was settled on 16 October by
 the trial in Volume 3, Chapter 5, and 4 on 22 October by the trial in Volume 3,
-Chapter 14. 32 places realistic rendering (23 October). 14 was revised and 34 added
+Chapter 15. 32 places realistic rendering (23 October). 14 was revised and 34 added
 the same day: the ESP32-S3, and an emulator for the firmware. 35 to 38 were decided on
 25 October: the capstone before the cutoff, the twin's tags, the bounds between the
 two modes, and how Volume 3's code reaches a tag; 39 on 26 October, Volume 3's capstone
@@ -179,7 +179,7 @@ numbers below are the current ones, per volume.
 | 1 | The first version of Volume 2 targets **Bevy 0.20**. |
 | 2 | Physics uses **Avian**, and Avian gets a larger role across the volume. |
 | 3 | Vector graphics use **both lyon and Vello**, unless there is a reason to do otherwise. |
-| 4 | Multi-user tools and the twin's `twin2-net` use **`bevy_replicon` with `bevy_replicon_renet2`** (netcode connect tokens carry the user's role), chosen by a trial in Volume 3, Chapter 14 (22 October); lightyear stays in the chapter as the comparison, quinnet as the alternative transport where TLS is required. |
+| 4 | Multi-user tools and the twin's `twin2-net` use **`bevy_replicon` with `bevy_replicon_renet2`** (netcode connect tokens carry the user's role), chosen by a trial in Volume 3, Chapter 15 (22 October); lightyear stays in the chapter as the comparison, quinnet as the alternative transport where TLS is required. |
 | 5 | Input actions use **`bevy_enhanced_input`**, chosen by a trial in Volume 3, Chapter 5 (16 October); `leafwing-input-manager` stays in the chapter as the comparison. |
 | 6 | The scope is **expanded**: every candidate chapter, plus the ones decisions 2 and 3 add. |
 | 7 | Volume 2's capstone builds **a new version of Volume 1's twin** that actively uses the ecosystem crates Volume 1 does not use, refactoring existing parts on the way. Volume 2 refers to Volume 1's twin; Volume 1's code stays unchanged. |
@@ -212,7 +212,7 @@ numbers below are the current ones, per volume.
 | 36 | The twin's releases are **tagged `volume-2-twin-<version>`**, with the workspace's version: `0.1.0` is Chapter 20's preliminary release, a fix that Volume 3 needs becomes `0.1.1`, and the release after the cutoff `1.0.0`. Volume 3's twin pieces depend on a tag, never on Volume 2's working tree. |
 | 37 | The two modes **agree within the margins of the comparison with Volume 1**: throughput 2 %, lead time 5 %, WIP 5 % of the discrete mode's mean, tested on pairs of runs with the same seed (Volume 2, Chapter 20, `twin2-compare modes`; proposed and accepted on 25 October). |
 | 38 | Volume 3's twin pieces are **a workspace of their own**, `volume-3/code/twin/`, whose path dependencies point into **an export of the tag** that `tools/twin_release.py` makes (`git archive`, not committed). Chosen on 25 October over a git dependency on the repository, which Cargo would clone (455 MiB packed) for every reader, even to build a chapter's crate, and over path dependencies from the chapters' workspace, which would make the export a setup step for the whole volume. |
-| 39 | Volume 3's capstone is **written in a preliminary version before the cutoff** (26 October), on the twin's release 0.1.0, as asked by the author after decision 35's example; whenever a Volume 3 chapter is written or changed, Chapter 15 is checked and updated with it, and it is revised after the spring 2027 cutoff. Capstones may be substantially longer than other chapters. |
+| 39 | Volume 3's capstone is **written in a preliminary version before the cutoff** (26 October), on the twin's release 0.1.0, as asked by the author after decision 35's example; whenever a Volume 3 chapter is written or changed, Chapter 16 is checked and updated with it, and it is revised after the spring 2027 cutoff. Capstones may be substantially longer than other chapters. |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Volume 1's Chapter 27 includes.
@@ -462,7 +462,7 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   configuration, so the application state (`Loading`, `Ready`, `Failed`; Volume 2,
   Chapter 1) is neither saved nor replicated.
 - **Running or paused belongs to the twin.** It is a component on the line entity,
-  saved with a scenario (Volume 2, Chapter 3) and replicated in Volume 3 (Chapter 14).
+  saved with a scenario (Volume 2, Chapter 3) and replicated in Volume 3 (Chapter 15).
   Keys, buttons, BRP and scripts write it, never `NextState<SimState>`.
 - **`SimState` stays**, as a sub-state of `Ready`, and one system mirrors the line's
   run state into it, so Volume 1's run conditions and `OnEnter` systems work
@@ -682,7 +682,7 @@ Twenty chapters in four parts.
 
 ### 6.2 Volume 3: Engineering Tools and Visualization
 
-Fifteen chapters in three parts. Volume 3 builds on Volume 2 and starts from its
+Sixteen chapters in three parts. Volume 3 builds on Volume 2 and starts from its
 twin.
 
 **Part I. Building tools**
@@ -716,9 +716,9 @@ twin.
 
 **Part III. Many users, and a capstone**
 
-14. **Multi-user tools:** `bevy_replicon` or `lightyear`, compared with BRP;
+15. **Multi-user tools:** `bevy_replicon` or `lightyear`, compared with BRP;
     replicating a physics simulation [17]
-15. **Capstone: the twin as an engineering tool:** Volume 2's twin with a workbench,
+16. **Capstone: the twin as an engineering tool:** Volume 2's twin with a workbench,
     a schematic view and several operators [27] (Section 9.7)
 
 ## 7. Avian across both volumes
@@ -759,7 +759,7 @@ confirm the others when their chapters are written.
 | Character controller utilities (move and slide) | module `character_controller`, no feature; `MoveAndSlide` in 0.8 | Vol. 2: 12 explains it and does not use it: it slides along what it meets, and a vehicle must stop (22 October) |
 | Cross-platform determinism | `enhanced-determinism` (`libm` in Avian, `bevy_math`, parry and `bevy_heavy`); Avian's CI checks a 2D scene only | Vol. 2: 11 |
 | Double precision | `f64`, `parry-f64` | Vol. 3: 11 |
-| Serializable physics components | `serialize` (serde); not needed to save them with `moonshine-save`, which uses reflection | Vol. 3: 14 |
+| Serializable physics components | `serialize` (serde); not needed to save them with `moonshine-save`, which uses reflection | Vol. 3: 15 |
 | Colliders for loaded scenes | `bevy_scene` (enables `bevy/bevy_world_serialization`; not a serialization feature) | none yet: Vol. 3, Chapter 7's models are assets of its own, not scenes |
 | 2D physics | `avian2d` | Vol. 2: 12 (2D floor plans; next to `avian3d` in one app only with one of their `PhysicsInterpolationPlugin`s disabled, 22 October) |
 
@@ -799,9 +799,9 @@ confirm the others when their chapters are written.
 - **Volume 3, Chapter 11, Large worlds:** Avian's `f64` feature next to `big_space`
   (whether the two work together is still to check). On 22 October Avian 0.8's manifest
   has `f64` and `parry-f64`; the section waits for `big_space`'s release.
-- **Volume 3, Chapter 14, Multi-user:** one authority runs the physics; clients
+- **Volume 3, Chapter 15, Multi-user:** one authority runs the physics; clients
   receive transforms and interpolate. What to replicate and what to predict. Written on
-  22 October: a chute (`ch14-multi-user/src/chute.rs`) runs Avian 0.8 with the
+  22 October: a chute (`ch15-multi-user/src/chute.rs`) runs Avian 0.8 with the
   features `3d`, `parry-f32` and `parallel` on the server only; clients get
   `Transform`s at 10 Hz and interpolate them, by hand over Replicon or with lightyear's
   `interpolate_with` (Bevy 0.20 has no `Ease` for `Transform`). Avian writes
@@ -1139,7 +1139,7 @@ refactorings happen in Volume 2 (decision 28); Volume 3 relies on them:
    messages and resources and adds the systems. Split it into a model plugin (types,
    reflection, relationships, messages) and a simulation plugin (the tick).
    Scenario loading (Volume 2, Chapter 3) and, in Volume 3, the inspector and
-   replication clients (Chapters 1 and 14) need the types without running the
+   replication clients (Chapters 1 and 15) need the types without running the
    simulation.
 2. **A transport seam.** `transfer_parts` hands parts between stations and conveyors,
    and also decides when a part has crossed a conveyor (`Conveyor::pop_arrived`).
@@ -1159,7 +1159,7 @@ refactorings happen in Volume 2 (decision 28); Volume 3 relies on them:
 5. **Entity references that survive saving and replication.** `WorkSlot::part` and
    `Carried::part` hold `Entity` values. Bevy maps relationships itself, but these
    fields need entity mapping for `moonshine-save` (Volume 2, Chapter 3) and
-   `bevy_replicon` (Volume 3, Chapter 14).
+   `bevy_replicon` (Volume 3, Chapter 15).
 6. **A configuration that can change at run time.** Volume 1 spawns the line once at
    `Startup`; version 2 rebuilds it when its configuration asset changes or a
    scenario is loaded (Volume 2, Chapters 1 and 3).
@@ -1179,7 +1179,7 @@ refactorings happen in Volume 2 (decision 28); Volume 3 relies on them:
 10. **Line-wide state on the line entity.** Volume 1 keeps `LineKpis`, `AlarmLog` and
     `SimSpeed` in resources and the run state in `SimState`. `bevy_replicon` replicates
     entities and components only, so version 2 keeps this state on the line entity
-    (decision 20), ready for replication in Volume 3, Chapter 14. `SimState` stays and
+    (decision 20), ready for replication in Volume 3, Chapter 15. `SimState` stays and
     follows the line's run state, so Volume 1's run conditions keep working (decision
     31).
 11. **Saveable random state.** Volume 1's `StationRng` does not derive `Reflect`.
@@ -1319,7 +1319,7 @@ Settled by Volume 2, Chapter 20 (25 October; Appendix C):
 | Capability in Volume 3 | Crates | Volume 3, chapter |
 |---|---|---|
 | A schematic 2D view: lyon draws the line elements as pickable entities, Vello draws standard symbols (SVG) and annotations | `bevy_prototype_lyon`, `bevy_vello` | 8, 9 |
-| Several operators watching and controlling one twin | `bevy_replicon` or `lightyear` | 14 |
+| Several operators watching and controlling one twin | `bevy_replicon` or `lightyear` | 15 |
 | Optional: the plant on a site map, flows as particles, a scanned hall as backdrop | `big_space` and `bevy_slippy_tiles`, `bevy_hanabi`, `bevy_gaussian_splatting` | 11, 12, 13 |
 
 ### 9.6 Code and process
@@ -1373,16 +1373,16 @@ Volume 3 depends on a tagged release of Volume 2's twin (decisions 28 and 30; th
 `volume-2-twin-0.1.0`, is Chapter 20's preliminary release of 25 October, decision 36) and
 replaces the interface it inherited from Volume 1 with the crates Volume 3 teaches,
 in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
-(decision 38). Its capstone (Volume 3, Chapter 15) assembles the pieces.
+(decision 38). Its capstone (Volume 3, Chapter 16) assembles the pieces.
 
 | Crate | Contents | Built in Volume 3, chapters |
 |---|---|---|
-| `twin2-commands` | one command layer for every front end: the commands, roles and the control token, the authority's check and `execute`, the stations' alarms, the desk, and a standalone twin's local user (added on 25 October: the workbench, the console, BRP and the server all need it, and the server has no egui) | 5, 6, 14 |
-| `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions with `bevy_enhanced_input`, and the recording view (Chapter 15) | 1, 2, 5, 15 |
+| `twin2-commands` | one command layer for every front end: the commands, roles and the control token, the authority's check and `execute`, the stations' alarms, the desk, and a standalone twin's local user (added on 25 October: the workbench, the console, BRP and the server all need it, and the server has no egui) | 5, 6, 15 |
+| `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions with `bevy_enhanced_input`, and the recording view (Chapter 16) | 1, 2, 5, 16 |
 | `twin2-schematic` | the 2D schematic with lyon and Vello | 8, 9 |
-| `twin2-net` | replication with `bevy_replicon` and renet2 (decision 4), several operators with roles | 14 |
+| `twin2-net` | replication with `bevy_replicon` and renet2 (decision 4), several operators with roles | 15 |
 | `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, highlighting (outlines once released), the engineering and presentation looks on two render layers; the view configuration | 4, 7, 10, 13 |
-| `twin2-studio` | the engineering tool's binaries, with console commands (among them a still; path-traced where the GPU allows it, not built yet), `bevy_brp_extras` and `bevy_brp_mcp` | 6, 13, 15 |
+| `twin2-studio` | the engineering tool's binaries, with console commands (among them a still; path-traced where the GPU allows it, not built yet), `bevy_brp_extras` and `bevy_brp_mcp` | 6, 13, 16 |
 | optional | a node-graph editor for the simulated sensor chain or the dispatch rules; a site map; particles (in `twin2-viz-extras`); a scanned hall | 3, 11, 12, 13 |
 
 - **Built on 25 October** (Appendix C), with `twin2-commands` added to the table, and
@@ -1397,7 +1397,7 @@ in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
   and keeps the atmosphere's light off an inactive camera; the stations' alarms are a
   `StationAlarm` of `twin2-commands`, raised on a breakdown and kept until repaired and
   acknowledged. Volume 2's twin needed no change: no release 0.1.1.
-- **Chapter 15, preliminary, on 26 October** (decision 39; Appendix C). The recording
+- **Chapter 16, preliminary, on 26 October** (decision 39; Appendix C). The recording
   timeline of the notes was built differently: a recording holds signals, not the
   model, and a replay source would replace the live twin's readings, so the recording
   view (`twin2-workbench`'s `timeline`) reads the MCAP file itself, as Volume 2,
@@ -1429,7 +1429,7 @@ in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
   `bevy_hanabi` with its `3d` feature, one effect per station, switched by the
   `<station>.busy` signals and scaled by `<station>.spindle_speed` (Volume 2's tag
   names), and labeled illustrative.
-- **From Chapter 14** (written on 22 October): `twin2-net` registers Volume 2's model
+- **From Chapter 15** (written on 22 October): `twin2-net` registers Volume 2's model
   types with one `replication_rules` function on both sides, keeps the replication
   tick off the schedule (`ServerPlugin { tick_schedule: None }`, `increment_tick` on a
   real-time timer, 10 Hz) because the twin speeds up virtual time, takes identities from
@@ -1506,11 +1506,11 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
   Chapters 1, 6, 7 and 12 (Appendix C). **On 20 October** Chapter 4's turntable section
   and its two programs, at `bevy_panorbit_camera` 0.36.0 (Appendix C). **On 22 October**
-  Chapter 14, whose trial settled decision 4, Chapter 11 up to its crates without a
+  Chapter 15, whose trial settled decision 4, Chapter 11 up to its crates without a
   release, with `bevy_ecs_tilemap` 0.20.0, and Chapter 10 up to its outline section
   (Appendix C). **On 25 October** the twin pieces of the written chapters, on the tag
   `volume-2-twin-0.1.0`, in `volume-3/code/twin/` (Section 10.1, step 10; decision 38;
-  Appendix C). **On 26 October** Chapter 15, the capstone, in a preliminary version
+  Appendix C). **On 26 October** Chapter 16, the capstone, in a preliminary version
   (decision 39; Appendix C). **Ready next in Volume 3:** the optional pieces that need no missing
   crate (Chapter 3's node-graph editor, Chapter 13's path-traced still and scanned
   hall); the other chapters wait for their crates or come last.
@@ -1543,7 +1543,7 @@ Volume 2's chapters waiting for crates, on 19 October (Avian's rows on 20 Octobe
 | 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR (checked 23 Oct). The chapter is written on 23 Oct with its fallback, up to the Copper section | Zenoh, with the ROS 2 sections, written; only Copper's section is lost |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit, moved to Avian 0.8.0 on 20 Oct; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
-Volume 3's chapters waiting for crates, on 19 October (Avian's and the camera's rows on 20 October, the rows of Chapters 2, 7, 9, 10, 11, 12, 13 and 14 on 22 October). Chapter 1's
+Volume 3's chapters waiting for crates, on 19 October (Avian's and the camera's rows on 20 October, the rows of Chapters 2, 7, 9, 10, 11, 12, 13 and 15 on 22 October). Chapter 1's
 `bevy-inspector-egui` (0.38.0) and Chapter 6's `bevy_mod_debugdump` (0.17.0) left the
 table on 17 October, when both were released for 0.20.
 
@@ -1560,7 +1560,7 @@ table on 17 October, when both were released for 0.20.
 | 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | `bevy_ecs_tilemap` 0.20.0 released on 21 Oct, and the chapter written on 22 Oct up to the other two: `big_space` still a release candidate on Bevy's rc with draft PR #83, `bevy_slippy_tiles` with no work | drop the missing crate's section |
 | 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter was written on the merge commit `77630ff1` and moved on 25 Oct to `d277555d` (24 Oct), which fixes #577, #578 and #582 (#579, #580, #583) and has #581's follow-ups; two bugs of the chapter's own, not yet reported, are still on main (a component of an arithmetic expression, and effects with the same texture slots sharing their images) and do not affect its programs | next edition |
 | 13 Realistic views, the scanned-hall section | `bevy_gaussian_splatting` | 9.0.0 released for 0.20 on 25 Oct (from the contributor's port #240, merged 24 Oct), default features on stable Rust; the section written on 25 Oct with a stand-in scan made in code, since no scan of a real plant can be shipped. The rest of the chapter, which needs no crate, was written on 23 Oct (decision 32) | none needed |
-| 14 Multi-user | nothing: decision 4 chose `bevy_replicon` with `bevy_replicon_renet2` | written on 22 Oct on replicon 0.45.2 with renet2 1.0.0 and quinnet 0.21.0, and lightyear 0.31.0 (released 21 Oct) as the comparison | none needed |
+| 15 Multi-user | nothing: decision 4 chose `bevy_replicon` with `bevy_replicon_renet2` | written on 22 Oct on replicon 0.45.2 with renet2 1.0.0 and quinnet 0.21.0, and lightyear 0.31.0 (released 21 Oct) as the comparison | none needed |
 
 Other rules:
 
@@ -1572,11 +1572,11 @@ Other rules:
   must change too, update it in the same piece of work, and say so in the Appendix C
   entry. A change to a `twin2-*` crate that Volume 3 depends on also needs a new tag
   (decision 36).
-- **Chapter 15 follows the chapters** (the author's direction, 26 October), as Volume
+- **Chapter 16 follows the chapters** (the author's direction, 26 October), as Volume
   2's Chapter 20 does: Volume 3's capstone is written before its cutoff (decision 39).
   Whenever a part of a Volume 3 chapter is written or changed (a section that waited for
   a crate, such as the schematic, the outlines or the particles; a changed piece of the
-  tool; new measurements), check whether Chapter 15 must change too (its replacement
+  tool; new measurements), check whether Chapter 16 must change too (its replacement
   table, the balance's numbers, the crate table, the walkthrough's outputs), update it in
   the same piece of work, and say so in the Appendix C entry. A new release of Volume 2's
   twin means a new export and every program and test of `volume-3/code/twin/` rerun.
@@ -1612,7 +1612,7 @@ Other rules:
 
 ### 10.1 The order of writing Volume 3
 
-From the surveys of 16, 19 and 22 October (Appendix C). Chapters 1 to 7, 12 and 14 are
+From the surveys of 16, 19 and 22 October (Appendix C). Chapters 1 to 7, 12 and 15 are
 written, and Chapters 10 and 11 up to their crates without a release; for the others, three things decide when they can be written: a crate release or a merged
 port (Section 10), Avian's merged port and Volume 2's physics chapters (Chapters 7 to
 11, written on 19 October), and the tagged release of Volume 2's twin, which every
@@ -1626,12 +1626,12 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example (0.8.0, 20 October) | written on 19 October on Avian's merge commit; on 0.8.0 since 20 October |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October |
 | 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | written on 22 October up to its outline section |
-| 14 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and `bevy_replicon_quinnet` 0.21; `lightyear` 0.31.0 (21 October) | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | written on 22 October; its trial settled decision 4 |
+| 15 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and `bevy_replicon_quinnet` 0.21; `lightyear` 0.31.0 (21 October) | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | written on 22 October; its trial settled decision 4 |
 | 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; the bug reports #577, #578 and #582 fixed on main on 24 October (#579, #580, #583) | — | written on 19 October, on the merge commit `77630ff1`, pinned; on main's `d277555d` since 25 October |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
 | 11 Maps, grids | `bevy_ecs_tilemap` 0.20.0 (21 October); `big_space` rc on Bevy's rc, draft PR #83; slippy tiles: no work | Avian `f64` (to check) | section by section: written on 22 October up to `big_space` and the slippy-tiles half of the map tiles |
 | 13 Realistic views | Bevy only; the scanned-hall section on `bevy_gaussian_splatting` 9.0.0 (25 October) | decision 32 | written on 23 October up to the scanned hall, and the scanned hall on 25 October |
-| 15 Capstone | all of the above | the twin's tagged release (`volume-2-twin-0.1.0` since 25 October) | written in a preliminary version on 26 October (decision 39); revised after the cutoff |
+| 16 Capstone | all of the above | the twin's tagged release (`volume-2-twin-0.1.0` since 25 October) | written in a preliminary version on 26 October (decision 39); revised after the cutoff |
 
 Suggested order:
 
@@ -1669,7 +1669,7 @@ Suggested order:
    `Highlight`; click, toggle and box selection; and mesh against collider picking on
    Chapter 7's models, measured headless and in the window (Appendix C). The outline
    section and `ch10_outline_modes` wait for `bevy_mod_outline` (step 9).
-8. **Chapter 14, multi-user tools.** Done on 22 October, the day after lightyear's
+8. **Chapter 15, multi-user tools.** Done on 22 October, the day after lightyear's
    release: the same line and commands over replicon with renet2, replicon with
    quinnet and lightyear, measured by a counting relay, and a chute replicated from
    Avian with interpolation by hand and lightyear's. The trial chose replicon with
@@ -1682,7 +1682,7 @@ Suggested order:
    Chapter 13's scanned hall, expected last, which was written on 25 October, the day
    its crate was released; the rest of Chapter 13 was written on 23 October (decision
    32).
-10. **Chapter 15, the capstone, and the twin pieces of the earlier chapters**, after
+10. **Chapter 16, the capstone, and the twin pieces of the earlier chapters**, after
     Volume 2's Chapter 20 and the tagged release of the `twin2-*` crates. Each written
     chapter describes its piece (`twin2-workbench` in Chapter 2); the pieces are built
     in one pass on the tagged twin. Volume 2's refactorings, which the pieces rely on,
@@ -1692,7 +1692,7 @@ Suggested order:
     (decision 38): `twin2-commands`, `twin2-viz-extras`, `twin2-workbench`, `twin2-net`
     and `twin2-studio` (Section 9.7, Appendix C). Not built: the pieces whose crates are
     missing (the schematic of Chapters 8 and 9, the outlines of Chapter 10, Chapter 12's
-    particles until Hanabi's release) and the optional ones. **On 26 October** Chapter 15
+    particles until Hanabi's release) and the optional ones. **On 26 October** Chapter 16
     itself, in a preliminary version (decision 39), with the recording view and the
     measurements (Appendix C); it follows the chapters until the cutoff (Section 10).
 
@@ -1700,13 +1700,13 @@ Suggested order:
 
 What is left to write, from the chapters' files and code on 23 October 2026, with
 Volume 3, Chapter 13, Volume 2, Chapter 20 and Volume 3's twin pieces updated on 25
-October, and Volume 3, Chapter 15 on 26 October. A chapter
+October, and Volume 3, Chapter 16 on 26 October. A chapter
 is **missing** when its file is still the sketch of 15 October and it has no code; it is
 **partly written** when its text and code exist but a section or a pinned crate still
 waits. Sections 10 and 10.1 have the details.
 
 **Missing: two chapters** (Volume 3, Chapter 13 and Volume 2, Chapter 18 moved to the
-next table on 23 October, Volume 2, Chapter 20 on 25 October, Volume 3, Chapter 15 on
+next table on 23 October, Volume 2, Chapter 20 on 25 October, Volume 3, Chapter 16 on
 26 October).
 
 | Chapter | Waiting for | Fallback, and when |
@@ -1719,7 +1719,7 @@ next table on 23 October, Volume 2, Chapter 20 on 25 October, Volume 3, Chapter 
 | Chapter | Written | Still waiting for |
 |---|---|---|
 | Vol. 2: 20 Capstone | in a preliminary version (decision 35, 25 October): the assembled twin, the twelve refactorings (7 and 10 described here), the two modes, the four choices of the signal layer, version 2 against Volume 1 and the modes against each other (`twin2-compare`), the profile and its fix, a walkthrough, the crates and the tag `volume-2-twin-0.1.0` | the January cutoff, then a revision: whatever Chapters 12 and 18 gain (neither adds a piece), the Draft boxes of Chapters 13 to 16 once filled, and any crate update. It follows every change of a Volume 2 chapter (Section 10) |
-| Vol. 3: 15 Capstone | in a preliminary version (decision 39, 26 October): the tool on the release, its assembly, the replacement table, one command layer, the workbench, the recording view (new: marks, jumps and steps, their costs measured), one selection, several operators, run for run, the balance measured (lines per piece, crates, first builds, binary sizes, frame time, days to 0.20, fallbacks), a walkthrough, the crates | the spring 2027 cutoff, then a revision: the schematic (Chapters 8 and 9), the outlines (Chapter 10), the particles on Hanabi's release (Chapter 12), any optional piece built, and any crate update. It follows every change of a Volume 3 chapter (Section 10) |
+| Vol. 3: 16 Capstone | in a preliminary version (decision 39, 26 October): the tool on the release, its assembly, the replacement table, one command layer, the workbench, the recording view (new: marks, jumps and steps, their costs measured), one selection, several operators, run for run, the balance measured (lines per piece, crates, first builds, binary sizes, frame time, days to 0.20, fallbacks), a walkthrough, the crates | the spring 2027 cutoff, then a revision: the schematic (Chapters 8 and 9), the outlines (Chapter 10), the particles on Hanabi's release (Chapter 12), any optional piece built, and any crate update. It follows every change of a Volume 3 chapter (Section 10) |
 | Vol. 2: 12 Vehicles | everything but navigation meshes: vehicles as kinematic bodies with a differential drive, a track network with a `petgraph` cache, reservations and the deadlock they avoid, scanner fields, the hall on `avian2d` and a fleet study, and the twin's tote carriers in both modes | `bevy_landmass` (draft #195 on rc.1) or `vleue_navigator` (main on 0.19.1) for the navigation-mesh section and `ch12_mobile_robots`. Dropped at Volume 2's cutoff in mid-January 2027 if neither is ready; the chapter stands without it |
 | Vol. 2: 18 Robots | everything but Copper: robots as devices; Zenoh as a source of the signal layer (liveliness as the link, queries as commands, the application as a queryable); the robot as an entity hierarchy; ROS 2 in one section; the twin as a ROS 2 node through `ros2-client` on DDS and through Zenoh by hand, tested against ROS 2 Lyrical (23 October) | Copper (`cu29` 1.3.1 and `cu-bevymon` 1.3.0 on Bevy 0.19; no 0.20 PR) for its section. Dropped at Volume 2's cutoff in mid-January 2027 if still missing; the chapter stands without it |
 | Vol. 3: 10 Selection | everything but outlines: the highlight derived from hover, selection, alarm and status, drawn with gizmos and materials; click, toggle and box selection; mesh against collider picking, measured; colliders with physics paused | `bevy_mod_outline` (no 0.20 work: no branch, PR or commit since 0.13.0 of 9 July) for the outline section and `ch10_outline_modes`. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
@@ -1731,9 +1731,9 @@ next table on 23 October, Volume 2, Chapter 20 on 25 October, Volume 3, Chapter 
 **The twin pieces** of the written chapters were built on 25 October, on
 `volume-2-twin-0.1.0` (decision 36), the release Chapter 20's preliminary version
 describes, in `volume-3/code/twin/` (decision 38; Section 10.1, step 10; Appendix C):
-`twin2-commands` (Chapters 5, 6 and 14), `twin2-workbench` (Chapters 1, 2 and 5),
+`twin2-commands` (Chapters 5, 6 and 15), `twin2-workbench` (Chapters 1, 2 and 5),
 `twin2-viz-extras` (Chapters 4, 7, 10 and 13), `twin2-studio` (Chapters 6 and 13) and
-`twin2-net` (Chapter 14); each chapter's section on the twin describes its piece, with a
+`twin2-net` (Chapter 15); each chapter's section on the twin describes its piece, with a
 listing. Not built: Chapter 12's particles (until Hanabi's release), Chapter 10's
 outlines and Chapters 8 and 9's schematic (their crates), Chapter 13's path-traced still
 and scanned hall, Chapter 5's rebinding dialog, Chapter 6's schedule graphs, and the
@@ -1741,7 +1741,7 @@ optional pieces of Chapters 3 and 11.
 
 **Complete:** Volume 2, Chapters 1 to 11, 13 to 17 and 19, all on released crates;
 Volume 3, Chapters 1, 3 to 6, 13 (the scanned hall on 25 October, on
-`bevy_gaussian_splatting` 9.0.0, with a stand-in scan) and 14. Volume 2, Chapter 17's first build of `ch17-rerun`
+`bevy_gaussian_splatting` 9.0.0, with a stand-in scan) and 15. Volume 2, Chapter 17's first build of `ch17-rerun`
 was timed again on 22 October, after the move to Rerun 0.40, into an empty target
 directory: six minutes, where the chapter said four and a half; its `ch17_replay_panel`
 screenshot was retaken the same day and is unchanged (Appendix C).

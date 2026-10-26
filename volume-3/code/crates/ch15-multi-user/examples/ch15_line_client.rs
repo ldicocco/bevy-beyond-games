@@ -1,7 +1,7 @@
 // harness: window frame=600 args="--demo"
 //! The operator panel: a client of the line's authority.
 //!
-//! Connects to `ch14_line_server` with a connect token for a name and a role,
+//! Connects to `ch15_line_server` with a connect token for a name and a role,
 //! mirrors the line through Replicon and renet2, draws it in 3D and offers
 //! the commands of its role. Commands stay pending until the server answers;
 //! their effect arrives through replication like every other change.
@@ -13,21 +13,21 @@
 //! without control, taking control, speed 4x, a cycle time the role may not
 //! set, and an acknowledgement when an alarm comes.
 //!
-//! Run with: `cargo run -p ch14-multi-user --example ch14_line_client`
+//! Run with: `cargo run -p ch15-multi-user --example ch15_line_client`
 
 use std::net::SocketAddr;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bevy::prelude::*;
-use ch14_multi_user::commands::{LineCommand, Operator, Role};
-use ch14_multi_user::desk::{DeskPlugin, Issue};
-use ch14_multi_user::local::{ChildServer, serve_forever};
-use ch14_multi_user::model::{Acknowledged, Alarm, Station};
-use ch14_multi_user::net_replicon::{
+use ch15_multi_user::commands::{LineCommand, Operator, Role};
+use ch15_multi_user::desk::{DeskPlugin, Issue};
+use ch15_multi_user::local::{ChildServer, serve_forever};
+use ch15_multi_user::model::{Acknowledged, Alarm, Station};
+use ch15_multi_user::net_replicon::{
     self, Backend, RepliconProtocolPlugin, replication_rules,
 };
-use ch14_multi_user::stack::{self, Stack};
-use ch14_multi_user::view::{LineViewPlugin, Me};
+use ch15_multi_user::stack::{self, Stack};
+use ch15_multi_user::view::{LineViewPlugin, Me};
 
 /// The demo's server: the seed makes the Mill fault after about 28 s.
 const DEMO_SEED: u64 = 12;

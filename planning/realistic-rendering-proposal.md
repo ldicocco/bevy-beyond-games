@@ -444,7 +444,7 @@ ways, each tied to something the books already built:
 | **Presentation views** | a twin that customers, managers and approval boards recognize and trust; renders for tenders and documentation | Volume 3, Ch. 13's argument for scans; Volume 1, Ch. 24 (export) |
 | **Design reviews** | lighting of a hall (luminaire layout, daylight through skylights, glare at a workstation), materials and colors, sight lines, visibility of signs and floor markings | Volume 3, Ch. 7 (station models), Ch. 11 (site and geo reference for the sun's position) |
 | **Offline stills and videos** | path-traced images and image sequences rendered headless, for reports and presentations | Volume 1, Ch. 24; Section 5's path tracer |
-| **Walkthroughs and training** | walking the line at eye height, in a headset, with sound; operators trained on the twin before commissioning, with faults injected and their reactions logged | Volume 2, Ch. 19 (virtual commissioning, faults), Ch. 17 (recording); Volume 3, Ch. 14 (several users, roles) |
+| **Walkthroughs and training** | walking the line at eye height, in a headset, with sound; operators trained on the twin before commissioning, with faults injected and their reactions logged | Volume 2, Ch. 19 (virtual commissioning, faults), Ch. 17 (recording); Volume 3, Ch. 15 (several users, roles) |
 | **Virtual cameras for machine vision** | images of the line as an inspection camera would see them, with labels that come free from the ECS (which entity is in which pixel, depth, boxes), and randomized light and materials to narrow the gap between synthetic and real images | Volume 2, Ch. 6 (signals: a camera is a sensor), Ch. 14 (the ESP32-S3's camera interface, decision 14), Ch. 17 (recording) |
 
 The honest limits belong in the text too:

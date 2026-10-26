@@ -2,7 +2,7 @@
 //!
 //! Volume 3 gives Volume 2's twin many front ends: shortcuts and menus in
 //! the workbench (Chapters 2 and 5), console lines and BRP methods (Chapter
-//! 6), and operators on other machines (Chapter 14). They all send the same
+//! 6), and operators on other machines (Chapter 15). They all send the same
 //! requests, and one authority decides: it checks each request against the
 //! sender's role and who controls the line, applies it to the model, logs
 //! it and answers the sender. Nothing here knows about keys, egui or the

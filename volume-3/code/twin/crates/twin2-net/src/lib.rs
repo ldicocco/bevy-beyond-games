@@ -1,6 +1,6 @@
 //! # twin2-net: several operators sharing one twin
 //!
-//! Chapter 14's pieces for Volume 2's twin, with Replicon and renet2
+//! Chapter 15's pieces for Volume 2's twin, with Replicon and renet2
 //! (decision 4 of the plan): one process runs the twin and decides (the
 //! server, with the authority of `twin2-commands`); clients mirror it
 //! through replication and send it commands, each with an identity and a
@@ -30,5 +30,5 @@ pub mod prelude {
     pub use crate::server::{TwinServerPlugin, start_server};
 }
 
-/// The twin's default port, beside Chapter 14's 5714.
+/// The twin's default port, beside Chapter 15's 5714.
 pub const PORT: u16 = 5720;

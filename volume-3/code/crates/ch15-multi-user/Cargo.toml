@@ -1,5 +1,5 @@
 [package]
-name = "ch14-multi-user"
+name = "ch15-multi-user"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

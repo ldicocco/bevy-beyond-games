@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 /// names it by its own entity, which the network maps to the server's.
 #[derive(Serialize, Deserialize, Reflect, Clone, Debug, PartialEq)]
 pub enum TwinCommand {
-    /// Become the one operator who runs the line (Chapter 14).
+    /// Become the one operator who runs the line (Chapter 15).
     TakeControl,
     ReleaseControl,
     Pause,

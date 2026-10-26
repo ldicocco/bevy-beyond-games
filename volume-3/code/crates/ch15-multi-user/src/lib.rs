@@ -1,4 +1,4 @@
-//! Volume 3, Chapter 14: multi-user tools.
+//! Volume 3, Chapter 15: multi-user tools.
 //!
 //! One process runs the line and decides what happens (the authority);
 //! clients mirror its world through replication and send it commands.

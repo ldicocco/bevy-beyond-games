@@ -11,9 +11,9 @@
 //!           `--lang de`, `--role viewer|operator|engineer --name NAME`,
 //!           `--select STATION`, `--layout FILE`, `--view line1`,
 //!           `--connect HOST:PORT` to join `twin2-studio-headless --serve`
-//!           as `--name` with `--role` (Chapter 14), `--recording FILE.mcap
+//!           as `--name` with `--role` (Chapter 15), `--recording FILE.mcap
 //!           [--recording-at SECONDS]` to open a recording of the signals
-//!           (Chapter 15)
+//!           (Chapter 16)
 //!
 //! Keys: F1 lists them. Space pauses, [ and ] change the speed, A
 //! acknowledges the selected station's alarm, Cmd or Ctrl and S saves a

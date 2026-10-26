@@ -24,10 +24,11 @@
 - [Maps, Grids and Large Worlds](11-maps-grids-and-large-worlds.md)
 - [Flow Visualization with GPU Particles](12-flow-visualization-with-gpu-particles.md)
 - [Realistic Views](13-realistic-views.md)
+- [Real-Time Ray Tracing: A Preview](14-real-time-ray-tracing-preview.md)
 
 # Part III — Many Users, and a Capstone
 
 [Part III](part-3.md)
 
-- [Multi-User Tools](14-multi-user-tools.md)
-- [Capstone: The Twin as an Engineering Tool](15-capstone-the-twin-as-an-engineering-tool.md)
+- [Multi-User Tools](15-multi-user-tools.md)
+- [Capstone: The Twin as an Engineering Tool](16-capstone-the-twin-as-an-engineering-tool.md)

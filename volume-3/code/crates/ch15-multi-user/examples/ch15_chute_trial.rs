@@ -2,10 +2,10 @@
 //! Physics on a client: snapping to updates, a hand-written snapshot buffer
 //! over Replicon, and lightyear's interpolation, against the server's truth.
 //!
-//! Run with: `cargo run -p ch14-multi-user --example ch14_chute_trial`
+//! Run with: `cargo run -p ch15-multi-user --example ch15_chute_trial`
 
 use bevy::prelude::*;
-use ch14_multi_user::chute_trial::{Method, run};
+use ch15_multi_user::chute_trial::{Method, run};
 
 fn main() -> Result<()> {
     println!(

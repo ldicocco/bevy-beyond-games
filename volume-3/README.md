@@ -10,8 +10,8 @@ Part III brings several users into one tool, and the capstone assembles the twin
 engineering tool. Where Volume 1 built an interface by hand, this volume uses the crate
 that does the job in full.
 
-**Status:** preliminary edition, being written. Chapters 1 to 7 and 12 to 14 are
-written, Chapters 10 and 11 in part, and Chapter 15, the capstone, in a preliminary
+**Status:** preliminary edition, being written. Chapters 1 to 7 and 12 to 15 are
+written, Chapters 10 and 11 in part, and Chapter 16, the capstone, in a preliminary
 version that follows the chapters until the volume's cutoff.
 Their crates depend on egui (`bevy-inspector-egui`, `egui_dock`, `egui_tiles`,
 `egui_table`, `egui_extras`, `egui-snarl`), which works with Bevy 0.20 through
@@ -24,7 +24,7 @@ October. Two crates Chapter 7 compares with, `bevy_obj` and `bevy_stl`, have no 
 0.20 release yet, so Chapter 7 writes its own STL and OBJ loaders. Chapters 6
 and 7 use Avian 0.8, its release for Bevy 0.20, as Volume 2 does, and Chapter 12 builds
 `bevy_hanabi` from a commit of its main after the port to Bevy 0.20, until its release.
-Chapter 14 runs one line over `bevy_replicon` with its renet2 and quinnet transports and
+Chapter 15 runs one line over `bevy_replicon` with its renet2 and quinnet transports and
 over lightyear 0.31, all released for Bevy 0.20 (lightyear on 21 October), with Avian
 on the server; its trial chose Replicon with renet2 for the twin. Chapter 11's tilemap
 section uses `bevy_ecs_tilemap` 0.20.0, released on 21 October; its sections on

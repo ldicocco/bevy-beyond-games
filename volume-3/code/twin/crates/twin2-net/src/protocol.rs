@@ -117,7 +117,7 @@ pub fn replication_rules(app: &mut App) {
 // ANCHOR_END: rules
 
 /// Replication updates per second of real time: the twin speeds up its
-/// virtual time, which must not speed up the network (Chapter 14).
+/// virtual time, which must not speed up the network (Chapter 15).
 pub const RATE_HZ: f64 = 10.0;
 
 // ANCHOR: protocol

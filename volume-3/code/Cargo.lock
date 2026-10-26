@@ -3288,7 +3288,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ch14-multi-user"
+name = "ch15-multi-user"
 version = "0.1.0"
 dependencies = [
  "avian3d",

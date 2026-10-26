@@ -68,7 +68,7 @@ the result comes back through replication like any other change. For a twin this
 *server authority* is a requirement, not an option: the model's state is a record of
 what happened, and only one process may write it.
 
-![One authority, several clients. The authority runs the line and applies the commands it accepts; every client mirrors the model through replication and runs no tick of its own. An operator's desk sends requests and waits for replies; the viewer only watches.](../images/ch14-session.svg)
+![One authority, several clients. The authority runs the line and applies the commands it accepts; every client mirrors the model through replication and runs no tick of its own. An operator's desk sends requests and waits for replies; the viewer only watches.](../images/ch15-session.svg)
 
 ## Two crates, one replication engine
 
@@ -91,15 +91,15 @@ Replicon's visibility, its prediction and interpolation are Replicon *receive ma
 and its transport carries Replicon's three replication channels. The two crates you
 might compare are, for replication, one crate with two front ends.
 
-![The two stacks. With Replicon, a backend crate connects Replicon's channels to renet2's, which runs over netcode and UDP. With lightyear, Replicon does the replication underneath lightyear's links, messages and timelines, and lightyear's own transport carries its channels.](../images/ch14-stacks.svg)
+![The two stacks. With Replicon, a backend crate connects Replicon's channels to renet2's, which runs over netcode and UDP. With lightyear, Replicon does the replication underneath lightyear's links, messages and timelines, and lightyear's own transport carries its channels.](../images/ch15-stacks.svg)
 
 So the choice is not between two replication designs. It is between Replicon with a
 transport, where the application adds what it needs on top, and Replicon inside a stack
 that brings prediction, synchronized timelines and its own transports. This chapter's
-crate, `code/crates/ch14-multi-user/`, uses both, as Chapter 5 used both input crates:
+crate, `code/crates/ch15-multi-user/`, uses both, as Chapter 5 used both input crates:
 
 ```toml
-{{#include ../../code/crates/ch14-multi-user/Cargo.toml:crates}}
+{{#include ../../code/crates/ch15-multi-user/Cargo.toml:crates}}
 ```
 
 ## The line, shared by both sides
@@ -112,7 +112,7 @@ line-wide state on the line entity (Volume 2's refactoring 10), because replicat
 works on entities and their components:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/model.rs:line}}
+{{#include ../../code/crates/ch15-multi-user/src/model.rs:line}}
 ```
 
 `LineKpis` holds only the count of finished parts. The rate per hour is not stored:
@@ -121,7 +121,7 @@ it should not receive. Stations belong to the line through a relationship (Volum
 Chapter 8), and each holds the part it is working on:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/model.rs:station}}
+{{#include ../../code/crates/ch15-multi-user/src/model.rs:station}}
 ```
 
 `WorkSlot::part` is a plain `Entity`, and `#[entities]` matters here. The server's part
@@ -132,7 +132,7 @@ saving (Volume 2, Chapter 3) as well as replication. Conveyors carry their parts
 queue, which needs the same care one level down:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/model.rs:conveyor}}
+{{#include ../../code/crates/ch15-multi-user/src/model.rs:conveyor}}
 ```
 
 Bevy implements `MapEntities` for `VecDeque<T>` whenever `T` does, and
@@ -143,7 +143,7 @@ is what makes replicating a discrete line cheap: a part's position changes every
 its `Carried` entry only twice.
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/model.rs:part_alarm}}
+{{#include ../../code/crates/ch15-multi-user/src/model.rs:part_alarm}}
 ```
 
 Every model type requires a `ModelEntity` marker. The model knows nothing about
@@ -155,7 +155,7 @@ adds. It runs a small discrete model in `FixedUpdate` and takes its speed from t
 entity:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/sim.rs:plugin}}
+{{#include ../../code/crates/ch15-multi-user/src/sim.rs:plugin}}
 ```
 
 Volume 1's twin could not be split this way, because `TwinCorePlugin` registered the
@@ -175,7 +175,7 @@ and the protocol id in the connect token takes that role, so it must change when
 the rules do:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_replicon.rs:rules}}
+{{#include ../../code/crates/ch15-multi-user/src/net_replicon.rs:rules}}
 ```
 
 Components are serialized with serde and postcard; Bevy types such as `Transform` need
@@ -187,7 +187,7 @@ The protocol plugin adds Replicon, a backend and the rules, plus the two command
 messages that later sections use:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_replicon.rs:protocol}}
+{{#include ../../code/crates/ch15-multi-user/src/net_replicon.rs:protocol}}
 ```
 
 ### The replication tick is not the simulation step
@@ -207,7 +207,7 @@ other choice costs.
 On the server, the model's marker becomes Replicon's:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_replicon.rs:server_plugin}}
+{{#include ../../code/crates/ch15-multi-user/src/net_replicon.rs:server_plugin}}
 ```
 
 A server is two resources from renet2: `RenetServer`, which handles channels and
@@ -216,22 +216,22 @@ connections. The channel configuration comes from Replicon, so this runs after t
 protocol is registered:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_replicon.rs:renet_server}}
+{{#include ../../code/crates/ch15-multi-user/src/net_replicon.rs:renet_server}}
 ```
 
 A client is the mirror image, `RenetClient` and `NetcodeClientTransport`:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_replicon.rs:renet_client}}
+{{#include ../../code/crates/ch15-multi-user/src/net_replicon.rs:renet_client}}
 ```
 
 `ServerAuthentication::Secure` and the connect token are the subject of the next
-section. The chapter's first program, `ch14_mirror`, runs the authority and one viewer
+section. The chapter's first program, `ch15_mirror`, runs the authority and one viewer
 in one process, each a complete `App` with its own world, stepped together over a real
 UDP socket on localhost (`src/local.rs`). It prints the same entities on both sides:
 
 ```sh
-cargo run -p ch14-multi-user --example ch14_mirror
+cargo run -p ch15-multi-user --example ch15_mirror
 ```
 
 ```text
@@ -293,13 +293,13 @@ keys that encrypt the connection from it.
 The chapter puts the operator's role and name into the user data:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/identity.rs:user_data}}
+{{#include ../../code/crates/ch15-multi-user/src/identity.rs:user_data}}
 ```
 
 and issues tokens with renet2's `ConnectToken::generate`:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_replicon.rs:token}}
+{{#include ../../code/crates/ch15-multi-user/src/net_replicon.rs:token}}
 ```
 
 The token lists the server addresses the client tries in order, and it expires: 300
@@ -310,7 +310,7 @@ nothing until the server inserts `AuthorizedClient`. The server does that once i
 knows who connected:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_replicon.rs:identify}}
+{{#include ../../code/crates/ch15-multi-user/src/net_replicon.rs:identify}}
 ```
 
 The identity lives on the client's entity on the server, as an `Operator` component, so
@@ -346,7 +346,7 @@ Commands are an enum that names model entities by the client's ids, a request wi
 id the client chose, and a reply:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/commands.rs:command}}
+{{#include ../../code/crates/ch15-multi-user/src/commands.rs:command}}
 ```
 
 The protocol plugin registered the request with `add_mapped_client_message`, so Replicon
@@ -356,7 +356,7 @@ the same `ServerEntityMap` as before. The reply names nothing and goes back unma
 The decision is one pure function of who asks, who holds control and what is asked:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/commands.rs:check}}
+{{#include ../../code/crates/ch15-multi-user/src/commands.rs:check}}
 ```
 
 A *control token* keeps two operators from running the line at once: running, pausing,
@@ -366,7 +366,7 @@ Ranges are checked too, because a client can send a speed of a thousand. Being p
 the function is tested without a server, a client or a network (`tests/check.rs`):
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/tests/check.rs:roles_test}}
+{{#include ../../code/crates/ch15-multi-user/tests/check.rs:roles_test}}
 ```
 
 ### The authority
@@ -375,24 +375,24 @@ The networking crates only carry messages. What the authority does with them is 
 `AuthorityPlugin`, which knows neither Replicon nor lightyear:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/commands.rs:received}}
+{{#include ../../code/crates/ch15-multi-user/src/commands.rs:received}}
 ```
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/commands.rs:authority}}
+{{#include ../../code/crates/ch15-multi-user/src/commands.rs:authority}}
 ```
 
 `apply_commands` looks up the sender's identity on its entity, checks, applies:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/commands.rs:apply_head}}
+{{#include ../../code/crates/ch15-multi-user/src/commands.rs:apply_head}}
 ```
 
 Applying is a `match` that writes the line entity's components; then every command,
 applied or not, is logged and answered:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/commands.rs:log_reply}}
+{{#include ../../code/crates/ch15-multi-user/src/commands.rs:log_reply}}
 ```
 
 One more rule: control must not stay with someone who has left. When a client
@@ -400,7 +400,7 @@ disconnects, the backend despawns its entity, the `Operator` component goes with
 and an observer of its removal releases control:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/commands.rs:release}}
+{{#include ../../code/crates/ch15-multi-user/src/commands.rs:release}}
 ```
 
 The Replicon adapter routes requests in and replies out. A client message arrives as
@@ -408,7 +408,7 @@ The Replicon adapter routes requests in and replies out. A client message arrive
 the server; a reply goes to that one client with `ToClients`:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_replicon.rs:route}}
+{{#include ../../code/crates/ch15-multi-user/src/net_replicon.rs:route}}
 ```
 
 ### The desk
@@ -417,7 +417,7 @@ On the client, a command is pending until the server answers. The desk in `src/d
 gives each request an id, keeps it, and settles it when the reply comes:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/desk.rs:desk}}
+{{#include ../../code/crates/ch15-multi-user/src/desk.rs:desk}}
 ```
 
 Nothing in the client's world changes when a command is applied. The change arrives
@@ -434,16 +434,16 @@ right, for a confirmation it is not.)
 
 ### A session
 
-`ch14_line_server` is the authority. With `--demo` it also runs three scripted clients
+`ch15_line_server` is the authority. With `--demo` it also runs three scripted clients
 in the same process, a viewer, an operator and an engineer, each a complete client app
 connecting with its own token:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/examples/ch14_line_server.rs:script}}
+{{#include ../../code/crates/ch15-multi-user/examples/ch15_line_server.rs:script}}
 ```
 
 ```sh
-cargo run -p ch14-multi-user --example ch14_line_server -- --demo
+cargo run -p ch15-multi-user --example ch15_line_server -- --demo
 ```
 
 ```text
@@ -477,15 +477,15 @@ mirror. `tests/session.rs` runs the same kind of session for both stacks with as
 
 ## The operator panel
 
-`ch14_line_client` is a window on the mirrored line: Replicon and renet2, the desk, and
+`ch15_line_client` is a window on the mirrored line: Replicon and renet2, the desk, and
 the view in `src/view.rs`. Without arguments it connects to the server at
 `127.0.0.1:5714` as Omar, an operator; `--name` and `--role` change that, so several
 clients can run side by side:
 
 ```sh
-cargo run -p ch14-multi-user --example ch14_line_server
-cargo run -p ch14-multi-user --example ch14_line_client -- --role viewer --name Vera
-cargo run -p ch14-multi-user --example ch14_line_client
+cargo run -p ch15-multi-user --example ch15_line_server
+cargo run -p ch15-multi-user --example ch15_line_client -- --role viewer --name Vera
+cargo run -p ch15-multi-user --example ch15_line_client
 ```
 
 With `--demo` the client starts its own server, the same program run again with
@@ -493,7 +493,7 @@ With `--demo` the client starts its own server, the same program run again with
 entities meshes when they arrive, as Volume 1's view did with entities it spawned:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/view.rs:dress}}
+{{#include ../../code/crates/ch15-multi-user/src/view.rs:dress}}
 ```
 
 Parts are placed from the conveyor loads and a clock that the view keeps itself. The
@@ -502,11 +502,11 @@ the line's speed, and it closes the gap to each received value without ever jump
 back:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/view.rs:clock}}
+{{#include ../../code/crates/ch15-multi-user/src/view.rs:clock}}
 ```
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/view.rs:place_parts}}
+{{#include ../../code/crates/ch15-multi-user/src/view.rs:place_parts}}
 ```
 
 The panel turns clicks into `Issue` messages, greying out what the role may not do. It
@@ -514,14 +514,14 @@ does not grey out what the server would refuse for other reasons, such as pausin
 without control: that answer comes from the server.
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/view.rs:run_buttons}}
+{{#include ../../code/crates/ch15-multi-user/src/view.rs:run_buttons}}
 ```
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/view.rs:desk_list}}
+{{#include ../../code/crates/ch15-multi-user/src/view.rs:desk_list}}
 ```
 
-![The operator panel after the demo's script. The pause before taking control and the cycle time the role may not set were rejected; taking control and speed 4x were applied after a round trip. The Mill has faulted, its alarm shows who acknowledged it, and the parts queue on the conveyor in front of it, placed from the replicated loads and the view's clock.](../images/screens/ch14_line_client.png)
+![The operator panel after the demo's script. The pause before taking control and the cycle time the role may not set were rejected; taking control and speed 4x were applied after a round trip. The Mill has faulted, its alarm shows who acknowledged it, and the parts queue on the conveyor in front of it, placed from the replicated loads and the view's clock.](../images/screens/ch15_line_client.png)
 
 ## The same line over lightyear
 
@@ -529,7 +529,7 @@ The lightyear adapter, `src/net_lightyear.rs`, carries the same model, the same
 authority and the same desk. Its protocol starts with a surprise:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_lightyear.rs:protocol}}
+{{#include ../../code/crates/ch15-multi-user/src/net_lightyear.rs:protocol}}
 ```
 
 The replication rules are the very function the Replicon adapter uses. Lightyear
@@ -545,24 +545,24 @@ own on the server, with `LinkOf` and, once netcode accepts it, `ClientOf` and
 `Connected`:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_lightyear.rs:start}}
+{{#include ../../code/crates/ch15-multi-user/src/net_lightyear.rs:start}}
 ```
 
 The token carries the same user data, and lightyear puts it where it belongs, on the
 client's entity, as `TokenUserData`:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_lightyear.rs:identify}}
+{{#include ../../code/crates/ch15-multi-user/src/net_lightyear.rs:identify}}
 ```
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_lightyear.rs:server_plugin}}
+{{#include ../../code/crates/ch15-multi-user/src/net_lightyear.rs:server_plugin}}
 ```
 
 Messages are received and sent through components on the connection entities:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/net_lightyear.rs:route}}
+{{#include ../../code/crates/ch15-multi-user/src/net_lightyear.rs:route}}
 ```
 
 The adapter's first version received nothing. Its systems were in `PreUpdate` and
@@ -579,7 +579,7 @@ Both look harmless until the line runs faster than real time.
 
 ## The trial
 
-`ch14_stack_trial` runs the line over three stacks, Replicon with renet2, Replicon with
+`ch15_stack_trial` runs the line over three stacks, Replicon with renet2, Replicon with
 quinnet, and lightyear, with the same seed, a viewer and an operator, and the same
 commands. Each stack's viewer talks to its server through a small UDP relay
 (`src/relay.rs`) that forwards datagrams unchanged and counts them, so every stack is
@@ -588,7 +588,7 @@ For each stack the trial measures two windows of five seconds, at the line's spe
 10:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/trial.rs:windows}}
+{{#include ../../code/crates/ch15-multi-user/src/trial.rs:windows}}
 ```
 
 Then the viewer tries to pause, and the operator takes control and pauses and resumes
@@ -597,11 +597,11 @@ that reach it and the replies that arrive while its world does not yet show thei
 effect:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/trial.rs:probe}}
+{{#include ../../code/crates/ch15-multi-user/src/trial.rs:probe}}
 ```
 
 ```sh
-cargo run -p ch14-multi-user --example ch14_stack_trial
+cargo run -p ch15-multi-user --example ch15_stack_trial
 ```
 
 ```text
@@ -674,7 +674,7 @@ and hold no bodies or colliders; each part reaches them as a `ChutePart` with a
 `Transform`, which is all a view needs:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/chute.rs:plugin}}
+{{#include ../../code/crates/ch15-multi-user/src/chute.rs:plugin}}
 ```
 
 Avian steps at 64 Hz; replication still sends ten updates a second. A client that writes
@@ -691,7 +691,7 @@ value goes into a short buffer of snapshots on the entity, keyed by the replicat
 of the message it came in, and only the first one is written as the `Transform`:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/smooth.rs:snapshots}}
+{{#include ../../code/crates/ch15-multi-user/src/smooth.rs:snapshots}}
 ```
 
 The client keeps its own estimate of the server's replication clock, in ticks. It runs
@@ -699,7 +699,7 @@ on in real time and moves a tenth of the way toward each new tick that arrives; 
 frame, the client plays the buffers back `delay` ticks behind it:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/smooth.rs:playback}}
+{{#include ../../code/crates/ch15-multi-user/src/smooth.rs:playback}}
 ```
 
 A part that rests in the tote sends no more updates: Avian writes `Transform` only when
@@ -712,7 +712,7 @@ Lightyear's interpolation is a rule registered next to the replication rules, an
 target on the server's entities:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/chute_trial.rs:rules}}
+{{#include ../../code/crates/ch15-multi-user/src/chute_trial.rs:rules}}
 ```
 
 Bevy 0.20 has no `Ease` implementation for `Transform`, so lightyear's
@@ -725,18 +725,18 @@ that the comparison is fair.
 
 ### Measuring a picture
 
-`ch14_chute_trial` runs the chute three times: with each update written as it arrives
+`ch15_chute_trial` runs the chute three times: with each update written as it arrives
 ("snap"), with the buffer, and with lightyear. The server records where every part
 really is in each frame; the client records where it draws it. The trial then finds the
 delay at which the client's picture fits the server's truth best, and measures at that
 delay:
 
 ```rust
-{{#include ../../code/crates/ch14-multi-user/src/chute_trial.rs:fidelity}}
+{{#include ../../code/crates/ch15-multi-user/src/chute_trial.rs:fidelity}}
 ```
 
 ```sh
-cargo run -p ch14-multi-user --example ch14_chute_trial
+cargo run -p ch15-multi-user --example ch15_chute_trial
 ```
 
 ```text
@@ -764,14 +764,14 @@ clock that runs on in real time and moves only a tenth of the way toward each ne
 smooths that jitter out, which is what lightyear's synchronized timeline does with its
 pings.
 
-`ch14_chute_view` draws the difference. Each part appears twice: solid where the buffer
+`ch15_chute_view` draws the difference. Each part appears twice: solid where the buffer
 puts it, pale where the newest update puts it, with a trail of positions every 1/60 s.
 
 ```sh
-cargo run -p ch14-multi-user --example ch14_chute_view -- --demo
+cargo run -p ch15-multi-user --example ch15_chute_view -- --demo
 ```
 
-![The chute on a client. Solid parts are interpolated, 120 ms behind the newest update; the pale ones stand where the newest update put them. The interpolated trails are even; the other ones jump ten times a second and stand still in between, the stutter of a client without interpolation.](../images/screens/ch14_chute_view.png)
+![The chute on a client. Solid parts are interpolated, 120 ms behind the newest update; the pale ones stand where the newest update put them. The interpolated trails are even; the other ones jump ten times a second and stand still in between, the stutter of a client without interpolation.](../images/screens/ch15_chute_view.png)
 
 No client predicts anything here, and none should. A networked game predicts the local
 player's own actions so that the screen responds before the server confirms. An

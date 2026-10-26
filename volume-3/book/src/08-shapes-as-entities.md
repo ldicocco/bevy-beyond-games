@@ -175,7 +175,7 @@ Plan:
   3D, it adds its components to the model's entities instead of spawning copies: with
   `Added` systems for stations and conveyors, since a loaded scenario's components
   arrive one at a time and an observer would meet a station without its placement,
-  and with lifecycle observers for parts. Chapter 15 assembles it.
+  and with lifecycle observers for parts. Chapter 16 assembles it.
 - Positions come from the layout in the configuration (plan, Section 9.3, item 3;
   Volume 2, Chapter 1). Parts are placed from the `Transform` the transport writes in
   both modes (item 4), so the schematic is a top view of the same positions.

@@ -167,7 +167,7 @@ keeps every view draggable by a tab.
 
 ### The verdict
 
-The trial chose `egui_dock` for the workbench and for the twin (Chapter 15):
+The trial chose `egui_dock` for the workbench and for the twin (Chapter 16):
 
 - **Restoring a layout.** `filter_map_tabs` maps a saved layout onto this version's
   views in one call and repairs the tree around removed ones (the section on
@@ -897,7 +897,7 @@ versioned layout file, the scene tab, and the localization module. Its tabs are 
 view, the stations in an `egui_table`, `egui_plot` trends of throughput, work in progress
 and the belts' loads, the alarms, Chapter 1's inspector, the selected station's signals
 with their quality (Volume 2, Chapter 6), the commands this window sent, and, since
-Chapter 15, a recording of the signals on a timeline.
+Chapter 16, a recording of the signals on a timeline.
 
 Three things differ from this chapter's workbench. The layout has a default for each
 role, and each role's arrangement is saved in a file of its own, so that an engineer who
@@ -921,7 +921,7 @@ needed care. The dock covers the whole window, so egui wants the pointer everywh
 bevy_egui would block picking in the scene too: the workbench switches egui's pointer
 capture off (`EguiContextSettings::capture_pointer_input`), and the scene tab's gate of
 Chapter 4 decides instead, for picking as for the camera. `twin2-studio` assembles the
-workbench with the other pieces (Chapter 15).
+workbench with the other pieces (Chapter 16).
 
 ## When not to build a workbench
 

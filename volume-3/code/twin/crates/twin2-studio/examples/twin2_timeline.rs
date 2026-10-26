@@ -2,7 +2,7 @@
 //! Last night's recording on the timeline: an eight-hour shift of line 1,
 //! recorded as Volume 2's recorder records it, then opened as the
 //! workbench's recording view opens it, with what each move of its cursor
-//! costs (Chapter 15).
+//! costs (Chapter 16).
 //!
 //! Run with: `cargo run -p twin2-studio --example twin2_timeline`
 //! Options:  `-- --seed 7 --hours 8 --file night.mcap`

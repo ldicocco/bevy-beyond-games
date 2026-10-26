@@ -100,7 +100,7 @@ pub fn connect(
 
 // ANCHOR: clock
 /// The line's clock as the server last sent it. The view's `SimClock` runs
-/// on from it at the line's speed between updates (Chapter 14's view clock),
+/// on from it at the line's speed between updates (Chapter 15's view clock),
 /// so that parts glide along the belts instead of jumping ten times a
 /// second.
 #[derive(Component, Clone, Copy, Debug)]

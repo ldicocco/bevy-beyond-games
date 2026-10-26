@@ -1,4 +1,4 @@
-//! Who is connecting: identities in netcode connect tokens (Chapter 14).
+//! Who is connecting: identities in netcode connect tokens (Chapter 15).
 //! A trusted service issues a token whose user data, which the client can
 //! neither read nor change, names the user and their role; the server
 //! learns both from the connection itself.
@@ -11,7 +11,7 @@ use twin2_commands::prelude::{Operator, Role};
 
 /// The key shared by the token service and the server. The book's programs
 /// issue tokens themselves and so know it: fine on one machine, never in a
-/// plant, where a login service would issue them (Chapter 14).
+/// plant, where a login service would issue them (Chapter 15).
 pub const DEMO_KEY: [u8; 32] = *b"bevy-beyond-games-twin2-net-key!";
 
 /// The twin's protocol: a server rejects tokens issued for another one.

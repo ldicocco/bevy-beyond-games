@@ -736,7 +736,7 @@ apply leaves the running graph alone.
 
 ## The twin, version 2
 
-This chapter adds nothing to the twin that the capstone (Chapter 15) depends on. A node
+This chapter adds nothing to the twin that the capstone (Chapter 16) depends on. A node
 editor is an optional piece of the engineering tool, and two places in Volume 2's twin
 would suit it. The simulated sensors of Volume 2, Chapter 6 each have a chain of noise,
 filters and limits between the simulated value and the reading, today fixed in code and
@@ -762,7 +762,7 @@ should select the machine. Volume 1's entity-based editor is the right base: pic
 the Remote Protocol come for free, and the graph *is* the plant.
 
 **Other parts of the application must see the graph live.** If a remote client
-(Chapter 14), a recording or a second view needs the graph as it runs, keep it in the
+(Chapter 15), a recording or a second view needs the graph as it runs, keep it in the
 ECS, or compile into entities instead of a resource. Replicate the compiled graph, never
 the editor's draft.
 

@@ -1,6 +1,6 @@
 [package]
 name = "twin2-net"
-description = "The twin as an engineering tool: several operators sharing one twin (Volume 3, Chapter 14)"
+description = "The twin as an engineering tool: several operators sharing one twin (Volume 3, Chapter 15)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,7 +15,7 @@ bevy = { version = "0.20.0", default-features = false, features = [
     "multi_threaded",
     "serialize",
 ] }
-# Decision 4 of the plan, from Chapter 14's trial: Replicon with renet2,
+# Decision 4 of the plan, from Chapter 15's trial: Replicon with renet2,
 # whose UDP socket is behind `native_transport`.
 bevy_replicon = "0.45.2"
 bevy_replicon_renet2 = { version = "1.0.0", features = ["native_transport"] }

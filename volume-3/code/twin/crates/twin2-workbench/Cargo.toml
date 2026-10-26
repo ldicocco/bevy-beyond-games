@@ -11,7 +11,7 @@ publish.workspace = true
 bevy = { workspace = true }
 twin2-core = { workspace = true }
 twin2-signals = { workspace = true }
-# Recordings of the signals, for the recording view (Chapter 15).
+# Recordings of the signals, for the recording view (Chapter 16).
 twin2-recording = { workspace = true }
 twin2-scenarios = { workspace = true }
 twin2-viz = { workspace = true }

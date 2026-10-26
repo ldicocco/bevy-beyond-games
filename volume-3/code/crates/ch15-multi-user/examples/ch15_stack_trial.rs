@@ -6,14 +6,14 @@
 //! (through a relay that counts the bytes on the wire) and an operator, and
 //! prints what each stack did with the same line and the same commands.
 //!
-//! Run with: `cargo run -p ch14-multi-user --example ch14_stack_trial`
+//! Run with: `cargo run -p ch15-multi-user --example ch15_stack_trial`
 
 use std::time::Duration;
 
 use bevy::prelude::*;
-use ch14_multi_user::commands::Outcome;
-use ch14_multi_user::stack::Stack;
-use ch14_multi_user::trial::run;
+use ch15_multi_user::commands::Outcome;
+use ch15_multi_user::stack::Stack;
+use ch15_multi_user::trial::run;
 
 fn main() -> Result<()> {
     let mut all = Vec::new();

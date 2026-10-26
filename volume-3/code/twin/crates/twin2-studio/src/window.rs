@@ -1,7 +1,7 @@
 //! The engineering tool's window, as `twin2-studio` builds it: Volume 2's
 //! twin, or a client of one served elsewhere, with this volume's interface.
 //! A function of its own, so that the frame-time example measures exactly
-//! the app the binary runs (Chapter 15).
+//! the app the binary runs (Chapter 16).
 
 use bevy::prelude::*;
 use twin2_app::{add_physics, exit_on_failure};
@@ -39,7 +39,7 @@ pub fn studio_app(args: &StudioArgs) -> Result<App, String> {
             }),
     );
     match args.connect {
-        // A client of a twin served elsewhere (Chapter 14).
+        // A client of a twin served elsewhere (Chapter 15).
         Some(server) => {
             add_client(&mut app, args, server);
             app.add_plugins(DiscreteColliderPickingPlugin);

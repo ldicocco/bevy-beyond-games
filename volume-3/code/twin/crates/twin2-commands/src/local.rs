@@ -1,6 +1,6 @@
 //! A standalone twin: the desk and the authority in one process.
 //!
-//! Commands take the same path as on a server (Chapter 14): the desk sends
+//! Commands take the same path as on a server (Chapter 15): the desk sends
 //! a request, the authority checks it against the user's role and the
 //! line's control, and a reply settles the desk. Only the hop between them
 //! is a function call instead of a network, so a pause from a shortcut is
