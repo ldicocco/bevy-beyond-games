@@ -108,7 +108,8 @@ This is a preliminary edition. Chapters 1 to 7 and 12 to 15 are written, and Cha
 the volume's cutoff for crates, and follows the other chapters as they change. Chapters 6, 7, 10 and 15 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
 `bevy_hanabi` from a commit of its main after the port to Bevy 0.20, because its release for
 Bevy 0.20 was not out when the chapter was written. Chapter 7 writes its own loaders for
-STL and OBJ files, because the crates that load them had no Bevy 0.20 release. Chapter
+STL and OBJ files, because the crates that load them had no Bevy 0.20 release; it runs
+`bevy_obj`, released for Bevy 0.20 on 25 October, next to its own loader. Chapter
 11 is written up to the crates that had none: its sections on `big_space` and map tiles
 remain sketches. Chapter 10 highlights with gizmos and materials, and its section on
 outlines waits for `bevy_mod_outline`. Chapter 13 uses nothing but Bevy, except in its last

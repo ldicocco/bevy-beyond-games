@@ -96,8 +96,10 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   0.20.0 followed; Chapter 15 and Chapter 11's tilemap section were written on 22
   October, and so was Chapter 10 up to its outlines (Appendix C). `bevy_gaussian_splatting`
   9.0.0 followed on 25 October, and Chapter 13's scanned hall was written the same day.
+  `bevy_obj` 0.20.0 followed that evening, and on 26 October Chapter 7 ran it next to
+  its own loader.
   Still without a release: vector graphics (lyon and Vello, with
-  no 0.20 work at all), outlines, `bevy_obj` and `bevy_stl`, particles (ported on main),
+  no 0.20 work at all), outlines, `bevy_stl`, particles (ported on main),
   `big_space` and `bevy_slippy_tiles`.
   Each waiting chapter has a fallback (Section 10).
 - **Volume 2's preliminary edition (16 October):** Chapters 1–6 and 13–17 are written,
@@ -580,7 +582,7 @@ means no 0.20 work was found in the repository.
 | Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | 0.20 (0.36.0, 20 Oct, from a contributor's PR #148; on `bevy_egui` 0.43) (Section 11) |
 | Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | 0.20 (0.8.0, 20 Oct) |
 | Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` waits on `bevy_renet` (PR #206); lightyear 0.31.0 released for 0.20 on 21 October, replicating through replicon 0.45; decision 4 chose replicon with renet2 (Volume 3, Chapter 14, written on 22 October) |
-| Mesh formats | `bevy_obj`, `bevy_stl` | Ch. 16, 20 | not yet (`bevy_stl` still on 0.18) |
+| Mesh formats | `bevy_obj`, `bevy_stl` | Ch. 16, 20 | `bevy_obj` 0.20 (0.20.0, 25 Oct; Volume 3, Chapter 7 runs it next to its own loader since 26 Oct); `bevy_stl` still on 0.18 |
 | Scripting | `bevy_mod_scripting` (Lua, Rhai) | Ch. 15 | 0.20 |
 | Terminal dashboards | `bevy_ratatui` | Ch. 11 | 0.20 |
 
@@ -1580,9 +1582,9 @@ table on 17 October, when both were released for 0.20.
 | 2 Workbench, localization section | `bevy_fluent` | PR #61 open; a collaborator called it ready on 20 Oct, not merged on 22 Oct; the chapter is written with the fallback | `fluent-bundle` through a small asset loader, as written, or drop the section |
 | 4 Cameras | `bevy_panorbit_camera` | released on 20 Oct (0.36.0, a contributor's PR #148 merged by the maintainer; Bevy 0.20, `bevy_egui` 0.43); the turntable section and its programs `ch04_turntable` and `ch04_turntable_trace` run on it | none needed |
 | 6 Developer tooling | Avian, for its schedule as the example graph | released on 20 Oct (0.8.0); written on the port's merge commit, moved to the release | none needed |
-| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | no 0.20 work (`bevy_obj` on 0.19, its maintainer offering on 20 Oct to merge and release a port; `bevy_stl` on Bevy's git main since January); the chapter is written with its fallback, on Avian 0.8.0 since 20 Oct; the two crates are described from their last releases | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written |
+| 7 Engineering geometry | `bevy_obj`, `bevy_stl` | `bevy_obj` 0.20.0 released on 25 Oct (a contributor's port, #40, after its maintainer's offer of 20 Oct), run next to the chapter's loader by `ch07_bevy_obj` and `ch07_obj_normals` since 26 Oct; `bevy_stl` has no 0.20 work (on Bevy's git main since January) and is described from its last release; the chapter is written with its own loaders, on Avian 0.8.0 since 20 Oct | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written; `bevy_stl` stays described |
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
-| 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19; a contributor's port, #63, opened on 20 Oct) |
+| 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19 on crates.io; a contributor's port, #63, merged on 25 Oct, not released) |
 | 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
 | 10 Selection | `bevy_mod_outline` | no 0.20 work (0.13.0 of 9 Jul on 0.19; no branch, PR or commit since); the chapter is written on 22 Oct up to its outline section, highlighting with gizmos and materials | drop the outline section; the highlighting written stays |
 | 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | `bevy_ecs_tilemap` 0.20.0 released on 21 Oct, and the chapter written on 22 Oct up to the other two: `big_space` still a release candidate on Bevy's rc with draft PR #83, `bevy_slippy_tiles` with no work | drop the missing crate's section |
@@ -1652,7 +1654,7 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 4 Cameras | built-in camera ready; `bevy_panorbit_camera` 0.36.0 released (20 October), from a contributor's PR (#148) | — | written on 16 October; the `bevy_panorbit_camera` section and its programs on 20 October |
 | 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example (0.8.0, 20 October) | written on 19 October on Avian's merge commit; on 0.8.0 since 20 October |
-| 7 Engineering geometry | `bevy_obj`, `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October |
+| 7 Engineering geometry | `bevy_obj` 0.20.0 (25 October); `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October; `bevy_obj` next to the chapter's loader on 26 October |
 | 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | written on 22 October up to its outline section |
 | 14 Ray tracing preview | Bevy itself, at its pull request #26306 (`1d8c5af`), with `metalfx_wgpu` from git | an M3 Mac or newer with macOS 26 | written on 26 October (decision 40); moves to Bevy 0.21 when released |
 | 15 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and `bevy_replicon_quinnet` 0.21; `lightyear` 0.31.0 (21 October) | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | written on 22 October; its trial settled decision 4 |
@@ -1683,8 +1685,10 @@ Suggested order:
 5. **Chapter 7, engineering geometry.** Done on 19 October, with the fallback loaders
    over `tobj` and `stl_io` and with Avian on the commit Volume 2 pinned (0.8.0 since
    20 October); `bevy_obj` and
-   `bevy_stl` are described from their last releases, in a short section that grows
-   into a program if they release for 0.20 (Appendix C).
+   `bevy_stl` were described from their last releases, in a short section that grows
+   into a program if they release for 0.20. `bevy_obj` did on 25 October, and the
+   section runs it next to the chapter's loader since 26 October (`ch07_bevy_obj`,
+   `ch07_obj_normals`; Appendix C).
 6. **Chapter 12, particles.** Done on 19 October under the merged-port rule (Section
    10), with the crate pinned to `bevy_hanabi`'s merge commit `77630ff1` until the
    release. None of #577 (custom render modifiers that need the particle in the fragment
@@ -1741,7 +1745,7 @@ next table on 23 October, Volume 2, Chapter 20 on 25 October, Volume 3, Chapter 
 | Chapter | Waiting for | Fallback, and when |
 |---|---|---|
 | Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
-| Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, open) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
+| Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, merged on 25 October, not released) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
 
 **Partly written, or written with a fallback: ten chapters.**
 
@@ -1755,7 +1759,7 @@ next table on 23 October, Volume 2, Chapter 20 on 25 October, Volume 3, Chapter 
 | Vol. 3: 10 Selection | everything but outlines: the highlight derived from hover, selection, alarm and status, drawn with gizmos and materials; click, toggle and box selection; mesh against collider picking, measured; colliders with physics paused | `bevy_mod_outline` (no 0.20 work: no branch, PR or commit since 0.13.0 of 9 July) for the outline section and `ch10_outline_modes`. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
 | Vol. 3: 11 Maps, grids | how `f32` runs out, the three remedies, the Web Mercator arithmetic, grids as tile entities with `bevy_ecs_tilemap` 0.20.0, and the closing sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83), with Avian's `f64` next to it; `bevy_slippy_tiles` (no 0.20 work) for the other half of the map tiles and the program `ch11_site_map`. A section whose crate is still missing at the spring 2027 cutoff is dropped |
 | Vol. 3: 12 Particles | in full, on a commit of `bevy_hanabi`'s main, `d277555d` (24 October, after the port's merge commit `77630ff1` and its first fixes), pinned through git | a `bevy_hanabi` release for 0.20, to move to it and rerun every program and test. A pinned commit is not publishable (Section 10) |
-| Vol. 3: 7 Engineering geometry | in full, with fallback loaders over `tobj` and `stl_io`, on Avian 0.8.0 | nothing to publish it. `bevy_obj` and `bevy_stl` are described from their 0.19 releases, and their section becomes a program if they release (`bevy_obj`'s maintainer offered on 20 October to merge and release a port) |
+| Vol. 3: 7 Engineering geometry | in full, with its own loaders over `tobj` and `stl_io`, on Avian 0.8.0, and `bevy_obj` 0.20.0 run next to them since 26 October | nothing to publish it. `bevy_stl` is described from its 0.18 release, and its half of the section becomes a program if it releases |
 | Vol. 3: 2 Workbench | in full, with localization through `fluent-bundle` and a small asset loader | nothing to publish it. `bevy_fluent` #61, called ready on 20 October, is not merged; the section moves to it if it releases |
 
 **The twin pieces** of the written chapters were built on 25 October, on
@@ -1964,7 +1968,7 @@ Decisions 1 to 9, 11 to 32 and 34 to 39 are made (Section 2). Still open: 10 and
 
 Last surveyed on 22 October 2026 with Appendix B's method (Appendix C): every crate's
 release on crates.io, and GitHub for the crates without a 0.20 release. The releases
-were checked again on 25 October. A.3's download
+were checked again on 25 and 26 October. A.3's download
 counts are from 15 October.
 
 ### A.1 The crates in Volume 1's Appendix E, plus the camera crates
@@ -1982,10 +1986,10 @@ counts are from 15 October.
 | `bevy_prototype_lyon` | 0.17.0 | 2026-06-22 | Bevy 0.19 | none found |
 | `bevy_vector_shapes` | 0.14.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_outline` | 0.13.0 | 2026-07-09 | Bevy 0.19 | none found |
-| `bevy_obj` | 0.19.0 | 2026-06-19 | Bevy 0.19 | no PR; on issue #39 (2026-10-20) the maintainer offered to merge a port and release it if someone opened a PR |
+| `bevy_obj` | 0.20.0 | 2026-10-25 | Bevy 0.20 | released: on issue #39 (2026-10-20) the maintainer offered to merge a port and release it; a contributor's PR #40 was merged and released on 2026-10-25 (21:10 and 21:13 UTC), the source of 0.19.0 with new version numbers |
 | `bevy_stl` | 0.18.0 | 2026-01-16 | Bevy 0.18 | main tracks Bevy's git main from January |
 | `bevy_tokio_tasks` | 0.20.0 | 2026-10-09 | Bevy 0.20 | released |
-| `bevy_replicon` | 0.45.2 | 2026-10-15 | Bevy 0.20 | released (transports in A.2; `bevy_replicon_renet`: main on 0.20, not released) |
+| `bevy_replicon` | 0.45.4 | 2026-10-25 | Bevy 0.20 | released; 0.45.3 and 0.45.4 on 2026-10-25, a change-collection speed-up and a fix, not taken (the book is on 0.45.2) (transports in A.2; `bevy_replicon_renet`: main on 0.20, not released) |
 | `lightyear` | 0.31.0 | 2026-10-21 | Bevy 0.20 | released: the owner's #1804 (merged 2026-10-21 04:18 UTC, release #1805 at 04:35); the draft #1779 was closed. Replicates through `bevy_replicon` 0.45.2 (since 0.30, which used 0.44.1); Avian 0.8 through `lightyear_avian3d`; depends on `aeronet_io` 0.22.0-rc.1 |
 | `bevy_ratatui` | 0.13.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_scripting` | 0.23.0 | 2026-10-14 | Bevy 0.20 | released |
@@ -2010,7 +2014,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_console` | 0.19.0 | 2026-10-10 | Bevy 0.20 |
 | `bevy_defer` | 0.19.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_ecs_tilemap` | 0.20.0 | 2026-10-21 | Bevy 0.20 |
-| `bevy_enhanced_input` | 0.27.0 | 2026-10-14 | Bevy 0.20 |
+| `bevy_enhanced_input` | 0.27.1 | 2026-10-25 | Bevy 0.20 |
 | `bevy_flair` | 0.9.0 | 2026-10-14 | Bevy 0.20 |
 | `bevy_gaussian_splatting` | 9.0.0 | 2026-10-25 | Bevy 0.20 |
 | `bevy_http_client` | 0.12.0 | 2026-10-09 | Bevy 0.20 |
@@ -2078,8 +2082,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 Unreleased 0.20 work on GitHub for crates in this table, as of 22 October:
 
 - **Open PRs:** `bevy_fluent` #61 (a collaborator called it ready on 20 October and gave
-  the owner a day; not merged on 22 October), `bevy_svg` #63 (a contributor's port,
-  20 October), `bevy_renet` #206. (`bevy_pkv` #80 and #81 were merged and released as
+  the owner a day; not merged on 22 October), `bevy_renet` #206. (`bevy_pkv` #80 and #81 were merged and released as
   0.17.0 on 23 October; `bevy_persistent` #57 was merged and released as 0.12.0 on 24
   October, and #55 closed unmerged; `bevy_gaussian_splatting` #240, a contributor's port
   with new features, was merged on 24 October and released as 9.0.0 on 25 October.)
@@ -2087,7 +2090,8 @@ Unreleased 0.20 work on GitHub for crates in this table, as of 22 October:
   and on 24 October the fixes of its three bug reports (#579 for #577, #580 for #578,
   #583 for #582), #581 (five follow-ups to the port), #571, #572, #584 and #585 (all
   examples in one `demo`); main at `d277555d`, still `0.20.0-dev`. Volume 3, Chapter
-  12 builds that commit since 25 October.
+  12 builds that commit since 25 October. `bevy_svg` #63, a contributor's port (20
+  October), merged on 25 October with #62 (BSN support); main on 0.20, not released.
 - **Branches:** `bevy_landmass` has `bevy-0.20` (on 0.20.0-rc.1, from 20 September),
   with draft PR #195 from it, opened the same day;
   `bevy_lunex`'s main depends on 0.20; `bevy_replicon_renet`'s main depends on 0.20
@@ -2152,7 +2156,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `zenoh` | 1.10.1 | 2026-09-07 | 1,473,777 | — |
 | `r2r` | 0.9.7 | 2026-09-13 | 68,198 | — |
 | `rclrs` | 0.8.0 | 2026-09-23 | 38,419 | — |
-| `ros2-client` | 0.11.1 | 2026-10-16 | 80,831 | — |
+| `ros2-client` | 0.12.1 | 2026-10-26 | 80,831 | — |
 | `mcap` | 0.26.0 | 2026-10-19 | 2,140,765 | — |
 | `parquet` | 60.0.0 | 2026-09-15 | 20,298,514 | — |
 | `rerun` | 0.40.0 | 2026-10-21 | 551,529 | — |
@@ -2188,6 +2192,94 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 26 October 2026: Volume 3, Chapter 7, bevy_obj next to the chapter's loader
+
+`bevy_obj` 0.20.0 was released on 25 October (the next entry), so Chapter 7's section on
+the two mesh crates, written on 19 October from their source, became a program, as
+Section 10.1 planned. `bevy_stl` has no release and stays described from its source.
+
+- **Code:** `bevy_obj = "0.20.0"` as a development dependency of
+  `ch07-engineering-geometry` (the library does not use it). `ch07_bevy_obj`
+  (headless): the fixture as a `Mesh` and as a `WorldAsset` from `bevy_obj`, from a
+  `memory://` copy of the samples without their `.meta` files, and as a `CadModel` from
+  the chapter's loader; vertices, bounds, labels, materials, and the widest angle between
+  a vertex normal and the face of a triangle using it. `ch07_obj_normals` (window,
+  1440×600): the fixture with `bevy_obj`'s smooth and flat normals, in frame entities,
+  and from the chapter's loader; screenshot `ch07_obj_normals.png`. `tests/bevy_obj.rs`,
+  two tests (18 in the crate).
+- **Measured:** `bevy_obj` keeps the file's millimeters as meters and Z up, makes 108
+  vertices (one per `v` line; the file has no normals or texture coordinates) and smooths
+  normals across every edge: up to 54.7 degrees from the faces at the base plate's
+  corners, 72.5 on the V-blocks, 48.3 at the pins' rims. With `prefer_flat_normals`, 576
+  vertices (three per triangle) and 0 degrees. The chapter's loader: 260 vertices, 0
+  degrees on the flat parts, 15.0 on the pins. Labels `#Mesh0` to `#Mesh5` and
+  `#Material0` to `#Material2`, the materials numbered in a hash set's order (here the
+  file's); `Kd`, `Pr` and `Pm` read as the chapter's loader reads them.
+- **Found in Bevy 0.20** (main unchanged on 26 October; no issue found): a typed load
+  whose `.meta` file names a loader of another asset type logs two errors ("Expected
+  TypeId…", "Requested handle of type …") and leaves the handle in `LoadState::Loading`
+  for ever. The early return for `RequestedHandleTypeMismatch` in `load_internal` sends
+  no `Failed` event, while a labeled sub-asset's mismatch does. A test documents it, and
+  the chapter has a pitfall; not reported upstream (the author's call). **In `bevy_obj`
+  0.20.0:** the source of 0.19.0 with new version numbers; its README still shows
+  `Scene` and `SceneRoot`, Bevy 0.19's names (0.20's `Scene` is the BSN trait); not
+  reported.
+- **Text:** Chapter 7's introduction, learning goals, the section (now with
+  "bevy_obj next to the chapter's loader" and "bevy_stl, read from its source", and the
+  table's `bevy_obj` column at 0.20.0), the pitfalls (one new: a load that never
+  finishes) and the summary; about 7,060 words of prose. Also the preface, the README
+  and Chapter 16.
+- **Capstone:** Chapter 16 checked. Only "What waiting cost" named the crates, and now
+  says that `bevy_obj` came after the tool was built and that the tool keeps Chapter 7's
+  loaders; `twin2-viz-extras` is unchanged, so its crate table, measurements and
+  walkthrough are too.
+- **Checks:** `run_examples.py --volume 3 --package ch07-engineering-geometry --tests`
+  (7 programs and the tests pass); `cargo fmt --check`; `cargo clippy` finds nothing in
+  the new files (the crate's older files have six warnings, and `-D warnings` stops at
+  two in `ch04-cameras`, all from before); `build_book.py check` and `all --volume 3`.
+- **Not changed:** Volume 1's Appendix E, a snapshot of 22 October, refreshed at Volume
+  2's cutoff (Section 12); the twin.
+
+### 26 October 2026: readiness checked
+
+The crates of the chapters not yet written, and of the written chapters that wait for a
+release or run on a fallback or a pinned commit, were checked again at about 11:50 UTC
+with Appendix B's method: crates.io for the 152 crates of Appendix A, and for those
+without a 0.20 release, commits, pull requests and issues since 12:40 UTC on 25 October.
+Also checked: Bevy's pull request #26306, esp32sim and esp-rs/esp-hal#6587.
+
+- **Result: one section is ready.** `bevy_obj` 0.20.0 was released for Bevy 0.20, so
+  Volume 3, Chapter 7's section on it became a program (the entry above). No other
+  chapter changes, and no other written chapter can leave its fallback.
+- **Released:** `bevy_obj` 0.20.0 (25 October, 21:13 UTC, by its owner), from #40, a
+  contributor's port opened on the maintainer's offer in issue #39 and merged at 21:10
+  UTC (`1047dbff`); its source is 0.19.0's with new version numbers. Also, compatible
+  with the workspaces' requirements and not taken (the lock files keep 0.45.2 and
+  0.27.0, so no number in the book moves): `bevy_replicon` 0.45.3 and 0.45.4 (25
+  October, 22:50 and 23:12 UTC; untouched archetypes skipped when collecting changes,
+  an out-of-bounds read in `BufFlavor` fixed) and `bevy_enhanced_input` 0.27.1 (20:50
+  UTC; the `Cooldown` condition deprecated, which the book does not use). `ros2-client`
+  0.12.1 (26 October, 08:41 UTC; 0.12.0 of 22 October was tagged, not published):
+  parameters on both backends, RustDDS 0.15.0. Volume 2, Chapter 18 requires 0.11.1,
+  which excludes 0.12; it stays there (not tried).
+- **Merged, not released:** `bevy_svg` #63, the contributor's port to Bevy 0.20 (25
+  October, 15:20 UTC, `527faccb`), and #62 (BSN support, 15:47 UTC). It is only Volume
+  3, Chapter 9's fallback, and Chapter 9 waits for `bevy_vello` and the January review
+  (decision 29); the sketch's status and Section 10's tables now say merged.
+- **Activity, not released:** `bevy_egui` #509 (alpha premultiplication) closed
+  unmerged; Copper #1518 (iceoryx2 0.10) closed, master still on Bevy 0.19.1.
+- **Unchanged:** `bevy_fluent` (#61), `bevy_stl`, lyon, Vello, `bevy_mod_outline`,
+  `big_space` (#83), `bevy_slippy_tiles`, `vleue_navigator`, `bevy_landmass` (#195),
+  `bevy_hanabi` (main at `d277555d`), `bevy_mod_openxr` (#212), `bevy_framepace` (#81),
+  `seldom_state`, `bevy_behave`, `egui_dock`, `egui-snarl`, `bevy_renet` (#206), Avian
+  (0.8.0, no commit since). Bevy is still 0.20.0, and #26306 is open at `1d8c5af`, with
+  no review or milestone, so Volume 3, Chapter 14 stays as it is. esp-rs/esp-hal#6587
+  and esp32sim #280 have no reply; esp32sim's main moved (CI, classic ESP32 models,
+  Windows paths in `objdump`) with nothing for the S3 or CPENABLE, and no release after
+  0.3.0.
+- **Changed in the plan:** Appendix A.1, A.2 and A.3, Sections 1, 5.1, 10, 10.1 and
+  10.2.
 
 ### 26 October 2026: Volume 3, Chapter 14, a preview of real-time ray tracing
 

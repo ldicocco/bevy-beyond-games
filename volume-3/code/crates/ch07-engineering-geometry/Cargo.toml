@@ -35,6 +35,12 @@ avian3d = { workspace = true, features = [
 # The viewer's camera input: Chapter 4's mouse, touch and trackpad input
 # for Bevy's built-in pan-orbit camera.
 ch04-cameras = { path = "../ch04-cameras" }
+# ANCHOR: bevy_obj
+# `bevy_obj`, released for Bevy 0.20 on 25 October 2026, next to the
+# chapter's OBJ loader in `ch07_bevy_obj` and `ch07_obj_normals`. Only those
+# programs and a test use it; the crate's own loaders do not.
+bevy_obj = "0.20.0"
+# ANCHOR_END: bevy_obj
 
 [features]
 screenshots = ["bevy/bevy_ci_testing"]

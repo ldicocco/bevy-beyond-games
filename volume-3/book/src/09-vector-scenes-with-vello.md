@@ -7,8 +7,8 @@
 > `bevy_vello`, with its `svg` (`vello_svg`), `lottie` (`velato`) and `text`
 > (`parley`) features; `bevy_svg` as the fallback. Bevy 0.20 status: `bevy_vello`
 > 0.14.0 is on 0.19 (21 August), no 0.20 work found; `bevy_svg` 0.19.0 is on 0.19,
-> with a contributor's port (#63) open since 20 October, so it is no safe fallback
-> either. Plan: Sections 2.1 (decision 3), 5.1, 5.4, 9.5 and 10.
+> and a contributor's port (#63) was merged on 25 October but not released, so it is
+> no safe fallback yet. Plan: Sections 2.1 (decision 3), 5.1, 5.4, 9.5 and 10.
 
 Some drawings are not made of things. The symbol for a pump in a process diagram, the
 legend in the corner of a plan, the dimension line between two stations, a label with
@@ -200,4 +200,4 @@ Plan:
 > the bounding-box picking; whether screenshots capture Vello content; the claim about
 > `Text2d` sharpness under zoom. Choose a symbol standard and a freely licensed symbol
 > set. Fallback (plan, Section 10): the schematic in lyon only (Chapter 8), and
-> `bevy_svg` for SVG if its port (#63) is released by then.
+> `bevy_svg` for SVG if its port (#63, merged on 25 October) is released by then.

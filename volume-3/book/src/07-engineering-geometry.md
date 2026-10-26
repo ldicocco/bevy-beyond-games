@@ -9,8 +9,9 @@ Appendix E named two crates that load them, `bevy_obj` and `bevy_stl`, and added
 for anything more exotic a custom loader is usually straightforward.
 
 Neither crate had a release for Bevy 0.20 when this chapter was written, so the chapter
-writes its own loaders, over the parser crates `stl_io` and `tobj`, and describes the two
-crates from their last releases. The custom loader is not a consolation. The real
+writes its own loaders, over the parser crates `stl_io` and `tobj`. `bevy_obj` followed
+on 25 October 2026, and the chapter runs it next to its own loader; `bevy_stl` is
+described from its last release. The custom loader is not a consolation. The real
 problems of a CAD file are not in parsing it but in what the file leaves out: a unit it
 does not state, an up axis that is not Bevy's, corners stored once per triangle. A loader
 of your own is the place where those questions get answered, once, for every file.
@@ -31,7 +32,8 @@ well they fit.
   edges sharp
 - how to bring millimeters and Z up into Bevy's frame, in the loader or in a frame
   entity
-- what `bevy_obj` and `bevy_stl` do, read from their source
+- what `bevy_obj` makes of a CAD file next to a loader of your own, how Bevy chooses
+  between two loaders of one extension, and what `bevy_stl` does, read from its source
 - what a heavy CAD mesh costs, and where to simplify it
 - how Avian derives convex hulls, convex decompositions and triangle meshes from
   meshes, when it builds them, and which part needs which
@@ -435,26 +437,127 @@ drawing. Pick one per project and write it down; the twin converts in the loader
 
 ## bevy_obj and bevy_stl
 
-On 19 October 2026, `bevy_obj`'s last release was 0.19.0, of 19 June 2026, for Bevy 0.19,
-and nothing on its main branch had moved toward 0.20. `bevy_stl`'s was 0.18.0, of 16
-January 2026, for Bevy 0.18; it skipped Bevy 0.19, and its one open pull request dates
-from June 2025. By the rule of Volume 1, Appendix E, `bevy_obj`, which followed Bevy 0.18 and
-0.19 within days, is likely to follow 0.20; `bevy_stl` is not. This section describes both
-from the source of those releases.
+On 19 October 2026, when this chapter was first written, `bevy_obj`'s last release was
+0.19.0, of 19 June 2026, and `bevy_stl`'s 0.18.0, of 16 January 2026, for Bevy 0.18: it
+skipped Bevy 0.19, and its one open pull request dates from June 2025. By the rule of
+Volume 1, Appendix E, `bevy_obj`, which had followed Bevy 0.18 and 0.19 within days, was
+likely to follow 0.20, and `bevy_stl` was not. Both guesses held: after its maintainer
+offered to release a port, a contributor wrote one, and `bevy_obj` 0.20.0 came out on 25
+October, seventeen days after Bevy 0.20, with the code of 0.19.0. `bevy_stl` still has
+none, and is read from its source.
+
+### bevy_obj next to the chapter's loader
 
 `bevy_obj` parses with `wobj` 0.3 and has two loaders for `obj`, chosen by the asset type
 you ask for. As a `Mesh`, the whole file is one mesh, every object merged. As a
 `WorldAsset`, spawned with `WorldAssetRoot`, every object becomes an entity with a `Name`
 from its `o` line, a `MeshGroups` component listing its `g` groups, and a material from the
 MTL file: `Kd` as sRGB base color, `Ks`, `Ke`, the PBR extension's `Pr`, `Pm`, clearcoat
-and anisotropy, and texture maps, but not the dissolve value `d`. Its labels are
-numbered, `Mesh0` and `Material0`, with `Material.Default` for the fallback, so they
-change when the file does. `wobj` starts a new mesh at every `o`, `g`, `s`, `usemtl` and
-`mtllib`, and makes one vertex per distinct combination of indices, so equal positions
-under different indices stay separate. Normals come from the file when every vertex has
-one; otherwise `compute_normals` smooths them across every edge, or with
-`prefer_flat_normals` every triangle gets its own. Polygons become fans from their first
-corner, as in `tobj`.
+and anisotropy, and texture maps, but not the dissolve value `d`. (Its README still shows
+Bevy 0.19's names, `Scene` and `SceneRoot`.) `wobj` starts a new mesh at every `o`, `g`,
+`s`, `usemtl` and `mtllib`, and makes one vertex per distinct combination of indices.
+Normals come from the file when every vertex has one; otherwise `compute_normals` smooths
+them across every edge, or, with the setting `prefer_flat_normals`, every triangle gets
+its own. Polygons become fans from their first corner, as in `tobj`.
+
+Only the chapter's programs use it, so it is a development dependency:
+
+```toml
+{{#include ../../code/crates/ch07-engineering-geometry/Cargo.toml:bevy_obj}}
+```
+
+With both plugins in one app, three loaders claim the extension `obj`:
+
+```rust
+{{#include ../../code/crates/ch07-engineering-geometry/examples/ch07_bevy_obj.rs:plugins}}
+```
+
+Bevy chooses in two steps. A `.meta` file names a loader, and that loader runs whatever
+type the handle asks for. Without one, the type decides: a `Handle<Mesh>` gets
+`bevy_obj`'s mesh loader, a `Handle<WorldAsset>` its scene loader, a `Handle<CadModel>`
+the chapter's, and an untyped load the one registered last. The fixture's `.meta` file
+names the chapter's loader, so `ch07_bevy_obj` serves the sample files a second time, from
+memory and without their `.meta` files, and asks for the fixture four times:
+
+```rust
+{{#include ../../code/crates/ch07-engineering-geometry/examples/ch07_bevy_obj.rs:without_meta}}
+```
+
+```rust
+{{#include ../../code/crates/ch07-engineering-geometry/examples/ch07_bevy_obj.rs:request}}
+```
+
+```sh
+cargo run -p ch07-engineering-geometry --example ch07_bevy_obj
+```
+
+```text
+ERROR bevy_asset::server: Expected TypeId(0x296ac8ce81708c34c685595ca98c127c), got TypeId(0xfb7a0e7217007e6c4bdd49423fce5ab1)
+ERROR bevy_asset::server: Requested handle of type TypeId(0x296ac8ce81708c34c685595ca98c127c) for asset 'models/fixture.obj' does not match actual asset type 'ch07_engineering_geometry::model::CadModel', which used loader 'ch07_engineering_geometry::obj::ObjLoader'
+models/fixture.obj as Mesh: Loading, after every other load finished
+memory://models/fixture.obj, the same files without .meta files:
+as Mesh, bevy_obj::mesh::ObjLoader: one mesh, 192 triangles, 108 vertices
+  x -150..150, y -60..60, z 0..95: the file's millimeters, read as meters, Z up
+  normals computed, smooth: up to 72.5 deg from their faces
+  with prefer_flat_normals: 576 vertices, normals up to 0.0 deg
+as WorldAsset, bevy_obj::scene::ObjLoader: 6 entities
+  base      #Mesh0  #Material0    8 vertices, normals up to 54.7 deg
+  vblock_1  #Mesh1  #Material1   14 vertices, normals up to 72.5 deg
+  vblock_2  #Mesh2  #Material1   14 vertices, normals up to 72.5 deg
+  stop      #Mesh3  #Material2    8 vertices, normals up to 54.7 deg
+  pin_1     #Mesh4  #Material1   32 vertices, normals up to 48.3 deg
+  pin_2     #Mesh5  #Material1   32 vertices, normals up to 48.3 deg
+  #Material0: Kd 0.33 0.42 0.58, Pr 0.45, Pm 0.60
+  #Material1: Kd 0.62 0.63 0.65, Pr 0.30, Pm 1.00
+  #Material2: Kd 0.85 0.42 0.08, Pr 0.70, Pm 0.00
+models/fixture.obj as CadModel, this chapter's loader: 6 parts, 260 vertices
+  0.300 x 0.095 x 0.120 m (x, y up, z), from its .meta file
+  base      #Mesh/base       #Material/anodized  24 vertices, normals up to  0.0 deg
+  vblock_1  #Mesh/vblock_1   #Material/steel     42 vertices, normals up to  0.0 deg
+  vblock_2  #Mesh/vblock_2   #Material/steel     42 vertices, normals up to  0.0 deg
+  stop      #Mesh/stop       #Material/polymer   24 vertices, normals up to  0.0 deg
+  pin_1     #Mesh/pin_1      #Material/steel     64 vertices, normals up to 15.0 deg
+  pin_2     #Mesh/pin_2      #Material/steel     64 vertices, normals up to 15.0 deg
+```
+
+The first request never finishes. The `.meta` file sends it to the chapter's loader, and
+Bevy 0.20, finding that a `CadModel` is not the `Mesh` asked for, logs the two errors at
+the top (the type ids vary by build) and leaves the handle in `LoadState::Loading`, with
+no `AssetLoadFailedEvent`. A system waiting for it waits forever, so the program waits
+for the other three only. A test records the behavior, and will fail when Bevy changes
+it:
+
+```rust
+{{#include ../../code/crates/ch07-engineering-geometry/tests/bevy_obj.rs:meta_names_the_loader}}
+```
+
+The other three loads read the same file and differ in everything else. `bevy_obj` keeps
+the file's numbers: a fixture 300 m long, lying on its side, since Bevy's up is Y. It
+makes 108 vertices, one per `v` line, because the file has neither normals nor texture
+coordinates to tell vertices apart, and computes normals over them: at a corner of the
+base plate one normal serves three faces and leans 54.7 degrees from each, at the
+V-blocks' edges 72.5 degrees. `prefer_flat_normals` makes every edge sharp at the price
+of three vertices per triangle, 576, and of pins that show their 16 facets. The chapter's
+loader, with 260 vertices, shades the flat faces exactly and lets the pins' normals lean
+up to 15 degrees, smooth across their facets, which is what makes them look round. Its
+labels are names, `#Mesh/vblock_1` and `#Material/steel`; `bevy_obj`'s are numbers,
+meshes in the file's order and materials in the order a hash set returns them, here by
+chance the file's. The materials themselves agree: both read `Kd`, `Pr` and `Pm` alike.
+
+`ch07_obj_normals` puts the three side by side, `bevy_obj`'s in frame entities with the
+transform the chapter's loader applies while it loads:
+
+```rust
+{{#include ../../code/crates/ch07-engineering-geometry/examples/ch07_obj_normals.rs:spawn_fixtures}}
+```
+
+![The shaft fixture three times. On the left, `bevy_obj`'s default normals round off the V-blocks and spread a highlight across the base plate; in the middle, `prefer_flat_normals` gives every face its own normal; on the right, the chapter's loader keeps the edges sharp and the pins smooth.](../images/screens/ch07_obj_normals.png)
+
+`bevy_obj` suits OBJ files that bring what it does not make: meters and Y up (or a frame
+entity, as above), normals of their own, and materials nobody needs to find by name. CAD
+exports without normals are common, and for them a crease angle is worth the loader.
+
+### bevy_stl, read from its source
 
 `bevy_stl` reads with `stl_io` 0.10's `read_stl`, which merges corners, and then undoes
 the merge: every triangle gets three vertices of its own, with the file's facet normal and
@@ -464,18 +567,18 @@ shared edge twice. It has no settings, and its one error, `StlError::Io`, displa
 "Failed to load STL" whatever went wrong. Since it calls `read_stl`, it makes the same
 guesses about binary and ASCII as above.
 
-| | `bevy_obj` 0.19.0 | `bevy_stl` 0.18.0 | this chapter's loaders |
+| | `bevy_obj` 0.20.0 | `bevy_stl` 0.18.0 | this chapter's loaders |
 |---|---|---|---|
 | Output | one `Mesh`, or a `WorldAsset` | one `Mesh` | `CadModel` with named parts |
 | Units, up axis | no | no | settings, in `.meta` files |
 | Vertices | per index combination | three per triangle | merged, split at creases |
-| Normals | file's, or computed | file's facet normals | file's (OBJ), or crease |
+| Normals | file's, or computed: smooth across every edge, or flat | file's facet normals | file's (OBJ), or crease |
 | Sub-assets | `Mesh0`, `Material0` | `#wireframe` | `Mesh/<part>`, `Material/<name>`, `Collider/<part>` |
 
 For the housing, `bevy_stl`'s mesh would have 1,584 vertices of 32 bytes and 1,584
 32-bit indices, about 57 KB, against the 14.4 KB above, and its normals would be whatever
 the exporter wrote. Neither crate converts units or axes, which is the reason to write the
-loader even after both have released for 0.20.
+loader even now that `bevy_obj` has released for 0.20.
 
 ## Heavy meshes
 
@@ -810,7 +913,11 @@ not.
   -90 degrees about X instead.
 - **A binary STL read as ASCII.** `stl_io` guesses from the first line; decide by the
   file's length, as `sniff` does.
-- **Rounded edges on a box.** Smooth normals over merged positions; use a crease angle.
+- **Rounded edges on a box.** Smooth normals over merged positions, as `bevy_obj`
+  computes them for a file without normals; use a crease angle.
+- **A load that never finishes.** A `.meta` file names its loader whatever type the handle
+  asks for; when that loader makes another type, Bevy 0.20 logs an error and leaves the
+  handle loading. Ask for the type the named loader makes.
 - **A second load with other settings.** It returns the first handle, and its settings
   are never used.
 - **A part without a collider.** `ColliderConstructorHierarchy` makes one pass; add it
@@ -836,8 +943,10 @@ not.
 - Convert in the loader for everything physics and the twin touch; keep the file's
   numbers in a frame entity when they must match a drawing. Avian handles uniform scales
   correctly, with a scaled copy of every collider.
-- `bevy_obj` 0.19 and `bevy_stl` 0.18 have no 0.20 release and convert neither units nor
-  axes.
+- `bevy_obj` 0.20 loads an OBJ file as one `Mesh` or as a `WorldAsset`, in the file's
+  numbers, with numbered labels, and smooths normals across every edge when the file has
+  none; `bevy_stl` 0.18 has no 0.20 release. Neither converts units or axes. A `.meta`
+  file decides which of several loaders reads its file.
 - Bevy has no simplifier: simplify in the CAD export or offline. Keep the main-world copy
   only where picking or colliders need it.
 - A hull is cheap and fills every concavity, a decomposition fits and costs tens to

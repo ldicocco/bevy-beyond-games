@@ -649,9 +649,11 @@ release for 0.20: three took a fallback, and two wait.
   does not depend on Bevy, and an asset loader of twenty lines connects it (Chapter
   2); the twin's workbench does not even need that, since it compiles its two
   languages in.
-- **The mesh loaders:** `bevy_obj` and `bevy_stl` have no 0.20 release; Chapter 7's
-  loaders over `tobj` and `stl_io` replaced them, about 700 lines that also build the
-  colliders, which the crates never did.
+- **The mesh loaders:** `bevy_stl` has no 0.20 release, and `bevy_obj`'s came after
+  the tool was built, on 25 October (seventeen days). Chapter 7's loaders over `tobj`
+  and `stl_io` replaced both, about 700 lines that also convert units and axes, name
+  their sub-assets and build the colliders, none of which `bevy_obj` 0.20 does; the
+  tool keeps them.
 - **Outlines:** `bevy_mod_outline` has seen no work since July. Chapter 10's boxes and
   markers took its place and will stay if it misses the cutoff.
 - **The schematic and the particles** have no fallback. The schematic waits for the
