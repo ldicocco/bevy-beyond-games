@@ -153,7 +153,7 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   Volume 2's Chapter 18 and Volume 3's Chapters 10 and 11 are partly written, each
   waiting for a crate in one or two sections; Volume 3's Chapter 12 is pinned to an
   unreleased commit, and its Chapter 14 is a preview on an unreleased Bevy. Ready: 18 of
-  Volume 2's 20 chapters (four with Draft boxes for runs on real hardware) and 9 of
+  Volume 2's 20 chapters (three with Draft boxes for runs on real hardware) and 9 of
   Volume 3's 16. Of Volume 3's
   twin pieces, those whose crates are missing (the schematic, the outlines, the
   particles' release) and the optional ones wait.
@@ -1748,8 +1748,8 @@ last column says what happens if it does not come. The cutoffs: Volume 2 in
 mid-January 2027 (decision 8), Volume 3 in spring 2027 (decision 29). Sections 10 and
 10.1 have the details.
 
-**In short.** Volume 2: 18 of 20 chapters are ready, four of them (13 to 16) but for
-Draft boxes that need runs on real hardware; Chapter 18 waits for Copper, and the
+**In short.** Volume 2: 18 of 20 chapters are ready, three of them (13, 14 and 16) but
+for Draft boxes that need runs on real hardware; Chapter 18 waits for Copper, and the
 capstone, Chapter 20, is preliminary until the cutoff. Volume 3: 9 of 16 are ready;
 Chapters 8 and 9 are still sketches (the vector crates), 10 and 11 wait in one or two
 sections, 12 runs on a pinned commit of Hanabi, 14 is a preview on an unreleased Bevy,
@@ -1775,7 +1775,7 @@ nothing in Volume 2; in Volume 3, the optional twin pieces that need no missing 
 | 12 Vehicles and routing | ready since 27 October: the mobile robots on `bevy_landmass` 0.13.0 and the Recast crates | nothing; `vleue_navigator` (still on Bevy 0.19) is described from its source | |
 | 13 Industrial protocols | ready but for one Draft box | a run with a Modbus RTU device on RS-485 | |
 | 14 ESP32 nodes | ready but for three Draft boxes | runs on the S3: the serial node with an SHT40 and a relay, the MQTT node with Wi-Fi and a broker, the Bluetooth node. Also esp32sim, from GitHub at `f1b5c5d5` until a release has the fixes (CPENABLE still set from the host, #280) | |
-| 15 Terminal dashboards | ready but for one Draft box | the epidemic dashboard on a Raspberry Pi 5, locally and over SSH | |
+| 15 Terminal dashboards | ready since 27 October: `--measure` run on a Raspberry Pi 4 (in place of the Pi 5 the Draft box asked for) | nothing | |
 | 16 Raspberry Pi at the edge | ready but for four Draft boxes | GPIO and I²C on a Pi 4 and a Pi 5, the panel benchmark, a CAN HAT, `twin2-edge` as a service for a shift | |
 | 17 Recording and replay | ready | nothing | |
 | 18 Robots | written but for its Copper section (Zenoh and ROS 2 in full, 23 October) | Copper: `cu29` 1.3.1 and `cu-bevymon` 1.3.0 on Bevy 0.19.1, master too; no 0.20 pull request | the section is dropped at the January cutoff; the chapter stands without it |
@@ -2223,6 +2223,44 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 27 October 2026: Volume 2, Chapter 15's measurement on a Raspberry Pi 4
+
+The author asked whether a Pi 4 could replace the Pi 5 that Chapter 15's Draft box asked
+for, and gave access to one on the local Wi-Fi.
+
+- **Why a Pi 4 does:** `--measure` needs no GPU, GPIO or Pi 5 hardware. It runs the
+  epidemic without rendering and draws into a byte counter at a fixed 88x26, so the
+  byte counts are the same on every machine and only the times change; the Pi 4, the
+  slower board, is the stricter case for the drawing budget. Chapter 16's boxes still
+  ask for both boards, since the GPIO (RP1) and the GPU differ.
+- **The board:** Raspberry Pi 4 Model B Rev 1.5, 4 GB, 1.8 GHz (`ondemand` governor),
+  64-bit Raspberry Pi OS bookworm (kernel 6.12.109, glibc 2.36); 30 to 37 °C during the
+  runs, never throttled.
+- **The build:** the dev profile in `rust:1.99.1-bookworm` on the Mac's Docker (arm64,
+  native), `cargo build --locked -p ch15-terminal --example ch15_epidemic_dashboard`,
+  3 min 12 s. Bevy's default features need `libasound2-dev`, `libudev-dev`,
+  `libwayland-dev` and `libxkbcommon-dev` (the first try stopped at `wayland-client`);
+  the Pi has the four runtime libraries. The binary is 2.2 GB with debug info and 117 MB
+  after `strip --strip-debug`, which leaves the code as it is; copied to `~/bevy-book/`
+  on the Pi. The build's target dir is the Docker volume `ch15-pi4-target` (9.9 GB;
+  `ch15-pi4-registry` and `ch15-pi4-git` add 0.5 GB).
+- **Results:** ten runs over SSH, five with `ssh -tt` and five without a
+  pseudo-terminal: 2.23 to 2.33 ms per day, 0.60 or 0.61 ms per frame, 6.0 ms per
+  second at 10 Hz (0.60 % of one core); the runs without a pseudo-terminal were at most
+  2 % faster. The byte counts are the laptop's (2870, then 285, at most 1185). The
+  laptop the same day, five runs: 0.26 to 0.29 ms per day and 0.07 ms per frame, the
+  chapter's numbers.
+- **Not done:** a run in a terminal on the Pi itself (no screen or keyboard from here;
+  the measurement never writes to the terminal, so it gives the same numbers), and the
+  live dashboard over SSH in a real terminal emulator (resizing, the kitty query at
+  startup), which the box did not ask for.
+- **Text changed:** Volume 2, Chapter 15, the end of "Over SSH and on a Raspberry Pi":
+  the Pi 4's output and a paragraph on it; the Draft box removed. Chapter 20 cites
+  nothing of it and is unchanged.
+- **Checks:** `build_book.py check` (74 files, no errors) and `all --volume 2`.
+- **Changed in the plan:** Sections 1 and 10.2 (Chapter 15 ready; three Volume 2
+  chapters with Draft boxes).
 
 ### 27 October 2026: Volume 2, Chapter 12, mobile robots on a navigation mesh
 
