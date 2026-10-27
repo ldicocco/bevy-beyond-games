@@ -149,9 +149,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   #26306, in a workspace of its own, on Bevy's Solari demo room and Chapter 13's hall;
   Multi-User Tools and the capstone became Chapters 15 and 16 (decision 40).
 - **What is left** (Section 10.2): two chapters are still sketches, Volume 3's 8 and 9,
-  and both capstones, Volume 2's Chapter 20 and Volume 3's Chapter 16, are preliminary. Volume 2's Chapter 18 and Volume
-  3's Chapters 10, 11 and 13 are partly written, each waiting for a crate in one or two
-  sections, and Volume 3's Chapter 12 is pinned to an unreleased commit. Of Volume 3's
+  and both capstones, Volume 2's Chapter 20 and Volume 3's Chapter 16, are preliminary.
+  Volume 2's Chapter 18 and Volume 3's Chapters 10 and 11 are partly written, each
+  waiting for a crate in one or two sections; Volume 3's Chapter 12 is pinned to an
+  unreleased commit, and its Chapter 14 is a preview on an unreleased Bevy. Ready: 18 of
+  Volume 2's 20 chapters (four with Draft boxes for runs on real hardware) and 9 of
+  Volume 3's 16. Of Volume 3's
   twin pieces, those whose crates are missing (the schematic, the outlines, the
   particles' release) and the optional ones wait.
 - **Realistic rendering (decision 32, 23 October):** Volume 3's Chapter 13 became
@@ -1734,37 +1737,74 @@ Suggested order:
     itself, in a preliminary version (decision 39), with the recording view and the
     measurements (Appendix C); it follows the chapters until the cutoff (Section 10).
 
-### 10.2 Chapter status on 23 October
+### 10.2 Chapter status on 27 October
 
-What is left to write, from the chapters' files and code on 23 October 2026, with
-Volume 3, Chapter 13, Volume 2, Chapter 20 and Volume 3's twin pieces updated on 25
-October, Volume 3, Chapter 16 on 26 October, and Volume 2, Chapter 12 and Volume 3,
-Chapter 2 on 27 October. A chapter
-is **missing** when its file is still the sketch of 15 October and it has no code; it is
-**partly written** when its text and code exist but a section or a pinned crate still
-waits. Sections 10 and 10.1 have the details.
+Every chapter of both volumes on 27 October 2026, from the chapters' files and code
+after that day's readiness check and the two sections it made ready (Appendix C).
+**Ready** means written in full on released crates, or on crates that do not depend on
+Bevy: nothing waits but the review at the volume's cutoff. **Waiting** means that a
+section, the whole chapter, or the move off a pinned commit waits for a release; the
+last column says what happens if it does not come. The cutoffs: Volume 2 in
+mid-January 2027 (decision 8), Volume 3 in spring 2027 (decision 29). Sections 10 and
+10.1 have the details.
 
-**Missing: two chapters** (Volume 3, Chapter 13 and Volume 2, Chapter 18 moved to the
-next table on 23 October, Volume 2, Chapter 20 on 25 October, Volume 3, Chapter 16 on
-26 October).
+**In short.** Volume 2: 18 of 20 chapters are ready, four of them (13 to 16) but for
+Draft boxes that need runs on real hardware; Chapter 18 waits for Copper, and the
+capstone, Chapter 20, is preliminary until the cutoff. Volume 3: 9 of 16 are ready;
+Chapters 8 and 9 are still sketches (the vector crates), 10 and 11 wait in one or two
+sections, 12 runs on a pinned commit of Hanabi, 14 is a preview on an unreleased Bevy,
+and the capstone, Chapter 16, is preliminary until the cutoff. **Ready to write now:**
+nothing in Volume 2; in Volume 3, the optional twin pieces that need no missing crate
+(Chapter 3's node-graph editor, Chapter 13's path-traced still and scanned hall).
 
-| Chapter | Waiting for | Fallback, and when |
-|---|---|---|
-| Vol. 3: 8 Shapes as entities | `bevy_prototype_lyon`: no 0.20 work, last push 22 June. `bevy_vector_shapes` 0.14 is ready | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
-| Vol. 3: 9 Vector scenes | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (a contributor's port, #63, merged on 25 October, not released) | the schematic in lyon only. With both vector crates missing: the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
+**Volume 2**
 
-**Partly written, or written with a fallback: eight chapters.**
+| Chapter | Status | Waiting for | If it does not come |
+|---|---|---|---|
+| 1 Data formats and loading flows | ready | nothing | |
+| 2 Reproducible randomness | ready | nothing | |
+| 3 Saving scenarios | ready | nothing | |
+| 4 User-defined rules | ready | nothing | |
+| 5 Async ecosystems | ready | nothing | |
+| 6 Signals in the ECS | ready | nothing | |
+| 7 The physics step | ready, on Avian 0.8.0 | nothing | |
+| 8 Material flow | ready, on Avian 0.8.0 | nothing | |
+| 9 Mechanisms | ready, on Avian 0.8.0 | nothing | |
+| 10 Spatial queries | ready, on Avian 0.8.0 | nothing | |
+| 11 Reproducible physics | ready, on Avian 0.8.0 | nothing | |
+| 12 Vehicles and routing | ready since 27 October: the mobile robots on `bevy_landmass` 0.13.0 and the Recast crates | nothing; `vleue_navigator` (still on Bevy 0.19) is described from its source | |
+| 13 Industrial protocols | ready but for one Draft box | a run with a Modbus RTU device on RS-485 | |
+| 14 ESP32 nodes | ready but for three Draft boxes | runs on the S3: the serial node with an SHT40 and a relay, the MQTT node with Wi-Fi and a broker, the Bluetooth node. Also esp32sim, from GitHub at `f1b5c5d5` until a release has the fixes (CPENABLE still set from the host, #280) | |
+| 15 Terminal dashboards | ready but for one Draft box | the epidemic dashboard on a Raspberry Pi 5, locally and over SSH | |
+| 16 Raspberry Pi at the edge | ready but for four Draft boxes | GPIO and I²C on a Pi 4 and a Pi 5, the panel benchmark, a CAN HAT, `twin2-edge` as a service for a shift | |
+| 17 Recording and replay | ready | nothing | |
+| 18 Robots | written but for its Copper section (Zenoh and ROS 2 in full, 23 October) | Copper: `cu29` 1.3.1 and `cu-bevymon` 1.3.0 on Bevy 0.19.1, master too; no 0.20 pull request | the section is dropped at the January cutoff; the chapter stands without it |
+| 19 Virtual commissioning | ready, on Avian 0.8.0, with OpenPLC Runtime 4.3.1 | nothing | |
+| 20 Capstone | preliminary (decision 35, 25 October): the twin's release 0.1.0, tagged `volume-2-twin-0.1.0` | the January cutoff, then a revision: Copper if it comes (it adds no twin piece), the Draft boxes once filled, any crate update; then the twin's final release, 1.0.0 | |
 
-| Chapter | Written | Still waiting for |
-|---|---|---|
-| Vol. 2: 20 Capstone | in a preliminary version (decision 35, 25 October): the assembled twin, the twelve refactorings (7 and 10 described here), the two modes, the four choices of the signal layer, version 2 against Volume 1 and the modes against each other (`twin2-compare`), the profile and its fix, a walkthrough, the crates and the tag `volume-2-twin-0.1.0` | the January cutoff, then a revision: whatever Chapter 18 gains (it adds no piece, and Chapter 12's mobile robots, written on 27 October, added none), the Draft boxes of Chapters 13 to 16 once filled, and any crate update. It follows every change of a Volume 2 chapter (Section 10) |
-| Vol. 3: 16 Capstone | in a preliminary version (decision 39, 26 October): the tool on the release, its assembly, the replacement table, one command layer, the workbench, the recording view (new: marks, jumps and steps, their costs measured), one selection, several operators, run for run, the balance measured (lines per piece, crates, first builds, binary sizes, frame time, days to 0.20, fallbacks), a walkthrough, the crates | the spring 2027 cutoff, then a revision: the schematic (Chapters 8 and 9), the outlines (Chapter 10), the particles on Hanabi's release (Chapter 12), any optional piece built, and any crate update. It follows every change of a Volume 3 chapter (Section 10) |
-| Vol. 3: 14 Ray tracing preview | in full on 26 October (decision 40), as a preview: Bevy at the head of pull request #26306 (MetalFX ray reconstruction) in `volume-3/code/preview/`; Bevy's Solari demo room and Chapter 13's hall in real time, the costs of three sizes and five modes measured offscreen, a guard for the pull request's `Performance`-mode panic | Bevy 0.21, to move to it and rerun everything; whether 0.21 has the denoiser is open (the pull request was open on 26 October, and `metalfx_wgpu` needs a crates.io release first) |
-| Vol. 2: 18 Robots | everything but Copper: robots as devices; Zenoh as a source of the signal layer (liveliness as the link, queries as commands, the application as a queryable); the robot as an entity hierarchy; ROS 2 in one section; the twin as a ROS 2 node through `ros2-client` on DDS and through Zenoh by hand, tested against ROS 2 Lyrical (23 October) | Copper (`cu29` 1.3.1 and `cu-bevymon` 1.3.0 on Bevy 0.19; no 0.20 PR) for its section. Dropped at Volume 2's cutoff in mid-January 2027 if still missing; the chapter stands without it |
-| Vol. 3: 10 Selection | everything but outlines: the highlight derived from hover, selection, alarm and status, drawn with gizmos and materials; click, toggle and box selection; mesh against collider picking, measured; colliders with physics paused | `bevy_mod_outline` (no 0.20 work: no branch, PR or commit since 0.13.0 of 9 July) for the outline section and `ch10_outline_modes`. Dropped at the spring 2027 cutoff if still missing; the chapter stands without it |
-| Vol. 3: 11 Maps, grids | how `f32` runs out, the three remedies, the Web Mercator arithmetic, grids as tile entities with `bevy_ecs_tilemap` 0.20.0, and the closing sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83), with Avian's `f64` next to it; `bevy_slippy_tiles` (no 0.20 work) for the other half of the map tiles and the program `ch11_site_map`. A section whose crate is still missing at the spring 2027 cutoff is dropped |
-| Vol. 3: 12 Particles | in full, on a commit of `bevy_hanabi`'s main, `d277555d` (24 October, after the port's merge commit `77630ff1` and its first fixes), pinned through git | a `bevy_hanabi` release for 0.20, to move to it and rerun every program and test. A pinned commit is not publishable (Section 10) |
-| Vol. 3: 7 Engineering geometry | in full, with its own loaders over `tobj` and `stl_io`, on Avian 0.8.0, and `bevy_obj` 0.20.0 run next to them since 26 October | nothing to publish it. `bevy_stl` is described from its 0.18 release, and its half of the section becomes a program if it releases |
+The Draft boxes block nothing: none changes Chapter 20, and each, once filled, is
+checked against it (Section 10).
+
+**Volume 3**
+
+| Chapter | Status | Waiting for | If it does not come |
+|---|---|---|---|
+| 1 Inspectors from reflection | ready, on `bevy-inspector-egui` 0.38.0 | nothing | |
+| 2 A tool workbench | ready, with its own Fluent loader; `bevy_fluent` 0.16.0 run next to it since 27 October | nothing | |
+| 3 Node graphs | ready | nothing (its optional twin piece, the node-graph editor, is not built) | |
+| 4 Cameras for inspection | ready, on `bevy_panorbit_camera` 0.36.0 | nothing | |
+| 5 Shortcuts and input actions | ready, on `bevy_enhanced_input` 0.27.0 | nothing (the rebinding dialog, a twin piece, is not built) | |
+| 6 Developer tooling | ready, on `bevy_mod_debugdump` 0.17.0 and Avian 0.8.0 | nothing (the schedule graphs, a twin piece, are not built) | |
+| 7 Engineering geometry | ready, with its own loaders; `bevy_obj` 0.20.0 run next to them since 26 October | only an extra: a `bevy_stl` release (no 0.20 work) would make its half of the section a program | `bevy_stl` stays described from its 0.18 release |
+| 8 Shapes as entities | sketch | `bevy_prototype_lyon`: no 0.20 work, last push 22 June (`bevy_vector_shapes` 0.14 is ready) | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
+| 9 Vector scenes with Vello | sketch | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (its port merged on 25 October, not released) | the schematic in lyon only; with both vector crates missing, the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
+| 10 Selection and highlighting | written but for its outline section | `bevy_mod_outline`: no 0.20 work (no branch, pull request or commit since 0.13.0 of 9 July), for the section and `ch10_outline_modes` | the section is dropped at the spring cutoff; the chapter stands without it |
+| 11 Maps, grids and large worlds | written but for two sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83) and `bevy_slippy_tiles` (no 0.20 work), for its half of the map tiles and `ch11_site_map` | a section whose crate is still missing at the spring cutoff is dropped |
+| 12 Flow visualization with GPU particles | written in full on a pinned commit of `bevy_hanabi`'s main, `d277555d` | a `bevy_hanabi` release for 0.20, to move to it and rerun every program and test (a pinned commit is not publishable); two bugs of the chapter's own are not yet reported | the next edition |
+| 13 Realistic views | ready; the scanned hall on `bevy_gaussian_splatting` 9.0.0, with a stand-in scan | nothing (its twin pieces, the path-traced still and the scanned hall, are not built) | |
+| 14 Real-time ray tracing: a preview | written in full as a preview (decision 40), on Bevy at pull request #26306 (`1d8c5af`), in its own workspace | Bevy 0.21, to move to it and rerun the measurements and images; whether 0.21 has the denoiser is open (the pull request has no review, and `metalfx_wgpu` needs a crates.io release) | open |
+| 15 Multi-user tools | ready, on `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0, lightyear 0.31.0 as the comparison | nothing | |
+| 16 Capstone | preliminary (decision 39, 26 October) | the spring cutoff, then a revision: the schematic (Chapters 8 and 9), the outlines (10), the particles on Hanabi's release (12), any optional piece built, any crate update | |
 
 **The twin pieces** of the written chapters were built on 25 October, on
 `volume-2-twin-0.1.0` (decision 36), the release Chapter 20's preliminary version
@@ -1776,24 +1816,6 @@ listing. Not built: Chapter 12's particles (until Hanabi's release), Chapter 10'
 outlines and Chapters 8 and 9's schematic (their crates), Chapter 13's path-traced still
 and scanned hall, Chapter 5's rebinding dialog, Chapter 6's schedule graphs, and the
 optional pieces of Chapters 3 and 11.
-
-**Complete:** Volume 2, Chapters 1 to 17 and 19, all on released crates (Chapter 12's
-mobile robots on 27 October, on `bevy_landmass` 0.13.0 and the Recast crates);
-Volume 3, Chapters 1 to 6, 13 (the scanned hall on 25 October, on
-`bevy_gaussian_splatting` 9.0.0, with a stand-in scan) and 15. Chapter 2 tried
-`bevy_fluent` 0.16.0 on 27 October and keeps its own loader, with the crate next to it. Volume 2, Chapter 17's first build of `ch17-rerun`
-was timed again on 22 October, after the move to Rerun 0.40, into an empty target
-directory: six minutes, where the chapter said four and a half; its `ch17_replay_panel`
-screenshot was retaken the same day and is unchanged (Appendix C).
-
-**Complete but for runs on real hardware** (noted on 25 October): Volume 2's Chapters
-13 to 16 keep nine Draft boxes, each asking for the output of a run that needs a
-device: Chapter 13 a Modbus RTU device on RS-485; Chapter 14 the serial node with an
-SHT40 and a relay wired, the MQTT node with Wi-Fi and a broker, and the Bluetooth node;
-Chapter 15 the epidemic dashboard on a Raspberry Pi 5, locally and over SSH; Chapter 16
-GPIO and I²C on a Pi 4 and a Pi 5, the panel benchmark, a CAN HAT, and `twin2-edge` as
-a service for a shift. None blocks Chapter 20; each, once filled, is checked against it
-(Section 10).
 
 ## 11. The pan-orbit camera
 
@@ -2355,7 +2377,9 @@ Also checked: Bevy's pull request #26306, esp32sim #280 and esp-rs/esp-hal#6587.
   October, so Volume 3, Chapter 14 stays as it is. esp-rs/esp-hal#6587 and esp32sim
   #280 have no reply.
 - **Changed in the plan:** Appendix A.1 and A.2 (four crates added), Sections 1, 5.2,
-  6.1, 6.2, 9.5, 10 and 10.2.
+  6.1, 6.2, 9.5 and 10. At the author's request, Section 10.2 was rewritten as the
+  status of every chapter on 27 October: ready, or waiting, for what, and what happens
+  if it does not come (Volume 2: 18 of 20 ready; Volume 3: 9 of 16).
 
 ### 26 October 2026: Volume 3, Chapter 7, bevy_obj next to the chapter's loader
 
