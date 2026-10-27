@@ -118,10 +118,13 @@ mod pi {
                     Direction::Input => "input",
                     Direction::Output => "output",
                 };
-                let user = if line.used {
-                    format!("used by {}", line.consumer)
-                } else {
+                // A line held by another function, such as I2C, has no consumer.
+                let user = if !line.used {
                     String::new()
+                } else if line.consumer.is_empty() {
+                    "used".to_string()
+                } else {
+                    format!("used by {}", line.consumer)
                 };
                 println!(
                     "  {:>3} {:<14} {direction:<7} {user}",

@@ -785,25 +785,26 @@ a Debian container, with identical reports and the same dashboard behavior. They
 not tried on Windows, where crossterm drives the console. A Raspberry Pi 4 or 5 runs the
 same Linux binaries, only slower, which matters for the drawing budget of the section
 "Two paces". This is `--measure` on a Raspberry Pi 4 Model B (4 GB, 1.8 GHz, 64-bit
-Raspberry Pi OS bookworm), with the course's dev profile, built in an arm64 Debian
-container of the same release (`rust:1.99.1-bookworm`) and copied over:
+Raspberry Pi OS trixie), with the course's dev profile, built in an arm64 Debian
+container (`rust:1.99.1-bookworm`: a binary linked against bookworm's older C library
+runs on trixie too) and copied over:
 
 ```text
-Simulated 368 days without drawing in 0.850 s (2.31 ms per day).
-Drew the 88x26 dashboard after each day: 368 frames, 0.61 ms per frame.
+Simulated 368 days without drawing in 0.835 s (2.27 ms per day).
+Drew the 88x26 dashboard after each day: 368 frames, 0.60 ms per frame.
 Escape sequences: 2870 bytes for the first frame, 285 per frame after it (at most 1185).
 Redrawing at a fixed rate costs, per second of wall-clock time:
    rate   drawing time   share of one core   output
-    1 Hz       0.61 ms            0.06 %      0.3 kB/s
-   10 Hz       6.06 ms            0.61 %      2.9 kB/s
-   30 Hz      18.17 ms            1.82 %      8.6 kB/s
-   60 Hz      36.35 ms            3.63 %     17.1 kB/s
+    1 Hz       0.60 ms            0.06 %      0.3 kB/s
+   10 Hz       6.00 ms            0.60 %      2.9 kB/s
+   30 Hz      18.01 ms            1.80 %      8.6 kB/s
+   60 Hz      36.02 ms            3.60 %     17.1 kB/s
 ```
 
 The byte counts are the laptop's to the byte: they depend on the dashboard, not on the
 machine. The times are eight to nine times the laptop's: in ten runs the simulation took
-2.23 to 2.33 ms per day and a frame 0.60 or 0.61 ms, against 0.26 to 0.29 and 0.07 on
-the laptop the same day. The budget still holds, with ten frames per second at 0.6 % of
+2.23 to 2.32 ms per day and a frame 0.60 ms, against 0.26 to 0.29 and 0.07 on the
+laptop the same day. The budget still holds, with ten frames per second at 0.6 % of
 one core. Tied to the simulation, drawing makes the run a quarter slower, as on the
 laptop, and sends about 100 kB/s instead of almost a megabyte, since the Pi makes fewer
 frames per second. Half of the runs were started with a pseudo-terminal (`ssh -t`) and

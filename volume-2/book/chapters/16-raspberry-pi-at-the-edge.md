@@ -144,10 +144,13 @@ pub fn list_lines() -> Result<()> {
                 Direction::Input => "input",
                 Direction::Output => "output",
             };
-            let user = if line.used {
-                format!("used by {}", line.consumer)
-            } else {
+            // A line held by another function, such as I2C, has no consumer.
+            let user = if !line.used {
                 String::new()
+            } else if line.consumer.is_empty() {
+                "used".to_string()
+            } else {
+                format!("used by {}", line.consumer)
             };
             println!(
                 "  {:>3} {:<14} {direction:<7} {user}",
@@ -158,6 +161,34 @@ pub fn list_lines() -> Result<()> {
     Ok(())
 }
 ```
+
+On a Pi 4 with Raspberry Pi OS trixie, with I²C and SPI on:
+
+```text
+gpiochip0 [pinctrl-bcm2711]: 58 lines
+    0 ID_SDA         input
+...
+    2 GPIO2          input   used
+    3 GPIO3          input   used
+...
+    7 GPIO7          output  used by spi0 CS1
+    8 GPIO8          output  used by spi0 CS0
+...
+   17 GPIO17         input
+...
+   27 GPIO27         input
+...
+gpiochip1 [raspberrypi-exp-gpio]: 8 lines
+    0 BT_ON          output  used by shutdown
+...
+```
+
+Every line of the SoC's block has a name, from the HAT EEPROM's `ID_SDA` to the
+Ethernet's `RGMII_TXD3`, and a second chip holds the board's own lines (Bluetooth,
+Wi-Fi, the power LED). A line that another function holds shows as used: `GPIO2` and
+`GPIO3`, the I²C bus, without a consumer's name, and `GPIO7` and `GPIO8` by the SPI
+driver's chip selects. The `gpiochip4` link exists on the Pi 4 too; the program lists
+the chip once.
 
 ### Inputs, edges and the kernel's timestamp
 
@@ -489,7 +520,11 @@ fn real(bus: &str, count: u32) -> Result<(), String> {
     use linux_embedded_hal::{Delay, I2cdev};
     let i2c = I2cdev::new(bus).map_err(|e| format!("{bus}: {e}"))?;
     let second = || std::thread::sleep(std::time::Duration::from_secs(1));
-    measure(i2c, Delay, count, second).map_err(|e| format!("{bus}: {e:?}"))
+    measure(i2c, Delay, count, second).map_err(|e| match e {
+        // The operating system's reason, as for opening the bus.
+        sht4x::Error::I2c(e) => format!("{bus}: {e}"),
+        e => format!("{bus}: {e:?}"),
+    })
 }
 ```
 
@@ -527,22 +562,20 @@ SHT40 at 0x44, serial number 0x0b4f33c1
 ```
 
 The serial number is worth reading at startup: it proves that the bus, the address and
-the chip all answer, before the first value matters. Without a sensor, or on a machine
-whose kernel has no I²C bus, the program fails with the operating system's reason
-(`/dev/i2c-1: No such file or directory`, in an arm64 container). Two Pi-specific
-pitfalls: Raspberry Pi OS's `i2c-sensor` overlay can bind the kernel's own `sht4x`
-driver to the chip, after which user space cannot claim the address, and the kernel
-offers the values in `/sys/class/hwmon` instead; and SPI devices that have a kernel
-driver, such as the CAN controller below, are used through that driver, not through
-`/dev/spidev`.
+the chip all answer, before the first value matters. Without a sensor, or without an I²C
+bus, the program fails with the operating system's reason: on a Pi 4 with nothing on
+the bus, `/dev/i2c-1: EIO: I/O error`; with I²C off, or in an arm64 container,
+`/dev/i2c-1: No such file or directory (os error 2)`. Two Pi-specific pitfalls:
+Raspberry Pi OS's `i2c-sensor` overlay can bind the kernel's own `sht4x` driver to the
+chip, after which user space cannot claim the address, and the kernel offers the values
+in `/sys/class/hwmon` instead; and SPI devices that have a kernel driver, such as the
+CAN controller below, are used through that driver, not through `/dev/spidev`.
 
 > [!IMPORTANT]
-> **Draft:** On a Pi 4 and a Pi 5 with Raspberry Pi OS (trixie), run `ch16_gpio --list`
-> and copy the header chip's first line and lines 17 and 27 to the section "Lines by
-> name". Wire a light barrier to GPIO17 and a relay module to GPIO27, run
-> `ch16_gpio --for 30`, and copy a few `part` lines with their "read ... ms later"
-> delays to the section on `gpio-sim`. Connect an SHT40 to GPIO2 and GPIO3, run
-> `ch16_i2c_sensor`, and copy its output here.
+> **Draft:** On a Pi 4 with Raspberry Pi OS (trixie), wire a light barrier to GPIO17
+> and a relay module to GPIO27, run `ch16_gpio --for 30`, and copy a few `part` lines
+> with their "read ... ms later" delays to the section on `gpio-sim`. Connect an SHT40
+> to GPIO2 and GPIO3, run `ch16_i2c_sensor`, and copy its output here.
 
 ## The gateway
 
@@ -1474,10 +1507,10 @@ Wayland, where X11 programs run through XWayland; Bevy's `wayland` feature would
 the Pi's Wayland libraries at build time, which a cross build does not have.
 
 > [!IMPORTANT]
-> **Draft:** Run `ch16_panel_bench --features panel` (release build) on a Pi 4 and a
-> Pi 5 with Raspberry Pi OS's desktop, at 800x480 on the Touch Display and at
-> 1920x1080 on HDMI (`--size 1920x1080`), and copy the four pairs of lines here, with
-> the adapter line Bevy logs at startup.
+> **Draft:** Run `ch16_panel_bench --features panel` (release build) on a Pi 4 with
+> Raspberry Pi OS's desktop (trixie), at 800x480 on the Touch Display and at
+> 1920x1080 on HDMI (`--size 1920x1080`), and copy both pairs of lines here, with the
+> adapter line Bevy logs at startup.
 
 If the numbers are poor, there are options before giving up on a screen: a 2D panel
 only, a lower resolution, fewer redraws (an operator panel changes a few times a
@@ -1804,7 +1837,7 @@ transceiver, has a driver in `esp-hal` 1.2 for the S3, among the unstable ones (
 for the S31), and it implements the `embedded-can` traits, as `socketcan`'s frames do.
 
 > [!IMPORTANT]
-> **Draft:** With an MCP2515 CAN HAT on a Pi and a second CAN device on the bus (or
+> **Draft:** With an MCP2515 CAN HAT on a Pi 4 and a second CAN device on the bus (or
 > `cansend` on another machine), run `ch16_can --for 5` and copy the output here,
 > together with the `dtoverlay` line used.
 
@@ -2130,7 +2163,7 @@ means at least once, which values that carry their own time can afford. At the e
 twin left cleanly and said `offline`.
 
 > [!IMPORTANT]
-> **Draft:** Install `twin2-edge` as a service on a Pi 4 and a Pi 5 (Raspberry Pi OS,
+> **Draft:** Install `twin2-edge` as a service on a Pi 4 (Raspberry Pi OS trixie,
 > Mosquitto with `ch16.conf` and `twin2-edge.conf`), with the `twin2-node` firmware of
 > Chapter 14 on an ESP32 at a real station, for one shift. Copy here the shadow table
 > from the journal, the service's resident memory and CPU load, and

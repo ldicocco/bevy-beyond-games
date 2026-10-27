@@ -91,7 +91,11 @@ fn real(bus: &str, count: u32) -> Result<(), String> {
     use linux_embedded_hal::{Delay, I2cdev};
     let i2c = I2cdev::new(bus).map_err(|e| format!("{bus}: {e}"))?;
     let second = || std::thread::sleep(std::time::Duration::from_secs(1));
-    measure(i2c, Delay, count, second).map_err(|e| format!("{bus}: {e:?}"))
+    measure(i2c, Delay, count, second).map_err(|e| match e {
+        // The operating system's reason, as for opening the bus.
+        sht4x::Error::I2c(e) => format!("{bus}: {e}"),
+        e => format!("{bus}: {e:?}"),
+    })
 }
 // ANCHOR_END: real
 

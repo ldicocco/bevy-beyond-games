@@ -185,9 +185,9 @@ the same day: the ESP32-S3, and an emulator for the firmware. 35 to 38 were deci
 25 October: the capstone before the cutoff, the twin's tags, the bounds between the
 two modes, and how Volume 3's code reaches a tag; 39 on 26 October, Volume 3's capstone
 before its cutoff, and 40 the same day, a preview chapter on real-time ray tracing,
-Volume 3's Chapter 14, which renumbered the two chapters after it. The remaining
-questions are in Section 13. Chapter
-numbers below are the current ones, per volume.
+Volume 3's Chapter 14, which renumbered the two chapters after it; 41 on 27 October,
+the Raspberry Pi examples on a Pi 4 with trixie. The remaining questions are in
+Section 13. Chapter numbers below are the current ones, per volume.
 
 | # | Decision |
 |---|---|
@@ -229,6 +229,7 @@ numbers below are the current ones, per volume.
 | 38 | Volume 3's twin pieces are **a workspace of their own**, `volume-3/code/twin/`, whose path dependencies point into **an export of the tag** that `tools/twin_release.py` makes (`git archive`, not committed). Chosen on 25 October over a git dependency on the repository, which Cargo would clone (455 MiB packed) for every reader, even to build a chapter's crate, and over path dependencies from the chapters' workspace, which would make the export a setup step for the whole volume. |
 | 39 | Volume 3's capstone is **written in a preliminary version before the cutoff** (26 October), on the twin's release 0.1.0, as asked by the author after decision 35's example; whenever a Volume 3 chapter is written or changed, Chapter 16 is checked and updated with it, and it is revised after the spring 2027 cutoff. Capstones may be substantially longer than other chapters. |
 | 40 | Volume 3 gets **Chapter 14, *Real-Time Ray Tracing: A Preview*** (26 October, the author's request after the MetalFX trial of `realistic-rendering-proposal.md`, Section 5.2): Solari's real-time lighting with MetalFX ray reconstruction, on Bevy at the head of its pull request #26306 (commit `1d8c5af`), in a workspace of its own, `volume-3/code/preview/`; it renders both Bevy's Solari demo room and Chapter 13's hall, and no length rule applies to it. Multi-User Tools becomes Chapter 15 and the capstone Chapter 16 (crate `ch15-multi-user`; Appendix C keeps the numbers of its time). It is the series' only code on an unreleased Bevy: when Bevy 0.21 is released the workspace moves to it, and if 0.21 has no MetalFX denoiser, the author decides at the spring 2027 cutoff whether the chapter stays a pinned preview or waits for a later edition. |
+| 41 | The Raspberry Pi examples are **run on a Raspberry Pi 4 with 64-bit Raspberry Pi OS trixie** (27 October, the author's decision after Chapter 15's measurement and Chapter 16's runs without new hardware showed that a Pi 4 is enough): no Pi 5 is needed. The chapters still say where a Pi 5 differs (the RP1 I/O controller, VideoCore VII, PCIe), from documentation and sources; Chapter 16's Draft boxes ask for a Pi 4 only. |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Volume 1's Chapter 27 includes.
@@ -354,7 +355,8 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   Bluetooth waits for `esp-radio`, flashing for an `espflash` release after 4.6. The C3
   and C6 builds were dropped.
 - **15:** firmware means ESP32 only, so `embassy-rp` and the Pico drop out. The Pi
-  chapters assume a Linux board of the Pi 4 or Pi 5 class.
+  chapters assume a Linux board of the Pi 4 or Pi 5 class; their examples run on a Pi 4
+  with trixie (decision 41).
 - **16:** readers need no ROS 2 installation. Volume 2, Chapter 18 explains enough of ROS 2
   (nodes, topics, message types) to exchange messages with a ROS 2 system, and points
   to `r2r` and `rclrs` for teams that build on ROS 2.
@@ -1775,8 +1777,8 @@ nothing in Volume 2; in Volume 3, the optional twin pieces that need no missing 
 | 12 Vehicles and routing | ready since 27 October: the mobile robots on `bevy_landmass` 0.13.0 and the Recast crates | nothing; `vleue_navigator` (still on Bevy 0.19) is described from its source | |
 | 13 Industrial protocols | ready but for one Draft box | a run with a Modbus RTU device on RS-485 | |
 | 14 ESP32 nodes | ready but for three Draft boxes | runs on the S3: the serial node with an SHT40 and a relay, the MQTT node with Wi-Fi and a broker, the Bluetooth node. Also esp32sim, from GitHub at `f1b5c5d5` until a release has the fixes (CPENABLE still set from the host, #280) | |
-| 15 Terminal dashboards | ready since 27 October: `--measure` run on a Raspberry Pi 4 (in place of the Pi 5 the Draft box asked for) | nothing | |
-| 16 Raspberry Pi at the edge | ready but for four Draft boxes | GPIO and I²C on a Pi 4 and a Pi 5, the panel benchmark, a CAN HAT, `twin2-edge` as a service for a shift | |
+| 15 Terminal dashboards | ready since 27 October: `--measure` run on a Raspberry Pi 4 with trixie (decision 41) | nothing | |
+| 16 Raspberry Pi at the edge | ready but for four Draft boxes, which ask for a Pi 4 with trixie only (decision 41); on the author's Pi 4, on trixie since 27 October: the binaries, I²C and SPI on, the `--list` part of the GPIO box filled | GPIO and I²C wired (a light barrier, a relay module, an SHT40), the panel benchmark on the Touch Display and on HDMI, a CAN HAT and a second CAN device, `twin2-edge` as a service for a shift with the S3 at a station | |
 | 17 Recording and replay | ready | nothing | |
 | 18 Robots | written but for its Copper section (Zenoh and ROS 2 in full, 23 October) | Copper: `cu29` 1.3.1 and `cu-bevymon` 1.3.0 on Bevy 0.19.1, master too; no 0.20 pull request | the section is dropped at the January cutoff; the chapter stands without it |
 | 19 Virtual commissioning | ready, on Avian 0.8.0, with OpenPLC Runtime 4.3.1 | nothing | |
@@ -2223,6 +2225,120 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 27 October 2026: the Pi 4 on trixie, Chapters 15 and 16 again
+
+For decision 41 the author chose an in-place upgrade of the Pi 4 over a fresh card, and
+asked for Raspberry Pi Connect and password-free `sudo` afterwards.
+
+- **The upgrade:** Raspberry Pi supports only a clean install; an engineer's forum post
+  ("Upgrading a bookworm image to trixie", forums.raspberrypi.com, topic 392376, 2
+  October 2025) gives the steps, run as a transient systemd service with a log, so that
+  a dropped SSH session could not stop it: bookworm brought up to date, the sources
+  changed to trixie, `raspberrypi-ui-mods` purged, the post's `full-upgrade` (1,360
+  upgraded, 427 new, 294 removed, 1,588 MB), then `rpd-wayland-all rpd-x-all`. That
+  last step stopped at a conffile prompt with no terminal
+  (`/etc/xdg/autostart/xcompmgr.desktop`, written by the bookworm image's script, now
+  in `rpd-x-core`; the package's version starts `/usr/bin/cmstart`, the old one a
+  bookworm `raspi-config` script): `dpkg --configure -a --force-confnew`, after which
+  `dpkg --audit` was clean. One transient `systemctl` error (`libcrypto.so.3`) during
+  the OpenSSL switch, without consequence. About 50 minutes in all. Before it,
+  `/etc`, `/boot/firmware`, the home directory and the package list were copied to
+  the Mac (the session's scratch folder).
+- **After the reboot** (the first boot took several minutes, the next 16.6 s): Debian
+  13.7, kernel 6.18.50, glibc 2.41, Mesa 26.2.2, no failed units, Wi-Fi, SSH, the
+  labwc desktop with autologin, I²C and SPI still on. Password-free `sudo` needed no
+  repair: `raspberrypi-sys-mods` moves `010_pi-nopasswd` aside while it unpacks and
+  back when it configures, which is why `sudo` asked for a password mid-upgrade.
+  The 6.12.96 kernel and a few packages remain for `apt autoremove`.
+- **Raspberry Pi Connect:** `rpi-connect` 2.14.0 came with the bookworm image and was
+  already signed in to a Raspberry Pi ID; `rpi-connect on`, and lingering for `ludic`,
+  so that the remote shell does not need a desktop login. `rpi-connect doctor`: all
+  checks pass, screen sharing and the remote shell allowed.
+- **Chapter 15:** `--measure` again, ten runs (half with `ssh -tt`): 2.23 to 2.32 ms per
+  day, 0.60 ms per frame, the same as on bookworm; a run a minute after boot, still
+  busy, was 2.40 and 0.63 and is left out. The chapter's output block and its sentence
+  now say trixie; the binary is still the one built in `rust:1.99.1-bookworm`.
+- **Chapter 16:** the I²C messages are unchanged (`EIO: I/O error`, `No such file or
+  directory (os error 2)`), and so is `ch16_can` without a HAT; on `vcan0` the values
+  are the same and the median 45 us. Kernel 6.18 reports `GPIO2` and `GPIO3` as used,
+  with I²C on, with an empty consumer, which `--list` printed as `used by `; it now
+  prints `used` (anchor `list_lines`, which the chapter shows). The `--list` part of
+  the GPIO box is filled: "Lines by name" shows the output and a paragraph, and the box
+  keeps the wired parts. The panel benchmark on the headless output: Panel2d 16.5 ms
+  (0/300 late) as before, Scene3d 31 and 54 ms in two runs, still not for the box.
+- **Checks:** `cargo fmt --check`; clippy on `ch16-raspberry-pi --examples` in the arm64
+  container (none); `build_book.py check` (74 files, no errors) and `all --volume 2`.
+  Chapter 20 is unchanged.
+- **Changed in the plan:** Section 10.2's rows for Chapters 15 and 16.
+
+### 27 October 2026: decision 41, the Pi examples on a Pi 4 with trixie
+
+After the Pi 4 runs of Chapters 15 and 16, the author decided that a Pi 4 is enough:
+the Raspberry Pi examples run on a Pi 4 with Raspberry Pi OS trixie, and no Pi 5 is
+needed (decision 41, Section 2).
+
+- **Text changed:** Volume 2, Chapter 16's four Draft boxes ask for a Pi 4 with trixie:
+  the Pi 5 dropped from the GPIO and I²C box, the panel benchmark's (two pairs of
+  lines instead of four) and the edge twin's; the CAN box names the Pi 4. The chapter's
+  comparisons with the Pi 5 (RP1, VideoCore VII, PCIe, the module parameter of both pin
+  controllers) stay, since readers may have either board. Chapter 15 says bookworm,
+  where it was measured; it is measured again once the Pi runs trixie.
+- **Not yet:** the author's Pi 4 still runs bookworm (Raspberry Pi OS of 19 November
+  2024); how it gets trixie is the author's choice.
+- **Checks:** `build_book.py check` and `all --volume 2`. Chapter 20 names no Pi model
+  and is unchanged.
+- **Changed in the plan:** Section 2 (decision 41, its note under 15, the introduction),
+  Section 10.2's rows for Chapters 15 and 16.
+
+### 27 October 2026: Volume 2, Chapter 16 on the Pi 4, without new hardware
+
+After Chapter 15's measurement, the author asked for what can be done for Chapter 16's
+four Draft boxes without new hardware, on the same Pi 4 (bookworm, nothing on its pins,
+no monitor). The boxes themselves stay open.
+
+- **Builds:** the chapter's own commands, `cargo zigbuild --release --target
+  aarch64-unknown-linux-gnu.2.36`: the five slim examples in 25 s, `ch16_panel_bench`
+  (`--features panel`) in 1 min 40 s, `twin2-edge` with `twin2-sim-node` in 1 min 12 s.
+  Each printed the linker warning the chapter calls harmless. On the Pi, `ldd` lists
+  only the C library and `libm` for all eight, as the chapter says of the panel. Copied
+  with the `deploy` files of both crates to `~/bevy-book/ch16/`.
+- **I²C and SPI on:** `raspi-config nonint do_i2c 0` and `do_spi 0` (the two `dtparam`
+  lines uncommented, `i2c-dev` in `/etc/modules`; the old file kept as
+  `config.txt.before-i2c-spi`), then a reboot (SSH back after 25 s): `/dev/i2c-1`,
+  `/dev/spidev0.0` and `0.1`.
+- **`ch16_gpio --list`:** `gpiochip0 [pinctrl-bcm2711]: 58 lines`, `17 GPIO17 input`,
+  `27 GPIO27 input`; after SPI, GPIO7 and GPIO8 `used by spi0 CS1` and `CS0`. Raspberry
+  Pi OS's `gpiochip4` link exists on the Pi 4 too; gpiocdev lists the chip once.
+  `STATUS_LED_G_CLK` (16 characters) overflows the name column of 14; not changed, since
+  widening it changes the VM's output in the chapter.
+- **`ch16_i2c_sensor` with nothing on the bus** printed
+  `I2c(I2CError { err: Errno(5) })`: `real` formatted `sht4x`'s error, which has no
+  `Display`, with `{:?}`. Now its I²C variant is shown with the HAL error's `Display`:
+  `/dev/i2c-1: EIO: I/O error`; a missing bus stays `No such file or directory (os error
+  2)`. The listing (anchor `real`) and the chapter's sentence after the simulated run
+  changed.
+- **`ch16_can`:** without a HAT, `cannot open can0: No such device (os error 19)`, as in
+  the VM. On `vcan0` with `--simulate-drive --for 3`, the VM's values line for line, 33
+  frames, and from the kernel's stamp to the program a median of 14 us (the emulated VM:
+  1646 us). `vcan0` and the module removed afterwards.
+- **`ch16_panel_bench`, not for the box:** labwc runs a headless output (`NOOP-1`,
+  1920x1080) without a monitor, and the program ran there through Xwayland. Adapter
+  `V3D 4.2.14.0`, driver V3DV Mesa 24.2.8; Bevy disables SSAO
+  (`max_storage_textures_per_shader_stage`) and environment-map generation (no compute).
+  800x480, two runs: Panel2d 16.44 and 16.45 ms (61 fps, 0/300 late), Scene3d 24.99
+  and 25.33 ms (39 to 40 fps, 126 and 134/300 late). 1920x1080: Panel2d 85 ms (12 fps),
+  Scene3d 63 ms in one run and 164 ms in another, every frame late; a third run passed
+  90 s and was stopped. A virtual output is no display, so the box still needs the
+  Touch Display and HDMI.
+- **Not done:** everything that needs wiring, a Pi 5, real displays, a CAN HAT, the S3
+  at a station or a shift; Mosquitto is not installed (bookworm has 2.0.11, the
+  chapter's text 2.0.21 on trixie), pending the author's choice of system.
+- **Checks:** `cargo fmt --check`; clippy on `ch16-raspberry-pi --examples` in an arm64
+  `rust:1.99.1-bookworm` container (none); `ch16_i2c_sensor --simulated` on the Mac;
+  `build_book.py check` (74 files, no errors) and `all --volume 2`. Chapter 20 does not
+  use the example and is unchanged.
+- **Changed in the plan:** Section 10.2's row for Chapter 16.
 
 ### 27 October 2026: Volume 2, Chapter 15's measurement on a Raspberry Pi 4
 
