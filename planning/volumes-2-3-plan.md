@@ -2270,6 +2270,15 @@ asked for Raspberry Pi Connect and password-free `sudo` afterwards.
 - **Checks:** `cargo fmt --check`; clippy on `ch16-raspberry-pi --examples` in the arm64
   container (none); `build_book.py check` (74 files, no errors) and `all --volume 2`.
   Chapter 20 is unchanged.
+- **Afterwards, the Pi dropped off the Wi-Fi** (no ping, no SSH, Connect refused) until
+  the author power-cycled it, about 20 minutes after the upgrade's reboot. The cause is
+  unknown: trixie's `raspberrypi-sys-mods` keeps the journal in RAM
+  (`40-rpi-volatile-storage.conf`, `Storage=volatile`), so that boot's logs were lost.
+  The Pi now keeps them (`/etc/systemd/journald.conf.d/50-persistent-storage.conf`,
+  `SystemMaxUse=200M`), and Wi-Fi power saving, which the driver had on, is off for the
+  FRITZ!Box connection (`802-11-wireless.powersave 2`), a common cause of a Pi falling
+  off the Wi-Fi. Chapter 16's paragraph on SD cards said that keeping logs in RAM is an
+  option; on trixie it is the default, and the paragraph now says so and what it costs.
 - **Changed in the plan:** Section 10.2's rows for Chapters 15 and 16.
 
 ### 27 October 2026: decision 41, the Pi examples on a Pi 4 with trixie

@@ -935,10 +935,14 @@ feature, turn into a clean exit. `systemd-analyze verify ch16-gateway.service` (
 
 SD cards wear out under constant small writes, and a Pi in a cabinet writes all the
 time unless you decide otherwise. Debian's Mosquitto logs to a file under `/var/log`,
-the journal may keep logs on the card, and recordings and persistence files grow. Put
-what must survive a power cut on an SSD (the Pi 5 has a PCIe connector for one; a Pi 4
-boots from USB), keep logs in RAM (`Storage=volatile` in `journald.conf`) or send them
-off the board, and choose Mosquitto's `autosave_interval` with the card in mind.
+and recordings and persistence files grow. The journal is the exception: Raspberry Pi
+OS trixie keeps it in RAM (`Storage=volatile`, in `raspberrypi-sys-mods`'
+`40-rpi-volatile-storage.conf`), which spares the card but loses the logs at every power
+cut, including those of whatever caused it. A drop-in in `/etc/systemd/journald.conf.d/`
+with `Storage=persistent` and a `SystemMaxUse` keeps them, at the price of the writes.
+Put what must survive a power cut on an SSD (the Pi 5 has a PCIe connector for one; a
+Pi 4 boots from USB), send logs off the board where you can, and choose Mosquitto's
+`autosave_interval` with the card in mind.
 
 ## CAN with `socketcan`
 
