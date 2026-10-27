@@ -1,9 +1,11 @@
 //! Localization with Project Fluent: translation files as assets, a
 //! fallback chain to English, plurals, numbers, and pseudo-localization.
 //!
-//! `bevy_fluent`, the Bevy plugin for Fluent, has no release for Bevy 0.20
-//! yet, so this module does its job with `fluent-bundle` directly, which
-//! does not depend on Bevy at all.
+//! `bevy_fluent`, the Bevy plugin for Fluent, had no release for Bevy 0.20
+//! when this module was written, so it does that job with `fluent-bundle`
+//! directly, which does not depend on Bevy at all. It keeps doing it next
+//! to `bevy_fluent` 0.16 (`ch02_bevy_fluent`): English compiled in, bundles
+//! without isolation marks, and pseudo-localization.
 
 use std::borrow::Cow;
 use std::collections::HashMap;

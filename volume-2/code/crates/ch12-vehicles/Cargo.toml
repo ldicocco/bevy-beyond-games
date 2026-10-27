@@ -19,6 +19,15 @@ avian2d = { workspace = true, features = ["2d", "parry-f32", "parallel"] }
 # written for the twin's physical mode.
 twin2-physics = { path = "../twin2-physics" }
 # ANCHOR_END: crates
+# ANCHOR: navigation_crates
+# Free navigation for the mobile robots: Recast builds the navigation mesh
+# from the hall's static Avian colliders, and landmass plans and steers on
+# it. Only this chapter uses them, so they are not workspace dependencies.
+bevy_rerecast = { version = "0.6.0", default-features = false }
+avian_rerecast = "0.7.0"
+bevy_landmass = "0.13.0"
+landmass_rerecast = "0.4.0"
+# ANCHOR_END: navigation_crates
 
 [features]
 screenshots = ["bevy/bevy_ci_testing"]

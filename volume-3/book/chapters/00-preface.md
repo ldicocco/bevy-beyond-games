@@ -109,7 +109,9 @@ the volume's cutoff for crates, and follows the other chapters as they change. C
 `bevy_hanabi` from a commit of its main after the port to Bevy 0.20, because its release for
 Bevy 0.20 was not out when the chapter was written. Chapter 7 writes its own loaders for
 STL and OBJ files, because the crates that load them had no Bevy 0.20 release; it runs
-`bevy_obj`, released for Bevy 0.20 on 25 October, next to its own loader. Chapter
+`bevy_obj`, released for Bevy 0.20 on 25 October, next to its own loader. Chapter 2
+loads its translations with a loader of its own over `fluent-bundle`, for the same
+reason, and runs `bevy_fluent`, released for Bevy 0.20 on 26 October, next to it. Chapter
 11 is written up to the crates that had none: its sections on `big_space` and map tiles
 remain sketches. Chapter 10 highlights with gizmos and materials, and its section on
 outlines waits for `bevy_mod_outline`. Chapter 13 uses nothing but Bevy, except in its last

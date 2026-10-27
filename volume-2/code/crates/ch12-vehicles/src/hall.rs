@@ -88,6 +88,16 @@ pub fn plan() -> TrackPlan {
 }
 // ANCHOR_END: plan
 
+/// Where a node of the network is on the floor plan, by name.
+pub fn at(name: &str) -> Vec2 {
+    plan()
+        .nodes
+        .into_iter()
+        .find(|(n, ..)| *n == name)
+        .unwrap_or_else(|| panic!("no node named {name}"))
+        .1
+}
+
 pub const WAIT_K: [&str; 5] = ["WK1", "WK2", "WK3", "WK4", "WK5"];
 pub const JUNCTION_K: [&str; 5] = ["JK1", "JK2", "JK3", "JK4", "JK5"];
 pub const PARKING: [&str; 5] = ["K1", "K2", "K3", "K4", "K5"];
@@ -110,9 +120,27 @@ pub const WALLS: [(Vec2, Vec2); 6] = [
     (Vec2::new(-0.2, 6.0), Vec2::new(1.6, 0.8)),
 ];
 
+// ANCHOR: blocks
+/// What stands inside the loop: two blocks of shelving, with the cross
+/// aisle between them, as rectangles on the floor plan (center, size), m.
+/// The track-guided vehicles never leave their lanes, which keep 1.5 m from
+/// the blocks, so the hall of their programs leaves the blocks out; vehicles
+/// that plan their own paths need them.
+pub const BLOCKS: [(Vec2, Vec2); 2] = [
+    (Vec2::new(10.0, 7.75), Vec2::new(9.0, 8.5)),
+    (Vec2::new(19.875, 7.75), Vec2::new(5.25, 8.5)),
+];
+/// The blocks' height, m.
+pub const BLOCK_HEIGHT_M: f32 = 2.0;
+// ANCHOR_END: blocks
+
 /// One of the hall's walls, with its size on the floor plan.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct Wall(pub Vec2);
+
+/// One of the blocks inside the loop, with its size on the floor plan.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct Block(pub Vec2);
 
 /// A pickup dock's timetable: a full tote every `every_s` seconds, the next
 /// at `next_s`.

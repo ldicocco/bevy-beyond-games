@@ -4,6 +4,7 @@
 //!   a dispatcher hands to vehicles.
 //! - `corridor`: a corridor where two vehicles meet head-on.
 //! - `floor2d`: the same vehicles on `avian2d` bodies, for the fleet study.
+//! - `amr`: mobile robots that plan their own paths on a navigation mesh.
 //! - `headless_app` and `headless_app_2d`: the hall without a window, in 3D
 //!   with `avian3d` (the twin's physics) or as a 2D floor plan.
 //!
@@ -19,6 +20,7 @@ use twin2_physics::vehicles::body::{VehicleBodyPlugin, vehicle_body, world_at};
 use twin2_physics::vehicles::traffic::ReservePolicy;
 use twin2_physics::vehicles::{Vehicle, VehicleStats, VehiclesPlugin, parked_at};
 
+pub mod amr;
 pub mod corridor;
 pub mod floor2d;
 pub mod hall;
@@ -142,6 +144,56 @@ pub fn hall_2d(app: &mut App, vehicles: usize, totes_every_s: Option<f64>) {
     commands.insert_resource(nodes);
     world.flush();
 }
+
+// ANCHOR: hall_amr
+/// The hall for mobile robots: its floor, walls and the blocks inside the
+/// loop as static bodies, for Recast, and one robot for each list of stops,
+/// standing at its first stop and heading for its second. Needs
+/// `amr::AmrPlugin` besides what `hall_3d` needs. Returns the robots.
+pub fn hall_amr(app: &mut App, robots: &[(&str, Vec<Vec2>)]) -> Vec<Entity> {
+    use avian3d::prelude::*;
+    let world = app.world_mut();
+    let mut commands = world.commands();
+    commands.spawn(amr::floor(Vec2::new(14.0, 7.0), Vec2::new(31.0, 19.0)));
+    for (center, size) in WALLS {
+        commands.spawn((
+            Name::new("wall"),
+            hall::Wall(size),
+            RigidBody::Static,
+            Collider::cuboid(size.x, 1.2, size.y),
+            Transform::from_translation(world_at(center, 0.6)),
+        ));
+    }
+    for (center, size) in hall::BLOCKS {
+        commands.spawn((
+            Name::new("block"),
+            hall::Block(size),
+            amr::block(center, size, hall::BLOCK_HEIGHT_M),
+        ));
+    }
+    let archipelago = commands.spawn(amr::archipelago()).id();
+    let vehicle = Vehicle::TOTE_CARRIER;
+    let robots = robots
+        .iter()
+        .map(|(name, stops)| {
+            let mut robot = amr::Amr::new(stops.clone());
+            robot.next = 1;
+            let agent = amr::amr_agent(archipelago, &robot, &vehicle);
+            commands
+                .spawn((
+                    Name::new(name.to_string()),
+                    vehicle,
+                    vehicle_body(&vehicle, stops[0], 0.0),
+                    robot,
+                    agent,
+                ))
+                .id()
+        })
+        .collect();
+    world.flush();
+    robots
+}
+// ANCHOR_END: hall_amr
 
 /// `count` tote carriers, parked in K1, K2 and so on.
 fn spawn_fleet<B: Bundle>(

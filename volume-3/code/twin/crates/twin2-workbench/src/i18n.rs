@@ -1,6 +1,6 @@
 //! The workbench in English and German, with Project Fluent (Chapter 2's
-//! `i18n`, through `fluent-bundle`, since `bevy_fluent` has no release for
-//! Bevy 0.20).
+//! `i18n`, through `fluent-bundle`; Chapter 2 keeps it next to
+//! `bevy_fluent` 0.16, which cannot compile a language in).
 //!
 //! Chapter 2 loads its translations as assets and follows edits to them;
 //! the twin's workbench compiles both of its languages in, so that it has

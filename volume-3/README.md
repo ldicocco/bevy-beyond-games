@@ -23,7 +23,9 @@ Bevy's built-in camera and on `bevy_panorbit_camera`, released for Bevy 0.20 on 
 October. Chapter 7 writes its own STL and OBJ loaders, since neither `bevy_obj` nor
 `bevy_stl` had a Bevy 0.20 release when it was written; it compares them with
 `bevy_obj`, released for Bevy 0.20 on 25 October (a development dependency of its
-programs), and with `bevy_stl`, which still has none. Chapters 6
+programs), and with `bevy_stl`, which still has none. Chapter 2 localizes through its
+own loader over `fluent-bundle` and compares it with `bevy_fluent`, released for Bevy
+0.20 on 26 October (a development dependency of one program). Chapters 6
 and 7 use Avian 0.8, its release for Bevy 0.20, as Volume 2 does, and Chapter 12 builds
 `bevy_hanabi` from a commit of its main after the port to Bevy 0.20, until its release.
 Chapter 15 runs one line over `bevy_replicon` with its renet2 and quinnet transports and

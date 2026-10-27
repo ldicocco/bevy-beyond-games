@@ -190,7 +190,7 @@ nothing can fall back into it.
 | Volume 2's twin (Volume 1's interface) | This version | Chapter | On 26 October |
 |---|---|---|---|
 | A hand-built inspector panel (Feathers) | `bevy-inspector-egui` in a tab, read-only | 1 | built |
-| KPI dashboard, alarm list, signal panel | a docked egui workbench; `rfd` dialogs; English and German | 2 | built; Fluent through `fluent-bundle`, since `bevy_fluent` has no 0.20 release |
+| KPI dashboard, alarm list, signal panel | a docked egui workbench; `rfd` dialogs; English and German | 2 | built; Fluent through `fluent-bundle`, kept after `bevy_fluent`'s release (Chapter 2) |
 | A mouse-only mapping for the built-in camera | the built-in camera with touch input | 4 | built |
 | Keys read directly (Space pauses) | input actions for every command, with `bevy_enhanced_input` | 5 | built; no rebinding dialog yet |
 | A BRP server with a custom method | console commands, `twin/command`, `bevy_brp_extras` | 6 | built; no schedule graphs yet |
@@ -644,11 +644,12 @@ days after, the input actions in six, Replicon within a week, renet2's transport
 eight, the inspector in nine and Avian in twelve. Five pieces met a crate without a
 release for 0.20: three took a fallback, and two wait.
 
-- **Localization:** `bevy_fluent` has an open port, called ready by a collaborator on
-  20 October and not merged since. The fallback cost almost nothing: `fluent-bundle`
-  does not depend on Bevy, and an asset loader of twenty lines connects it (Chapter
-  2); the twin's workbench does not even need that, since it compiles its two
-  languages in.
+- **Localization:** `bevy_fluent`'s release came after the tool was built, on 26
+  October (eighteen days), from a contributor's port opened on 12 October. The
+  fallback cost almost nothing: `fluent-bundle` does not depend on Bevy, and an asset
+  loader of twenty lines connects it (Chapter 2); the twin's workbench does not even
+  need that, since it compiles its two languages in, which `bevy_fluent` cannot do.
+  Chapter 2 ran the release next to its loader and keeps the loader; so does the tool.
 - **The mesh loaders:** `bevy_stl` has no 0.20 release, and `bevy_obj`'s came after
   the tool was built, on 25 October (seventeen days). Chapter 7's loaders over `tobj`
   and `stl_io` replaced both, about 700 lines that also convert units and axes, name

@@ -4,11 +4,11 @@
 > **Preliminary, 25 October 2026.** Part IV, second and last chapter. This chapter is
 > written before the volume's cutoff for crates in mid-January 2027, so that Volume 3
 > can build on the twin now: the `twin2-*` crates as it describes them are the twin's
-> release 0.1.0, tagged `volume-2-twin-0.1.0` in the book's repository. Two sections of
-> earlier chapters still wait for crates, Chapter 12's navigation meshes and Chapter
-> 18's Copper; neither adds a piece to the twin. Whenever a chapter of this volume
-> changes, this one is checked with it, and the twin's final release follows the
-> cutoff.
+> release 0.1.0, tagged `volume-2-twin-0.1.0` in the book's repository. One section of
+> an earlier chapter still waits for a crate, Chapter 18's Copper; it adds no piece to
+> the twin, and neither did Chapter 12's mobile robots, written on 27 October. Whenever
+> a chapter of this volume changes, this one is checked with it, and the twin's final
+> release follows the cutoff.
 
 Volume 1 ended with a twin of a five-step machining line: a simulation core with no
 rendering, a 3D view with a hand-built inspector and dashboard, and a headless runner
@@ -924,9 +924,10 @@ kept it workable.
   crates (`chNN-*`) teach with small examples; the twin's crates keep what the twin
   needs, and the chapter's text shows the twin's version in its last section.
 - **No piece needs a crate that might miss a Bevy release, unless the piece is
-  optional.** The vehicles' free navigation and Copper have no Bevy 0.20 release yet,
-  and the twin does without them. A crate that misses the cutoff takes its piece out of the
-  twin, not the twin out of the book.
+  optional.** Copper has no Bevy 0.20 release yet, and the twin does without it.
+  Chapter 12's mobile robots, whose crates came nineteen days after Bevy, stay in the
+  chapter's crate, and the twin's vehicles keep their track. A crate that misses the
+  cutoff takes its piece out of the twin, not the twin out of the book.
 
 The twin's version is the workspace's, 0.1.0, and this preliminary release is tagged
 `volume-2-twin-0.1.0`. Volume 3's crates depend on the twin at that tag and never edit
@@ -962,9 +963,10 @@ its own. The final release, after the cutoff, is 1.0.0.
   times the discrete one per simulated hour. Use it for jams, reach, collisions, the
   cell's sequence, and calibrate the discrete mode from it (Chapter 11).
 - **When you cannot afford to follow Bevy.** Twelve crates and the firmware's move with
-  each Bevy release, and every third-party crate in them must move too (Chapter 12's and
-  Chapter 18's missing sections show what that means). A twin that must run unchanged for
-  years is safer as a smaller program.
+  each Bevy release, and every third-party crate in them must move too (Chapter 18's
+  missing section shows what that means, and Chapter 12's mobile robots waited nineteen
+  days for theirs). A twin that must run unchanged for years is safer as a smaller
+  program.
 
 ## What Volume 3 adds
 

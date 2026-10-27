@@ -1,22 +1,5 @@
 # Chapter 12 · Vehicles and Routing
 
-> [!NOTE]
-> **Partly written, 22 October 2026.** Part II, last chapter. Written: vehicles as
-> kinematic Avian bodies with a differential drive; routing on a track network of edge
-> entities with a `petgraph` cache; traffic by reservations, the deadlock they can cause
-> and the rule that avoids it; a safety scanner's fields; the same hall on `avian2d`, and
-> a fleet study; and the twin's tote carriers, in both modes. Still planned, in sketch
-> form: free navigation on a navigation mesh, with `vleue_navigator` or `bevy_landmass`.
-> Neither has a Bevy 0.20 release or a port merged on its default branch on 22 October
-> 2026 (`vleue_navigator` 0.16.0 is for Bevy 0.19, with a dependency bump open;
-> `bevy_landmass` has a `bevy-0.20` branch on a release candidate, with a draft pull
-> request, #195, unchanged since 20 September). The section is written when one of them
-> has (plan, Section 10). At Volume 2's cutoff in mid-January 2027, if neither has, the
-> section is dropped and the chapter stands on the track-guided vehicles written here.
-> Builds on Volume 1, Chapters 8 (graphs as edge entities), 9 (the fixed timestep) and 12
-> (measuring), and on Chapters 7 (Avian), 9 (the robot cell), 10 (spatial queries and
-> the scanner) and 11 (calibration).
-
 Finished pump housings leave the twin's line through the robot cell of Chapter 9: the
 arm sets each one on a short packing belt, and at its end the packers take it, and it
 is gone. In a plant, the packers fill a tote, and something has to take the full tote
@@ -30,8 +13,9 @@ or a wire in the floor, or markers they read as they pass. Routing one is a sear
 network of track segments, and traffic is managed by reserving segments. Autonomous
 mobile robots (AMRs) move freely across the floor, plan their paths around whatever is
 in the way, and see the hall through laser scanners. This chapter models the first kind
-in full, with a graph of edge entities from Volume 1, Chapter 8, and leaves the second
-to a section that waits for a navigation crate.
+in full, with a graph of edge entities from Volume 1, Chapter 8, and then the second, on
+a navigation mesh that Recast builds from the hall's colliders and `bevy_landmass` plans
+and steers on.
 
 Vehicles also bring together what Part II has built: a body that moves at the fixed step
 (Chapter 7), the scanner of Chapter 10 on something that moves, and the calibration of
@@ -51,6 +35,8 @@ the twin's piece is another, `delivery`.
   avoids it
 - how a simulated safety scanner slows and stops a vehicle in front of an obstacle
 - when `avian2d` is the better model of a hall floor, and how many vehicles a hall needs
+- how to build a navigation mesh from Avian's colliders with Recast, rebuild it when a
+  pallet lands in an aisle, and drive a differential-drive robot on it with landmass
 
 ## Two kinds of vehicle
 
@@ -59,7 +45,7 @@ the twin's piece is another, `delivery`.
 | Follows | a fixed network: tape, wire, floor markers | any free path across the floor |
 | Routing | shortest path on a graph | path planning on a navigation mesh |
 | An obstacle ahead | stops and waits | slows, waits, or plans around it |
-| In this chapter | edge entities (Volume 1, Chapter 8) | planned: `vleue_navigator` or `bevy_landmass` |
+| In this chapter | edge entities (Volume 1, Chapter 8) | Recast and `bevy_landmass` |
 
 The two are not old and new versions of one idea. Track-guided vehicles are
 predictable, which is why many plants keep them for heavy loads on fixed routes: their
@@ -1104,29 +1090,6 @@ fleet managers watch the wait-for graph and send one vehicle elsewhere when a cy
 appears. The hall and the twin's track are laid out that way (Exercise 4 tries the
 other).
 
-## Navigation meshes
-
-> [!NOTE]
-> **Planned:** `vleue_navigator` and `bevy_landmass` have no Bevy 0.20 release or port
-> merged on their default branches on 22 October 2026. This section is written when one
-> of them has, and dropped at Volume 2's cutoff in mid-January 2027 if neither has
-> (plan, Section 10).
-
-Plan:
-- A navigation mesh is the walkable floor as polygons; a path is found across the
-  polygons, then straightened through the edges it crosses.
-- The floor plan comes from the layout configuration (Chapter 1): walls, machines, racks
-  and the line itself as obstacles, inflated by the vehicle's radius.
-- An obstacle that appears (a pallet in an aisle) updates the mesh and triggers a
-  replan.
-- `vleue_navigator` and `bevy_landmass` divide the work differently: how each builds
-  its mesh, whether it reads obstacles from Avian colliders, and whether it steers
-  agents or only returns paths. Pick one after a trial; the chapter shows one, the
-  other in a short comparison.
-- `ch12_mobile_robots` (window): two AMRs on a navigation mesh built from the hall's
-  floor plan, with the scanners of the next section; a pallet dropped into an aisle
-  forces a replan where the AGVs of this chapter stop and wait.
-
 ## Seeing obstacles
 
 A vehicle does not trust its map. A safety laser scanner at its front sweeps a plane a
@@ -1609,6 +1572,395 @@ is for.
 
 ![The hall at 1:40 with a pallet in the top aisle. AGV3 (violet) stands at the pallet with its protective field occupied, holding the lane to the corner beyond it; AGV2 (green) waits at the end of the cross aisle for that lane; AGV1 (blue) leaves its parking place for P1. Pickup docks are orange, drop docks blue, parking places white, waiting points green circles.](../images/screens/ch12_track_agvs.png)
 
+## Mobile robots on a navigation mesh
+
+A mobile robot has no track. It knows the floor as a map, plans a path across it to
+wherever it is sent, and plans again when the map changes. In games and in robotics
+alike, the usual form of that map is a *navigation mesh*: the floor a robot can stand
+on, as convex polygons. A path is found in two steps. A search over the polygons (A*,
+with polygons as nodes) finds which ones the path crosses; then the path is pulled tight
+through the edges between them, so that it runs straight from corner to corner. And
+since a robot's center must stay its radius away from every obstacle, the mesh is not
+the free floor but the free floor shrunk by that radius: a path on the mesh is a path
+the robot fits along.
+
+The plan for this section named two crates, `vleue_navigator` and `bevy_landmass`, and
+waited for one of them to reach Bevy 0.20. `bevy_landmass` did in the night of 27
+October 2026, nineteen days after Bevy, together with the crates it works with. All
+four were ported and published by one person, `landmass`'s author, who also publishes
+the Recast crates:
+
+| Crate | Version | What it does |
+|---|---|---|
+| `bevy_rerecast` | 0.6.0 | builds navigation meshes with `rerecast`, a Rust port of Recast |
+| `avian_rerecast` | 0.7.0 | hands Recast the colliders of Avian's static bodies |
+| `bevy_landmass` | 0.13.0 | plans paths on a mesh and steers agents along them |
+| `landmass_rerecast` | 0.4.0 | turns Recast's mesh into one landmass can use |
+
+Recast is the mesh builder that, as its port's documentation puts it, Unreal, Unity and
+Godot use. It takes triangles, turns them into columns of voxels, finds the tops an
+agent can stand on with enough headroom above, shrinks them by the agent's radius, and
+traces their outlines back into polygons. `avian_rerecast` makes the triangles from the
+colliders of every static body in the world, so the mesh follows the same geometry as
+the scanners' rays. `landmass` searches the mesh with A*, pulls the path tight through a
+funnel, and each step gives every agent a *desired velocity*: toward the next corner of
+its path, bent away from other agents it would meet within half a second. Only this
+chapter's crate uses them:
+
+```toml
+# Free navigation for the mobile robots: Recast builds the navigation mesh
+# from the hall's static Avian colliders, and landmass plans and steers on
+# it. Only this chapter uses them, so they are not workspace dependencies.
+bevy_rerecast = { version = "0.6.0", default-features = false }
+avian_rerecast = "0.7.0"
+bevy_landmass = "0.13.0"
+landmass_rerecast = "0.4.0"
+```
+
+### The hall as Recast sees it
+
+Inside the loop, the hall of the AGVs is empty: the track-guided vehicles never leave
+their lanes, and nothing else needed to stand there. A robot that plans its own path
+must know what stands there, so the robots' hall has two blocks of shelving, with the
+cross aisle between them (`src/hall.rs`):
+
+```rust
+/// What stands inside the loop: two blocks of shelving, with the cross
+/// aisle between them, as rectangles on the floor plan (center, size), m.
+/// The track-guided vehicles never leave their lanes, which keep 1.5 m from
+/// the blocks, so the hall of their programs leaves the blocks out; vehicles
+/// that plan their own paths need them.
+pub const BLOCKS: [(Vec2, Vec2); 2] = [
+    (Vec2::new(10.0, 7.75), Vec2::new(9.0, 8.5)),
+    (Vec2::new(19.875, 7.75), Vec2::new(5.25, 8.5)),
+];
+/// The blocks' height, m.
+pub const BLOCK_HEIGHT_M: f32 = 2.0;
+```
+
+`hall_amr` in `src/lib.rs` spawns the walls and blocks as static bodies, a floor for
+Recast to stand on (the AGVs' hall has none), and the robots. A robot is a tote carrier
+like the AGVs: the same `Vehicle`, body, drive and scanner, with an `Amr` component that
+holds its stops in place of a route, and a landmass agent. The new code is in
+`src/amr.rs`, and most of the trial's time went into its settings:
+
+```rust
+/// What Recast needs to know about the robots and the hall.
+pub fn navmesh_settings() -> NavmeshSettings {
+    NavmeshSettings {
+        // Cells of 0.1 m across and 0.05 m high: fine enough for aisles a
+        // few meters wide and for a pallet's 144 mm.
+        cell_size_fraction: AMR_RADIUS_M / 0.1,
+        cell_height_fraction: AMR_RADIUS_M / 0.05,
+        // Recast's defaults are for people, who step over 0.9 m. A tote
+        // carrier climbs nothing: a pallet must be an obstacle, not a step.
+        walkable_climb: 0.02,
+        // Recast rasterizes surfaces, not solids: inside a closed box it
+        // finds a floor with 2 m of headroom, and another on top. Each block
+        // is marked as no floor, from below the floor to above its top.
+        // (Pallets need no such rule: they are lower than a robot, and
+        // narrower.)
+        area_volumes: BLOCKS
+            .iter()
+            .map(|&(center, size)| not_floor(center, size))
+            .collect(),
+        ..NavmeshSettings::from_agent_3d(AMR_RADIUS_M, AMR_HEIGHT_M)
+    }
+}
+
+/// A volume that marks a rectangle of the floor plan (center, size) as no
+/// floor, at any height. Recast's volumes take the world's x and z.
+fn not_floor(center: Vec2, size: Vec2) -> ConvexVolume {
+    let (min, max) = (center - size / 2.0, center + size / 2.0);
+    ConvexVolume {
+        vertices: [
+            (min.x, min.y),
+            (max.x, min.y),
+            (max.x, max.y),
+            (min.x, max.y),
+        ]
+        .map(|(x, y)| Vec2::new(x, -y))
+        .to_vec(),
+        min_y: -1.0,
+        max_y: BLOCK_HEIGHT_M + 1.0,
+        area: AreaType::NOT_WALKABLE,
+    }
+}
+```
+
+Recast's defaults are made for people, and three of these settings correct them. The
+radius is 0.7 m, the circle a tote carrier sweeps when it turns on the spot plus a
+margin, where Recast assumes 0.3 m. The climb: a person steps up 0.9 m by Recast's
+default, so a pallet, 144 mm high, is a step. With the default, a mesh built with the
+pallet in the aisle is the same 39 polygons as one without it. A tote carrier climbs
+nothing. And the blocks: Recast rasterizes surfaces, not solids, so a closed box is to
+it a room with a floor and a roof. Without the volumes, the mesh has 49 polygons: five
+on the floor inside the blocks, with two meters of headroom, and five on their tops.
+Neither can be reached from the aisles, but both are polygons in the mesh and lines on
+the screen. An area volume over each block marks it as no floor, at any height. A pallet needs none: there is no
+headroom for a robot under it, and its top is narrower than a robot. The cells, last,
+are a tenth of a meter across, where Recast's default of a third of the radius would be
+23 cm, coarse for aisles three meters wide.
+
+### Building the mesh, and building it again
+
+`bevy_rerecast` builds on a thread of Bevy's async compute pool. `generate` returns a
+handle at once and fills it when the build is done; `regenerate` rebuilds into the same
+handle; and each finished build triggers `NavmeshReady`. landmass calls a piece of mesh
+an *island*: the program spawns one for the hall's floor with the first request, holding
+`landmass_rerecast`'s handle, which converts every new build of Recast's mesh into
+landmass's. landmass then drops the paths that crossed the changed island and plans
+them again.
+
+```rust
+/// Builds the mesh once, and again whenever an obstacle came or went. The
+/// island that holds it for landmass is spawned with the first request.
+fn request_navmesh(
+    mut commands: Commands,
+    mut generator: NavmeshGenerator,
+    mut mesh: ResMut<HallNavmesh>,
+    archipelagos: Query<Entity, With<Archipelago3d>>,
+) {
+    match mesh.handle.clone() {
+        None => {
+            let Ok(archipelago) = archipelagos.single() else {
+                return;
+            };
+            let handle = generator.generate(navmesh_settings());
+            commands.spawn((
+                Name::new("hall floor"),
+                Island3dBundle {
+                    island: Island,
+                    archipelago_ref: ArchipelagoRef3d::new(archipelago),
+                    nav_mesh: NavMeshHandle3d(handle.clone()),
+                },
+            ));
+            mesh.handle = Some(handle);
+        }
+        Some(handle) if mesh.stale => {
+            if !generator.regenerate(&handle, navmesh_settings()) {
+                // A build is under way: ask again when it is done.
+                return;
+            }
+        }
+        Some(_) => return,
+    }
+    mesh.stale = false;
+    mesh.requested = Some(Instant::now());
+}
+```
+
+What may come and go carries an `Obstacle` component, and two observers mark the mesh
+stale when one is added or removed. `request_navmesh` runs in `Update`; Recast's plugin
+takes the request in `PostUpdate` of the same frame, runs the backend there, and hands
+the build to a thread. A pallet is an obstacle like any other static body:
+
+```rust
+/// A pallet on the floor at `at`, its long side along the aisle: a static
+/// body, which the scanners see and Recast cuts out of the mesh, and an
+/// `Obstacle`, so that the mesh is rebuilt when it comes and goes.
+pub fn pallet(at: Vec2) -> impl Bundle {
+    (
+        Name::new("pallet"),
+        Obstacle,
+        RigidBody::Static,
+        Collider::cuboid(PALLET.x, PALLET.y, PALLET.z),
+        Transform::from_translation(world_at(at, PALLET.y / 2.0)),
+    )
+}
+```
+
+Two things surprised the trial. `landmass_rerecast` removes Recast's mesh from
+`Assets<Navmesh>` once it has converted it, so a program that wants to count or draw
+Recast's polygons must do so when `NavmeshReady` fires; `HallNavmesh` keeps the counts
+for that reason. And a headless run outpaces the build. A build takes about 10 ms on
+the M4 Pro, less than a step at 64 Hz, but a headless loop runs a step in about a tenth
+of a millisecond, so the robots drove a hundred steps, a second and a half of simulated
+time, on the old mesh. The headless programs and tests wait:
+
+```rust
+/// Waits for a build that is under way, in a headless run. Recast builds on
+/// another thread, in about 10 ms: within a step of a real-time run, but a
+/// headless loop runs a hundred steps in that time, and the robots would
+/// drive on the old mesh all along. Bevy's `PostUpdate` collects a finished
+/// build.
+pub fn finish_builds(app: &mut App) {
+    while app.world().resource::<HallNavmesh>().requested.is_some() {
+        std::thread::sleep(Duration::from_millis(1));
+        app.world_mut().run_schedule(PostUpdate);
+    }
+}
+```
+
+### Steering a differential drive
+
+landmass plans for agents in an *archipelago*, which holds its islands. Each robot is
+an agent with the robot's radius and speed and a target, its next stop:
+
+```rust
+/// The archipelago that plans for the robots: one island, the hall's floor,
+/// once the first mesh is built.
+pub fn archipelago() -> impl Bundle {
+    (
+        Name::new("archipelago"),
+        Archipelago3d::new(ArchipelagoOptions::from_agent_radius(AMR_RADIUS_M)),
+    )
+}
+
+/// What a robot needs besides its vehicle and body: a landmass agent with
+/// the robot's size and speed, heading for its first stop.
+pub fn amr_agent(archipelago: Entity, amr: &Amr, vehicle: &Vehicle) -> impl Bundle {
+    (
+        Agent3dBundle {
+            agent: default(),
+            settings: AgentSettings {
+                radius: AMR_RADIUS_M,
+                desired_speed: vehicle.limits.speed,
+                max_speed: vehicle.limits.speed,
+            },
+            archipelago_ref: ArchipelagoRef3d::new(archipelago),
+        },
+        AgentTarget3d::Point(world_at(amr.target(), 0.0)),
+        TargetReachedCondition::Distance(Some(REACHED_M)),
+    )
+}
+```
+
+A character in a game moves at its desired velocity. A tote carrier cannot move
+sideways, and it brakes and accelerates within its data sheet. `steer` stands between
+the two: it turns a desired velocity into the commands of the AGVs' drive.
+
+```rust
+/// Turns landmass's desired velocity into drive commands. A differential
+/// drive cannot move sideways: a robot facing far from where it should go
+/// turns on the spot first; otherwise it drives at the desired speed, less
+/// the part that points off its heading, and steers toward it. It slows to
+/// stop at its target, and to a creep while something is in its warning
+/// field; the protective field brakes it through `Drive::emergency`, as it
+/// does the AGVs.
+fn steer(
+    mut amrs: Query<(
+        &Amr,
+        &Vehicle,
+        &FloorPose,
+        &FieldState,
+        &AgentDesiredVelocity3d,
+        &mut Drive,
+    )>,
+) {
+    for (amr, vehicle, pose, fields, desired, mut drive) in &mut amrs {
+        let v = desired.velocity();
+        let wanted = Vec2::new(v.x, -v.z);
+        if amr.dwell_until.is_some() || wanted.length() < 0.01 {
+            (drive.command_speed, drive.command_turn) = (0.0, 0.0);
+            continue;
+        }
+        let limits = &vehicle.limits;
+        let error = wrap(wanted.to_angle() - pose.heading);
+        if error.abs() > TURN_FIRST_RAD {
+            let rate = (2.0 * limits.turn_accel * error.abs()).sqrt();
+            drive.command_speed = 0.0;
+            drive.command_turn = error.signum() * rate.min(limits.turn_rate);
+            continue;
+        }
+        let to_target = pose.at.distance(amr.target());
+        let mut speed = (wanted.length() * error.cos())
+            .min((2.0 * PLAN_BRAKE_SHARE * limits.brake * to_target).sqrt());
+        if fields.warning {
+            speed = speed.min(SLOW_M_S);
+        }
+        drive.command_speed = speed;
+        drive.command_turn = K_HEADING * error;
+    }
+}
+```
+
+Everything after the commands is the AGVs': the drive's limits, the braking plan with
+80% of the service brake, the scanner's fields. landmass runs in `FixedPreUpdate` by
+default, before the vehicles' `Sense`, `Plan` and `Act`; `steer` runs in `Plan` after
+the line follower, which zeroes the commands of a vehicle without a route, and before
+the drives step. A last system reports each robot's actual velocity back to landmass,
+which needs it to avoid the other robots. A robot that reaches its stop stands there for
+the 15 s an AGV takes to move a tote, then heads for the next.
+
+### A pallet in the robots' way
+
+`examples/ch12_navmesh.rs` builds the mesh with and without a pallet, drives AMR1 from
+P1 to D4 and back three times, and runs two robots for an hour:
+
+```sh
+cargo run -p ch12-vehicles --example ch12_navmesh
+```
+
+```text
+The hall's navigation mesh:
+  clear floor               39 polygons,  73 vertices, built in 12.0 ms
+  pallet in the top aisle   44 polygons,  79 vertices, built in 10.4 ms
+
+AMR1 from P1 to D4 and back (15 s at each dock):
+                            out   back driven  slowed  stopped  builds
+  clear floor            28.2 s 30.9 s  51.7 m   2.9 s    0.0 s       1
+  pallet from the start  28.4 s 31.2 s  52.2 m   3.0 s    0.0 s       1
+  pallet dropped at x 7  28.6 s 31.2 s  52.3 m   3.0 s    0.0 s       2
+
+Two robots for an hour: AMR1 between P1 and D4, AMR2 between P2 and D1:
+  AMR1: 79 stops, 30.6 s a leg on average, 2043 m driven, moving 67.2%
+  AMR2: 78 stops, 31.3 s a leg on average, 2084 m driven, moving 67.7%
+  a step takes 116 µs
+```
+
+The pallet lies across the top aisle, in the path AMR1 takes from P1 to the warehouse.
+On a clear floor the robot drives there in 28.2 s, round the corner of the shelving and
+along the aisle; back takes 2.7 s more, most of it the half turn on the spot at D4. With
+the pallet there from the start, it drives round it both ways, half a meter further in
+all, 0.2 s later out and 0.3 s back. Dropped while the robot drives toward it, the
+pallet costs 0.4 s: the mesh is rebuilt, landmass plans again, and the robot bends its
+path before the pallet comes into its fields. No field slowed it for the pallet: the
+3 s slowed are the last meters back to P1, where the line end's conveyor comes into the
+warning field, on a clear floor too. A pallet in the AGVs' aisle stopped their
+fleet for good.
+
+Two robots keep their rounds for the hour, a leg every 31 s and 15 s at each dock. A
+step costs 110 to 140 µs over several runs, about what four AGVs cost in the fleet
+study; an idle Recast and two landmass agents add little.
+
+`examples/ch12_mobile_robots.rs` shows the two robots at four times real time, with the
+mesh, their paths and their fields; `--pallet` drops the pallet eight seconds after the
+start, a few meters in front of AMR1, and `P` drops one or clears it:
+
+```sh
+cargo run -p ch12-vehicles --example ch12_mobile_robots -- --pallet
+```
+
+![The robots' hall at 1:40, seen from above. The navigation mesh is drawn in blue: its outline keeps 0.7 m from the walls, the conveyors at the line ends on the left and the two blocks of shelving, and fainter lines are the edges between its polygons. In the top aisle the outline steps round the pallet (orange) dropped there; AMR1 (green), carrying a tote to D4, follows its path (white) up and round it. AMR2 (violet) drives along the bottom aisle to D1. Yellow balls are the robots' targets; pickup docks are orange squares, drop docks blue.](../images/screens/ch12_mobile_robots.png)
+
+The mesh knows only what it is told, though. Here the twin put the pallet there, so it
+can rebuild the mesh from its own colliders; a robot in a plant knows only what its
+sensors report, and its planner keeps a map its scanner updates. Leave out the
+`Obstacle` component and the mesh keeps the aisle clear: the robot's scanner stops it
+0.24 m before the pallet, and landmass, still reporting `Moving`, steers it into the
+pallet for ever. A test in `tests/mobile_robots.rs` documents that; feeding the
+scanner's hits into the mesh is Exercise 6.
+
+### vleue_navigator, read from its source
+
+`vleue_navigator` had no release for Bevy 0.20 on 27 October: 0.16.0 is for Bevy 0.19
+and Avian 0.7, and its default branch is still on 0.19. Read from that release, it
+divides the work differently. It builds a mesh in a plane by triangulating the floor's
+outline with the outlines of the obstacles, where they cut a plane slightly above the
+floor (Avian colliders among them, with its `avian3d` feature), offset by the agent's
+radius; it rebuilds on every change, at most every so often, or on demand. Its search is
+Polyanya, which finds the truly shortest path across the mesh in one step instead of A*
+followed by pulling the path tight. And it moves nothing: `NavMesh::path` returns a
+path, and agents, their speed and keeping them apart are left to you (steering is on its
+list of things to implement). For these robots that would mean writing landmass's
+half. For a planner that needs paths and distances rather than agents, such as the
+travel times of a fleet study, it is the lighter choice.
+
+The twin's tote carriers stay on their track, as the plant's do. A twin of a plant with
+mobile robots would take this section's module as it took the AGVs': the drive, body
+and scanner are already shared, and only `steer` and the mesh are new.
+
 ## The twin, version 2
 
 Plan, Section 9.5, gives the twin's vehicles one job: carry finished parts to a
@@ -1996,9 +2348,11 @@ Chapter 13's terms. The capstone (Chapter 20) decides how much of that the twin 
 - **A real fleet with its own fleet manager.** Connect the twin to it (Chapter 13)
   instead of simulating its decisions: its routing and traffic rules are the plant's,
   and a copy of them in the twin drifts.
-- **Every crate moves with Bevy.** The vehicles add `petgraph`, which does not depend on
-  Bevy, and nothing else; the navigation crates of the planned section would add a
-  crate that has to follow each Bevy release.
+- **Every crate moves with Bevy.** The track-guided vehicles add `petgraph`, which does
+  not depend on Bevy, and nothing else. The mobile robots add four crates that must
+  follow each Bevy release (for 0.20 they took nineteen days) and 22 packages behind
+  them, among them two older versions of `glam` that `landmass` and its avoidance crate
+  keep for themselves.
 
 ## Common pitfalls
 
@@ -2027,11 +2381,22 @@ Chapter 13's terms. The capstone (Chapter 20) decides how much of that the twin 
 - **Trip times measured for another fleet.** The discrete mode's `pickup_s` and
   `round_trip_s` depend on how many vehicles share the work. Measure them again when the
   fleet changes.
+- **Recast's defaults are for people.** They climb 0.9 m and keep 0.3 m from walls. Set
+  the climb and the radius for the vehicle, or a pallet becomes a step.
+- **Closed boxes are rooms to Recast.** It sees surfaces, not solids, and finds floor
+  inside a box and on top of it. Mark solid blocks as no floor.
+- **A mesh nobody tells.** Rebuild it when an obstacle comes or goes. A robot that meets
+  an obstacle its mesh lacks stops at its protective field and waits, as an AGV does.
+- **Recast's mesh after landmass took it.** `landmass_rerecast` removes it from
+  `Assets<Navmesh>` once converted. Count or draw it when `NavmeshReady` fires.
+- **A headless run that outpaces the build.** Wait for each build, or the robots drive a
+  hundred steps on the old mesh.
 
 ## Summary
 
 - Track-guided vehicles follow a network; mobile robots plan across the floor. This
-  chapter models the first kind; the second waits for a navigation crate.
+  chapter models both: the first on a graph of edge entities, the second on a
+  navigation mesh.
 - A vehicle is a kinematic body moved at the speed its drive reached, within the limits
   of its data sheet. Avian integrates its velocities and stops it for nothing.
 - A track network is a graph of edge entities; a `petgraph` graph in a resource is a
@@ -2044,6 +2409,11 @@ Chapter 13's terms. The capstone (Chapter 20) decides how much of that the twin 
 - On a flat floor the same vehicles run on `avian2d` with the same results, at about the
   same cost: the dimension is not where the time goes. The two Avian crates share an app
   with one interpolation plugin between them.
+- Recast builds a navigation mesh from Avian's static colliders, once its defaults for
+  people are set for a vehicle, and `bevy_landmass` plans and steers on it; a
+  differential drive needs a controller of its own between landmass's desired velocity
+  and its motors. Rebuilt when a pallet lands, the mesh sends a robot round it in well
+  under a second, where the pallet stops a track-guided fleet.
 - The twin's tote carriers take full totes from the dock after the packing belt; a full
   dock backs up the line. The discrete mode models a trip by two times measured in the
   physical mode, and agrees with it for the fleet it was measured with.
@@ -2075,3 +2445,11 @@ Chapter 13's terms. The capstone (Chapter 20) decides how much of that the twin 
    physical one's 623 parts.
    *Hint:* `twin2-headless --physical` prints the trips; a line file names its plant
    in `plants/`.
+6. **A robot that sees.** Leave out the pallet's `Obstacle` component, so that the mesh
+   is not rebuilt for it, and let AMR1's scanner report what it sees instead: when the
+   protective field has stopped the robot for a few seconds, add an obstacle where the
+   hits are and rebuild. How long does the robot stand before it drives round, and what
+   should remove the obstacle again?
+   *Hint:* `Scanner::ranges` and `Scanner::direction` give the hits in the vehicle's
+   frame, as `read_fields` uses them; a static box with `Obstacle` at their center is
+   enough for Recast.

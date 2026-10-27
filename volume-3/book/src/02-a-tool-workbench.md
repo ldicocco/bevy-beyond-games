@@ -33,7 +33,7 @@ crates, and the day before this chapter was written, egui moved on without them.
 - how to open native file dialogs with `rfd` without blocking a frame
 - how to save a layout so that the next version of the tool can still read it
 - how to localize a tool with Fluent, with plurals, decimal commas and
-  pseudo-localization
+  pseudo-localization, and what `bevy_fluent`, Fluent's Bevy plugin, does differently
 - how to keep the egui crates of a workspace on one version
 
 ## Views and layouts
@@ -670,10 +670,11 @@ code only asks for `status-blocked` with a count.
 ### Fluent without bevy_fluent
 
 `bevy_fluent` integrates Fluent with Bevy's assets, but when this chapter was written
-its newest release was for Bevy 0.19, with the port to 0.20 an open pull request.
-Fluent itself does not depend on Bevy: `fluent-bundle` parses `.ftl` files and formats
-messages, and an asset loader of twenty lines connects it to Bevy, the fallback this
-volume's plan named:
+its newest release was for Bevy 0.19, with the port to 0.20 an open pull request. Its
+release for 0.20 came ten days later, and the end of this section runs it next to what
+is built here. Fluent itself does not depend on Bevy: `fluent-bundle` parses `.ftl`
+files and formats messages, and an asset loader of twenty lines connects it to Bevy, the
+fallback this volume's plan named:
 
 ```rust
 {{#include ../../code/crates/ch02-workbench/src/i18n.rs:loader}}
@@ -769,6 +770,144 @@ example found one, the legend entry `"limit"` of the trends; it now comes from t
 translation files, as the German screenshot shows:
 
 ![The workbench in German, started with --lang de: menus, view titles, the dock's tabs, the station table's headers and states, the alarm messages and the status line come from the German translation file, with decimal commas; station codes, tags and units are data and stay as they are.](../images/screens/ch02_workbench_de.png)
+
+### bevy_fluent next to the loader
+
+`bevy_fluent` 0.16.0, its release for Bevy 0.20, came out on 26 October 2026, ten days
+after this chapter was written: a contributor's port, open since 12 October, merged by a
+collaborator of the project, who published the release three minutes later. It has two
+loaders. One reads a `.ftl` file as a `ResourceAsset`; the other reads a manifest, a
+`.ftl.ron` or `.ftl.yml` file that names a language and its files, and builds a
+`BundleAsset` from them, a Fluent bundle for that language. A `Locale` resource holds the requested language and a
+default, and the system parameter `LocalizationBuilder` turns a loaded folder into a
+`Localization`, the folder's bundles in the order in which to try them. The workbench's
+files need one manifest each, next to them:
+
+```ron
+{{#include ../../code/crates/ch02-workbench/assets/i18n/de/workbench.ftl.ron}}
+```
+
+The workbench keeps its own loader, for reasons this section ends with, so `bevy_fluent`
+is a development dependency of the chapter's crate, for one program:
+
+```toml
+{{#include ../../code/crates/ch02-workbench/Cargo.toml:bevy_fluent}}
+```
+
+`ch02_bevy_fluent` (headless) adds `FluentPlugin`, loads `assets/i18n/` as a folder, and
+builds the chapter's `Localization` from the same files:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_bevy_fluent.rs:load}}
+```
+
+Once the folder has loaded, it asks both for the same languages. `LocalizationBuilder`
+reads `Locale`, so a system that changes the one and uses the other needs them in a
+`ParamSet`; a tool would change `Locale` in one system and rebuild in another:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_bevy_fluent.rs:chains}}
+```
+
+Messages with arguments go through `fluent_content`'s `Content` trait, as a `Request`:
+
+```rust
+{{#include ../../code/crates/ch02-workbench/examples/ch02_bevy_fluent.rs:messages}}
+```
+
+```sh
+cargo run -p ch02-workbench --example ch02_bevy_fluent
+```
+
+```text
+first frame, German requested:
+  the chapter's Localization: "File" (en)
+  bevy_fluent's folder: Loading, no text
+folder loaded in frame 14
+
+requested  bevy_fluent's chain  the chapter's language
+de-CH      de, en               de
+de         de, en               de
+fr         en                   en
+en-XA      en                   en-XA
+
+in German   bevy_fluent / the chapter
+menu-file   Some("Datei")
+            "Datei"
+```
+
+The words agree; nearly everything around them differs, in eight ways (the frame in
+which the folder loaded varies from run to run).
+
+**A chain, not a fallback.** `bevy_fluent` negotiates with `fluent-langneg`'s
+`Filtering` strategy: every loaded language that matches the request, best first, then
+the default. The chapter's `Lookup` picks one language, with English behind it in
+`format`. With two languages the two agree. With a regional file next to a general one,
+`de-AT` next to `de`, a request for `de-AT` gets both in `bevy_fluent`'s chain, the
+Austrian one first, and a message missing from it comes from the German file.
+
+**No text before the folder.** The chapter's English is compiled in, so the workbench
+has text in its first frame, English until German has loaded. `bevy_fluent` has none
+until its folder has loaded, and no way to make a bundle from a string. A manifest does
+not help: it names its files relative to itself, but the loader joins the names to the
+manifest's path without its asset source. Loaded from `memory://` in this chapter's
+trial, the German manifest read its `.ftl` file from the assets folder, and a manifest
+under `embedded://` would do the same. A tool on `bevy_fluent` shows a loading screen,
+or nothing, for its first frames.
+
+**Closed bundles.** The loader builds each bundle and hands it out behind an `Arc`, and
+nothing in the crate changes one afterwards. Its bundles keep Fluent's defaults:
+isolation marks around every placeable, as the output shows, and no transform, so no
+pseudo-localization (`en-XA` gets English). A tool that exports text strips the marks
+itself.
+
+**A missing message is `None`.** `content` returns an `Option`, and the application
+decides what a missing message looks like; the chapter's angle brackets are one
+`unwrap_or_else` away.
+
+**Requests as strings.** `Content` also takes a request as a string,
+`"id.attribute?name=value&name=value"`, which keeps a label's code short. It splits at
+the first dot anywhere, though: `alarm-high?value=21.5&...` asks for the attribute
+`5&limit=...` of a message called `alarm-high?value=21`, and there is none. In German,
+with decimal commas, the same request works, so the bug shows in one language only.
+Arguments with numbers belong in a `FluentArgs`.
+
+**A second Fluent.** Those `FluentArgs` are not the chapter's. `bevy_fluent` 0.16
+requires `fluent` 0.16, and the newest 0.16 that Cargo can pick is 0.16.1, on
+`fluent-bundle` 0.15.3: 0.16.2 moved to `fluent-bundle` 0.16 in a patch release, broke
+builds, and was yanked, with 0.17.0 in its place. The build has two Fluents,
+`fluent-bundle` 0.15.3 for `bevy_fluent` and 0.16.0 for the workbench, just as it would
+have two eguis without the workspace's pins (the next section). They compile side by
+side, but a value of one is not a value of the other. A workbench on `bevy_fluent`
+would move its own Fluent back to 0.15.
+
+**One file fails every language.** Bevy's `load_folder` fails the whole folder when one
+of its files fails to load. A French manifest that names a file nobody has delivered
+yet fails the folder, and `LocalizationBuilder` then builds an empty `Localization`: no
+French, no German, no English. With the chapter's loader, the missing file costs its own
+language. A broken message costs one message with both, since both parse leniently.
+
+**Two loaders for `.ftl`.** The chapter's loader and `bevy_fluent`'s both claim the
+extension. A typed load picks a loader by type, but an untyped one, which
+`load_folder` and the manifests make, takes the one registered last. With the chapter's
+`LocalizationPlugin` added after `FluentPlugin`, a manifest gets an `FtlFile` where it
+expects a `ResourceAsset`, `bevy_fluent`'s loader panics on an `unwrap`, and Bevy
+catches the panic and fails the folder. Added before, both work. The tests in
+`tests/bevy_fluent.rs` document this and the other findings.
+
+Hot reloading works as with the chapter's loader. A manifest's files are dependencies
+of its bundle: edited on disk, the file and every bundle that names it are reloaded (in
+the trial, about 0.3 seconds later, the file watcher's delay), and an
+`AssetEvent::<BundleAsset>::Modified` arrives. The `Localization` holds copies of the
+bundles, so the tool builds it again on that event, as `rebuild_localization` does.
+
+The workbench keeps its loader. `bevy_fluent` would save its twenty lines and bring
+manifests, which pay off when a tool's texts are split into a file per view and
+translated by different people, and a chain over regional files. It would cost text in
+the first frame, pseudo-localization, the choice about isolation marks and a failure
+that stays in its language, and it would bring a second Fluent. For a tool that opens
+with a loading screen anyway and keeps its translation files complete, it is a sound
+choice, once the order of the plugins is checked.
 
 ## One egui version
 
@@ -965,6 +1104,10 @@ file, not a rewrite.
   arguments, and format when drawing.
 - **German that says 21.5.** `fluent-bundle` formats numbers the same in every
   language; format decimals yourself.
+- **`bevy_fluent` shows no text in any language.** Its folder failed: one file in it
+  did not load (a manifest naming a missing file), or another loader for `.ftl` was
+  registered after `FluentPlugin`. Check the folder's load state, and add
+  `FluentPlugin` after any other loader of `.ftl` files.
 - **Columns narrower than you asked for.** `egui_table` sizes columns to their content
   on its first frame; give them a `range`.
 
@@ -991,6 +1134,9 @@ file, not a rewrite.
 - Fluent localizes messages with plurals; English is compiled in as the fallback,
   translations are assets, numbers and stored facts are formatted by the code, and
   pseudo-localization finds what slipped past the translation files.
+- `bevy_fluent` 0.16 adds manifests and a chain of bundles over a folder, but has no
+  text before the folder loads, keeps isolation marks, takes no transform, fails every
+  language with one file, and brings a second Fluent; the workbench keeps its loader.
 - The egui family moves together: pin it in the workspace, and expect the slowest
   crate to decide when the workbench can follow a new egui.
 
