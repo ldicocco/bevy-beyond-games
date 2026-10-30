@@ -12,5 +12,5 @@ publish.workspace = true
 # Only the ECS crate, and only with the standard library. The default
 # features would add reflection (`bevy_reflect`), an async executor and
 # backtraces; this tool needs none of them.
-bevy_ecs = { version = "0.20.0", default-features = false, features = ["std"] }
+bevy_ecs = { version = "0.20.1", default-features = false, features = ["std"] }
 # ANCHOR_END: dependency

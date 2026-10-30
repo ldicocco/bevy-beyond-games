@@ -90,7 +90,7 @@ it.
 | "Is it still there?" | the last will | liveliness tokens | discovery, with leases |
 | Typical traffic | plant signals, telemetry | robots, devices, edge to cloud | robot internals |
 
-The crate is `zenoh` 1.10.1, of the Eclipse Zenoh project, and it does not depend on
+The crate is `zenoh` 1.10.2, of the Eclipse Zenoh project, and it does not depend on
 Bevy. The chapter's crate takes it with TCP as its only transport, the one a ROS 2
 router listens on; the default features add QUIC, TLS, UDP, WebSocket and Unix
 sockets:

@@ -14,7 +14,7 @@ they want to use Bevy for simulation, scientific/data visualization, digital twi
 robotics-style visualization, interactive tools/editors and headless processing.
 They want to really *understand* Bevy (the "why"), not just copy code.
 
-**Bevy version:** 0.20.0 (released 2026-10-08) for the first edition of all three
+**Bevy version:** 0.20.1 (0.20 released 2026-10-08, 0.20.1 on 2026-10-28) for the first edition of all three
 volumes. Rust edition 2024, MSRV 1.97.1.
 
 **Running domain.** Many examples share a light-weight theme: a small *production

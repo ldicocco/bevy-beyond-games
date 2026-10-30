@@ -46,7 +46,7 @@ twin2-net = { path = "crates/twin2-net" }
 
 # Bevy with the extra features of the chapters' workspace, which are Volume
 # 2's too.
-bevy = { version = "0.20.0", features = [
+bevy = { version = "0.20.1", features = [
     "dev",
     "bevy_remote",
     "pan_orbit_camera",

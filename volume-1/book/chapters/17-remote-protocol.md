@@ -381,7 +381,7 @@ curl -s http://127.0.0.1:15702/ \
   "result": {
     "info": {
       "title": "Bevy Remote Protocol",
-      "version": "0.20.0"
+      "version": "0.20.1"
     },
     "methods": [
       {

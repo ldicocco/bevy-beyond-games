@@ -72,7 +72,7 @@ what happened, and only one process may write it.
 
 ## Two crates, one replication engine
 
-**Replicon** (`bevy_replicon` 0.45.2) is server-authoritative replication and nothing
+**Replicon** (`bevy_replicon` 0.45.4) is server-authoritative replication and nothing
 else. It decides what to send and applies what it receives; it has no sockets. A
 *messaging backend* moves its bytes: `bevy_replicon_renet2` (renet2: reliability
 channels and netcode.io's authenticated, encrypted connections, over UDP or, behind
@@ -238,23 +238,23 @@ cargo run -p ch15-multi-user --example ch15_mirror
 the client mirrors the line after 0.10 s
 
 entity                server    client
-Line 1                  88v0      86v0
-Saw                     89v0      85v0
-Mill                    90v0      88v0
-Drill                   91v0      89v0
-Inspect                 92v0      90v0
+Line 1                  90v0      88v0
+Saw                     91v0      87v0
+Mill                    92v0      90v0
+Drill                   93v0      91v0
+Inspect                 94v0      92v0
 ```
 
 The ids differ, and Replicon keeps the correspondence in the client's `ServerEntityMap`.
 Every reference between entities was translated on arrival:
 
 ```text
-server: Line 1's Stations [89v0, 90v0, 91v0, 92v0]
-client: Line 1's Stations [85v0, 88v0, 89v0, 90v0]
-server: in stations Saw 99v0 (#2)
-server: on a conveyor 97v0 (#1)
-client: in stations Saw 94v0 (#2)
-client: on a conveyor 87v0 (#1)
+server: Line 1's Stations [91v0, 92v0, 93v0, 94v0]
+client: Line 1's Stations [87v0, 90v0, 91v0, 92v0]
+server: in stations Saw 101v0 (#2)
+server: on a conveyor 99v0 (#1)
+client: in stations Saw 96v0 (#2)
+client: on a conveyor 89v0 (#1)
 ```
 
 The client's `Stations` lists the client's own stations, rebuilt by Bevy from the
@@ -264,7 +264,7 @@ client, frame by frame:
 
 ```text
 the clock on the client, frame by frame:
-6.094 6.094 6.094 6.094 6.203 6.203 6.203 6.203 6.203 6.312 6.312 6.312 6.312 6.391
+6.094 6.094 6.094 6.094 6.203 6.203 6.203 6.203 6.203 6.312 6.312 6.312 6.312 6.312
 entities marked Remote on the client: 10
 ```
 

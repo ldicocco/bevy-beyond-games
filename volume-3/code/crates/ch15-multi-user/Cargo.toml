@@ -11,7 +11,7 @@ bevy = { workspace = true }
 # ANCHOR: crates
 # Replication, and the two transports released for Bevy 0.20. renet2's UDP
 # socket is behind `native_transport`.
-bevy_replicon = "0.45.2"
+bevy_replicon = "0.45.4"
 bevy_replicon_renet2 = { version = "1.0.0", features = ["native_transport"] }
 bevy_replicon_quinnet = "0.21.0"
 # Only for quinnet's configuration types. Its default features would switch

@@ -88,7 +88,7 @@ to.
 feature set of the `slim-headless` crate in Chapter 28, verified there:
 
 ```toml
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "std",
     "multi_threaded",   # parallel executor and task pools
     "async_executor",
@@ -108,13 +108,13 @@ automatic reflection registration, which a pure simulation server may not need.
 **2D visualization or tool** (charts, schematics, node editors):
 
 ```toml
-bevy = { version = "0.20.0", default-features = false, features = ["2d", "ui"] }
+bevy = { version = "0.20.1", default-features = false, features = ["2d", "ui"] }
 ```
 
 **3D visualization or digital twin**, without audio:
 
 ```toml
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "3d", "ui", "pan_orbit_camera",
 ] }
 ```
@@ -123,7 +123,7 @@ bevy = { version = "0.20.0", default-features = false, features = [
 `code/Cargo.toml`):
 
 ```toml
-bevy = { version = "0.20.0", features = [
+bevy = { version = "0.20.1", features = [
     "dev", "bevy_remote", "pan_orbit_camera", "bevy_feathers", "serialize", "bevy_settings",
 ] }
 ```

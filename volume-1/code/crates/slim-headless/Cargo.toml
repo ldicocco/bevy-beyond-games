@@ -13,7 +13,7 @@ publish.workspace = true
 # Bevy gets when you start from `default-features = false` and add back only
 # what a headless service needs. (Build it on its own, `-p slim-headless`:
 # in a workspace build Cargo would unify these features with everyone else's.)
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "std",            # the standard library (Bevy also supports no_std)
     "multi_threaded", # run systems and tasks on several threads
     "async_executor", # the task-pool backend

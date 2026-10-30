@@ -9,7 +9,7 @@ publish.workspace = true
 
 [dependencies]
 # The slim Bevy of Volume 2's core: the server is headless.
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "default_app",
     "std",
     "multi_threaded",
@@ -17,7 +17,7 @@ bevy = { version = "0.20.0", default-features = false, features = [
 ] }
 # Decision 4 of the plan, from Chapter 15's trial: Replicon with renet2,
 # whose UDP socket is behind `native_transport`.
-bevy_replicon = "0.45.2"
+bevy_replicon = "0.45.4"
 bevy_replicon_renet2 = { version = "1.0.0", features = ["native_transport"] }
 serde = { workspace = true }
 twin2-core = { workspace = true }

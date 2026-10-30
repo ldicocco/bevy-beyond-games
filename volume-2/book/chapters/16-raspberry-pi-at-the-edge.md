@@ -1030,7 +1030,7 @@ the Pi's target such a crate's tree still holds 64 `bevy` crates, `wgpu` and
 # features of its own (`dev`, `bevy_feathers`, ...), which every user
 # inherits, and they bring rendering and audio back. So this crate declares
 # Bevy itself, with what a headless service on a Pi needs.
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "std",            # the standard library
     "multi_threaded", # systems and tasks on several threads
     "async_executor", # the task pools' executor
@@ -1878,7 +1878,7 @@ the same):
 # windowed binary gets the rest through `twin2-viz`: Cargo unifies the
 # features of one build, so `-p twin2-app` builds the full Bevy and
 # `-p twin2-edge` this one.
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "default_app",              # assets, log, states, executor, type registry
     "std",
     "multi_threaded",
@@ -1894,7 +1894,7 @@ own:
 # Bevy as the headless binary needs it: the twin's crates' features (see
 # twin2-core's manifest). The window's rendering and the Remote Protocol
 # come with the features below.
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "default_app",
     "std",
     "multi_threaded",
@@ -1980,7 +1980,7 @@ path = "../twin2-app/src/bin/twin2-headless.rs"
 twin2-app = { path = "../twin2-app", default-features = false }
 # What `twin2-headless.rs` names directly. Bevy with the twin's own
 # features (see twin2-core's manifest).
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "default_app",
     "std",
     "multi_threaded",

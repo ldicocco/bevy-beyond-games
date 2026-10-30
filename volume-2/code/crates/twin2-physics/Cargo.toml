@@ -10,7 +10,7 @@ publish.workspace = true
 [dependencies]
 # Bevy with the twin's own features (see twin2-core's manifest), plus
 # transforms: the physical mode places parts in space.
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "default_app",
     "std",
     "multi_threaded",
@@ -36,7 +36,7 @@ twin2-signals = { path = "../twin2-signals" }
 petgraph = { workspace = true }
 
 [dev-dependencies]
-bevy = { version = "0.20.0", default-features = false, features = ["debug"] }
+bevy = { version = "0.20.1", default-features = false, features = ["debug"] }
 
 # ANCHOR: determinism_feature
 [features]

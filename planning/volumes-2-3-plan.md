@@ -2019,7 +2019,7 @@ counts are from 15 October.
 | `bevy_obj` | 0.20.0 | 2026-10-25 | Bevy 0.20 | released: on issue #39 (2026-10-20) the maintainer offered to merge a port and release it; a contributor's PR #40 was merged and released on 2026-10-25 (21:10 and 21:13 UTC), the source of 0.19.0 with new version numbers |
 | `bevy_stl` | 0.18.0 | 2026-01-16 | Bevy 0.18 | main tracks Bevy's git main from January |
 | `bevy_tokio_tasks` | 0.20.0 | 2026-10-09 | Bevy 0.20 | released |
-| `bevy_replicon` | 0.45.4 | 2026-10-25 | Bevy 0.20 | released; 0.45.3 and 0.45.4 on 2026-10-25, a change-collection speed-up and a fix, not taken (the book is on 0.45.2) (transports in A.2; `bevy_replicon_renet`: main on 0.20, not released) |
+| `bevy_replicon` | 0.45.4 | 2026-10-25 | Bevy 0.20 | released; 0.45.3 and 0.45.4 on 2026-10-25, a change-collection speed-up and a fix, taken on 2026-10-29 with Bevy 0.20.1 (the book was on 0.45.2) (transports in A.2; `bevy_replicon_renet`: main on 0.20, not released) |
 | `lightyear` | 0.31.0 | 2026-10-21 | Bevy 0.20 | released: the owner's #1804 (merged 2026-10-21 04:18 UTC, release #1805 at 04:35); the draft #1779 was closed. Replicates through `bevy_replicon` 0.45.2 (since 0.30, which used 0.44.1); Avian 0.8 through `lightyear_avian3d`; depends on `aeronet_io` 0.22.0-rc.1 |
 | `bevy_ratatui` | 0.13.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_scripting` | 0.23.0 | 2026-10-14 | Bevy 0.20 | released |
@@ -2186,13 +2186,13 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `hidapi` | 2.6.7 | 2026-08-27 | 1,765,002 | — |
 | `nusb` | 0.2.9 | 2026-10-24 | 742,796 | — |
 | `btleplug` | 0.13.5 | 2026-10-10 | 422,184 | — |
-| `zenoh` | 1.10.1 | 2026-09-07 | 1,473,777 | — |
+| `zenoh` | 1.10.2 | 2026-10-28 | 1,473,777 | — |
 | `r2r` | 0.9.7 | 2026-09-13 | 68,198 | — |
 | `rclrs` | 0.8.0 | 2026-09-23 | 38,419 | — |
 | `ros2-client` | 0.12.1 | 2026-10-26 | 80,831 | — |
 | `mcap` | 0.26.0 | 2026-10-19 | 2,140,765 | — |
-| `parquet` | 60.0.0 | 2026-09-15 | 20,298,514 | — |
-| `rerun` | 0.40.0 | 2026-10-21 | 551,529 | — |
+| `parquet` | 60.1.0 | 2026-10-28 | 20,298,514 | — |
+| `rerun` | 0.41.0 | 2026-10-28 | 551,529 | — |
 | `uom` | 0.38.0 | 2026-02-14 | 2,817,417 | — |
 | `cargo-zigbuild` | 0.24.0 | 2026-10-21 | 1,702,605 | — |
 | `cross` | 0.2.5 | 2023-02-04 | 341,322 | — |
@@ -2208,7 +2208,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   crates.io, then with the GitHub CLI: the Bevy requirement in the default branch's
   `Cargo.toml` (and member crates where the workspace keeps it), open pull requests
   matching "0.20", and branch names containing `0.20` or `bevy-main`.
-- **Bevy itself:** the 0.20.0 sources in the Cargo registry
+- **Bevy itself:** the 0.20.0 sources in the Cargo registry (0.20.1 since 29 October)
   (`bevy_camera_controller-0.20.0`, `bevy-0.20.0/_release-content/`), used for the
   camera comparison and to check which features are now built in.
 - **Not checked:** API quality, documentation, licenses, or whether the crates' own
@@ -2225,6 +2225,89 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 29 October 2026: Bevy 0.20.1, and the used crates' new releases
+
+At the author's request, the three volumes moved to Bevy 0.20.1, released on 28 October,
+and every crate the code uses directly (the direct dependencies of the five workspaces,
+from `cargo metadata`) was compared with its newest release on crates.io.
+
+- **What 0.20.1 changes:** nine changes since 0.20.0: `ruzstd` 0.9 (#25753),
+  `bevy_utils`'s `serde` without default features (#26108), a shader size in
+  `UninitBufferVec` with `scalar-math` (#26090), `ReflectDefault` for `Option<T>`
+  (#26050), orphaned entity ids in the ancestor traversal of
+  `StaticTransformOptimizations` (#25419), `par_iter_many_unique` in O(n) (#26135),
+  wgsl-analyzer metadata (#26254), a clippy allow in `bsn` (#26204) and fog volumes near
+  the camera (#25336). The book uses none of them (Chapter 17's zstd is MCAP's), and no
+  output changed because of it: Volume 2's entity ids (Chapters 3 and 8) are the same to
+  the last line, and so are Volume 1, Chapter 28's dependency counts (57, 111, 405, 420).
+- **Manifests and lock files:** every `bevy` and `bevy_ecs` requirement says `0.20.1`:
+  Volume 1's workspace, `ecs-standalone` and `slim-headless`; Volume 2's workspace,
+  `ch16-raspberry-pi` and ten `twin2-*` crates; Volume 3's workspace; the twin workspace,
+  `twin2-net` and `twin2-commands`. `cargo update -p bevy` moved the `=0.20.1` family
+  and `ruzstd` 0.9.1. Unchanged: the preview workspace (Bevy from #26306), the firmware
+  (no Bevy), the export, and the crates whose own version is 0.20.0 (`bevy_obj`,
+  `bevy_ecs_tilemap`, `bevy-tokio-tasks`, `rumqttd`, `esp-backtrace`). The tag
+  `volume-2-twin-0.1.0` keeps `^0.20.0`, which the twin workspace's lock resolves to
+  0.20.1, so no new tag.
+- **Compatible releases, taken:** `bevy_enhanced_input` 0.27.2 (Volume 3, Chapter 5 and
+  `twin2-workbench`; the initialization panic of 27 October's entry), `bevy_replicon`
+  0.45.4 (Chapter 15 and `twin2-net`), `zenoh` 1.10.2 (Volume 2, Chapter 18), `parquet`
+  and `arrow` 60.1.0 (Chapter 17), `tokio` 1.54 (1.54.1); in the lock files also `ron`
+  0.12.3, `serde_json` 1.0.154, `ureq` 3.5.0, `uuid` 1.29.0, `atoi` 3.1.1, `rustls`
+  0.23.46 and `webpki-roots` 1.0.11. Volume 2's resolver is still limited to Rust 1.95 by
+  the firmware logic crates' `rust-version`.
+- **Not taken:** `rerun` 0.41.0 (28 October) needs Rust 1.98, above Volume 2's
+  `rust-version` 1.97.1, and Chapter 17 has readers install the matching viewer (0.40);
+  it is still on `arrow` ^58.3. `ros2-client` 0.12.1 (26 October): Chapter 18 stays on
+  0.11.1. The egui 0.37 family (`egui_plot` 0.38, `egui_tiles` 0.18, `egui_table` 0.11,
+  `egui_extras` and `egui_kittest` 0.37): `bevy_egui` 0.43.1 is on egui 0.36, and the
+  0.43.2 on its main since 25 October is not published. `fluent` 0.17 and
+  `fluent-langneg` 0.14: `bevy_fluent` 0.16 is on `fluent` 0.16.1. `shlex` 2.0.1:
+  `bevy_console` 0.19 requires ^1.3, and Volume 3, Chapter 6 splits lines as the console
+  does. `mlua` 0.12.2: reached only through `bevy_mod_scripting` 0.23, which is on 0.11.
+  The firmware's `trouble-host` 0.8.0 and `bt-hci` 0.11.0: pinned exactly with
+  `esp-radio` 1.0.0-beta.1.
+- **Chapter 15's entity ids moved:** Replicon 0.45.4's server plugin registers six
+  observers where 0.45.2 registered four, and observers are entities, so every entity of
+  `ch15_mirror` is two higher on both sides (the line is `90v0` on the server, `88v0` on
+  the client), on every run. Its three output blocks are re-captured from one run.
+- **Text:** Volume 1's preface, Chapter 1 (0.20 in its patch release 0.20.1), Chapter 3's
+  panic path and Chapter 17's `rpc.discover` version (both re-captured), Chapter 10's note
+  on `bevy_state` (0.20.1's source is the same), the manifests in Chapter 28 and Appendix
+  D, Appendix G's links (docs.rs and the v0.20.1 examples, both checked), `OUTLINE.md`;
+  Volume 2, Chapter 18 (`zenoh` 1.10.2), and Chapters 16 and 17 through their included
+  manifests; Volume 3, Chapter 14 (three places and the workspaces diagram) and Chapter
+  15 (`bevy_replicon` 0.45.4, the ids); `tools/AUTHORING.md`'s paths and links, and the
+  colophon in `tools/pdf_build.py`. Volume 1's Appendix E stays the snapshot of 22
+  October, and Volume 2, Chapter 5's panic path names `bevy-tokio-tasks`, which did not
+  change.
+- **Checks:** `run_examples.py --tests`, volume by volume with `CARGO_INCREMENTAL=0`:
+  Volume 1, 61 passed (19 min); Volume 2, 117 (1 h 36 min); Volume 3, 80 with the twin
+  and the preview (1 h 19 min); none failed. No warning from the course's code; the
+  packages that depend on `bevy_mod_scripting` show Cargo's future-incompatibility notice
+  for `proc-macro-error2` 2.0.1 (under `mlua_derive` 0.11), which this update did not
+  bring and `-D warnings` does not turn into an error. Quoted outputs against fresh runs:
+  Volume 1, Chapters 3, 15, 17 and 28; Volume 2, Chapters 3, 8, 17, 18 and 20; Volume 3,
+  Chapters 5, 15 and 16: the same except wall times and, in Chapter 18's Zenoh run,
+  millisecond timings, the port and sampled positions, which the chapter says vary.
+  Chapter 20's `twin2-compare modes` (26 minutes) gives the same figures, intervals and
+  verdicts; physical runs took 203 s against 198. `build_book.py md`, `readme` and
+  `check` (74 files, no errors).
+- **Chapter 15's trials against the committed build:** the committed workspace (Bevy
+  0.20.0, Replicon 0.45.2, the old lock), built in the scratch folder, run alternately
+  with the new one, three times each on an idle machine. `ch15_stack_trial`: lightyear at
+  speed 10 replicated 46.2 to 50.8 times a second with the old build and 47.2 to 49.4
+  with the new; Replicon's bytes were the same; lightyear's replies before the change
+  were 5 to 7 of 10 with the old build, 5 to 10 with the new. The update changes none of
+  it, but neither build reproduces the chapter's "52 to 57 updates a second over several
+  runs" and "eight to ten in every run" today (the figures of 22 October's entry on
+  decision 4); left for the author. The line server's demo moves by 0.1 s from run to
+  run in both builds, and the new one also gives the chapter's times.
+- **Upstream, unchanged:** `bevy_hanabi` (main at `d277555d`, no 0.20 release), esp32sim
+  (0.3.0), #26306 (open at `1d8c5af`).
+- **Changed in the plan:** Appendix A.1 (`bevy_replicon`), A.3 (`zenoh`, `parquet`,
+  `rerun`) and B.
 
 ### 27 October 2026: the Pi 4 on trixie, Chapters 15 and 16 again
 

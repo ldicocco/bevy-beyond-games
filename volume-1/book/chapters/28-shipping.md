@@ -89,7 +89,7 @@ bevy = { version = "0.20", default-features = false, features = ["3d", "ui"] }
 The course's workspace uses the defaults plus a few extras:
 
 ```toml
-bevy = { version = "0.20.0", features = [
+bevy = { version = "0.20.1", features = [
     "dev", "bevy_remote", "pan_orbit_camera",
     "bevy_feathers", "serialize", "bevy_settings",
 ] }
@@ -143,7 +143,7 @@ workspace dependency:
 # Bevy gets when you start from `default-features = false` and add back only
 # what a headless service needs. (Build it on its own, `-p slim-headless`:
 # in a workspace build Cargo would unify these features with everyone else's.)
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "std",            # the standard library (Bevy also supports no_std)
     "multi_threaded", # run systems and tasks on several threads
     "async_executor", # the task-pool backend
@@ -580,7 +580,7 @@ It reads a shift log of shop-floor events and keeps machines and work orders in 
 # Only the ECS crate, and only with the standard library. The default
 # features would add reflection (`bevy_reflect`), an async executor and
 # backtraces; this tool needs none of them.
-bevy_ecs = { version = "0.20.0", default-features = false, features = ["std"] }
+bevy_ecs = { version = "0.20.1", default-features = false, features = ["std"] }
 ```
 
 The model uses everything you know: components, an enum state, a relationship

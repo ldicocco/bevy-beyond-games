@@ -16,10 +16,10 @@ is the authority.
 - **Migration guides**, <https://bevy.org/learn/migration-guides/introduction/>. One
   guide per release, organized by the old API name, so they are easy to search when
   the compiler complains.
-- **API documentation**, <https://docs.rs/bevy/0.20.0>. Many types carry long
+- **API documentation**, <https://docs.rs/bevy/0.20.1>. Many types carry long
   explanatory doc comments with examples; `bevy::ecs` in particular is very well
   documented.
-- **The official examples**, <https://github.com/bevyengine/bevy/tree/v0.20.0/examples>.
+- **The official examples**, <https://github.com/bevyengine/bevy/tree/v0.20.1/examples>.
   More than four hundred small, focused programs, kept compiling with every release.
   When you want to know how a feature is *meant* to be used, look here first.
 - **Error codes**, <https://bevy.org/learn/errors/>. Bevy's runtime errors carry codes

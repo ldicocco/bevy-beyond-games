@@ -140,7 +140,7 @@ denoiser pays for itself.
 
 ## A workspace for an unreleased Bevy
 
-Every other crate of this volume builds on Bevy 0.20.0 from crates.io. A workspace
+Every other crate of this volume builds on Bevy 0.20.1 from crates.io. A workspace
 defines Bevy once for all its crates and shares one lock file; a crate on another Bevy
 among them would bring a second copy of the engine into the lock file and into the
 builds, and the two copies' types do not mix: a component of one is not a component for
@@ -221,10 +221,10 @@ pub mod sun;
 A `#[path]` attribute tells the compiler where a module's file is; the path is relative
 to the file that declares the module. The same five files are compiled twice, once
 against each Bevy, and the second build is a test of its own: nothing that Chapter 13's
-hall, sky, looks and photo mode use changed between Bevy 0.20.0 and the main branch of
+hall, sky, looks and photo mode use changed between Bevy 0.20.1 and the main branch of
 24 October. All five compiled unchanged, without a warning.
 
-![The two workspaces. Chapter 13's source files belong to the chapters' workspace, on Bevy 0.20.0; the preview's crate compiles the same files against Bevy at the pull request's commit, next to its own modules.](../images/ch14-workspaces.svg)
+![The two workspaces. Chapter 13's source files belong to the chapters' workspace, on Bevy 0.20.1; the preview's crate compiles the same files against Bevy at the pull request's commit, next to its own modules.](../images/ch14-workspaces.svg)
 
 The first build fetches Bevy's repository and compiles it. With the repository already
 fetched, a build of the crate and its programs from an empty target directory took 3

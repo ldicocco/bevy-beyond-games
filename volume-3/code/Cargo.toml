@@ -25,7 +25,7 @@ publish = false
 # set, serde support and the settings plugin. A crate adds features it alone
 # needs in its own manifest.
 [workspace.dependencies]
-bevy = { version = "0.20.0", features = [
+bevy = { version = "0.20.1", features = [
     "dev",
     "bevy_remote",
     "pan_orbit_camera",

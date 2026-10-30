@@ -12,7 +12,7 @@
 <g id="clust1" class="cluster">
 <title>cluster_code</title>
 <path fill="white" stroke="#94a3b8" d="M95,-199.5C95,-199.5 453,-199.5 453,-199.5 459,-199.5 465,-205.5 465,-211.5 465,-211.5 465,-259.5 465,-259.5 465,-265.5 459,-271.5 453,-271.5 453,-271.5 95,-271.5 95,-271.5 89,-271.5 83,-265.5 83,-259.5 83,-259.5 83,-211.5 83,-211.5 83,-205.5 89,-199.5 95,-199.5"/>
-<text xml:space="preserve" text-anchor="middle" x="274" y="-257.05" font-family="Helvetica,sans-Serif" font-size="11.00">volume&#45;3/code/: Bevy 0.20.0 from crates.io</text>
+<text xml:space="preserve" text-anchor="middle" x="274" y="-257.05" font-family="Helvetica,sans-Serif" font-size="11.00">volume&#45;3/code/: Bevy 0.20.1 from crates.io</text>
 </g>
 <g id="clust2" class="cluster">
 <title>cluster_preview</title>

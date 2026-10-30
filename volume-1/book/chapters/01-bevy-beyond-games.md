@@ -61,8 +61,9 @@ even compile them.
 
 **It is pre-1.0 and moves fast.** A new minor version appears every few months, each
 with breaking changes and a migration guide. The core concepts are stable, but names
-and signatures change. This course targets Bevy 0.20.0, released on 8 October 2026;
-Appendix C explains the idioms you will meet in older code.
+and signatures change. This course targets Bevy 0.20, released on 8 October 2026, in
+its patch release 0.20.1 (28 October); Appendix C explains the idioms you will meet in
+older code.
 
 ## Why use a game engine for software that is not a game?
 

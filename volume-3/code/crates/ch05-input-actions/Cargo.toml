@@ -13,7 +13,7 @@ bevy = { workspace = true }
 # The two candidates of the trial. leafwing-input-manager's default features
 # add gamepads, picking and assets, which these shortcuts do not need; its
 # `timing` feature reports how long an action has been held.
-bevy_enhanced_input = "0.27.0"
+bevy_enhanced_input = "0.27.2"
 leafwing-input-manager = { version = "0.22.0", default-features = false, features = [
     "keyboard",
     "mouse",

@@ -14,7 +14,7 @@ publish.workspace = true
 # features of its own (`dev`, `bevy_feathers`, ...), which every user
 # inherits, and they bring rendering and audio back. So this crate declares
 # Bevy itself, with what a headless service on a Pi needs.
-bevy = { version = "0.20.0", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
     "std",            # the standard library
     "multi_threaded", # systems and tasks on several threads
     "async_executor", # the task pools' executor

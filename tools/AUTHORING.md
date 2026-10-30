@@ -45,9 +45,9 @@ material online. Therefore:
 
 1. **Verify every API name, signature and behavior against the 0.20 source**
    before writing about it. After a first build the sources are in your Cargo
-   registry (`~/.cargo/registry/src/*/bevy_*-0.20.0/`), and their doc comments are
-   the reference. The official examples are in `bevy-0.20.0/examples/`, the 0.20
-   release notes and migration guides in `bevy-0.20.0/_release-content/`. The same
+   registry (`~/.cargo/registry/src/*/bevy_*-0.20.1/`), and their doc comments are
+   the reference. The official examples are in `bevy-0.20.1/examples/`, the 0.20
+   release notes and migration guides in `bevy-0.20.1/_release-content/`. The same
    holds for third-party crates in Volumes 2 and 3: check every name against the
    released version the volume's workspace uses, never against a README alone.
 2. **Every Rust snippet that claims to be working code must come from a file that
@@ -233,8 +233,8 @@ and include them, with a path **relative to the Markdown file**:
   The alt text **is** the caption: write a full sentence.
 - Tables: pipe tables, ≤ 5 columns, short cells.
 - Math: `$...$` inline, `$$...$$` display (use when it genuinely helps).
-- Links: only to URLs you know exist (https://bevy.org, https://docs.rs/bevy/0.20.0,
-  https://github.com/bevyengine/bevy/tree/v0.20.0/examples, crates.io pages). Do
+- Links: only to URLs you know exist (https://bevy.org, https://docs.rs/bevy/0.20.1,
+  https://github.com/bevyengine/bevy/tree/v0.20.1/examples, crates.io pages). Do
   not invent deep links. Refer to API items in `code` formatting.
 
 ## 5. Code conventions

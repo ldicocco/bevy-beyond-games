@@ -34,7 +34,7 @@ fluent-bundle = "0.16.0"
 fluent-langneg = "0.13"
 unic-langid = "0.9"
 # Chapter 5's input actions (decision 5 of the plan).
-bevy_enhanced_input = "0.27.0"
+bevy_enhanced_input = "0.27.2"
 serde = { workspace = true }
 ron = { workspace = true }
 csv = "1.3"

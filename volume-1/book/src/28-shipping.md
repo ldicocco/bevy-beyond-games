@@ -89,7 +89,7 @@ bevy = { version = "0.20", default-features = false, features = ["3d", "ui"] }
 The course's workspace uses the defaults plus a few extras:
 
 ```toml
-bevy = { version = "0.20.0", features = [
+bevy = { version = "0.20.1", features = [
     "dev", "bevy_remote", "pan_orbit_camera",
     "bevy_feathers", "serialize", "bevy_settings",
 ] }

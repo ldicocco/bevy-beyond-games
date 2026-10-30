@@ -836,8 +836,8 @@ twin2-recording = { path = "../twin2-recording" }
 # Parquet files, written through Arrow. The two crates are released together,
 # with the same version number, and must stay on the same one: `parquet`'s
 # writer takes `arrow`'s record batches.
-parquet = { version = "60.0.0", default-features = false, features = ["arrow", "zstd"] }
-arrow = { version = "60.0.0", default-features = false }
+parquet = { version = "60.1.0", default-features = false, features = ["arrow", "zstd"] }
+arrow = { version = "60.1.0", default-features = false }
 ```
 
 `default-features = false` keeps Parquet's Arrow integration and the zstd codec, and

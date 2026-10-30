@@ -90,7 +90,7 @@ it.
 | "Is it still there?" | the last will | liveliness tokens | discovery, with leases |
 | Typical traffic | plant signals, telemetry | robots, devices, edge to cloud | robot internals |
 
-The crate is `zenoh` 1.10.1, of the Eclipse Zenoh project, and it does not depend on
+The crate is `zenoh` 1.10.2, of the Eclipse Zenoh project, and it does not depend on
 Bevy. The chapter's crate takes it with TCP as its only transport, the one a ROS 2
 router listens on; the default features add QUIC, TLS, UDP, WebSocket and Unix
 sockets:
@@ -99,7 +99,7 @@ sockets:
 # Zenoh 1.x, with TCP only: the transport a ROS 2 router (`rmw_zenohd`)
 # listens on. The default features add QUIC, TLS, UDP, WebSocket and Unix
 # sockets.
-zenoh = { version = "1.10.1", default-features = false, features = ["transport_tcp"] }
+zenoh = { version = "1.10.2", default-features = false, features = ["transport_tcp"] }
 # A ROS 2 client in pure Rust, on RustDDS: the middleware a ROS 2 system
 # uses by default. The feature names the distribution it is compiled for.
 ros2-client = { version = "0.11.1", default-features = false, features = ["dds", "lyrical"] }

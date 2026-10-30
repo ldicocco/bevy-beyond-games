@@ -24,7 +24,7 @@ publish = false
 # serde support and the settings plugin. A crate adds features it alone needs
 # in its own manifest (`bevy_rand = { workspace = true, features = [...] }`).
 [workspace.dependencies]
-bevy = { version = "0.20.0", features = [
+bevy = { version = "0.20.1", features = [
     "dev",
     "bevy_remote",
     "pan_orbit_camera",
@@ -70,7 +70,7 @@ csv = "1.3"
 anyhow = "1"
 thiserror = "2"
 crossbeam-channel = "0.5"
-tokio = { version = "1.53", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
 tokio-util = "0.7.20"
 ratatui = "0.30.2"
 crossterm = "0.29.0"

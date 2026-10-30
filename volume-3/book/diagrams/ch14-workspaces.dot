@@ -5,7 +5,7 @@ digraph G {
   edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
 
   subgraph cluster_code {
-    label="volume-3/code/: Bevy 0.20.0 from crates.io"; fontname="Helvetica"; fontsize=11;
+    label="volume-3/code/: Bevy 0.20.1 from crates.io"; fontname="Helvetica"; fontsize=11;
     color="#94a3b8"; style="rounded";
     ch13 [label="crates/ch13-realistic-views/src/\nhall.rs, looks.rs, photo.rs, sky.rs, sun.rs"];
     rest [label="the other chapters' crates", fillcolor="#f8fafc"];

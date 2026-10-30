@@ -136,8 +136,8 @@ queue the same requests.
 > `PendingIfNeq` is `PendingIfDifferent`, `set_state_if_neq` is
 > `set_state_if_different`), to avoid confusion with `Mut::set_if_neq` from change
 > detection. The 0.20 migration guide mentions deprecated wrappers with the old names,
-> but the published `bevy_state` 0.20.0 does not contain them: old code must be renamed
-> before it compiles.
+> but the published `bevy_state` (0.20.0 and 0.20.1) does not contain them: old code
+> must be renamed before it compiles.
 
 ## When transitions happen
 

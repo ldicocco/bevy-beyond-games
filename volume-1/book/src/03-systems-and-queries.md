@@ -368,7 +368,7 @@ Re-based 5 positions: the dock at [50, 30] is the new origin
 Forklifts and tuggers: FL-1, FL-2, TG-1, TG-2
 4 vehicles ready
 
-thread 'main' (9369001) panicked at .../bevy_ecs-0.20.0/src/query/state.rs:216:13:
+thread 'main' (1197997) panicked at .../bevy_ecs-0.20.1/src/query/state.rs:216:13:
 error[B0001]: Query<(&mut Position, &mut Battery, &mut Status)> in system ch03_fleet_telemetry::dock_and_charge accesses component(s) Position in a way that conflicts with a previous system parameter. Consider using `Without<T>` to create disjoint Queries or merging conflicting Queries into a `ParamSet`. See: https://bevy.org/learn/errors/b0001
 ```
 

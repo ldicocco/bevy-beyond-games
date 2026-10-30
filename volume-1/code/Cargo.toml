@@ -19,7 +19,7 @@ publish = false
 # Bevy Remote Protocol, the built-in pan/orbit camera, the Feathers widget set,
 # serde support and the settings plugin.
 [workspace.dependencies]
-bevy = { version = "0.20.0", features = [
+bevy = { version = "0.20.1", features = [
     "dev",
     "bevy_remote",
     "pan_orbit_camera",
