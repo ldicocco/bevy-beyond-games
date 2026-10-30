@@ -1944,9 +1944,14 @@ scanner's hits into the mesh is Exercise 6.
 
 ### vleue_navigator, read from its source
 
-`vleue_navigator` had no release for Bevy 0.20 on 27 October: 0.16.0 is for Bevy 0.19
-and Avian 0.7, and its default branch is still on 0.19. Read from that release, it
-divides the work differently. It builds a mesh in a plane by triangulating the floor's
+`vleue_navigator` 0.17.0, for Bevy 0.20 and Avian 0.8, came out late on 27 October,
+after this section was written: 0.16.0's source, ported, with one fix (a mesh that
+rebuilds on every change now also rebuilds when it moves). It cannot join this
+chapter's crate, nor any crate of its workspace. Its search crate, `polyanya` 0.18,
+requires `geo` 0.33 and landmass 0.9 requires `geo` 0.31, and each `geo` pins a minor
+version of `i_overlay`, 4.5 and 4.0; Cargo allows one version of a crate per major
+version (per minor version before 1.0) in a lock file, so the two cannot be resolved
+together. Read from its source, it divides the work differently. It builds a mesh in a plane by triangulating the floor's
 outline with the outlines of the obstacles, where they cut a plane slightly above the
 floor (Avian colliders among them, with its `avian3d` feature), offset by the agent's
 radius; it rebuilds on every change, at most every so often, or on demand. Its search is

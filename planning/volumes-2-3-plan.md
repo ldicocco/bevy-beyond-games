@@ -352,7 +352,7 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   Espressif's toolchain, installed with `espup` (pinned to 1.98.1.0: 1.99.0.0 cannot
   link `esp-hal` 1.2 firmware); the S31's RISC-V cores build with upstream stable Rust.
   With the pinned crates the serial and MQTT builds already compile for the S31;
-  Bluetooth waits for `esp-radio`, flashing for an `espflash` release after 4.6. The C3
+  Bluetooth waits for `esp-radio`; flashing needs `espflash` 4.7.0 (29 October). The C3
   and C6 builds were dropped.
 - **15:** firmware means ESP32 only, so `embassy-rp` and the Pico drop out. The Pi
   chapters assume a Linux board of the Pi 4 or Pi 5 class; their examples run on a Pi 4
@@ -603,7 +603,7 @@ means no 0.20 work was found in the repository.
 | Map tiles | `bevy_slippy_tiles` | 0.19 |
 | Reality capture (scanned plants as Gaussian splats) | `bevy_gaussian_splatting` | 0.20 (9.0.0, 25 Oct); default features on stable Rust |
 | Flow visualization with GPU particles | `bevy_hanabi` | 0.19; main on 0.20 (PR #576, merged 15 Oct; fixes merged 24 Oct), not released |
-| Routing for automated vehicles (material flow) | `vleue_navigator`, `bevy_landmass` | `bevy_landmass` 0.20 (0.13.0, 27 Oct), with Recast's crates, in Chapter 12; `vleue_navigator` 0.19 |
+| Routing for automated vehicles (material flow) | `vleue_navigator`, `bevy_landmass` | `bevy_landmass` 0.20 (0.13.0, 27 Oct), with Recast's crates, in Chapter 12; `vleue_navigator` 0.20 (0.17.0, 27 Oct), not in the same lock file as landmass (`geo` 0.33 against 0.31) |
 | Keyboard shortcuts, action mapping | `leafwing-input-manager`, `bevy_enhanced_input` | both 0.20; `bevy_enhanced_input` chosen (decision 5) |
 | Grid-based visualization (cellular models, floor plans) | `bevy_ecs_tilemap` | 0.20.0, released on 21 Oct (the maintainer's #647; #646 and #643 closed) |
 | Localization of tools | `bevy_fluent` | 0.20 (0.16.0, 26 Oct); Chapter 2 keeps its own loader and runs it next to it |
@@ -1579,7 +1579,7 @@ Volume 2's chapters waiting for crates, on 19 October (Avian's rows on 20 Octobe
 | Chapter | Waiting for | Status | Fallback at the cutoff |
 |---|---|---|---|
 | 7–11 Physics | Avian | released on 20 Oct (0.8.0); Chapters 7–11, written on the port's merge commit, moved to it and were rerun (Section 7.3) | none needed |
-| 12 Vehicles | `vleue_navigator` or `bevy_landmass` | `bevy_landmass` 0.13.0 released on 27 Oct with `landmass_rerecast` 0.4.0, after Recast's `bevy_rerecast` 0.6.0 and `avian_rerecast` 0.7.0 of 26 Oct (all ported and published by landmass's author); the section written on 27 Oct with landmass and Recast, `vleue_navigator` (still 0.19) described from its source | none needed |
+| 12 Vehicles | `vleue_navigator` or `bevy_landmass` | `bevy_landmass` 0.13.0 released on 27 Oct with `landmass_rerecast` 0.4.0, after Recast's `bevy_rerecast` 0.6.0 and `avian_rerecast` 0.7.0 of 26 Oct (all ported and published by landmass's author); the section written on 27 Oct with landmass and Recast, `vleue_navigator` described from its source (0.17.0 for Bevy 0.20 came that evening, but cannot share Volume 2's lock file with landmass) | none needed |
 | 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR (checked 23 Oct). The chapter is written on 23 Oct with its fallback, up to the Copper section | Zenoh, with the ROS 2 sections, written; only Copper's section is lost |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit, moved to Avian 0.8.0 on 20 Oct; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
@@ -1774,9 +1774,9 @@ nothing in Volume 2; in Volume 3, the optional twin pieces that need no missing 
 | 9 Mechanisms | ready, on Avian 0.8.0 | nothing | |
 | 10 Spatial queries | ready, on Avian 0.8.0 | nothing | |
 | 11 Reproducible physics | ready, on Avian 0.8.0 | nothing | |
-| 12 Vehicles and routing | ready since 27 October: the mobile robots on `bevy_landmass` 0.13.0 and the Recast crates | nothing; `vleue_navigator` (still on Bevy 0.19) is described from its source | |
+| 12 Vehicles and routing | ready since 27 October: the mobile robots on `bevy_landmass` 0.13.0 and the Recast crates | nothing; `vleue_navigator` is described from its source: 0.17.0 (Bevy 0.20, 27 October) cannot share the workspace's lock file with landmass 0.9 (`geo` 0.33 against 0.31, through `i_overlay`), so a program next to landmass would need a workspace of its own (Appendix C, 30 October) | |
 | 13 Industrial protocols | ready but for one Draft box | a run with a Modbus RTU device on RS-485 | |
-| 14 ESP32 nodes | ready but for three Draft boxes | runs on the S3: the serial node with an SHT40 and a relay, the MQTT node with Wi-Fi and a broker, the Bluetooth node. Also esp32sim, from GitHub at `f1b5c5d5` until a release has the fixes (CPENABLE still set from the host, #280) | |
+| 14 ESP32 nodes | ready but for three Draft boxes | runs on the S3: the serial node with an SHT40 and a relay, the MQTT node with Wi-Fi and a broker, the Bluetooth node. Also esp32sim, from GitHub at `f1b5c5d5` until a release has the fixes (CPENABLE still set from the host; #280 was closed on 27 October although its item 5 is not upstream) | |
 | 15 Terminal dashboards | ready since 27 October: `--measure` run on a Raspberry Pi 4 with trixie (decision 41) | nothing | |
 | 16 Raspberry Pi at the edge | ready but for four Draft boxes, which ask for a Pi 4 with trixie only (decision 41); on the author's Pi 4, on trixie since 27 October: the binaries, I²C and SPI on, the `--list` part of the GPIO box filled | GPIO and I²C wired (a light barrier, a relay module, an SHT40), the panel benchmark on the Touch Display and on HDMI, a CAN HAT and a second CAN device, `twin2-edge` as a service for a shift with the S3 at a station | |
 | 17 Recording and replay | ready | nothing | |
@@ -2063,15 +2063,15 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `landmass_rerecast` | 0.4.0 | 2026-10-27 | Bevy 0.20, `bevy_landmass` 0.13, `bevy_rerecast` 0.6 |
 | `moonshine-kind` | 0.6.0 | 2026-10-10 | Bevy 0.20 |
 | `moonshine-save` | 0.8.0 | 2026-10-11 | Bevy 0.20 |
-| `aeronet` | 0.22.0-rc.1 | 2026-09-23 | Bevy 0.20 (rc) |
-| `aeronet_replicon` | 0.22.0-rc.1 | 2026-09-23 | Bevy 0.20 (rc), but `bevy_replicon` 0.44 (Bevy 0.19) |
+| `aeronet` | 0.22.0 | 2026-10-29 | Bevy 0.20 |
+| `aeronet_replicon` | 0.22.0 | 2026-10-29 | Bevy 0.20, `bevy_replicon` 0.45.4 |
 | `egui_extras` | 0.37.0 | 2026-10-15 | egui 0.37 (0.36.2, from 2026-09-08, is the one for egui 0.36) |
 | `egui-snarl` | 0.12.0 | 2026-08-26 | egui 0.36 |
 | `egui_dock` | 0.21.1 | 2026-08-06 | egui 0.36 |
 | `egui_table` | 0.11.0 | 2026-10-19 | egui 0.37 (0.10.0, from 2026-08-05, is the one for egui 0.36) |
 | `egui_tiles` | 0.18.0 | 2026-10-19 | egui 0.37 (0.17.1, from 2026-08-18, is the one for egui 0.36) |
 | `transform-gizmo-egui` | 0.11.0 | 2026-08-17 | egui 0.36 |
-| `bevy_embedded_assets` | 0.16.0 | 2026-06-24 | Bevy 0.19 |
+| `bevy_embedded_assets` | 0.17.0 | 2026-10-27 | Bevy 0.20 |
 | `bevy_hanabi` | 0.19.0 | 2026-06-27 | Bevy 0.19 |
 | `bevy_lunex` | 0.7.0 | 2026-08-31 | Bevy 0.19 |
 | `bevy_mod_mipmap_generator` | 0.2.0 | 2026-08-06 | Bevy 0.19 |
@@ -2086,11 +2086,11 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_tweening` | 0.16.0 | 2026-06-28 | Bevy 0.19 |
 | `bevy_vello` | 0.14.0 | 2026-08-21 | Bevy 0.19 |
 | `transform-gizmo-bevy` | 0.11.0 | 2026-08-17 | Bevy 0.19 |
-| `vleue_navigator` | 0.16.0 | 2026-08-25 | Bevy 0.19 |
+| `vleue_navigator` | 0.17.0 | 2026-10-27 | Bevy 0.20, Avian 0.8; on `polyanya` 0.18 and `geo` 0.33, which cannot share a lock file with `bevy_landmass` 0.13 (`geo` 0.31) |
 | `bevy-async-ecs` | 0.10.0 | 2026-01-14 | Bevy 0.18 |
 | `bevy_behave` | 0.5.0 | 2026-02-06 | Bevy 0.18 |
 | `bevy_file_dialog` | 0.9.1 | 2026-02-04 | Bevy 0.18 |
-| `bevy_matchbox` | 0.14.0 | 2026-02-13 | Bevy 0.18 |
+| `bevy_matchbox` | 0.15.0 | 2026-10-29 | Bevy 0.19 |
 | `bevy_points` | 0.10.0 | 2026-03-09 | Bevy 0.18 |
 | `bevy_polyline` | 0.14.1 | 2026-10-02 | Bevy 0.18 |
 | `bevy_scriptum` | 0.11.0 | 2026-03-07 | Bevy 0.18 |
@@ -2164,7 +2164,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `esp-hal` | 1.2.2 | 2026-09-18 | 183,939 | — |
 | `esp-rtos` | 0.4.0 | 2026-08-26 | 82,135 | — |
 | `esp-hal-embassy` (replaced by `esp-rtos`) | 0.9.1 | 2025-10-14 | 29,531 | — |
-| `esp-generate` | 1.4.0 | 2026-09-18 | 4,358 | — |
+| `esp-generate` | 2.0.0 | 2026-10-27 | 4,757 | — |
 | `esp-radio` | 1.0.0-beta.1 | 2026-09-16 | 62,088 | — |
 | `esp-idf-svc` (not used, decision 17) | 0.53.0 | 2026-09-15 | 78,556 | — |
 | `esp-idf-hal` (not used, decision 17) | 0.47.0 | 2026-09-15 | 87,074 | — |
@@ -2176,7 +2176,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `trouble-host` | 0.8.0 | 2026-08-25 | 132,104 | — |
 | `embedded-tls` | 0.19.0 | 2026-06-01 | 55,388 | — |
 | `heapless` | 0.9.3 | 2026-04-30 | 50,071,687 | — |
-| `espflash` | 4.6.0 | 2026-09-10 | 305,710 | — |
+| `espflash` | 4.7.0 | 2026-10-29 | 305,027 | — |
 | `postcard` | 1.1.3 | 2025-07-24 | 30,090,440 | — |
 | `gpiocdev` | 0.8.0 | 2025-11-19 | 346,167 | — |
 | `linux-embedded-hal` | 0.5.0 | 2026-08-24 | 402,427 | — |
@@ -2225,6 +2225,95 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 30 October 2026: readiness checked
+
+The crates of the chapters not yet written, and of the written chapters that wait for a
+release or run on a fallback or a pinned commit, were checked again between about 13:00
+and 14:00 UTC with Appendix B's method: crates.io for the 155 crates of Appendix A, and
+for those without a 0.20 release, commits, pull requests and issues since 07:35 UTC on
+27 October (the last readiness check; the entry below compared only the crates the code
+uses). Also checked: Bevy's releases and pull request #26306, esp32sim #280 and
+esp-rs/esp-hal#6587.
+
+- **Result: nothing became ready to write.** `vleue_navigator` 0.17.0 would have made
+  Volume 2, Chapter 12's "vleue_navigator, read from its source" a program, as
+  `bevy_obj` and `bevy_fluent` did for their sections, but it cannot join Volume 2's
+  workspace (below). Chapter 14 changed in five places: two upstream fixes, a new
+  `esp-generate`, and stale image sizes.
+- **Released:** `vleue_navigator` 0.17.0 (27 October, 23:58 UTC) for Bevy 0.20 and
+  Avian 0.8: 0.16.0's source with the dependencies moved (#149 to #152) and one fix, a
+  mesh in `NavMeshUpdateMode::Direct` rebuilt when it moves (#148); the chapter's
+  description of it still holds. `aeronet` and `aeronet_replicon` 0.22.0 (29 October,
+  22:04 UTC), the latter on `bevy_replicon` 0.45.4; lightyear 0.31.0 requires
+  `aeronet_io` ^0.22.0-rc.1, so Volume 3's lock file could take 0.22.0: compatible and
+  not taken, and Chapter 15's "a release candidate of `aeronet_io`" stays true of its
+  lock file. `bevy_embedded_assets` 0.17.0 (27 October, Bevy 0.20; named only in Volume
+  1's Appendix E, a snapshot). `bevy_matchbox` 0.15.0 (29 October, still Bevy 0.19).
+  `esp-generate` 2.0.0 (27 October) and `espflash` 4.7.0 (29 October), both in Chapter
+  14.
+- **`vleue_navigator` and landmass in one lock file:** `vleue_navigator` 0.17.0 (with
+  `avian3d`) as a development dependency of `ch12-vehicles` does not resolve.
+  `polyanya` 0.18 requires `geo` ^0.33.1, which pins `i_overlay` to 4.5; `landmass`
+  0.9.3, through `bevy_landmass` 0.13.0, requires `geo` ^0.31, which pins it to 4.0,
+  and no `geo` 0.31 or 0.32 release relaxes that. Cargo keeps one semver-compatible
+  version of a crate per lock file, so no crate of Volume 2's workspace can have both.
+  landmass's main is still on `geo` 0.31 (Dependabot's #177, for 0.32, open since
+  January, would not help). The manifest change was reverted, and the chapter's section
+  says why it stays described from the source. A program next to landmass would need a
+  workspace of its own, as Volume 3's twin and preview have (decisions 38 and 40): the
+  author's call.
+- **Chapter 14, the S31:** `espflash` 4.7.0 bundles the S31 bootloader built for 64 KB
+  MMU pages (#1093, merged on 20 October), the same file as that pull request's even
+  after #1099 rebuilt every bootloader from ESP-IDF 6.1. So the note on the S31 says
+  that 4.7.0 has the fix, and Section 2.1 that flashing needs it. No S31 was at hand to
+  try it.
+- **Chapter 14, the S3's bootloader:** 4.7.0 also rebuilt the S3's. The chapter's
+  outputs come from 4.1.0, this Mac's `espflash`, whose bootloader is ESP-IDF
+  v5.4.1-426 (4.6.0's is v6.1-beta1-497, 4.7.0's v6.1-829). The serial firmware's
+  merged image from 4.1.0 prints the chapter's `ch14_emulated_node` block line for line.
+  From 4.7.0 it boots and runs as well, but the node is up at 7192 µs instead of 7145,
+  the sensor-fault frame says 17224 µs instead of 17178, part 4 is reported at 12.815 s
+  instead of 12.813, and the boot ROM and bootloader print 26 lines instead of 33.
+  Chapter 14 never says how to install `espflash` or which version made its outputs, so
+  a reader who installs it today gets these lines, not the book's. Left for the author.
+  Chapter 19's emulated runs were not tried with 4.7.0.
+- **Chapter 14, `esp-generate`:** 2.0.0 changed how templates are written, not what they
+  produce: the chapter's command (`--headless -o esp32s3 -o unstable-hal -o embassy -o
+  log -o esp-backtrace`) writes the same project as 1.4.0, but for the version in a
+  comment in `main.rs`. A sentence after the paragraph on 1.4.0 says so.
+- **Chapter 14, esp-rs/esp-hal#6587:** fixed by #6630, merged on 29 October (15:53 UTC)
+  by a maintainer, after 1.2.2, the release the firmware pins; no release has the fix
+  yet, so the `flush` stays, and the chapter's parenthesis says so. Drop the
+  workaround's mention once the firmware moves to a release with it.
+- **Chapter 14, the image sizes:** the serial firmware is 133,680 bytes, not 133,392.
+  The `node.bin` of 25 October differs from today's build only in 38 bytes of the app
+  descriptor (its build time), so the figure has been stale since then at least,
+  probably since the `flush` went in on 23 October. Both `App/part. size` lines now
+  come from `espflash save-image`, with `--flash-size 8mb` for the board's partition
+  (1.61 %).
+- **esp32sim:** a maintainer closed #280 on 27 October at 10:21 UTC ("Everything seems
+  resolved here"), but its item 5 is not upstream: the core still resets CPENABLE to 0
+  (`xtensa-lx7/src/state.rs` on main, at `66eb9704`), so `emu::Esp32s3::enable_fpu`
+  stays, and no upstream issue tracks it any more. Answering on #280 or opening an issue
+  for CPENABLE alone is the author's call. Main merged the classic ESP32's timer-group
+  interrupt lines (#314), its v3.0 silicon revision (#322), LL Privacy for the virtual
+  BLE controller (#300) and roadmap milestones (#307); no release after 0.3.0, and the
+  workspace stays at `f1b5c5d5`.
+- **Activity, not released:** `bevy_egui` #510 (egui 0.37, a contributor's, opened on 30
+  October); `egui_dock` issue #352
+  (egui 0.37). Copper merged #1553 and #1555 (the logger fixes) and has #1556 open,
+  nothing for Bevy 0.20. `ros2-client`: CI and formatting. Avian: issue #1098 (invalid
+  contact manifolds between a sphere and a triangle mesh), no reply.
+- **Unchanged:** `bevy_obj`, `bevy_stl`, lyon (now `rparrett/bevy_prototype_lyon`, no
+  0.20 branch), Vello, `bevy_svg` (its port merged, not released), `bevy_mod_outline`,
+  `big_space` (#83), `bevy_slippy_tiles`, `bevy_hanabi` (main at `d277555d`),
+  `bevy_mod_openxr`, `bevy_framepace`, `seldom_state`, `bevy_behave`, `egui-snarl`,
+  `bevy_renet`. Bevy's newest release is 0.20.1, and #26306 is open at `1d8c5af`, with
+  no review, milestone or update since 25 October, so Volume 3, Chapter 14 stays as it
+  is.
+- **Changed in the plan:** Appendix A.2 and A.3 (seven rows), Sections 2.1, 5, 10 and
+  10.2. **Checks:** `build_book.py check` on Chapters 12 and 14, and `all --volume 2`.
 
 ### 29 October 2026: Bevy 0.20.1, and the used crates' new releases
 

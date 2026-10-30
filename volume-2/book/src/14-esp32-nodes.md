@@ -88,9 +88,9 @@ use"), so the chapter stays on 1.98.1.0.
 > RISC-V cores that upstream stable Rust builds (`riscv32imafc-unknown-none-elf`), and
 > `esp-hal` 1.2 already knows it. With the versions this chapter pins, the firmware's
 > serial and MQTT builds compile for it unchanged, but for the chip feature and the
-> target. `esp-radio`'s beta does not offer Bluetooth on it yet, and `espflash` 4.6
-> builds it a bootloader that cannot map `esp-hal`'s images; the fix is merged, for
-> the next release.
+> target. `esp-radio`'s beta does not offer Bluetooth on it yet. `espflash` 4.6 built
+> it a bootloader that could not map `esp-hal`'s images; 4.7.0, released on 29 October
+> 2026, has the fixed one.
 
 The pins below are free on the S3: none is a strapping pin read at reset (GPIO0, 3, 45
 and 46), a USB pin (GPIO19 and 20), a UART0 pin (GPIO43 and 44), or a pin of the
@@ -172,7 +172,9 @@ target (`xtensa-esp32s3-none-elf`), has Cargo compile `core` for it (`build-std`
 Its options `wifi` and `ble-trouble` require `alloc`: the radio drivers allocate their
 buffers, so radio firmware needs a heap (47 to 57 KB for a Wi-Fi station, says
 `esp-radio`'s documentation). The chapter's firmware follows that layout, with the three
-links selected by a feature.
+links selected by a feature. Version 2.0.0, released on 27 October 2026, changed how
+templates are written, not what they produce: for these options it writes the same
+project, but for the version in a comment.
 
 `unstable-hal` turns on `esp-hal`'s `unstable` feature. Since 1.0, `esp-hal` divides
 its API into stable drivers, which follow semantic versioning, and unstable ones, which
@@ -225,7 +227,7 @@ espflash save-image --chip esp32s3 \
 Chip type:         esp32s3
 Merge:             false
 Skip padding:      false
-App/part. size:    133,392/4,128,768 bytes, 3.23%
+App/part. size:    133,680/4,128,768 bytes, 3.24%
 ```
 
 The serial firmware takes 133 KB of flash and about 15 KB of static RAM; the Wi-Fi build
@@ -248,7 +250,7 @@ Crystal frequency: 40 MHz
 Flash size:        8MB
 Features:          WiFi, BLE, Embedded Flash
 MAC address:       74:4d:bd:71:44:9c
-App/part. size:    133,392/8,323,072 bytes, 1.60%
+App/part. size:    133,680/8,323,072 bytes, 1.61%
 ```
 
 After a reset, the UART port shows the boot ROM, the bootloader, and then the
@@ -500,8 +502,9 @@ controller:
 The node's first byte is a zero, which ends whatever came before, once the host has read
 what came before. The controller's buffer holds 64 bytes, the boot ROM's text can still
 fill it when no program has opened the port, and `esp-hal`'s asynchronous write puts
-bytes into it without checking for room (`esp-hal` issue #6587, open when this was
-written): on a board, the zero was lost that way, and
+bytes into it without checking for room (`esp-hal` issue #6587, fixed on its main
+branch on 29 October 2026 by #6630, after 1.2.2, the release this firmware uses): on a
+board, the zero was lost that way, and
 the node's first frame arrived glued to the bootloader's last line. `flush` waits until
 the host has taken what was there. A host that opens the port after the node booted can
 then get two `Hello`s, the boot's and the answer to `Describe`; the device source takes
