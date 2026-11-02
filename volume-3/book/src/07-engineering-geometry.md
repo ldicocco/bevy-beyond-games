@@ -876,7 +876,7 @@ Volume 3 has a view configuration of its own, a TOML asset that names a model pe
 type, assigns the types to stations, and gives the models that bring no materials one:
 
 ```toml
-{{#include ../../code/twin/crates/twin2-viz-extras/assets/views/line1.view.toml}}
+{{#include ../../code/twin/crates/twin2-viz-extras/assets/views/line1.view.toml:view}}
 ```
 
 The models are line 1's five stations, written by `twin2_make_models` the way CAD tools

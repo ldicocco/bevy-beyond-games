@@ -39,7 +39,9 @@ twin2-app = { path = "volume-2-twin-0.1.0/crates/twin2-app", default-features = 
 
 # This workspace's own crates.
 twin2-commands = { path = "crates/twin2-commands" }
-twin2-viz-extras = { path = "crates/twin2-viz-extras" }
+# Without its default `particles`: a crate that wants the flows of Chapter 12
+# turns them on.
+twin2-viz-extras = { path = "crates/twin2-viz-extras", default-features = false }
 twin2-workbench = { path = "crates/twin2-workbench" }
 twin2-studio = { path = "crates/twin2-studio" }
 twin2-net = { path = "crates/twin2-net" }

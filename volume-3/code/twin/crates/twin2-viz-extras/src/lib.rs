@@ -14,7 +14,10 @@
 //! - `highlight`, `picking`: hover, selection and alarms drawn in channels
 //!   (Chapter 10), in place of `TwinSelectionPlugin`;
 //! - `looks`, `sun`: the engineering drawing and the presentation under the
-//!   sky (Chapter 13).
+//!   sky (Chapter 13);
+//! - `flows`, with the `particles` feature: illustrative flows at the
+//!   stations as GPU particles (Chapter 12), added on their own with
+//!   `StationFlowsPlugin`.
 //!
 //! `twin_view` is Volume 2's view without the plugins this crate replaces;
 //! add it with `TwinVizExtrasPlugins`. A view configuration is loaded when
@@ -30,6 +33,8 @@ use twin2_viz::{
 pub mod cad;
 pub mod camera;
 pub mod config;
+#[cfg(feature = "particles")]
+pub mod flows;
 pub mod gesture;
 pub mod highlight;
 pub mod looks;
@@ -40,6 +45,8 @@ pub mod sun;
 pub mod prelude {
     pub use crate::camera::{PointerGate, SetView, TouchCameraPlugin, TwinSceneCamera};
     pub use crate::config::{TwinView, TwinViewConfig, ViewConfigPath};
+    #[cfg(feature = "particles")]
+    pub use crate::flows::StationFlowsPlugin;
     pub use crate::highlight::{Highlight, Machine, Selected};
     pub use crate::looks::{Look, Quality, SkyClock};
     pub use crate::models::{ENGINEERING, PRESENTATION};

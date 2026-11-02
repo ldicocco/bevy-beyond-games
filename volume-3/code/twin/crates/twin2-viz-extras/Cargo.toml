@@ -34,9 +34,28 @@ thiserror = "2.0"
 serde = { workspace = true }
 # The view configuration is TOML, like Volume 2's line files.
 toml = { workspace = true }
+# ANCHOR: particles
+# Flows at the stations as GPU particles, driven by the stations' signals
+# (Chapter 12). The view is 3D, so Hanabi's `3d` feature only.
+bevy_hanabi = { version = "0.20.0", default-features = false, features = ["3d"], optional = true }
+twin2-signals = { workspace = true, optional = true }
 
 [features]
+# On by default so that this crate's examples run as printed. The twin's
+# workspace takes this crate without it, so that a tool has the flows only
+# when it asks for them (`twin2-studio --features particles`).
+default = ["particles"]
+particles = ["dep:bevy_hanabi", "dep:twin2-signals"]
+# ANCHOR_END: particles
 screenshots = ["bevy/bevy_ci_testing"]
+
+[[example]]
+name = "twin2_flows"
+required-features = ["particles"]
+
+[[test]]
+name = "flows"
+required-features = ["particles"]
 
 [dev-dependencies]
 # The physical mode, to show that the models' colliders leave it alone.

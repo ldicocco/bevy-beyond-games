@@ -26,8 +26,8 @@ October. Chapter 7 writes its own STL and OBJ loaders, since neither `bevy_obj` 
 programs), and with `bevy_stl`, which still has none. Chapter 2 localizes through its
 own loader over `fluent-bundle` and compares it with `bevy_fluent`, released for Bevy
 0.20 on 26 October (a development dependency of one program). Chapters 6
-and 7 use Avian 0.8, its release for Bevy 0.20, as Volume 2 does, and Chapter 12 builds
-`bevy_hanabi` from a commit of its main after the port to Bevy 0.20, until its release.
+and 7 use Avian 0.8, its release for Bevy 0.20, as Volume 2 does, and Chapter 12 uses
+`bevy_hanabi` 0.20, released for Bevy 0.20 on 1 November.
 Chapter 15 runs one line over `bevy_replicon` with its renet2 and quinnet transports and
 over lightyear 0.31, all released for Bevy 0.20 (lightyear on 21 October), with Avian
 on the server; its trial chose Replicon with renet2 for the twin. Chapter 11's tilemap

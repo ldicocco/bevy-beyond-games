@@ -3,12 +3,12 @@
 > [!NOTE]
 > **Preliminary, 26 October 2026.** Part III, second and last chapter. This chapter is
 > written before the volume's cutoff for crates in spring 2027, on the preliminary
-> release of Volume 2's twin, `volume-2-twin-0.1.0` (Volume 2, Chapter 20). Three
-> pieces still wait for crates: the schematic of Chapters 8 and 9 (lyon and Vello),
-> the outlines of Chapter 10 and the particles of Chapter 12 (until Hanabi's
-> release); the twin does without them, as this chapter shows. Whenever a chapter of
-> this volume changes, this one is checked with it, and it is revised after the
-> cutoff.
+> release of Volume 2's twin, `volume-2-twin-0.1.0` (Volume 2, Chapter 20). Two
+> pieces still wait for crates: the schematic of Chapters 8 and 9 (lyon and Vello)
+> and the outlines of Chapter 10; the twin does without them, as this chapter shows.
+> The particles of Chapter 12 waited too, until Hanabi's release on 1 November.
+> Whenever a chapter of this volume changes, this one is checked with it, and it is
+> revised after the cutoff.
 
 Volume 2 ended with a twin that does far more than Volume 1's. Its core runs as a
 queueing model or as an Avian simulation, its signal layer takes readings from the
@@ -199,6 +199,8 @@ pub fn studio_app(args: &StudioArgs) -> Result<App, String> {
     .insert_resource(args.clone())
     // Chapter 6's console and BRP, in developer builds.
     .add_plugins(DevTools)
+    // Chapter 12's flows at the stations, in builds with `particles`.
+    .add_plugins(Flows)
     .add_systems(OnEnter(AppState::Ready), select.after(TwinStartup))
     .add_systems(OnEnter(AppState::Failed), exit_on_failure);
     // A recording named on the command line opens as if chosen in the File
@@ -295,13 +297,13 @@ nothing can fall back into it.
 | Boxes as stations | CAD station models with colliders | 7 | built, with this volume's loaders |
 | No 2D view | a schematic: lyon shapes, Vello symbols | 8, 9 | waits for both crates |
 | Emissive hover, a gizmo box for selection | highlight channels; outlines once released | 10 | built with Chapter 10's boxes and markers; outlines wait |
-| No flows | particles at the stations, illustrative | 12 | waits for Hanabi's release |
+| No flows | particles at the stations, illustrative | 12 | built on 2 November, after Hanabi's release; behind the `particles` feature |
 | One look | an engineering drawing and a presentation under the sky | 13 | built; no path-traced still yet |
 | BRP for every other program | several operators with roles | 14 | built |
 | No way to look back | a recording of the signals on a timeline | this one | built |
 
-Three pieces wait for crates: the schematic, the outlines and the particles. None of
-them blocks the tool: each is a plugin that is either there or not, and nothing else
+Two pieces wait for crates: the schematic and the outlines; the particles waited until
+Hanabi's release. None of them blocks the tool: each is a plugin that is either there or not, and nothing else
 depends on it. That was a rule from the
 plan's first day, and it is the reason the tool runs today.
 
@@ -1092,7 +1094,7 @@ each fallback cost. Of the crates the tool uses, the developer tools came first 
 BRP extras the day after Bevy's release, the console two days after), `bevy_egui` two
 days after, the input actions in six, Replicon within a week, renet2's transport in
 eight, the inspector in nine and Avian in twelve. Five pieces met a crate without a
-release for 0.20: three took a fallback, and two wait.
+release for 0.20: three took a fallback, one waited for its crate, and one still waits.
 
 - **Localization:** `bevy_fluent`'s release came after the tool was built, on 26
   October (eighteen days), from a contributor's port opened on 12 October. The
@@ -1105,10 +1107,14 @@ release for 0.20: three took a fallback, and two wait.
   and `stl_io` replaced both, about 700 lines that also convert units and axes, name
   their sub-assets and build the colliders, none of which `bevy_obj` 0.20 does; the
   tool keeps them.
-- **Outlines:** `bevy_mod_outline` has seen no work since July. Chapter 10's boxes and
-  markers took its place and will stay if it misses the cutoff.
-- **The schematic and the particles** have no fallback. The schematic waits for the
-  January review; the particles wait for Hanabi's release, whose port is merged.
+- **Outlines:** `bevy_mod_outline` saw no work from July until its owner opened a port
+  to Bevy 0.20 on 31 October, not merged yet. Chapter 10's boxes and markers took its
+  place and will stay if it misses the cutoff.
+- **The particles** had no fallback, and waited: Hanabi's port was merged on 15
+  October and released on 1 November (twenty-four days), and the piece was built the
+  next day. It is behind a cargo feature, so the tool measured in this chapter has no
+  flows.
+- **The schematic** has no fallback either, and waits for the January review.
 
 The trade in one sentence: hand-built code is yours to keep current; a crate is someone
 else's, and you wait for it. The tool waited for nothing it needed, because every
@@ -1243,8 +1249,8 @@ rules kept the work small where it could be.
   it.** The chapter crates teach with small examples; the twin's crates keep what the
   tool needs, and each chapter's last section shows the tool's version.
 - **No piece needs a crate that might miss a Bevy release, unless the piece is
-  optional.** The schematic, the outlines and the particles are missing today, and the
-  tool runs without them. A crate that misses the cutoff takes its piece out of the
+  optional.** The schematic and the outlines are missing today, and the tool runs
+  without them. A crate that misses the cutoff takes its piece out of the
   tool, not the tool out of the book.
 
 This chapter is preliminary, like Volume 2's capstone, and follows the chapters the
@@ -1255,10 +1261,11 @@ and every test and program of the workspace run again.
 
 ## What the capstone leaves out
 
-- **The waiting pieces:** the schematic (Chapters 8 and 9), the outlines (Chapter
-  10), the particles (Chapter 12); the optional ones, the node-graph editor of Chapter
-  3, the site map of Chapter 11 and the scanned hall of Chapter 13; and the path-traced
-  still of Chapter 13, which needs its camera and plugins before the app is built.
+- **The waiting pieces:** the schematic (Chapters 8 and 9) and the outlines (Chapter
+  10); the optional ones, the node-graph editor of Chapter 3, the site map of Chapter
+  11 and the scanned hall of Chapter 13; and the path-traced still of Chapter 13, which
+  needs its camera and plugins before the app is built. The particles of Chapter 12 are
+  in the tool only when it is built with `--features particles`.
 - **A real-time ray-traced look.** Chapter 14 runs the hall with Solari's real-time
   lighting and MetalFX ray reconstruction, as a preview on an unreleased Bevy. The tool
   stays on Bevy 0.20; its presentation look can gain the real-time one, from Chapter

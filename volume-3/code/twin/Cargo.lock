@@ -1707,6 +1707,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "bevy_hanabi"
+version = "0.20.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4364f703ea01bf311e4243abd73907ae77f61bb808d9234db207d217b9b49b2"
+dependencies = [
+ "anyhow",
+ "bevy",
+ "bitflags 2.13.2",
+ "bytemuck",
+ "fixedbitset 0.5.7",
+ "getrandom 0.4.3",
+ "rand 0.10.3",
+ "rand_pcg",
+ "ron",
+ "serde",
+ "thiserror 2.0.21",
+ "wgpu",
+]
+
+[[package]]
 name = "bevy_heavy"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10189,6 +10209,7 @@ dependencies = [
  "bevy",
  "bevy_brp_extras",
  "bevy_console",
+ "bevy_hanabi",
  "clap",
  "serde",
  "serde_json",
@@ -10225,6 +10246,7 @@ version = "0.1.0"
 dependencies = [
  "avian3d",
  "bevy",
+ "bevy_hanabi",
  "serde",
  "stl_io",
  "thiserror 2.0.21",
@@ -10235,6 +10257,7 @@ dependencies = [
  "twin2-core",
  "twin2-physics",
  "twin2-scenarios",
+ "twin2-signals",
  "twin2-viz",
 ]
 

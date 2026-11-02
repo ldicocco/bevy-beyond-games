@@ -42,6 +42,8 @@ serde_json = "1"
 # The developer tools of Chapter 6, in builds with `dev-tools`.
 bevy_console = { version = "0.19.0", optional = true }
 bevy_brp_extras = { version = "0.23.0", optional = true }
+# The flows at the stations (Chapter 12), in builds with `particles`.
+bevy_hanabi = { version = "0.20.0", default-features = false, features = ["3d"], optional = true }
 
 [dev-dependencies]
 # The recording example reads a recording itself (Chapter 16).
@@ -56,4 +58,7 @@ dev-tools = [
     "dep:bevy_brp_extras",
     "twin2-workbench/dev-tools",
 ]
+# The illustrative flows at the stations, as GPU particles (Chapter 12).
+# Off by default: the tool's measured build (Chapter 16) leaves them out.
+particles = ["dep:bevy_hanabi", "twin2-viz-extras/particles"]
 screenshots = ["bevy/bevy_ci_testing"]

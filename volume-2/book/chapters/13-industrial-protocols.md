@@ -2404,7 +2404,7 @@ fn rtu_context(
 > unit identifier), with a small program like `ch13_modbus`'s part 2, and copy its
 > output here, with the device's model and register map.
 
-For the other direction, a Modbus device on an ESP32, `rmodbus` 0.12 is a Modbus
+For the other direction, a Modbus device on an ESP32, `rmodbus` 0.13 is a Modbus
 server framework whose default `std` feature can be turned off, with fixed-size
 storage from `heapless` or `fixedvec`; Chapter 14's nodes speak MQTT instead, and
 Chapter 19 returns to Modbus devices in the loop.

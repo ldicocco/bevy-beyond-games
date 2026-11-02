@@ -3,7 +3,9 @@
 **Not filed.** Two bugs of Volume 3, Chapter 12, found on the port's merge commit
 `77630ff1` (19 and 22 October) and checked again on main at `d277555d` on 25 October,
 after the maintainer merged the fixes of #577, #578 and #582 (Appendix C of the plan):
-both still reproduce there. Filing them is the author's decision. The texts below are
+both still reproduce there. Both are in the release, 0.20.0 of 1 November, whose
+source is `d277555d`'s but for documentation, so the line numbers below hold for it
+(checked on 2 November). Filing them is the author's decision. The texts below are
 ready to paste as two issues of [djeedai/bevy_hanabi](https://github.com/djeedai/bevy_hanabi);
 on GitHub, paragraphs are unwrapped.
 
@@ -15,7 +17,7 @@ same texture slots have different images. The chapter's pitfalls describe both.
 
 **Title:** A component of an arithmetic expression applies to its last operand only: `(a) + (b).x`
 
-**Version:** `main` at d277555 (Bevy 0.20; first seen at 77630ff). 0.19.0 has the same code.
+**Version:** 0.20.0 (Bevy 0.20; found on `main` at 77630ff and d277555). 0.19.0 has the same code.
 
 **What happens:** `.x()` (and `.y()`, `.z()`, `.w()`) on a binary expression is written as the
 expression followed by `.x`, without parentheses. A binary operator writes `(a) + (b)`, so the
@@ -80,7 +82,7 @@ never of an arithmetic expression (for example, draw two random scalars instead 
 
 **Title:** Effects with the same texture slots share one material bind group, and draw each other's images (since #560)
 
-**Version:** `main` at d277555 (Bevy 0.20; first seen at 77630ff, unchanged by #583), macOS, Metal (Apple M4 Pro).
+**Version:** 0.20.0 (Bevy 0.20; found on `main` at 77630ff and d277555, unchanged by #583), macOS, Metal (Apple M4 Pro).
 
 **What happens:**
 

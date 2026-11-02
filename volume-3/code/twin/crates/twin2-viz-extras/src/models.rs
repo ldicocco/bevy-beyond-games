@@ -225,9 +225,7 @@ fn spawn_model(
     assets: &LookAssets,
     colliders: &Assets<PartCollider>,
 ) -> f32 {
-    let center = (model.min + model.max) / 2.0;
-    let offset = Vec3::new(-center.x, -model.min.y, -center.z);
-    let frame = Transform::from_translation(offset) * model.frame();
+    let frame = Transform::from_translation(standing_offset(model)) * model.frame();
     for part in &model.parts {
         let mut engineering = commands.spawn((
             Name::new(part.name.clone()),
@@ -259,6 +257,13 @@ fn spawn_model(
         ));
     }
     model.max.y - model.min.y
+}
+
+/// Where the model's origin goes below a station, so that the model stands
+/// on the floor, centered on the footprint.
+pub fn standing_offset(model: &CadModel) -> Vec3 {
+    let center = (model.min + model.max) / 2.0;
+    Vec3::new(-center.x, -model.min.y, -center.z)
 }
 // ANCHOR_END: spawn_model
 

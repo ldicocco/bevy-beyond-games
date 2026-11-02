@@ -94,29 +94,22 @@ cheap, and it has consequences you meet in every section of this chapter:
   used; if that shader does not compile, the error goes to the log and the effect draws
   nothing.
 
-### Hanabi at the pinned commit
+### Hanabi 0.20
 
-`bevy_hanabi`'s latest release, 0.19.0 of 27 June 2026, is for Bevy 0.19. Its port to
-0.20, "Migrate to Bevy 0.20 and WESL shaders" (#576), was merged on 15 October and moved
+`bevy_hanabi` 0.20.0, released on 1 November 2026, is the release for Bevy 0.20. Its
+port, "Migrate to Bevy 0.20 and WESL shaders" (#576), was merged on 15 October and moved
 its shaders from naga_oil's preprocessor to WESL, the language of Volume 1, Chapter 25.
-Until a release carries the port, this chapter builds a later commit of Hanabi's main,
-of 24 October, which also has the first fixes after the port:
+The release came two weeks later, with the first fixes after the port:
 
 ```toml
-# GPU particles. Hanabi's release for Bevy 0.20 is not out yet (its main says
-# 0.20.0-dev): until it is, this crate builds a commit of its main of 24
-# October 2026, with the port to Bevy 0.20 (djeedai/bevy_hanabi#576) and the
-# fixes merged after it, and it moves to the release when it is out. The
-# default features are `2d`, `3d` and `gpu_tests` (a flag for Hanabi's own
-# tests); both programs are plane sections drawn by a 2D camera, so this
-# crate needs `2d` only.
-bevy_hanabi = { git = "https://github.com/djeedai/bevy_hanabi", rev = "d277555d4a2350da6787245d15c56c62c739594d", default-features = false, features = [
-    "2d",
-] }
+# GPU particles: Hanabi's release for Bevy 0.20. The default features are
+# `2d`, `3d` and `gpu_tests` (a flag for Hanabi's own tests); both programs
+# are plane sections drawn by a 2D camera, so this crate needs `2d` only.
+bevy_hanabi = { version = "0.20.0", default-features = false, features = ["2d"] }
 ```
 
 Users reported three bugs in the port's merge commit within its first week, and all
-three are fixed in this one. #577: a custom render modifier that asks for the particle in
+three are fixed in the release. #577: a custom render modifier that asks for the particle in
 the fragment shader (`RenderContext::set_needs_particle_fragment`) got a shader that
 naga 30 rejects: an integer passed between shader stages needs `@interpolate(flat)`,
 which naga 29 added by itself and naga 30 no longer does (fixed by #579). #578: a child
@@ -125,14 +118,14 @@ attribute its parent does not store got an init shader that does not compile, an
 nothing; the shader generator now reports the effect and the missing attributes as an
 error (#580). #582: an effect whose material image was not on the GPU when the effect
 was first drawn, because its file was missing or still loading, made Bevy quit with a
-validation error, where 0.19 skipped the draw; it is skipped again (#583). At this
-commit, an image that arrives two seconds after its effect is drawn from then on, and
+validation error, where 0.19 skipped the draw; it is skipped again (#583). In 0.20.0,
+an image that arrives two seconds after its effect is drawn from then on, and
 an effect whose file is missing is never drawn, with nothing in the log but the asset
-server's "Path not found". None of the three touched the chapter's programs, which give the same output
-on the merge commit and on this one.
+server's "Path not found". None of the three touched the chapter's programs, which give
+the same output on the port's merge commit and on the release.
 
 > [!NOTE]
-> **New on Hanabi's main, not in 0.19:** the textures of an effect's material can be
+> **New in 0.20, not in 0.19:** the textures of an effect's material can be
 > read in every pass, not only when drawing, with a new `TextureLoadExpr`; 1D, 3D, array,
 > cube and depth textures can be bound; `SetPositionBoxModifier` spawns in a box;
 > `KillFrustumModifier` kills particles outside the view of the camera marked
@@ -278,7 +271,7 @@ placed relative to the emitter and then left alone, which suits the clean room l
 
 ### The modifier catalog, and what it lacks
 
-Hanabi's built-in modifiers, at the pinned commit, by pass:
+Hanabi 0.20's built-in modifiers, by pass:
 
 | Pass | Modifiers |
 |---|---|
@@ -1393,28 +1386,108 @@ it, and neither case was tried.
 ## The twin, version 2
 
 Particles are an optional piece of Volume 3's capstone (Chapter 16): flows at the
-stations of Volume 2's line, such as the coolant at the Mill and the spray in the Wash
-station, active only while the station works. The piece goes into `twin2-viz-extras`,
-the plugins beside `twin2-viz` that add to the 3D view, since Volume 2's crates stay as
-released (decision 30 of the plan). The other chapters' pieces are built, on the tagged
-release of Volume 2's twin; this one waits for Hanabi's release, since a pinned commit of
-its main is no dependency for the twin's tool, so this section describes it.
+stations of Volume 2's line, coolant at the Mill's spindle and vapor from the Wash
+station's stack, each running only while its station works. The piece is `flows` in
+`twin2-viz-extras`, the plugins beside `twin2-viz` that add to the 3D view, since Volume
+2's crates stay as released (decision 30 of the plan). It is behind the crate's
+`particles` feature, which the twin's workspace leaves off: a tool shows flows only when
+it asks for them, as `twin2-studio` does when built with `--features particles`, and
+the build that Chapter 16 measures stays as it was. `twin2_flows` shows them on line 1, close to the
+Mill (`--at Wash` for the other):
 
-The view is 3D, so `bevy_hanabi` gets the `3d` feature. Each station gets one effect
-instance, placed at the spindle or the nozzles, with a cone spawner
-(`SetPositionCone3dModifier`) and a drag and a gravity-like acceleration for the spray.
-The driver is the station's signals from Volume 2, Chapter 6: `mill.busy` and
-`wash.busy` switch the spawners' `active`, and `mill.spindle_speed` (rpm), a process
-value in the twin's tag map, scales the coolant's spawn rate and start speed, the way
-`drive_emitters` passes the clean room's flows. Because they are read from signals, the
-effects work the same whether the simulation, a replay or a device feeds them.
+```sh
+cargo run -p twin2-viz-extras --example twin2_flows
+```
 
-The flows are illustrative: nobody computed the coolant's path, and the label says so.
-They are also visual only. The headless twin has no GPU and no effects, the discrete
-mode loses nothing, and no system reads anything back. With `SimulationCondition`'s
-default, `WhenVisible`, an effect whose entity is hidden is not simulated; but Hanabi
-does not cull effects outside the camera's view at the pinned commit, so an effect off
-screen costs as much as one on it.
+Where a flow leaves its station is a view setting, so it goes into Chapter 7's view
+configuration, by station type, as a point of the model file:
+
+```toml
+# Flows at the stations, in builds with `particles` (Volume 3, Chapter 12),
+# by station type. `at` is where a flow leaves the model, in the model
+# file's units and axes (mm, Z up); `active` (by default `busy`) and `scale`
+# name the station's signals by suffix. Coolant falls from the Mill's
+# spindle while it works, with its speed; vapor rises from the Wash
+# station's stack while it works, with the bath's temperature above the
+# hall's.
+[flows.mill]
+kind = "coolant"
+at = [0.0, -50.0, 1040.0]
+scale = { signal = "spindle_speed", full = 12000.0 }
+
+[flows.wash]
+kind = "vapor"
+at = [500.0, 0.0, 1800.0]
+scale = { signal = "tank_temp", zero = 25.0, full = 60.0 }
+```
+
+Each flow is an instance of one of two effect assets, placed at that point and made a
+child of the station's look, so that it goes when the station is dressed again. The view
+is 3D, so `bevy_hanabi` gets the `3d` feature. Coolant is a jet down with gravity, whose
+lifetime ends it at the table; vapor is a plume that slows, keeps rising, grows and
+fades. The driver is the station's signals from Volume 2, Chapter 6: `mill.busy`
+switches the coolant's spawner, and `mill.spindle_speed` (rpm), a process value in the
+twin's tag map that follows the spindle up and down, sets its spawn rate and start
+speed, the way `drive_emitters` passes the clean room's flows. The vapor follows
+`wash.busy` and the bath's temperature. A signal that is missing or not good stops the
+flow:
+
+```rust
+/// The strength of a flow, from its signals' readings: `None` (off) unless
+/// `active` reads true, else the scale signal's place between `zero` and
+/// `full`, in steps of 5 % so that a spindle running up does not reset the
+/// spawner every frame. A signal that is missing or not good counts as
+/// off: the view shows no flow it cannot vouch for.
+pub fn strength(
+    active: Option<&Reading>,
+    scale: Option<(&FlowScale, Option<&Reading>)>,
+) -> Option<f32> {
+    fn good(reading: Option<&Reading>) -> Option<&Reading> {
+        reading.filter(|r| r.quality.is_good())
+    }
+    if good(active)?.value.as_bool() != Some(true) {
+        return None;
+    }
+    let Some((scale, reading)) = scale else {
+        return Some(1.0);
+    };
+    let value = good(reading)?.value.as_number()?;
+    let fraction = ((value - scale.zero) / (scale.full - scale.zero)).clamp(0.0, 1.0);
+    Some(((fraction * 20.0).round() / 20.0) as f32)
+}
+```
+
+Because they are read from signals, the effects work the same whether the simulation, a
+replay or a device feeds them. One clock needs care. The twin runs ten times faster than
+real time by speeding up Bevy's virtual clock, and Hanabi's simulation clock runs on the
+virtual clock, so the coolant would fall ten times too fast. The piece runs Hanabi's
+clock at the inverse of the line's speed:
+
+```rust
+/// Hanabi's clock runs on the virtual clock, which the line's speed sets;
+/// at its inverse, the flows move in wall-clock time while the line runs
+/// ten times faster, and still stop when it pauses.
+fn wall_clock(
+    speed: Single<&SimSpeed, (With<ProductionLine>, Changed<SimSpeed>)>,
+    mut time: ResMut<Time<EffectSimulation>>,
+) {
+    if speed.0 > 0.0 {
+        time.set_relative_speed_f64(1.0 / speed.0);
+    }
+}
+```
+
+The flows are illustrative: nobody computed the coolant's path, and a label in a corner
+of the 3D view says so, with whether the effects run, as `effect_status` does in this
+chapter's programs. The label targets the 3D view's camera (`UiTargetCamera`), whose
+viewport is the workbench's scene tab in `twin2-studio`; on the default UI camera, the
+workbench's own, the dock would cover it. The flows are also visual only. The headless
+twin has no GPU and no effects, the discrete mode loses nothing, and no system reads
+anything back; the piece's test runs it headless, without Hanabi's plugin, and checks
+over a simulated hour that the coolant runs exactly while `mill.busy` reads true. With
+`SimulationCondition`'s default, `WhenVisible`, an effect whose entity is hidden is not
+simulated; but Hanabi 0.20 does not cull effects outside the camera's view, so an effect
+off screen costs as much as one on it.
 
 ## When not to use GPU particles
 
@@ -1443,7 +1516,7 @@ If the view is the only place a number exists, it is in the wrong place.
   from `bevy_render::render_resource::pipeline_cache`, with an empty shader name, and
   nothing else. Show `CompiledParticleEffect::is_ready()` somewhere.
 - **A component of an arithmetic expression.** `(a + b).x()` generates
-  `(a) + (b).x` at the pinned commit. Take components of attributes, properties and
+  `(a) + (b).x` in 0.20.0. Take components of attributes, properties and
   function results only.
 - **`textureSample` in update.** Filtered sampling exists in fragment shaders only; use
   `TextureLoadExpr` and interpolate by hand.
@@ -1451,7 +1524,7 @@ If the view is the only place a number exists, it is in the wrong place.
   `Rgba16Float` is filterable everywhere, `Rgba32Float` is not.
 - **Replacing the velocity image.** Hanabi keeps the bind group; rewrite the pixels of
   the same image, at the same size.
-- **Two effects, two images.** At the pinned commit, effects with the same texture slots
+- **Two effects, two images.** In 0.20.0, effects with the same texture slots
   share one bind group, and with it the images of one of them. Until that is fixed, give
   effects that run together the same images.
 - **A texture that is not there.** An effect whose material image is missing or still
@@ -1492,8 +1565,8 @@ If the view is the only place a number exists, it is in the wrong place.
 - An honest view seeds in proportion to the flow, takes lifetimes from pathlines and
   capacities from Little's law, maps color to a quantity with a legend and units, and
   labels what is computed and what is illustrative.
-- The pinned commit is a draft dependency: the crate moves to Hanabi's 0.20 release when
-  it is out.
+- In the twin, the flows belong to the view: placed by the view configuration, driven
+  by the stations' signals, in wall-clock time, and labeled illustrative.
 
 ## Exercises
 
@@ -1522,9 +1595,10 @@ If the view is the only place a number exists, it is in the wrong place.
    changes over time; the arrows show the field now, the ribbons where earlier
    particles went.
 
-5. **Particles for the twin.** Prototype the Mill's coolant in a 3D scene with a box
-   for the machine and a cylinder for the spindle, driven by a fake `mill.busy` signal
-   that toggles every ten seconds.
-   *Hint:* the `3d` feature and `Camera3d`; `SetPositionCone3dModifier` for the nozzle;
-   `EffectSpawner::active` follows the signal, and particles already alive finish their
-   flight.
+5. **Coolant at the Drill.** Give the Drill a flow in the twin's view configuration, at
+   the tip of its spindle, that runs only once the spindle is up to speed.
+   *Hint:* the spindle is the Drill's `spindle` part in `twin2_make_models.rs`, in
+   millimeters with Z up. Line 1's `line1.tags.csv` has no `drill.spindle_speed`: add a
+   row for it in a copy of Volume 2's plant files, which stay as released, and the twin
+   models it as it does the Mill's. A `zero` just below full speed in the flow's `scale`
+   holds it back while the spindle runs up.

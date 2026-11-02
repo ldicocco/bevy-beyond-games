@@ -77,6 +77,8 @@ pub fn studio_app(args: &StudioArgs) -> Result<App, String> {
     .insert_resource(args.clone())
     // Chapter 6's console and BRP, in developer builds.
     .add_plugins(DevTools)
+    // Chapter 12's flows at the stations, in builds with `particles`.
+    .add_plugins(Flows)
     .add_systems(OnEnter(AppState::Ready), select.after(TwinStartup))
     .add_systems(OnEnter(AppState::Failed), exit_on_failure);
     // A recording named on the command line opens as if chosen in the File
@@ -101,6 +103,16 @@ impl Plugin for DevTools {
     fn build(&self, _app: &mut App) {
         #[cfg(feature = "dev-tools")]
         _app.add_plugins(crate::DevToolsPlugin { read_only: false });
+    }
+}
+
+/// The flows at the stations, in builds that have them.
+struct Flows;
+
+impl Plugin for Flows {
+    fn build(&self, _app: &mut App) {
+        #[cfg(feature = "particles")]
+        _app.add_plugins((bevy_hanabi::HanabiPlugin, StationFlowsPlugin));
     }
 }
 

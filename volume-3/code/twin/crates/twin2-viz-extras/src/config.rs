@@ -4,7 +4,8 @@
 //! It names a model per station type and gives the line's stations their
 //! types, the materials of models without their own, and the light of the
 //! presentation look (Chapter 13): the site, where north is on the hall's
-//! floor, the time, and the quality. A station without a model stays a box.
+//! floor, the time, and the quality; and the flows at the stations
+//! (Chapter 12). A station without a model stays a box.
 
 use std::collections::BTreeMap;
 
@@ -31,6 +32,9 @@ pub struct ViewConfig {
     pub materials: BTreeMap<String, MaterialEntry>,
     #[serde(default)]
     pub lighting: Lighting,
+    /// Flows by station type, in builds with `particles` (Chapter 12).
+    #[serde(default)]
+    pub flows: BTreeMap<String, FlowEntry>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -57,6 +61,48 @@ fn default_roughness() -> f32 {
     0.5
 }
 // ANCHOR_END: config
+
+// ANCHOR: flows
+/// A flow at every station of a type (Chapter 12). Illustrative: nobody
+/// computed it, and the view says so.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FlowEntry {
+    pub kind: FlowKind,
+    /// Where it leaves the model, in the model file's units and axes.
+    pub at: [f32; 3],
+    /// The station's signal that switches it on, by suffix: `busy` is
+    /// `mill.busy` at the Mill.
+    #[serde(default = "default_active")]
+    pub active: String,
+    /// A signal of the station that sets its strength.
+    pub scale: Option<FlowScale>,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum FlowKind {
+    /// A jet down, which falls.
+    Coolant,
+    /// A plume up, which rises, slows and spreads.
+    Vapor,
+}
+
+/// No flow while the signal reads `zero` or less, the full flow from
+/// `full` on, and in proportion between.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FlowScale {
+    pub signal: String,
+    #[serde(default)]
+    pub zero: f64,
+    pub full: f64,
+}
+
+fn default_active() -> String {
+    "busy".into()
+}
+// ANCHOR_END: flows
 
 // ANCHOR: lighting
 /// The presentation look's light (Chapter 13).
@@ -124,6 +170,11 @@ impl TwinViewConfig {
         let name = self.config.models.get(kind)?.material.as_ref()?;
         self.materials.get(name)
     }
+
+    /// The flow of a station, if its type has one.
+    pub fn flow_of(&self, station: &str) -> Option<&FlowEntry> {
+        self.config.flows.get(self.config.stations.get(station)?)
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -181,6 +232,20 @@ impl AssetLoader for ViewConfigLoader {
             {
                 return Err(ViewConfigError::Invalid(format!(
                     "model {kind}: no material `{material}` in [materials]"
+                )));
+            }
+        }
+        for (kind, flow) in &config.flows {
+            if !config.models.contains_key(kind) {
+                return Err(ViewConfigError::Invalid(format!(
+                    "flow {kind}: no model of type `{kind}` in [models]"
+                )));
+            }
+            if let Some(scale) = &flow.scale
+                && scale.full <= scale.zero
+            {
+                return Err(ViewConfigError::Invalid(format!(
+                    "flow {kind}: `full` must be above `zero`"
                 )));
             }
         }

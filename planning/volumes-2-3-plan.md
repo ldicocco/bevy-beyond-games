@@ -91,7 +91,8 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   October, and Chapters 1 and 6 were written on 19 October; so were Chapter 7, with
   its fallback loaders over `stl_io` and `tobj` since the CAD-format crates have no
   0.20 work, and Chapter 12, on `bevy_hanabi`'s merged but unreleased port (on a later
-  commit of its main, with the first fixes, since 25 October).
+  commit of its main, with the first fixes, since 25 October; on Hanabi's release,
+  0.20.0 of 1 November, since 2 November).
   `bevy_panorbit_camera` 0.36.0 was released for 0.20 on 20 October, and Chapter 4's
   comparison now runs on it. On 21 October lightyear 0.31.0 and `bevy_ecs_tilemap`
   0.20.0 followed; Chapter 15 and Chapter 11's tilemap section were written on 22
@@ -101,7 +102,7 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   its own loader; `bevy_fluent` 0.16.0 followed on 26 October, and on 27 October
   Chapter 2 ran it next to its own loader too.
   Still without a release: vector graphics (lyon and Vello, with
-  no 0.20 work at all), outlines, `bevy_stl`, particles (ported on main),
+  no 0.20 work at all), outlines (a port opened on 31 October), `bevy_stl`,
   `big_space` and `bevy_slippy_tiles`.
   Each waiting chapter has a fallback (Section 10).
 - **Volume 2's preliminary edition (16 October):** Chapters 1–6 and 13–17 are written,
@@ -151,12 +152,11 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
 - **What is left** (Section 10.2): two chapters are still sketches, Volume 3's 8 and 9,
   and both capstones, Volume 2's Chapter 20 and Volume 3's Chapter 16, are preliminary.
   Volume 2's Chapter 18 and Volume 3's Chapters 10 and 11 are partly written, each
-  waiting for a crate in one or two sections; Volume 3's Chapter 12 is pinned to an
-  unreleased commit, and its Chapter 14 is a preview on an unreleased Bevy. Ready: 18 of
-  Volume 2's 20 chapters (three with Draft boxes for runs on real hardware) and 9 of
-  Volume 3's 16. Of Volume 3's
-  twin pieces, those whose crates are missing (the schematic, the outlines, the
-  particles' release) and the optional ones wait.
+  waiting for a crate in one or two sections; Volume 3's Chapter 14 is a preview on an
+  unreleased Bevy. Ready: 18 of Volume 2's 20 chapters (three with Draft boxes for runs
+  on real hardware) and 10 of Volume 3's 16. Of Volume 3's twin pieces, those whose
+  crates are missing (the schematic, the outlines) and the optional ones wait, but for
+  the particles, built on 2 November behind a feature.
 - **Realistic rendering (decision 32, 23 October):** Volume 3's Chapter 13 became
   *Realistic Views*, written the same day up to its scans: two looks of one world on
   render layers, physical light and exposure, Bevy's atmosphere with a sun placed by
@@ -587,10 +587,10 @@ means no 0.20 work was found in the repository.
 | Schedule graphs | `bevy_mod_debugdump` | Ch. 6 | 0.20 (0.17.0, 17 Oct) |
 | Vector graphics | `bevy_vector_shapes` | Ch. 18, 19 | 0.20 |
 | Paths, diagrams, SVG | `bevy_prototype_lyon` and `bevy_vello` (both, decision 3); `bevy_svg` only as a fallback | Ch. 18, 19, 22 | not yet (all on 0.19) |
-| Selection outlines | `bevy_mod_outline` | Ch. 22 | not yet (no 0.20 work on 22 Oct); Volume 3, Chapter 10 written without it on 22 October |
+| Selection outlines | `bevy_mod_outline` | Ch. 22 | not yet (the owner's port, PR #81, opened on 31 Oct, not merged); Volume 3, Chapter 10 written without it on 22 October |
 | Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | 0.20 (0.36.0, 20 Oct, from a contributor's PR #148; on `bevy_egui` 0.43) (Section 11) |
 | Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | 0.20 (0.8.0, 20 Oct) |
-| Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` waits on `bevy_renet` (PR #206); lightyear 0.31.0 released for 0.20 on 21 October, replicating through replicon 0.45; decision 4 chose replicon with renet2 (Volume 3, Chapter 14, written on 22 October) |
+| Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` 0.21.0 (31 Oct) since `bevy_renet` 6.0.0 (30 Oct, PR #206); lightyear 0.31.0 released for 0.20 on 21 October, replicating through replicon 0.45; decision 4 chose replicon with renet2 (Volume 3, Chapter 14, written on 22 October) |
 | Mesh formats | `bevy_obj`, `bevy_stl` | Ch. 16, 20 | `bevy_obj` 0.20 (0.20.0, 25 Oct; Volume 3, Chapter 7 runs it next to its own loader since 26 Oct); `bevy_stl` still on 0.18 |
 | Scripting | `bevy_mod_scripting` (Lua, Rhai) | Ch. 15 | 0.20 |
 | Terminal dashboards | `bevy_ratatui` | Ch. 11 | 0.20 |
@@ -602,7 +602,7 @@ means no 0.20 work was found in the repository.
 | Very large worlds, GIS precision | `big_space` | release candidate 0.14.0-rc.0, built against Bevy 0.20.0-rc.2, not final 0.20; draft PR #83 |
 | Map tiles | `bevy_slippy_tiles` | 0.19 |
 | Reality capture (scanned plants as Gaussian splats) | `bevy_gaussian_splatting` | 0.20 (9.0.0, 25 Oct); default features on stable Rust |
-| Flow visualization with GPU particles | `bevy_hanabi` | 0.19; main on 0.20 (PR #576, merged 15 Oct; fixes merged 24 Oct), not released |
+| Flow visualization with GPU particles | `bevy_hanabi` | 0.20 (0.20.0, 1 Nov: the port, PR #576, merged 15 Oct, and the fixes merged 24 Oct); Chapter 12 on it since 2 Nov |
 | Routing for automated vehicles (material flow) | `vleue_navigator`, `bevy_landmass` | `bevy_landmass` 0.20 (0.13.0, 27 Oct), with Recast's crates, in Chapter 12; `vleue_navigator` 0.20 (0.17.0, 27 Oct), not in the same lock file as landmass (`geo` 0.33 against 0.31) |
 | Keyboard shortcuts, action mapping | `leafwing-input-manager`, `bevy_enhanced_input` | both 0.20; `bevy_enhanced_input` chosen (decision 5) |
 | Grid-based visualization (cellular models, floor plans) | `bevy_ecs_tilemap` | 0.20.0, released on 21 Oct (the maintainer's #647; #646 and #643 closed) |
@@ -1418,9 +1418,9 @@ in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
 | `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions with `bevy_enhanced_input`, and the recording view (Chapter 16) | 1, 2, 5, 16 |
 | `twin2-schematic` | the 2D schematic with lyon and Vello | 8, 9 |
 | `twin2-net` | replication with `bevy_replicon` and renet2 (decision 4), several operators with roles | 15 |
-| `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, highlighting (outlines once released), the engineering and presentation looks on two render layers; the view configuration | 4, 7, 10, 13 |
+| `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, highlighting (outlines once released), the engineering and presentation looks on two render layers; the view configuration; the flows at the stations, behind the feature `particles` | 4, 7, 10, 12, 13 |
 | `twin2-studio` | the engineering tool's binaries, with console commands (among them a still; path-traced where the GPU allows it, not built yet), `bevy_brp_extras` and `bevy_brp_mcp` | 6, 13, 16 |
-| optional | a node-graph editor for the simulated sensor chain or the dispatch rules; a site map; particles (in `twin2-viz-extras`); a scanned hall | 3, 11, 12, 13 |
+| optional | a node-graph editor for the simulated sensor chain or the dispatch rules; a site map; particles (in `twin2-viz-extras`, built on 2 November); a scanned hall | 3, 11, 12, 13 |
 
 - **Built on 25 October** (Appendix C), with `twin2-commands` added to the table, and
   with these differences from the notes below: the inspector's station tab is
@@ -1462,10 +1462,16 @@ in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
   models with Chapter 7's loaders, converted to meters and Y up from their `.meta`
   files, and the loader builds each station body's triangle-mesh collider on the IO
   pool, so that no constructor runs in a frame and the meshes may live in the render
-  world only; the view configuration maps station types to model files. Particles use
-  `bevy_hanabi` with its `3d` feature, one effect per station, switched by the
-  `<station>.busy` signals and scaled by `<station>.spindle_speed` (Volume 2's tag
-  names), and labeled illustrative.
+  world only; the view configuration maps station types to model files. Particles
+  (built on 2 November, on Hanabi 0.20.0, behind the feature `particles`, which the
+  twin's workspace leaves off and `twin2-studio` passes on): the view configuration's
+  `[flows]` names, per station type, a kind (coolant or vapor), a point of the model
+  file and the station's signals by suffix; each flow is one instance of one of two
+  `bevy_hanabi` effects (`3d` feature), a child of the station's look, switched by
+  `<station>.busy` and scaled by `mill.spindle_speed` and `wash.tank_temp` (Volume 2's
+  tag names), off when a reading is missing or not good, in wall-clock time (Hanabi's
+  clock at the inverse of the line's speed), and labeled illustrative with the effects'
+  status. `HanabiPlugin` is the app's to add; the test runs headless without it.
 - **From Chapter 15** (written on 22 October): `twin2-net` registers Volume 2's model
   types with one `replication_rules` function on both sides, keeps the replication
   tick off the schedule (`ServerPlugin { tick_schedule: None }`, `increment_tick` on a
@@ -1562,14 +1568,15 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   against Bevy's rc is not enough. A chapter written on a merged port depends on the
   merge commit through git, pinned, as below, or on a later commit of the same branch
   when that brings fixes (Chapter 12 since 25 October).
-- **A pinned commit is a draft.** Volume 3's Chapter 12 depends on `bevy_hanabi`
-  through git, pinned to a commit of its main, `d277555d` (24 October), after the
-  port's merge commit `77630ff1` (until 25 October). That is fine while
-  drafting, but not for publishing: when Hanabi releases for 0.20, the chapter moves to
-  the release and is rerun against it. Avian went that way: Volume 2's Chapters 7 to 11
+- **A pinned commit is a draft.** A chapter on a pinned commit is fine while drafting,
+  but not for publishing: when the crate releases for 0.20, the chapter moves to the
+  release and is rerun against it. Avian went that way: Volume 2's Chapters 7 to 11
   and 19 and Volume 3's Chapters 6 and 7 were written on its merge commit `1070759b` and
   moved together to 0.8.0 on 20 October, every program and test rerun (Section 7.3;
-  Appendix C).
+  Appendix C). So did Volume 3's Chapter 12, written on `bevy_hanabi`'s merge commit
+  `77630ff1`, then on `d277555d` (24 October, from 25 October), and on 0.20.0 since 2
+  November (Appendix C). No chapter is on a pinned commit now but Chapter 14, a preview
+  on Bevy itself (decision 40).
 - **A cutoff in mid-January 2027** for Volume 2 (decision 8): after it, chapters whose
   crates are still missing take their fallback or move to the next edition. Volume
   3's crates have until spring 2027 (decision 29).
@@ -1596,9 +1603,9 @@ table on 17 October, when both were released for 0.20.
 | 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
 | 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19 on crates.io; a contributor's port, #63, merged on 25 Oct, not released) |
 | 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
-| 10 Selection | `bevy_mod_outline` | no 0.20 work (0.13.0 of 9 Jul on 0.19; no branch, PR or commit since); the chapter is written on 22 Oct up to its outline section, highlighting with gizmos and materials | drop the outline section; the highlighting written stays |
+| 10 Selection | `bevy_mod_outline` | no 0.20 release (0.13.0 of 9 Jul on 0.19); the owner's port, PR #81, opened on 31 Oct, not merged; the chapter is written on 22 Oct up to its outline section, highlighting with gizmos and materials | drop the outline section; the highlighting written stays |
 | 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | `bevy_ecs_tilemap` 0.20.0 released on 21 Oct, and the chapter written on 22 Oct up to the other two: `big_space` still a release candidate on Bevy's rc with draft PR #83, `bevy_slippy_tiles` with no work | drop the missing crate's section |
-| 12 Particles | `bevy_hanabi` | port merged on main (#576, 15 Oct), not released; the chapter was written on the merge commit `77630ff1` and moved on 25 Oct to `d277555d` (24 Oct), which fixes #577, #578 and #582 (#579, #580, #583) and has #581's follow-ups; two bugs of the chapter's own, not yet reported, are still on main (a component of an arithmetic expression, and effects with the same texture slots sharing their images) and do not affect its programs | next edition |
+| 12 Particles | `bevy_hanabi` | 0.20.0 released on 1 Nov; the chapter was written on the port's merge commit `77630ff1` (#576, 15 Oct), moved on 25 Oct to `d277555d` (24 Oct, with the fixes for #577, #578 and #582) and on 2 Nov to the release, which is that commit's source with documentation changes; two bugs of the chapter's own, not yet reported, are in the release (a component of an arithmetic expression, and effects with the same texture slots sharing their images) and do not affect its programs | none needed |
 | 13 Realistic views, the scanned-hall section | `bevy_gaussian_splatting` | 9.0.0 released for 0.20 on 25 Oct (from the contributor's port #240, merged 24 Oct), default features on stable Rust; the section written on 25 Oct with a stand-in scan made in code, since no scan of a real plant can be shipped. The rest of the chapter, which needs no crate, was written on 23 Oct (decision 32) | none needed |
 | 15 Multi-user | nothing: decision 4 chose `bevy_replicon` with `bevy_replicon_renet2` | written on 22 Oct on replicon 0.45.2 with renet2 1.0.0 and quinnet 0.21.0, and lightyear 0.31.0 (released 21 Oct) as the comparison | none needed |
 
@@ -1665,10 +1672,10 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example (0.8.0, 20 October) | written on 19 October on Avian's merge commit; on 0.8.0 since 20 October |
 | 7 Engineering geometry | `bevy_obj` 0.20.0 (25 October); `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October; `bevy_obj` next to the chapter's loader on 26 October |
-| 10 Selection | `bevy_mod_outline`: no work | Volume 2, Chapter 10 (collider picking, written on 19 October) | written on 22 October up to its outline section |
+| 10 Selection | `bevy_mod_outline`: the owner's port opened on 31 October (#81), not merged | Volume 2, Chapter 10 (collider picking, written on 19 October) | written on 22 October up to its outline section |
 | 14 Ray tracing preview | Bevy itself, at its pull request #26306 (`1d8c5af`), with `metalfx_wgpu` from git | an M3 Mac or newer with macOS 26 | written on 26 October (decision 40); moves to Bevy 0.21 when released |
 | 15 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and `bevy_replicon_quinnet` 0.21; `lightyear` 0.31.0 (21 October) | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | written on 22 October; its trial settled decision 4 |
-| 12 Particles | `bevy_hanabi`: 0.20 port merged on main (#576, 15 October), not released; the bug reports #577, #578 and #582 fixed on main on 24 October (#579, #580, #583) | — | written on 19 October, on the merge commit `77630ff1`, pinned; on main's `d277555d` since 25 October |
+| 12 Particles | `bevy_hanabi` 0.20.0 (1 November), from the port merged on 15 October (#576) and the fixes of 24 October (#579, #580, #583) | — | written on 19 October, on the merge commit `77630ff1`, pinned; on main's `d277555d` from 25 October; on 0.20.0 since 2 November |
 | 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
 | 11 Maps, grids | `bevy_ecs_tilemap` 0.20.0 (21 October); `big_space` rc on Bevy's rc, draft PR #83; slippy tiles: no work | Avian `f64` (to check) | section by section: written on 22 October up to `big_space` and the slippy-tiles half of the map tiles |
 | 13 Realistic views | Bevy only; the scanned-hall section on `bevy_gaussian_splatting` 9.0.0 (25 October) | decision 32 | written on 23 October up to the scanned hall, and the scanned hall on 25 October |
@@ -1705,7 +1712,8 @@ Suggested order:
    shader), #578 (child effects) and #582 (material images missing or still loading;
    the chapter makes its images in memory) affects the chapter's effects. All three
    were fixed on main on 24 October, and the crate moved to that commit, `d277555d`,
-   on 25 October (Appendix C).
+   on 25 October, and to the release, 0.20.0, on 2 November, with the twin's particles
+   (Appendix C).
 7. **Chapter 10, selection.** Done on 22 October up to its outline section: hover,
    selection, status and alarm in channels of their own (gizmo boxes with hidden edges,
    a pulsing marker, status colors on each machine's own material), derived into one
@@ -1734,15 +1742,17 @@ Suggested order:
     workspace of their own whose path dependencies point into an export of the tag
     (decision 38): `twin2-commands`, `twin2-viz-extras`, `twin2-workbench`, `twin2-net`
     and `twin2-studio` (Section 9.7, Appendix C). Not built: the pieces whose crates are
-    missing (the schematic of Chapters 8 and 9, the outlines of Chapter 10, Chapter 12's
-    particles until Hanabi's release) and the optional ones. **On 26 October** Chapter 16
+    missing (the schematic of Chapters 8 and 9, the outlines of Chapter 10) and the
+    optional ones; Chapter 12's particles followed Hanabi's release on 2 November, in
+    `twin2-viz-extras` behind a feature. **On 26 October** Chapter 16
     itself, in a preliminary version (decision 39), with the recording view and the
     measurements (Appendix C); it follows the chapters until the cutoff (Section 10).
 
-### 10.2 Chapter status on 27 October
+### 10.2 Chapter status on 2 November
 
-Every chapter of both volumes on 27 October 2026, from the chapters' files and code
-after that day's readiness check and the two sections it made ready (Appendix C).
+Every chapter of both volumes on 2 November 2026, from the chapters' files and code
+after that day's readiness check and Chapter 12's move to Hanabi's release (Appendix
+C).
 **Ready** means written in full on released crates, or on crates that do not depend on
 Bevy: nothing waits but the review at the volume's cutoff. **Waiting** means that a
 section, the whole chapter, or the move off a pinned commit waits for a release; the
@@ -1752,10 +1762,10 @@ mid-January 2027 (decision 8), Volume 3 in spring 2027 (decision 29). Sections 1
 
 **In short.** Volume 2: 18 of 20 chapters are ready, three of them (13, 14 and 16) but
 for Draft boxes that need runs on real hardware; Chapter 18 waits for Copper, and the
-capstone, Chapter 20, is preliminary until the cutoff. Volume 3: 9 of 16 are ready;
+capstone, Chapter 20, is preliminary until the cutoff. Volume 3: 10 of 16 are ready;
 Chapters 8 and 9 are still sketches (the vector crates), 10 and 11 wait in one or two
-sections, 12 runs on a pinned commit of Hanabi, 14 is a preview on an unreleased Bevy,
-and the capstone, Chapter 16, is preliminary until the cutoff. **Ready to write now:**
+sections, 14 is a preview on an unreleased Bevy, and the capstone, Chapter 16, is
+preliminary until the cutoff. **Ready to write now:**
 nothing in Volume 2; in Volume 3, the optional twin pieces that need no missing crate
 (Chapter 3's node-graph editor, Chapter 13's path-traced still and scanned hall).
 
@@ -1800,13 +1810,13 @@ checked against it (Section 10).
 | 7 Engineering geometry | ready, with its own loaders; `bevy_obj` 0.20.0 run next to them since 26 October | only an extra: a `bevy_stl` release (no 0.20 work) would make its half of the section a program | `bevy_stl` stays described from its 0.18 release |
 | 8 Shapes as entities | sketch | `bevy_prototype_lyon`: no 0.20 work, last push 22 June (`bevy_vector_shapes` 0.14 is ready) | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
 | 9 Vector scenes with Vello | sketch | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (its port merged on 25 October, not released) | the schematic in lyon only; with both vector crates missing, the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
-| 10 Selection and highlighting | written but for its outline section | `bevy_mod_outline`: no 0.20 work (no branch, pull request or commit since 0.13.0 of 9 July), for the section and `ch10_outline_modes` | the section is dropped at the spring cutoff; the chapter stands without it |
+| 10 Selection and highlighting | written but for its outline section | `bevy_mod_outline`: no 0.20 release; its owner opened a port on 31 October (#81, version 0.14.0 on Bevy 0.20.1), not merged, for the section and `ch10_outline_modes` | the section is dropped at the spring cutoff; the chapter stands without it |
 | 11 Maps, grids and large worlds | written but for two sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83) and `bevy_slippy_tiles` (no 0.20 work), for its half of the map tiles and `ch11_site_map` | a section whose crate is still missing at the spring cutoff is dropped |
-| 12 Flow visualization with GPU particles | written in full on a pinned commit of `bevy_hanabi`'s main, `d277555d` | a `bevy_hanabi` release for 0.20, to move to it and rerun every program and test (a pinned commit is not publishable); two bugs of the chapter's own are not yet reported | the next edition |
+| 12 Flow visualization with GPU particles | ready, on `bevy_hanabi` 0.20.0 since 2 November | nothing (two bugs of the chapter's own are not yet reported) | |
 | 13 Realistic views | ready; the scanned hall on `bevy_gaussian_splatting` 9.0.0, with a stand-in scan | nothing (its twin pieces, the path-traced still and the scanned hall, are not built) | |
 | 14 Real-time ray tracing: a preview | written in full as a preview (decision 40), on Bevy at pull request #26306 (`1d8c5af`), in its own workspace | Bevy 0.21, to move to it and rerun the measurements and images; whether 0.21 has the denoiser is open (the pull request has no review, and `metalfx_wgpu` needs a crates.io release) | open |
-| 15 Multi-user tools | ready, on `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0, lightyear 0.31.0 as the comparison | nothing | |
-| 16 Capstone | preliminary (decision 39, 26 October) | the spring cutoff, then a revision: the schematic (Chapters 8 and 9), the outlines (10), the particles on Hanabi's release (12), any optional piece built, any crate update | |
+| 15 Multi-user tools | ready, on `bevy_replicon` 0.45.4 with `bevy_replicon_renet2` 1.0.0, lightyear 0.31.0 as the comparison | nothing | |
+| 16 Capstone | preliminary (decision 39, 26 October) | the spring cutoff, then a revision: the schematic (Chapters 8 and 9), the outlines (10), any optional piece built, any crate update | |
 
 **The twin pieces** of the written chapters were built on 25 October, on
 `volume-2-twin-0.1.0` (decision 36), the release Chapter 20's preliminary version
@@ -1814,7 +1824,8 @@ describes, in `volume-3/code/twin/` (decision 38; Section 10.1, step 10; Appendi
 `twin2-commands` (Chapters 5, 6 and 15), `twin2-workbench` (Chapters 1, 2 and 5),
 `twin2-viz-extras` (Chapters 4, 7, 10 and 13), `twin2-studio` (Chapters 6 and 13) and
 `twin2-net` (Chapter 15); each chapter's section on the twin describes its piece, with a
-listing. Not built: Chapter 12's particles (until Hanabi's release), Chapter 10's
+listing. Chapter 12's particles followed on 2 November, after Hanabi's release, in
+`twin2-viz-extras` behind the feature `particles` (Appendix C). Not built: Chapter 10's
 outlines and Chapters 8 and 9's schematic (their crates), Chapter 13's path-traced still
 and scanned hall, Chapter 5's rebinding dialog, Chapter 6's schedule graphs, and the
 optional pieces of Chapters 3 and 11.
@@ -2015,11 +2026,11 @@ counts are from 15 October.
 | `leafwing-input-manager` | 0.22.0 | 2026-10-15 | Bevy 0.20 | released |
 | `bevy_prototype_lyon` | 0.17.0 | 2026-06-22 | Bevy 0.19 | none found |
 | `bevy_vector_shapes` | 0.14.0 | 2026-10-12 | Bevy 0.20 | released |
-| `bevy_mod_outline` | 0.13.0 | 2026-07-09 | Bevy 0.19 | none found |
+| `bevy_mod_outline` | 0.13.0 | 2026-07-09 | Bevy 0.19 | the owner's port, PR #81 (branch `bevy-0.20`, version 0.14.0 on Bevy 0.20.1), opened 2026-10-31, not merged on 2026-11-02 |
 | `bevy_obj` | 0.20.0 | 2026-10-25 | Bevy 0.20 | released: on issue #39 (2026-10-20) the maintainer offered to merge a port and release it; a contributor's PR #40 was merged and released on 2026-10-25 (21:10 and 21:13 UTC), the source of 0.19.0 with new version numbers |
 | `bevy_stl` | 0.18.0 | 2026-01-16 | Bevy 0.18 | main tracks Bevy's git main from January |
 | `bevy_tokio_tasks` | 0.20.0 | 2026-10-09 | Bevy 0.20 | released |
-| `bevy_replicon` | 0.45.4 | 2026-10-25 | Bevy 0.20 | released; 0.45.3 and 0.45.4 on 2026-10-25, a change-collection speed-up and a fix, taken on 2026-10-29 with Bevy 0.20.1 (the book was on 0.45.2) (transports in A.2; `bevy_replicon_renet`: main on 0.20, not released) |
+| `bevy_replicon` | 0.45.5 | 2026-10-31 | Bevy 0.20 | released; 0.45.3 and 0.45.4 on 2026-10-25, a change-collection speed-up and a fix, taken on 2026-10-29 with Bevy 0.20.1 (the book was on 0.45.2); 0.45.5, fixes for disabled clients, which the book does not disable, compatible and not taken (transports in A.2; `bevy_replicon_renet` 0.21.0 released 2026-10-31) |
 | `lightyear` | 0.31.0 | 2026-10-21 | Bevy 0.20 | released: the owner's #1804 (merged 2026-10-21 04:18 UTC, release #1805 at 04:35); the draft #1779 was closed. Replicates through `bevy_replicon` 0.45.2 (since 0.30, which used 0.44.1); Avian 0.8 through `lightyear_avian3d`; depends on `aeronet_io` 0.22.0-rc.1 |
 | `bevy_ratatui` | 0.13.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_scripting` | 0.23.0 | 2026-10-14 | Bevy 0.20 | released |
@@ -2049,6 +2060,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_flair` | 0.9.0 | 2026-10-14 | Bevy 0.20 |
 | `bevy_fluent` | 0.16.0 | 2026-10-26 | Bevy 0.20 (`fluent` 0.16.1, so `fluent-bundle` 0.15) |
 | `bevy_gaussian_splatting` | 9.0.0 | 2026-10-25 | Bevy 0.20 |
+| `bevy_hanabi` | 0.20.0 | 2026-11-01 | Bevy 0.20 |
 | `bevy_http_client` | 0.12.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_hui` | 0.8.0 | 2026-10-11 | Bevy 0.20 |
 | `bevy_landmass` | 0.13.0 | 2026-10-27 | Bevy 0.20 |
@@ -2056,10 +2068,13 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_persistent` | 0.12.0 | 2026-10-24 | Bevy 0.20 |
 | `bevy_pkv` | 0.17.0 | 2026-10-23 | Bevy 0.20 |
 | `bevy_prng` | 0.16.0 | 2026-10-09 | Bevy 0.20 |
+| `bevy_renet` | 6.0.0 | 2026-10-30 | Bevy 0.20 (`bevy_app`, `bevy_ecs`) |
 | `bevy_replicon_example_backend` | 0.45.0 | 2026-10-11 | Bevy 0.20 ("intended only for examples") |
 | `bevy_replicon_quinnet` | 0.21.0 | 2026-10-13 | Bevy 0.20, `bevy_replicon` 0.45 |
+| `bevy_replicon_renet` | 0.21.0 | 2026-10-31 | Bevy 0.20, `bevy_replicon` 0.45 |
 | `bevy_replicon_renet2` | 1.0.0 | 2026-10-16 | Bevy 0.20, `bevy_replicon` 0.45 |
 | `bevy_rerecast` | 0.6.0 | 2026-10-26 | Bevy 0.20 |
+| `bevy_tweening` | 0.17.0 | 2026-11-01 | Bevy 0.20 |
 | `landmass_rerecast` | 0.4.0 | 2026-10-27 | Bevy 0.20, `bevy_landmass` 0.13, `bevy_rerecast` 0.6 |
 | `moonshine-kind` | 0.6.0 | 2026-10-10 | Bevy 0.20 |
 | `moonshine-save` | 0.8.0 | 2026-10-11 | Bevy 0.20 |
@@ -2072,18 +2087,14 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `egui_tiles` | 0.18.0 | 2026-10-19 | egui 0.37 (0.17.1, from 2026-08-18, is the one for egui 0.36) |
 | `transform-gizmo-egui` | 0.11.0 | 2026-08-17 | egui 0.36 |
 | `bevy_embedded_assets` | 0.17.0 | 2026-10-27 | Bevy 0.20 |
-| `bevy_hanabi` | 0.19.0 | 2026-06-27 | Bevy 0.19 |
 | `bevy_lunex` | 0.7.0 | 2026-08-31 | Bevy 0.19 |
 | `bevy_mod_mipmap_generator` | 0.2.0 | 2026-08-06 | Bevy 0.19 |
 | `bevy_mod_reqwest` | 0.22.1 | 2026-08-21 | Bevy 0.19 |
-| `bevy_renet` | 5.0.0 | 2026-06-20 | Bevy 0.19 |
-| `bevy_replicon_renet` | 0.20.0 | 2026-09-01 | Bevy 0.19 |
 | `bevy_seedling` | 0.8.0 | 2026-08-09 | Bevy 0.19 |
 | `bevy_serial` | 0.12.0 | 2026-06-21 | Bevy 0.19 |
 | `bevy_slippy_tiles` | 0.12.0 | 2026-08-17 | Bevy 0.19 |
 | `bevy_svg` | 0.19.0 | 2026-06-28 | Bevy 0.19 |
 | `bevy_trait_query` | 0.19.0 | 2026-06-22 | Bevy 0.19 |
-| `bevy_tweening` | 0.16.0 | 2026-06-28 | Bevy 0.19 |
 | `bevy_vello` | 0.14.0 | 2026-08-21 | Bevy 0.19 |
 | `transform-gizmo-bevy` | 0.11.0 | 2026-08-17 | Bevy 0.19 |
 | `vleue_navigator` | 0.17.0 | 2026-10-27 | Bevy 0.20, Avian 0.8; on `polyanya` 0.18 and `geo` 0.33, which cannot share a lock file with `bevy_landmass` 0.13 (`geo` 0.31) |
@@ -2114,20 +2125,20 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 
 Unreleased 0.20 work on GitHub for crates in this table, as of 22 October:
 
-- **Open PRs:** `bevy_renet` #206. (`bevy_fluent` #61 was merged by a collaborator and
+- **Open PRs:** none. (`bevy_renet` #206, a port by Replicon's author, was merged by the
+  owner on 30 October and released as 6.0.0 the same day, and `bevy_replicon_renet`
+  0.21.0 followed on 31 October; `bevy_fluent` #61 was merged by a collaborator and
   released as 0.16.0 on 26 October; `bevy_pkv` #80 and #81 were merged and released as
   0.17.0 on 23 October; `bevy_persistent` #57 was merged and released as 0.12.0 on 24
   October, and #55 closed unmerged; `bevy_gaussian_splatting` #240, a contributor's port
   with new features, was merged on 24 October and released as 9.0.0 on 25 October.)
-- **Merged, not released:** `bevy_hanabi` #576 (15 October, merge commit `77630ff1`),
-  and on 24 October the fixes of its three bug reports (#579 for #577, #580 for #578,
-  #583 for #582), #581 (five follow-ups to the port), #571, #572, #584 and #585 (all
-  examples in one `demo`); main at `d277555d`, still `0.20.0-dev`. Volume 3, Chapter
-  12 builds that commit since 25 October. `bevy_svg` #63, a contributor's port (20
-  October), merged on 25 October with #62 (BSN support); main on 0.20, not released.
+- **Merged, not released:** `bevy_svg` #63, a contributor's port (20 October), merged
+  on 25 October with #62 (BSN support), then gradients (#65) and `PathDescriptor` in the
+  prelude (#66) on 1 November; main on 0.20, not released. (`bevy_hanabi` #576 of 15
+  October and the fixes of 24 October were released as 0.20.0 on 1 November; Volume 3,
+  Chapter 12 uses the release since 2 November.)
 - **Branches:** (`bevy_landmass`'s `bevy-0.20`, with PR #195, was merged and released as
-  0.13.0 on 27 October); `bevy_lunex`'s main depends on 0.20; `bevy_replicon_renet`'s main depends on 0.20
-  and on `bevy_renet` from a git branch (`bevy_renet` on crates.io is 5.0.0, from June).
+  0.13.0 on 27 October); `bevy_lunex`'s main depends on 0.20.
 - **Dependabot bumps only, not ports:** `vleue_navigator` #149, and #150 and #151 (Avian
   0.8, 26 October).
 - **Nothing:** `bevy_vello`, `bevy_slippy_tiles`, `seldom_state`, `bevy_behave`.
@@ -2160,7 +2171,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `opcua` | 0.12.0 | 2024-01-01 | 10,512 | — |
 | `open62541` | 0.12.1 | 2026-10-22 | 136,382 | — |
 | `tokio-modbus` | 0.17.0 | 2025-10-22 | 385,412 | — |
-| `rmodbus` | 0.12.2 | 2025-09-29 | 37,772 | — |
+| `rmodbus` | 0.13.0 | 2026-11-02 | 37,772 | — |
 | `esp-hal` | 1.2.2 | 2026-09-18 | 183,939 | — |
 | `esp-rtos` | 0.4.0 | 2026-08-26 | 82,135 | — |
 | `esp-hal-embassy` (replaced by `esp-rtos`) | 0.9.1 | 2025-10-14 | 29,531 | — |
@@ -2225,6 +2236,128 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 2 November 2026: Hanabi's release, Chapter 12 on it, and the twin's particles
+
+`bevy_hanabi` 0.20.0 was released on 1 November (18:11 UTC): one commit on main,
+`738b353d`, after `d277555d`, the commit Volume 3, Chapter 12 had pinned since 25
+October.
+
+- **What the release changes for the book:** nothing in code. The commit sets the
+  version and the changelog's date, updates the README's links and fixes documentation
+  links in `src/graph/expr.rs`, `src/lib.rs` and `src/modifier/kill.rs`; the package on
+  crates.io has the pin's `src` but for those doc comments, shaders included. Both of
+  the chapter's own findings are in the release, unchanged (the swizzle in
+  `src/graph/expr.rs`, `PropertyBindGroupKey` without images); the drafts in
+  [`hanabi-upstream.md`](hanabi-upstream.md) now name 0.20.0, at the same line numbers,
+  and are still not filed.
+- **Code:** `ch12-flow-particles` depends on `bevy_hanabi = "0.20.0"` (feature `2d`),
+  with a shorter manifest comment; `Cargo.lock` changed in that package's entry only,
+  with the same dependencies.
+- **Runs:** the 11 tests pass; `ch12_cleanroom_report` prints the chapter's lines but
+  the solver's time (148 ms, the book 147); `run_examples.py --package
+  ch12-flow-particles --tests` passes all five. The streaklines screenshot is the
+  book's to the pixel (nothing random in it); the cylinder's flow and its Euler steps
+  differ from the book's in 1.1 % of pixels, the clean room in 7.0 % (a channel off by
+  more than 8 of 255, a measure other than 25 October's; random particles), with the
+  same panel but for the solver's time and "GPU effects: 4 of 4 ready". The book's
+  images stay. `ch12_particle_budget` ran twice while other sessions' builds and a
+  training program kept the machine busy (load averages to 80, the GPU 86 to 97 %
+  utilized): 1 million particles at 11.35 ms a frame (the book 7.18), 4 million at
+  40.70 ms (23.62), the run 19.1 s (9.1). Not comparable; since the release's shaders
+  and code are the pin's, the chapter's table stays, and the run is to be repeated on an
+  idle machine.
+- **Text changed:** Chapter 12 ("Hanabi at the pinned commit" became "Hanabi 0.20";
+  the modifier catalog, the twin section and two pitfalls lost "at the pinned commit";
+  the summary's last item; the fifth exercise); the preface and the volume's README.
+- **The twin's particles** (Section 9.7), the piece that waited for the release: module
+  `flows` of `twin2-viz-extras` (386 lines), behind a feature `particles`. It is a
+  default feature of the crate, so that its example runs as printed; the twin
+  workspace's dependency turns it off, and `twin2-studio` passes it on with a
+  `particles` of its own, off by default, so the build Chapter 16 measures is unchanged
+  (`cargo tree`: no Hanabi). The view configuration got `[flows]` by station type: a
+  kind, a point of the model file, and the station's signals by suffix. Line 1's view
+  has coolant at the Mill, 10 mm below the spindle and 0.22 m above the table, scaled by
+  `mill.spindle_speed`, and vapor from the Wash station's stack, scaled by
+  `wash.tank_temp` between 25 and 60 °C. Two effect assets, one instance per station as
+  a child of its look; a driver that sets the spawn rate, the start speed and `active`
+  from the readings, in steps of 5 %, and stops a flow whose reading is missing or not
+  good; Hanabi's clock at the inverse of the line's speed, since the twin speeds up the
+  virtual clock that Hanabi's runs on; and a label, "Flows: illustrative, not computed",
+  with the effects' status. The label is on the 3D view's camera (`UiTargetCamera`), so
+  that in `twin2-studio` it is in the scene tab: on the default UI camera, the
+  workbench's, the dock covered it. `models::standing_offset` now places both the
+  models and the flows. New: `examples/twin2_flows.rs` (`--at STATION`) and
+  `tests/flows.rs` (three tests: the view file, the strength rule, and a headless
+  simulated hour in which the coolant runs exactly while `mill.busy` reads true; the
+  app adds Hanabi's assets and clock, not its plugin, which needs a GPU). Chapter 7
+  includes the view file's new `view` anchor, so its listing is unchanged.
+- **Runs:** the crate's seven tests pass. Screenshots of `twin2_flows` at the Mill (the
+  engineering look) and at the Wash (the presentation) show the jet and the plume and
+  "2 of 2 effects ready"; `twin2-studio --features particles` runs, with the vapor in
+  the scene tab and the label in its corner. Clippy is clean for
+  `twin2-viz-extras` (all targets) and `twin2-studio --features particles`, and so is
+  `cargo fmt --check`. The linker warns once, for `twin2_flows` only (`__eh_frame
+  section too large`, compact unwind tables), which is harmless; `twin2_view` does not
+  get it.
+- **Text changed:** Chapter 12's twin section (the piece as built, with the view file's
+  flows, `strength` and `wall_clock`); Chapter 16 (the note, the replacement table, "two
+  pieces wait", the waits with Hanabi's 24 days, the rule on optional pieces, what it
+  leaves out), as decision 39 asks; Chapter 7's include.
+- **Changed in the plan:** Sections 1, 5.2, 9.7, 10, 10.1 and 10.2, Appendix A.2.
+- **Checks:** `run_examples.py --volume 3 --tests` for `ch12-flow-particles`,
+  `twin2-viz-extras` and `twin2-studio` (14 programs and test suites, all pass);
+  `cargo fmt --check` in the twin workspace; `build_book.py check` (74 files) and `all`
+  for Volumes 2 and 3; Chapter 7's generated file is unchanged.
+
+### 2 November 2026: readiness checked
+
+The crates of the chapters not yet written, and of the written chapters that wait for a
+release or run on a fallback or a pinned commit, were checked again at about 15:45 UTC
+with Appendix B's method: crates.io for the 149 rows of Appendix A, and for the crates
+without a 0.20 release, commits, pull requests and issues since 13:00 UTC on 30 October
+(the last readiness check). Also checked: Bevy's releases and pull request #26306,
+esp32sim's main (CPENABLE), esp-hal's releases, `espflash` and `esp-generate`.
+
+- **Result: one chapter is ready, and one twin piece.** `bevy_hanabi` 0.20.0 (1
+  November) is Hanabi's release for Bevy 0.20: Volume 3, Chapter 12 moved off its
+  pinned commit, and the twin's particles, which waited for it, were built (the entry
+  above). Nothing else became ready to write.
+- **Released:** `bevy_renet` 6.0.0 (30 October; #206, a port by Replicon's author,
+  merged by the owner) and `bevy_replicon_renet` 0.21.0 (31 October), for Bevy 0.20;
+  the book uses renet2 (decision 4), so nothing moves, and Section 5.1 no longer says
+  that `bevy_replicon_renet` waits. `bevy_replicon` 0.45.5 (31 October): fixes for
+  disabled clients, which neither Chapter 15 nor `twin2-net` has; compatible and not
+  taken, as `aeronet` 0.22.0 on 30 October. `bevy_tweening` 0.17.0 (1 November, Bevy
+  0.20; Section 5.3, in no chapter). `rmodbus` 0.13.0 (2 November, 00:46 UTC): a
+  server's broadcast units default to `[0]` instead of `[0, 255]`, with
+  `ModbusFrame::with_broadcast_units`; its features are 0.12.2's, so Volume 2, Chapter
+  13's sentence on it holds, and now names 0.13.
+- **`bevy_mod_outline`:** its owner opened "Port to Bevy 0.20" (#81) on 31 October, from
+  a branch `bevy-0.20`: version 0.14.0 on Bevy 0.20.1, 24 files, not a draft, mergeable,
+  no review; master took a fix of `target_format_code` (#82, after #79) the same night.
+  An open pull request is not enough (Section 10), so Chapter 10's outline section
+  still waits. Its two notes, the capstone's paragraph on outlines and Sections 1, 5.1,
+  10.1 and 10.2 say so now; the capstone's "no work since July" was no longer true.
+- **Activity, not released:** `bevy_svg` merged gradients (#65) and `PathDescriptor` in
+  the prelude (#66) on 1 November and has #67 open; still 0.19 on crates.io.
+  `bevy_vello` #224 (default features), no 0.20 work. `bevy_egui` #512 (egui 0.37 and
+  text input) and #511, both a contributor's; two old pull requests closed. Copper
+  merged #1489 and a Dependabot bump, nothing for Bevy 0.20. esp32sim's main moved from
+  `66eb9704` to `9fdeb323` (merges of #278 to #338: the classic ESP32's camera and
+  timers, GP-SPI DMA, the C3's Wi-Fi MAC, a hostfwd option); CPENABLE still resets to
+  0 (`xtensa-lx7/src/state.rs`), so `enable_fpu` stays; no release after 0.3.0, and the
+  workspace stays at `f1b5c5d5`. An S31 bring-up is proposed there (issue #319, pull
+  request #320, open), of interest once the book moves to the S31.
+- **Unchanged:** `bevy_obj`, `bevy_stl`, lyon, `big_space` (#83), `bevy_slippy_tiles`,
+  `vleue_navigator`, `bevy_mod_openxr`, `bevy_framepace`, `seldom_state`,
+  `bevy_behave`, `egui_dock`, `egui-snarl`, `ros2-client`, Avian. Bevy's newest
+  release is 0.20.1, and #26306 is open at `1d8c5af`, with no review, milestone or
+  update since 25 October, so Volume 3, Chapter 14 stays as it is. esp-hal's newest is
+  1.2.2, so Chapter 14's `flush` stays (#6587 is fixed on main by #6630, not
+  released); `espflash` 4.7.0 and `esp-generate` 2.0.0, as on 30 October.
+- **Changed in the plan:** Appendix A.1, A.2 and A.3 (the rows of the crates above),
+  Sections 1, 5.1 and 5.2.
 
 ### 30 October 2026: readiness checked
 

@@ -105,9 +105,8 @@ whole volume.
 
 This is a preliminary edition. Chapters 1 to 7 and 12 to 15 are written, and Chapters
 10 and 11 in part. Chapter 16, the capstone, is written in a preliminary version before
-the volume's cutoff for crates, and follows the other chapters as they change. Chapters 6, 7, 10 and 15 use Avian 0.8, its release for Bevy 0.20. Chapter 12 builds
-`bevy_hanabi` from a commit of its main after the port to Bevy 0.20, because its release for
-Bevy 0.20 was not out when the chapter was written. Chapter 7 writes its own loaders for
+the volume's cutoff for crates, and follows the other chapters as they change. Chapters 6, 7, 10 and 15 use Avian 0.8, its release for Bevy 0.20. Chapter 12 uses
+`bevy_hanabi` 0.20, its release for Bevy 0.20. Chapter 7 writes its own loaders for
 STL and OBJ files, because the crates that load them had no Bevy 0.20 release; it runs
 `bevy_obj`, released for Bevy 0.20 on 25 October, next to its own loader. Chapter 2
 loads its translations with a loader of its own over `fluent-bundle`, for the same
@@ -125,9 +124,9 @@ Several chapters wait for crates that had no Bevy 0.20 release when this edition
 produced (the vector-graphics crates, outlines, maps); each of their sketches names a
 fallback. The pieces of the twin are built, on Volume 2's preliminary
 release `volume-2-twin-0.1.0`, except those whose crates are missing (the schematic, the
-outlines) and the optional ones (the particles, the scanned hall, the node-graph editor,
-the site map); the capstone assembles them as they are, and is revised after the
-cutoff.
+outlines) and the optional ones (the scanned hall, the node-graph editor, the site map);
+the particles, also optional, are built behind a cargo feature. The capstone assembles
+them as they are, and is revised after the cutoff.
 
 ## Conventions
 

@@ -6,9 +6,9 @@
 > drawn in channels of its own with gizmos and materials; selecting by click, toggle and
 > rectangle; and mesh picking against collider picking on Chapter 7's models, measured,
 > with the question of colliders in the twin's discrete mode answered. Still planned, in
-> sketch form: outlines with `bevy_mod_outline`, which has no Bevy 0.20 work on 22
-> October 2026 (its newest release, 0.13.0 of 9 July, is for Bevy 0.19; its repository
-> has no 0.20 branch or pull request, and no commit since that release). The outline
+> sketch form: outlines with `bevy_mod_outline`, whose newest release, 0.13.0 of 9
+> July 2026, is for Bevy 0.19; its owner opened a port to Bevy 0.20 on 31 October
+> (#81), not merged on 2 November. The outline
 > section is written when the crate has a Bevy 0.20 release or a port merged on its
 > default branch (plan, Section 10). At Volume 3's cutoff in spring 2027, if the crate
 > is still missing, the section is dropped and the chapter stands on the highlighting
@@ -753,10 +753,10 @@ tint stays useful where status is not shown by color.
 ## Outlines with bevy_mod_outline
 
 > [!NOTE]
-> Planned: `bevy_mod_outline` has no Bevy 0.20 work on 22 October 2026. Its newest
-> release, 0.13.0 of 9 July 2026, is for Bevy 0.19. For 0.19, a port against the
-> release candidate was opened a month before Bevy's release; for 0.20 there is no
-> branch, no pull request and no commit since 9 July.
+> Planned: `bevy_mod_outline`'s newest release, 0.13.0 of 9 July 2026, is for Bevy
+> 0.19. For 0.19, a port against the release candidate was opened a month before
+> Bevy's release; for 0.20, its owner opened one on 31 October, three weeks after it
+> (#81, branch `bevy-0.20`, version 0.14.0 on Bevy 0.20.1), not merged on 2 November.
 
 Plan:
 - `OutlinePlugin`; components `OutlineVolume` (the visible outline: color and width),
