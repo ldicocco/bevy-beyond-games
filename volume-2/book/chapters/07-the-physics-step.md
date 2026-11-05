@@ -118,9 +118,9 @@ programs of this chapter never draw a thing.
 simplest shape that gives the right contacts. Primitives (boxes, spheres, cylinders,
 capsules) are the cheapest and the most robust; `Collider::compound` combines several
 of them into one body; convex hulls and triangle meshes built from geometry come next,
-through Avian's `collider-from-mesh` feature. A pump housing is a casting with bosses
-and flanges, but on a chute it touches the sheet with its flat base, and a box of its
-outer dimensions behaves the same. Colliders for real CAD geometry, and what each
+through Avian's `collider-from-mesh` feature. A pump housing has bosses and flanges, but
+on a chute it touches the sheet with its flat base, and a box of its outer dimensions
+behaves the same. Colliders for real CAD geometry, and what each
 kind costs, are Volume 3, Chapter 7.
 
 ### Mass, friction and restitution
