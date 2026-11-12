@@ -17,7 +17,9 @@
 //! the alarms of those hours that nobody acknowledged are still there.
 //!
 //! Run with: `cargo run -p twin2-viz-extras --example twin2_view`
-//! Options: `-- --look presentation`, `--select STATION`, `--warmup-hours H`
+//! Options: `-- --look presentation`, `--select STATION`, `--warmup-hours H`,
+//! `--outlines` (hover and selection as outlines, with the crate's
+//! `outlines` feature, which is on by default)
 
 use std::time::Duration;
 
@@ -94,8 +96,16 @@ fn main() -> AppExit {
             .chain()
             .after(TwinStartup),
     )
-    .add_systems(Update, keys.run_if(in_state(AppState::Ready)))
-    .run()
+    .add_systems(Update, keys.run_if(in_state(AppState::Ready)));
+    // Chapter 10's outlines in place of the boxes.
+    #[cfg(feature = "outlines")]
+    if args.iter().any(|a| a == "--outlines") {
+        app.add_plugins((
+            bevy_mod_outline::OutlinePlugin::EXTRUDE_VERTEX,
+            StationOutlinesPlugin,
+        ));
+    }
+    app.run()
 }
 
 /// The station named with `--select`, once the line exists.

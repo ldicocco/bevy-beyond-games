@@ -32,9 +32,12 @@ Chapter 15 runs one line over `bevy_replicon` with its renet2 and quinnet transp
 over lightyear 0.31, all released for Bevy 0.20 (lightyear on 21 October), with Avian
 on the server; its trial chose Replicon with renet2 for the twin. Chapter 11's tilemap
 section uses `bevy_ecs_tilemap` 0.20.0, released on 21 October; its sections on
-`big_space` and map tiles wait for their crates. Chapter 10 picks Chapter 7's models by
-their triangles and by Avian's colliders, and highlights them with gizmos and materials;
-its section on outlines waits for `bevy_mod_outline`. Chapter 13 uses Bevy for physical
+`big_space` and map tiles wait for their crates. Chapter 8 draws a line schematic with
+`bevy_prototype_lyon` 0.18 and an instrument panel with `bevy_vector_shapes` 0.14, both
+released for Bevy 0.20 (lyon on 10 November). Chapter 10 picks Chapter 7's models by
+their triangles and by Avian's colliders, and highlights them with gizmos and materials
+and with outlines from `bevy_mod_outline` 0.14, released for Bevy 0.20 on 7 November.
+Chapter 13 uses Bevy for physical
 light, the sun placed by site and date, plant materials, and path-traced stills with
 Bevy's Solari, which need a GPU with ray tracing (on a Mac, an M3 or newer); its section
 on scanned halls uses `bevy_gaussian_splatting` 9.0, released for Bevy 0.20 on 25

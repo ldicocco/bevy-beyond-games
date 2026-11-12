@@ -3,10 +3,12 @@
 > [!NOTE]
 > **Preliminary, 26 October 2026.** Part III, second and last chapter. This chapter is
 > written before the volume's cutoff for crates in spring 2027, on the preliminary
-> release of Volume 2's twin, `volume-2-twin-0.1.0` (Volume 2, Chapter 20). Two
-> pieces still wait for crates: the schematic of Chapters 8 and 9 (lyon and Vello)
-> and the outlines of Chapter 10; the twin does without them, as this chapter shows.
-> The particles of Chapter 12 waited too, until Hanabi's release on 1 November.
+> release of Volume 2's twin, `volume-2-twin-0.1.0` (Volume 2, Chapter 20). One piece
+> still waits for a crate: the schematic of Chapters 8 and 9, whose lyon half Chapter 8
+> settled on 12 November and whose Vello half waits for Vello; the twin does without
+> it, as this chapter shows. The particles of Chapter 12 and the outlines of Chapter
+> 10 waited too, until Hanabi's release on 1 November and `bevy_mod_outline`'s on 7
+> November.
 > Whenever a chapter of this volume changes, this one is checked with it, and it is
 > revised after the cutoff.
 
@@ -123,14 +125,15 @@ no change for any of the pieces: there is no release 0.1.1.
 
 ## The assembled tool
 
-The engineering tool is five crates and about 11,400 lines with their tests:
+The engineering tool is five crates and about 12,600 lines with their tests:
 
 - `twin2-commands`: one command layer for every front end (Chapters 5, 6 and 15);
 - `twin2-workbench`: the docked egui workbench, with the inspector, tables, trends,
   dialogs, two languages, input actions and the recording view (Chapters 1, 2, 5 and
   this one);
 - `twin2-viz-extras`: the touch camera, CAD station models with colliders, the
-  highlight and the two looks (Chapters 4, 7, 10 and 13);
+  highlight and the two looks, and, behind cargo features, the flows and the outlines
+  (Chapters 4, 7, 10, 12 and 13);
 - `twin2-net`: several operators sharing one twin (Chapter 15);
 - `twin2-studio`: the binaries, with the console and BRP (Chapters 6 and 13).
 
@@ -163,7 +166,8 @@ replaces. What stays of Volume 2's view is `TwinScenePlugin`, the hall, the belt
 parts and where each station stands. A plugin group lets an application change the set
 before it is built, and Volume 2 made each plugin of the group independent of the
 others (refactoring 7), so nothing here copies a line of Volume 2's view. The last
-lines add the developer tools in builds with `dev-tools` (Chapter 6), select the
+lines add the developer tools in builds with `dev-tools` (Chapter 6), the flows and
+the outlines in builds with `particles` and `outlines` (Chapters 12 and 10), select the
 station that `--select` names once the line exists, and open a recording that
 `--recording` names, as if it had been chosen in a dialog.
 
@@ -195,15 +199,15 @@ nothing can fall back into it.
 | Keys read directly (Space pauses) | input actions for every command, with `bevy_enhanced_input` | 5 | built; no rebinding dialog yet |
 | A BRP server with a custom method | console commands, `twin/command`, `bevy_brp_extras` | 6 | built; no schedule graphs yet |
 | Boxes as stations | CAD station models with colliders | 7 | built, with this volume's loaders |
-| No 2D view | a schematic: lyon shapes, Vello symbols | 8, 9 | waits for both crates |
-| Emissive hover, a gizmo box for selection | highlight channels; outlines once released | 10 | built with Chapter 10's boxes and markers; outlines wait |
+| No 2D view | a schematic: lyon shapes, Vello symbols | 8, 9 | waits for Vello; lyon released on 10 November |
+| Emissive hover, a gizmo box for selection | highlight channels, or outlines | 10 | built with Chapter 10's boxes and markers; outlines on 12 November, behind the `outlines` feature |
 | No flows | particles at the stations, illustrative | 12 | built on 2 November, after Hanabi's release; behind the `particles` feature |
 | One look | an engineering drawing and a presentation under the sky | 13 | built; no path-traced still yet |
 | BRP for every other program | several operators with roles | 14 | built |
 | No way to look back | a recording of the signals on a timeline | this one | built |
 
-Two pieces wait for crates: the schematic and the outlines; the particles waited until
-Hanabi's release. None of them blocks the tool: each is a plugin that is either there or not, and nothing else
+One piece waits for a crate, the schematic; the particles and the outlines waited
+until their releases. None of them blocks the tool: each is a plugin that is either there or not, and nothing else
 depends on it. That was a rule from the
 plan's first day, and it is the reason the tool runs today.
 
@@ -449,19 +453,22 @@ the resource, a row of the station table, a station of the recording view, a bod
 the physical mode, the marker follows (Chapter 10's `follow`).
 
 Every view that shows a station reads the same selection. The scene draws Chapter
-10's box around the station's parts, dashed where they are hidden; the station table
+10's box around the station's parts, dashed where they are hidden, or, in a build with
+`outlines`, its outline; the station table
 fills the row; the inspector and the signals tab show that station; the recording view
 marks its row and lists its recorded signals. Status stays in the surface color of
 each station's own material, and an alarm pulses above the station until it is
-acknowledged, so selection, status and alarm never compete for one channel.
+acknowledged, so selection, status and alarm never compete for one channel. The
+outlines make them compete, on purpose: an active alarm takes the outline from the
+selection, by Chapter 10's precedence, and the marker stays.
 
-The schematic of Chapters 8 and 9 would be one more reader. Its plan holds: it adds
-its shapes to the model's station entities, as the 3D view does, so selecting a shape
-selects the station. It waits for lyon and Vello, which have no release for Bevy 0.20
-and no work toward one; at the January review the plan decides between drawing the
-schematic with `bevy_vector_shapes`, meshes and `Text2d`, or moving both chapters to
-the next edition. Either way, nothing in this chapter changes but a row of the table
-above.
+The schematic of Chapters 8 and 9 would be one more reader. Its plan holds, and
+Chapter 8 has shown it working on a line of its own: the shapes go on the model's
+station entities, as the 3D view's do, so selecting a shape selects the station. Lyon
+was released for Bevy 0.20 on 10 November; Vello has no release and no work toward one.
+At the January review the plan decides between drawing the schematic with lyon alone,
+with `Text2d` for its names, or waiting for Vello. Either way, nothing in this chapter
+changes but a row of the table above.
 
 ## Several operators
 
@@ -570,7 +577,7 @@ The lines are the files of each piece, with their tests: Volume 2's interface in
 | Dashboard, alarms, signal panel | 767 lines, Feathers and egui | 2,186 lines: dock, tables, trends, dialogs, two languages | `bevy_egui` 10 October; `egui_dock`, `egui_table`, `egui_extras` before 0.20 |
 | Camera input | 116 lines, mouse | 634 lines, mouse, trackpad and touch | none: Bevy's camera, hand-written gestures |
 | Keys | 52 lines, `ButtonInput` | 638 lines: actions, contexts, a table | `bevy_enhanced_input`, 14 October (6 days) |
-| Selection and stations | 50 lines and boxes | 1,680 lines: models, colliders, channels | Avian, 20 October (12 days); `bevy_mod_outline`: none |
+| Selection and stations | 50 lines and boxes | 1,680 lines: models, colliders, channels | Avian, 20 October (12 days); `bevy_mod_outline`, 7 November (30 days), for the optional outlines |
 
 Every piece grew, by a factor of two to twelve, and that is not the crates' fault. The
 crates carried what the pieces have in common with every other application, the
@@ -656,13 +663,16 @@ release for 0.20: three took a fallback, one waited for its crate, and one still
   their sub-assets and build the colliders, none of which `bevy_obj` 0.20 does; the
   tool keeps them.
 - **Outlines:** `bevy_mod_outline` saw no work from July until its owner opened a port
-  to Bevy 0.20 on 31 October, not merged yet. Chapter 10's boxes and markers took its
-  place and will stay if it misses the cutoff.
+  to Bevy 0.20 on 31 October, and released it on 7 November (thirty days). Chapter
+  10's boxes and markers had taken its place, and they stay the tool's default; the
+  outlines came as an option, behind the feature `outlines`, which puts them in place
+  of the boxes.
 - **The particles** had no fallback, and waited: Hanabi's port was merged on 15
   October and released on 1 November (twenty-four days), and the piece was built the
   next day. It is behind a cargo feature, so the tool measured in this chapter has no
   flows.
-- **The schematic** has no fallback either, and waits for the January review.
+- **The schematic** waits for Vello. Lyon's release came on 10 November (thirty-three
+  days), and the January review decides whether lyon alone draws it.
 
 The trade in one sentence: hand-built code is yours to keep current; a crate is someone
 else's, and you wait for it. The tool waited for nothing it needed, because every
@@ -781,12 +791,12 @@ every Rust file of the crate, its tests and examples included, counted the way V
 | Crate | Contents | Chapters | Lines |
 |---|---|---|---|
 | `twin2-commands` | commands, roles, control, the authority, the desk, alarms, the local user | 5, 6, 14 | 1,062 |
-| `twin2-workbench` | the dock, views, inspector, trends, dialogs, languages, shortcuts, the recording view | 1, 2, 5, 15 | 3,790 |
-| `twin2-viz-extras` | touch camera, CAD loaders and models, highlight, picking, two looks, the view configuration | 4, 7, 10, 13 | 3,984 |
+| `twin2-workbench` | the dock, views, inspector, trends, dialogs, languages, shortcuts, the recording view | 1, 2, 5, 15 | 3,795 |
+| `twin2-viz-extras` | touch camera, CAD loaders and models, highlight, picking, two looks, the view configuration; flows and outlines behind features | 4, 7, 10, 12, 13 | 5,077 |
 | `twin2-net` | replication rules, identities, server, client | 14 | 801 |
-| `twin2-studio` | the window, the headless authority, command lines, BRP, the console, two programs that measure | 6, 13, 15 | 1,797 |
+| `twin2-studio` | the window, the headless authority, command lines, BRP, the console, two programs that measure | 6, 13, 15 | 1,848 |
 
-Together, 11,434 lines and 22 tests, beside Volume 2's 38,000. Three
+Together, 12,583 lines and 27 tests, beside Volume 2's 38,000. Three
 rules kept the work small where it could be.
 
 - **Volume 2's twin is used as released.** Every piece goes beside it, as a plugin, a
@@ -797,8 +807,8 @@ rules kept the work small where it could be.
   it.** The chapter crates teach with small examples; the twin's crates keep what the
   tool needs, and each chapter's last section shows the tool's version.
 - **No piece needs a crate that might miss a Bevy release, unless the piece is
-  optional.** The schematic and the outlines are missing today, and the tool runs
-  without them. A crate that misses the cutoff takes its piece out of the
+  optional.** The schematic is missing today, and the outlines and the flows are left
+  out of the measured build; the tool runs without them. A crate that misses the cutoff takes its piece out of the
   tool, not the tool out of the book.
 
 This chapter is preliminary, like Volume 2's capstone, and follows the chapters the
@@ -809,11 +819,12 @@ and every test and program of the workspace run again.
 
 ## What the capstone leaves out
 
-- **The waiting pieces:** the schematic (Chapters 8 and 9) and the outlines (Chapter
-  10); the optional ones, the node-graph editor of Chapter 3, the site map of Chapter
-  11 and the scanned hall of Chapter 13; and the path-traced still of Chapter 13, which
-  needs its camera and plugins before the app is built. The particles of Chapter 12 are
-  in the tool only when it is built with `--features particles`.
+- **The waiting piece:** the schematic (Chapters 8 and 9); the optional ones, the
+  node-graph editor of Chapter 3, the site map of Chapter 11 and the scanned hall of
+  Chapter 13; and the path-traced still of Chapter 13, which needs its camera and
+  plugins before the app is built. The particles of Chapter 12 are in the tool only
+  when it is built with `--features particles`, and the outlines of Chapter 10 with
+  `--features outlines`.
 - **A real-time ray-traced look.** Chapter 14 runs the hall with Solari's real-time
   lighting and MetalFX ray reconstruction, as a preview on an unreleased Bevy. The tool
   stays on Bevy 0.20; its presentation look can gain the real-time one, from Chapter

@@ -12,8 +12,7 @@ bevy = { workspace = true }
 # ANCHOR: crates
 # Collider picking, with Avian 0.8 from the workspace (default features
 # off): `bevy_picking` adds its picking backend, `collider-from-mesh` the
-# colliders Chapter 7's loader builds. `bevy_mod_outline`, the crate this
-# chapter is planned around, has no release for Bevy 0.20 yet.
+# colliders Chapter 7's loader builds.
 avian3d = { workspace = true, features = [
     "3d",
     "parry-f32",
@@ -23,6 +22,9 @@ avian3d = { workspace = true, features = [
 ] }
 # Chapter 7's loaders, sample models and heavy meshes.
 ch07-engineering-geometry = { path = "../ch07-engineering-geometry" }
+# Outlines, by vertex extrusion and by jump flood (the default `flood`
+# feature): 0.14 is the release line for Bevy 0.20.
+bevy_mod_outline = "0.14.0"
 # ANCHOR_END: crates
 
 [dev-dependencies]

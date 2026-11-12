@@ -1,0 +1,21 @@
+[package]
+name = "ch08-shapes"
+description = "Shapes as entities: a line schematic with lyon, gauges with bevy_vector_shapes (Chapter 8)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+# ANCHOR: crates
+# Tessellated shapes as entities: 0.18 is the release line for Bevy 0.20.
+bevy_prototype_lyon = "0.18.0"
+# Immediate-mode shapes, instanced on the GPU, for the gauges: 0.14 is the
+# release line for Bevy 0.20.
+bevy_vector_shapes = "0.14.0"
+# ANCHOR_END: crates
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

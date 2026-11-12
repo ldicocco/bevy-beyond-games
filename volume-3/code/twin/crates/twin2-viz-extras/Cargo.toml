@@ -39,14 +39,21 @@ toml = { workspace = true }
 # (Chapter 12). The view is 3D, so Hanabi's `3d` feature only.
 bevy_hanabi = { version = "0.20.0", default-features = false, features = ["3d"], optional = true }
 twin2-signals = { workspace = true, optional = true }
+# ANCHOR_END: particles
+# ANCHOR: outlines
+# Hover, selection and alarms as one outline around the station, in place of
+# Chapter 10's boxes (Chapter 10).
+bevy_mod_outline = { version = "0.14.0", optional = true }
+# ANCHOR_END: outlines
 
 [features]
 # On by default so that this crate's examples run as printed. The twin's
-# workspace takes this crate without it, so that a tool has the flows only
-# when it asks for them (`twin2-studio --features particles`).
-default = ["particles"]
+# workspace takes this crate without them, so that a tool has the flows and
+# the outlines only when it asks for them (`twin2-studio --features
+# particles,outlines`).
+default = ["particles", "outlines"]
 particles = ["dep:bevy_hanabi", "dep:twin2-signals"]
-# ANCHOR_END: particles
+outlines = ["dep:bevy_mod_outline"]
 screenshots = ["bevy/bevy_ci_testing"]
 
 [[example]]
@@ -56,6 +63,10 @@ required-features = ["particles"]
 [[test]]
 name = "flows"
 required-features = ["particles"]
+
+[[test]]
+name = "outlines"
+required-features = ["outlines"]
 
 [dev-dependencies]
 # The physical mode, to show that the models' colliders leave it alone.

@@ -80,6 +80,16 @@ never of an arithmetic expression (for example, draw two random scalars instead 
 
 ## The material bind group
 
+> **12 November 2026:** a contributor opened
+> [#586](https://github.com/djeedai/bevy_hanabi/pull/586) on 4 November, "Fix
+> PropertyBindGroupKey not including bound textures", independently: it adds the bound
+> images' `AssetId`s to `PropertyBindGroupKey` (`new` and `texture_only` take the
+> effect's textures), which fixes problem 1 below. Problem 2 is not fixed by it: an
+> image replaced through `Assets::get_mut` keeps its `AssetId`, so the key is unchanged
+> and the stale bind group stays. Not merged and not reviewed on 12 November. If the
+> issue is filed, it would be problem 2 alone, pointing at #586 for problem 1; or a
+> comment on #586 could describe problem 2. Either is the author's call.
+
 **Title:** Effects with the same texture slots share one material bind group, and draw each other's images (since #560)
 
 **Version:** 0.20.0 (Bevy 0.20; found on `main` at 77630ff and d277555, unchanged by #583), macOS, Metal (Apple M4 Pro).

@@ -103,29 +103,30 @@ whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapters 1 to 7 and 12 to 15 are written, and Chapters
-10 and 11 in part. Chapter 16, the capstone, is written in a preliminary version before
+This is a preliminary edition. Chapters 1 to 8, 10 and 12 to 15 are written, and
+Chapter 11 in part. Chapter 16, the capstone, is written in a preliminary version before
 the volume's cutoff for crates, and follows the other chapters as they change. Chapters 6, 7, 10 and 15 use Avian 0.8, its release for Bevy 0.20. Chapter 12 uses
-`bevy_hanabi` 0.20, its release for Bevy 0.20. Chapter 7 writes its own loaders for
+`bevy_hanabi` 0.20, its release for Bevy 0.20, Chapter 8 `bevy_prototype_lyon` 0.18 and
+`bevy_vector_shapes` 0.14, and Chapter 10 `bevy_mod_outline` 0.14, released for Bevy 0.20
+on 7 November. Chapter 7 writes its own loaders for
 STL and OBJ files, because the crates that load them had no Bevy 0.20 release; it runs
 `bevy_obj`, released for Bevy 0.20 on 25 October, next to its own loader. Chapter 2
 loads its translations with a loader of its own over `fluent-bundle`, for the same
 reason, and runs `bevy_fluent`, released for Bevy 0.20 on 26 October, next to it. Chapter
 11 is written up to the crates that had none: its sections on `big_space` and map tiles
-remain sketches. Chapter 10 highlights with gizmos and materials, and its section on
-outlines waits for `bevy_mod_outline`. Chapter 13 uses nothing but Bevy, except in its last
+remain sketches. Chapter 13 uses nothing but Bevy, except in its last
 section, on scanned halls, which draws a stand-in scan made in code with
 `bevy_gaussian_splatting`. Chapter 14 is the one chapter not on Bevy 0.20: a preview on
 Bevy at the head of its pull request #26306, which adds MetalFX ray reconstruction, in a
 workspace of its own; it moves to Bevy 0.21 when that is released. The other chapters appear as **sketches**: a short plan of the chapter,
 with draft prose where the content was already defined, the programs it will build, and
 the open questions to settle before writing. Each sketch says so on its first lines.
-Several chapters wait for crates that had no Bevy 0.20 release when this edition was
-produced (the vector-graphics crates, outlines, maps); each of their sketches names a
-fallback. The pieces of the twin are built, on Volume 2's preliminary
-release `volume-2-twin-0.1.0`, except those whose crates are missing (the schematic, the
-outlines) and the optional ones (the scanned hall, the node-graph editor, the site map);
-the particles, also optional, are built behind a cargo feature. The capstone assembles
+Chapter 9 and two sections of Chapter 11 wait for crates that had no Bevy 0.20 release
+when this edition was produced (Vello, maps); each of their sketches names a fallback.
+The pieces of the twin are built, on Volume 2's preliminary release
+`volume-2-twin-0.1.0`, except the schematic, which waits for Chapter 9's crate, and the
+optional ones (the scanned hall, the node-graph editor, the site map); the particles
+and the outlines, also optional, are built behind cargo features. The capstone assembles
 them as they are, and is revised after the cutoff.
 
 ## Conventions

@@ -29,7 +29,7 @@ bevy-inspector-egui = { version = "0.38.0", default-features = false, features =
     "documentation",
 ] }
 # Chapter 2's dialogs and localization.
-rfd = "0.17.2"
+rfd = "0.18.0"
 fluent-bundle = "0.16.0"
 fluent-langneg = "0.13"
 unic-langid = "0.9"

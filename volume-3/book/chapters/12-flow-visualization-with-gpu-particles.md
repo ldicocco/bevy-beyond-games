@@ -1349,19 +1349,19 @@ cargo run -p ch12-flow-particles --example ch12_particle_budget
 
 ```text
 particles   frame time: mean    worst    GPU memory
-        0        1.25 ms     1.60 ms        0 MB
-    10000        1.65 ms     1.98 ms        0 MB
-   100000        1.95 ms     3.97 ms        5 MB
-  1000000        7.18 ms     7.66 ms       48 MB
-  2000000       12.25 ms    12.93 ms       96 MB
-  4000000       23.62 ms    25.27 ms      192 MB
-1260 frames in 9.1 s
+        0        1.35 ms     2.04 ms        0 MB
+    10000        1.66 ms     2.01 ms        0 MB
+   100000        1.87 ms     2.22 ms        5 MB
+  1000000        7.28 ms     8.25 ms       48 MB
+  2000000       12.57 ms    13.89 ms       96 MB
+  4000000       24.75 ms    27.18 ms      192 MB
+1260 frames in 9.2 s
 ```
 
 The means are over 120 frames per level, in the dev profile (Bevy and Hanabi optimized,
 as the workspace builds them), on an Apple M4 Pro with Metal, which is not a mid-range
 laptop GPU: the numbers do not carry over, and a slower GPU needs its own run. Here, beyond a fixed cost, each million
-particles adds about 5.5 ms: the clean room's 18,700 particles and the cylinder's 35,000
+particles adds about 5.8 ms: the clean room's 18,700 particles and the cylinder's 35,000
 cost well under a millisecond, and a 60 Hz frame of 16.7 ms holds somewhat under 3
 million of these, with nothing else to draw. The program stops at 4 million, and after
 60 s of wall-clock time in any case: a GPU benchmark slows the whole desktop down while

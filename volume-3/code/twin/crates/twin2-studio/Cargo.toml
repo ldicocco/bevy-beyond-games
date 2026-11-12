@@ -44,6 +44,8 @@ bevy_console = { version = "0.19.0", optional = true }
 bevy_brp_extras = { version = "0.23.0", optional = true }
 # The flows at the stations (Chapter 12), in builds with `particles`.
 bevy_hanabi = { version = "0.20.0", default-features = false, features = ["3d"], optional = true }
+# The stations' outlines (Chapter 10), in builds with `outlines`.
+bevy_mod_outline = { version = "0.14.0", optional = true }
 
 [dev-dependencies]
 # The recording example reads a recording itself (Chapter 16).
@@ -61,4 +63,8 @@ dev-tools = [
 # The illustrative flows at the stations, as GPU particles (Chapter 12).
 # Off by default: the tool's measured build (Chapter 16) leaves them out.
 particles = ["dep:bevy_hanabi", "twin2-viz-extras/particles"]
+# Hover, selection and alarms as one outline around the station, in place of
+# Chapter 10's boxes. Off by default, like the flows: the measured build
+# leaves them out.
+outlines = ["dep:bevy_mod_outline", "twin2-viz-extras/outlines"]
 screenshots = ["bevy/bevy_ci_testing"]

@@ -12,7 +12,9 @@
 //!   view configuration, with colliders (Chapter 7), in place of
 //!   `TwinStationBoxesPlugin`;
 //! - `highlight`, `picking`: hover, selection and alarms drawn in channels
-//!   (Chapter 10), in place of `TwinSelectionPlugin`;
+//!   (Chapter 10), in place of `TwinSelectionPlugin`; with the `outlines`
+//!   feature, `outlines` draws hover and selection as one outline instead
+//!   of boxes, added on its own with `StationOutlinesPlugin`;
 //! - `looks`, `sun`: the engineering drawing and the presentation under the
 //!   sky (Chapter 13);
 //! - `flows`, with the `particles` feature: illustrative flows at the
@@ -39,6 +41,8 @@ pub mod gesture;
 pub mod highlight;
 pub mod looks;
 pub mod models;
+#[cfg(feature = "outlines")]
+pub mod outlines;
 pub mod picking;
 pub mod sun;
 
@@ -50,6 +54,8 @@ pub mod prelude {
     pub use crate::highlight::{Highlight, Machine, Selected};
     pub use crate::looks::{Look, Quality, SkyClock};
     pub use crate::models::{ENGINEERING, PRESENTATION};
+    #[cfg(feature = "outlines")]
+    pub use crate::outlines::StationOutlinesPlugin;
     pub use crate::picking::DiscreteColliderPickingPlugin;
     pub use crate::{TwinVizExtrasPlugins, VIEW_ASSETS, add_view_assets, twin_view};
 }

@@ -79,6 +79,8 @@ pub fn studio_app(args: &StudioArgs) -> Result<App, String> {
     .add_plugins(DevTools)
     // Chapter 12's flows at the stations, in builds with `particles`.
     .add_plugins(Flows)
+    // Chapter 10's outlines in place of the boxes, in builds with `outlines`.
+    .add_plugins(Outlines)
     .add_systems(OnEnter(AppState::Ready), select.after(TwinStartup))
     .add_systems(OnEnter(AppState::Failed), exit_on_failure);
     // A recording named on the command line opens as if chosen in the File
@@ -113,6 +115,19 @@ impl Plugin for Flows {
     fn build(&self, _app: &mut App) {
         #[cfg(feature = "particles")]
         _app.add_plugins((bevy_hanabi::HanabiPlugin, StationFlowsPlugin));
+    }
+}
+
+/// The stations' outlines, in builds that have them.
+struct Outlines;
+
+impl Plugin for Outlines {
+    fn build(&self, _app: &mut App) {
+        #[cfg(feature = "outlines")]
+        _app.add_plugins((
+            bevy_mod_outline::OutlinePlugin::EXTRUDE_VERTEX,
+            twin2_viz_extras::outlines::StationOutlinesPlugin,
+        ));
     }
 }
 

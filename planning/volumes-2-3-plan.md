@@ -100,10 +100,12 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   9.0.0 followed on 25 October, and Chapter 13's scanned hall was written the same day.
   `bevy_obj` 0.20.0 followed that evening, and on 26 October Chapter 7 ran it next to
   its own loader; `bevy_fluent` 0.16.0 followed on 26 October, and on 27 October
-  Chapter 2 ran it next to its own loader too.
-  Still without a release: vector graphics (lyon and Vello, with
-  no 0.20 work at all), outlines (a port opened on 31 October), `bevy_stl`,
-  `big_space` and `bevy_slippy_tiles`.
+  Chapter 2 ran it next to its own loader too. `bevy_mod_outline` 0.14.0 followed on 7
+  November and `bevy_prototype_lyon` 0.18.0 on 10 November; on 12 November Chapter 10's
+  outline section and Chapter 8 were written, with the twin's outlines behind a feature
+  (Appendix C).
+  Still without a release: Vello (no 0.20 work at all), `bevy_stl`, `big_space` and
+  `bevy_slippy_tiles`.
   Each waiting chapter has a fallback (Section 10).
 - **Volume 2's preliminary edition (16 October):** Chapters 1–6 and 13–17 are written,
   with their code in `volume-2/code/` and the twin's version 2 built piece by piece in
@@ -149,14 +151,14 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   lighting with MetalFX ray reconstruction on Bevy at the head of its pull request
   #26306, in a workspace of its own, on Bevy's Solari demo room and Chapter 13's hall;
   Multi-User Tools and the capstone became Chapters 15 and 16 (decision 40).
-- **What is left** (Section 10.2): two chapters are still sketches, Volume 3's 8 and 9,
-  and both capstones, Volume 2's Chapter 20 and Volume 3's Chapter 16, are preliminary.
-  Volume 2's Chapter 18 and Volume 3's Chapters 10 and 11 are partly written, each
-  waiting for a crate in one or two sections; Volume 3's Chapter 14 is a preview on an
-  unreleased Bevy. Ready: 18 of Volume 2's 20 chapters (three with Draft boxes for runs
-  on real hardware) and 10 of Volume 3's 16. Of Volume 3's twin pieces, those whose
-  crates are missing (the schematic, the outlines) and the optional ones wait, but for
-  the particles, built on 2 November behind a feature.
+- **What is left** (Section 10.2): one chapter is still a sketch, Volume 3's 9, and both
+  capstones, Volume 2's Chapter 20 and Volume 3's Chapter 16, are preliminary. Volume 2's
+  Chapter 18 and Volume 3's Chapter 11 are partly written, each waiting for a crate in
+  one or two sections; Volume 3's Chapter 14 is a preview on an unreleased Bevy. Ready:
+  18 of Volume 2's 20 chapters (three with Draft boxes for runs on real hardware) and 12
+  of Volume 3's 16. Of Volume 3's twin pieces, the schematic waits for Vello (or the
+  January review) and the optional ones wait, but for the particles and the outlines,
+  built on 2 and 12 November behind features.
 - **Realistic rendering (decision 32, 23 October):** Volume 3's Chapter 13 became
   *Realistic Views*, written the same day up to its scans: two looks of one world on
   render layers, physical light and exposure, Bevy's atmosphere with a sun placed by
@@ -586,8 +588,8 @@ means no 0.20 work was found in the repository.
 | Developer console | `bevy_console` 0.19.0, on `bevy_egui` 0.43; Volume 3, Chapter 6 works around three faults (its `ConsoleCommand` parameter declares no access, the ordering is configured in the wrong schedule, the log layer leaves NUL bytes) | Ch. 14 | 0.20 |
 | Schedule graphs | `bevy_mod_debugdump` | Ch. 6 | 0.20 (0.17.0, 17 Oct) |
 | Vector graphics | `bevy_vector_shapes` | Ch. 18, 19 | 0.20 |
-| Paths, diagrams, SVG | `bevy_prototype_lyon` and `bevy_vello` (both, decision 3); `bevy_svg` only as a fallback | Ch. 18, 19, 22 | not yet (all on 0.19) |
-| Selection outlines | `bevy_mod_outline` | Ch. 22 | not yet (the owner's port, PR #81, opened on 31 Oct, not merged); Volume 3, Chapter 10 written without it on 22 October |
+| Paths, diagrams, SVG | `bevy_prototype_lyon` and `bevy_vello` (both, decision 3); `bevy_svg` only as a fallback | Ch. 18, 19, 22 | lyon 0.20 (0.18.0, 10 Nov; Volume 3, Chapter 8 on it since 12 Nov); Vello and `bevy_svg` not yet (on 0.19) |
+| Selection outlines | `bevy_mod_outline` | Ch. 22 | 0.20 (0.14.0, 7 Nov, the owner's port #81); Volume 3, Chapter 10's outline section on it since 12 Nov |
 | Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | 0.20 (0.36.0, 20 Oct, from a contributor's PR #148; on `bevy_egui` 0.43) (Section 11) |
 | Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | 0.20 (0.8.0, 20 Oct) |
 | Multi-user | `bevy_replicon` (needs a transport), `lightyear` | Ch. 17, 27 | replicon 0.20, with two released transports (`bevy_replicon_renet2`, `bevy_replicon_quinnet`); `bevy_replicon_renet` 0.21.0 (31 Oct) since `bevy_renet` 6.0.0 (30 Oct, PR #206); lightyear 0.31.0 released for 0.20 on 21 October, replicating through replicon 0.45; decision 4 chose replicon with renet2 (Volume 3, Chapter 14, written on 22 October) |
@@ -608,7 +610,7 @@ means no 0.20 work was found in the repository.
 | Grid-based visualization (cellular models, floor plans) | `bevy_ecs_tilemap` | 0.20.0, released on 21 Oct (the maintainer's #647; #646 and #643 closed) |
 | Localization of tools | `bevy_fluent` | 0.20 (0.16.0, 26 Oct); Chapter 2 keeps its own loader and runs it next to it |
 | VR and AR | `bevy_mod_openxr` | PR #212 |
-| Frame pacing | `bevy_framepace` | PR #81 |
+| Frame pacing | `bevy_framepace` | 0.20 (0.23.0, 5 Nov) |
 | Sensor and actuator nodes, gateways | ESP32 firmware and Raspberry Pi crates (Section 8.7) | independent of Bevy |
 
 Bevy 0.20 has no built-in action-based input mapping, so the input crates still fill
@@ -1418,7 +1420,7 @@ in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
 | `twin2-workbench` | the docked egui workbench: the inspector, tables and plots, file dialogs, localization, input actions with `bevy_enhanced_input`, and the recording view (Chapter 16) | 1, 2, 5, 16 |
 | `twin2-schematic` | the 2D schematic with lyon and Vello | 8, 9 |
 | `twin2-net` | replication with `bevy_replicon` and renet2 (decision 4), several operators with roles | 15 |
-| `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, highlighting (outlines once released), the engineering and presentation looks on two render layers; the view configuration; the flows at the stations, behind the feature `particles` | 4, 7, 10, 12, 13 |
+| `twin2-viz-extras` | additions to the 3D view, as plugins beside `twin2-viz`: touch input for the built-in camera (decision 23), station models from CAD files with colliders, highlighting, the engineering and presentation looks on two render layers; the view configuration; the flows at the stations and the outlines, behind the features `particles` and `outlines` (built on 2 and 12 November) | 4, 7, 10, 12, 13 |
 | `twin2-studio` | the engineering tool's binaries, with console commands (among them a still; path-traced where the GPU allows it, not built yet), `bevy_brp_extras` and `bevy_brp_mcp` | 6, 13, 16 |
 | optional | a node-graph editor for the simulated sensor chain or the dispatch rules; a site map; particles (in `twin2-viz-extras`, built on 2 November); a scanned hall | 3, 11, 12, 13 |
 
@@ -1497,7 +1499,8 @@ in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
   Shift drags. Stations are picked by the triangle-mesh colliders Chapter 7's loader
   builds, in both modes: the discrete mode runs `PhysicsPlugins` with static colliders
   only (an idle step costs about 15 µs), since a collider moved while physics is paused
-  is found nowhere. Outlines replace the boxes when `bevy_mod_outline` is released.
+  is found nowhere. Outlines in place of the boxes since 12 November, behind the
+  feature `outlines` (`StationOutlinesPlugin`; Appendix C).
 - **From Chapter 13** (written on 23 October): in `twin2-viz-extras`, each station gets
   its schematic and presentation children on render layers 1 and 0, the station entity
   and its status staying Volume 2's; a presentation camera plugin with `Quality` and the
@@ -1557,7 +1560,9 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   (Appendix C). **On 25 October** the twin pieces of the written chapters, on the tag
   `volume-2-twin-0.1.0`, in `volume-3/code/twin/` (Section 10.1, step 10; decision 38;
   Appendix C). **On 26 October** Chapter 16, the capstone, in a preliminary version
-  (decision 39; Appendix C). **Ready next in Volume 3:** the optional pieces that need no missing
+  (decision 39; Appendix C). **On 12 November** Chapter 10's outline section, with the
+  twin's outlines, and Chapter 8, after the releases of `bevy_mod_outline` and lyon
+  (Appendix C). **Ready next in Volume 3:** the optional pieces that need no missing
   crate (Chapter 3's node-graph editor, Chapter 13's path-traced still and scanned
   hall); the other chapters wait for their crates or come last.
   Checked again on 19 October with the rule below, and once more that evening, with
@@ -1600,10 +1605,9 @@ table on 17 October, when both were released for 0.20.
 | 4 Cameras | `bevy_panorbit_camera` | released on 20 Oct (0.36.0, a contributor's PR #148 merged by the maintainer; Bevy 0.20, `bevy_egui` 0.43); the turntable section and its programs `ch04_turntable` and `ch04_turntable_trace` run on it | none needed |
 | 6 Developer tooling | Avian, for its schedule as the example graph | released on 20 Oct (0.8.0); written on the port's merge commit, moved to the release | none needed |
 | 7 Engineering geometry | `bevy_obj`, `bevy_stl` | `bevy_obj` 0.20.0 released on 25 Oct (a contributor's port, #40, after its maintainer's offer of 20 Oct), run next to the chapter's loader by `ch07_bevy_obj` and `ch07_obj_normals` since 26 Oct; `bevy_stl` has no 0.20 work (on Bevy's git main since January) and is described from its last release; the chapter is written with its own loaders, on Avian 0.8.0 since 20 Oct | custom asset loaders over `tobj` and `stl_io` (not Bevy crates), as written; `bevy_stl` stays described |
-| 8 Shapes | `bevy_prototype_lyon` | no 0.20 work; last push 22 Jun | `bevy_vector_shapes` alone; the schematic in Vello only |
-| 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only; `bevy_svg` is no safe fallback (still on 0.19 on crates.io; a contributor's port, #63, merged on 25 Oct, not released) |
-| 8 and 9 together | both vector crates | no 0.20 work | the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or both chapters to the next edition |
-| 10 Selection | `bevy_mod_outline` | no 0.20 release (0.13.0 of 9 Jul on 0.19); the owner's port, PR #81, opened on 31 Oct, not merged; the chapter is written on 22 Oct up to its outline section, highlighting with gizmos and materials | drop the outline section; the highlighting written stays |
+| 8 Shapes | `bevy_prototype_lyon` | 0.18.0 released on 10 Nov (the owner's #300); the chapter written on 12 Nov with `bevy_vector_shapes` 0.14.0 | none needed |
+| 9 Vector scenes | `bevy_vello` | no 0.20 work; last push 21 Aug | the schematic in lyon only (Chapter 8's design, `Text2d` for names); `bevy_svg` is no safe fallback (still on 0.19 on crates.io; a contributor's port, #63, merged on 25 Oct, not released) |
+| 10 Selection | `bevy_mod_outline` | 0.14.0 released on 7 Nov (the owner's port #81); the outline section and `ch10_outline_modes` written on 12 Nov, and the twin's outlines behind a feature | none needed |
 | 11 Maps, grids | `big_space`, `bevy_slippy_tiles`, `bevy_ecs_tilemap` | `bevy_ecs_tilemap` 0.20.0 released on 21 Oct, and the chapter written on 22 Oct up to the other two: `big_space` still a release candidate on Bevy's rc with draft PR #83, `bevy_slippy_tiles` with no work | drop the missing crate's section |
 | 12 Particles | `bevy_hanabi` | 0.20.0 released on 1 Nov; the chapter was written on the port's merge commit `77630ff1` (#576, 15 Oct), moved on 25 Oct to `d277555d` (24 Oct, with the fixes for #577, #578 and #582) and on 2 Nov to the release, which is that commit's source with documentation changes; two bugs of the chapter's own, not yet reported, are in the release (a component of an arithmetic expression, and effects with the same texture slots sharing their images) and do not affect its programs | none needed |
 | 13 Realistic views, the scanned-hall section | `bevy_gaussian_splatting` | 9.0.0 released for 0.20 on 25 Oct (from the contributor's port #240, merged 24 Oct), default features on stable Rust; the section written on 25 Oct with a stand-in scan made in code, since no scan of a real plant can be shipped. The rest of the chapter, which needs no crate, was written on 23 Oct (decision 32) | none needed |
@@ -1629,8 +1633,9 @@ Other rules:
   twin means a new export and every program and test of `volume-3/code/twin/` rerun.
 - **Vector graphics are Volume 3's weakest point.** The inspector and
   `bevy_mod_debugdump`, which share a maintainer and had seen no push since June, were
-  both released for 0.20 on 17 October. lyon and Vello have no 0.20 work at all, and
-  the schematic of Volume 3's capstone depends on them (Sections 9.5 and 9.7).
+  both released for 0.20 on 17 October. lyon followed on 10 November, a month after
+  Bevy; Vello has no 0.20 work at all, and the schematic of Volume 3's capstone depends
+  on it for its symbols (Sections 9.5 and 9.7).
 - **Selection criterion:** Appendix E's own advice. A crate that has followed the
   last three Bevy releases within a few weeks is likely to follow the next one. The
   survey data in Appendix A shows which ones did so for 0.20 within a week.
@@ -1672,11 +1677,11 @@ piece of the twin in Volume 3 depends on (decision 30).
 | 1 Inspectors | `bevy-inspector-egui` 0.38.0 released (17 October), on `bevy_egui` 0.43 | — | written on 19 October |
 | 6 Developer tooling | all released: BRP extras, MCP, console, `bevy_mod_debugdump` 0.17.0 (17 October) | Avian, for its schedule as the example (0.8.0, 20 October) | written on 19 October on Avian's merge commit; on 0.8.0 since 20 October |
 | 7 Engineering geometry | `bevy_obj` 0.20.0 (25 October); `bevy_stl`: no work; `tobj`, `stl_io` released | Avian, for colliders (0.8.0, 20 October) | written on 19 October, with the fallback loaders, on Avian's merge commit; on 0.8.0 since 20 October; `bevy_obj` next to the chapter's loader on 26 October |
-| 10 Selection | `bevy_mod_outline`: the owner's port opened on 31 October (#81), not merged | Volume 2, Chapter 10 (collider picking, written on 19 October) | written on 22 October up to its outline section |
+| 10 Selection | `bevy_mod_outline` 0.14.0 (7 November, the owner's port #81) | Volume 2, Chapter 10 (collider picking, written on 19 October) | written on 22 October up to its outline section; the outline section on 12 November |
 | 14 Ray tracing preview | Bevy itself, at its pull request #26306 (`1d8c5af`), with `metalfx_wgpu` from git | an M3 Mac or newer with macOS 26 | written on 26 October (decision 40); moves to Bevy 0.21 when released |
 | 15 Multi-user | `bevy_replicon` 0.45.2 with `bevy_replicon_renet2` 1.0.0 and `bevy_replicon_quinnet` 0.21; `lightyear` 0.31.0 (21 October) | decision 4; Volume 2's Chapters 7 to 11 (written on 19 October) | written on 22 October; its trial settled decision 4 |
 | 12 Particles | `bevy_hanabi` 0.20.0 (1 November), from the port merged on 15 October (#576) and the fixes of 24 October (#579, #580, #583) | — | written on 19 October, on the merge commit `77630ff1`, pinned; on main's `d277555d` from 25 October; on 0.20.0 since 2 November |
-| 8, 9 Vector graphics | lyon, Vello: no work | — | at their releases, or the fallbacks at the January review |
+| 8, 9 Vector graphics | lyon 0.18.0 (10 November); Vello: no work | — | Chapter 8 written on 12 November; Chapter 9 at Vello's release, or the fallback at the January review |
 | 11 Maps, grids | `bevy_ecs_tilemap` 0.20.0 (21 October); `big_space` rc on Bevy's rc, draft PR #83; slippy tiles: no work | Avian `f64` (to check) | section by section: written on 22 October up to `big_space` and the slippy-tiles half of the map tiles |
 | 13 Realistic views | Bevy only; the scanned-hall section on `bevy_gaussian_splatting` 9.0.0 (25 October) | decision 32 | written on 23 October up to the scanned hall, and the scanned hall on 25 October |
 | 16 Capstone | all of the above | the twin's tagged release (`volume-2-twin-0.1.0` since 25 October) | written in a preliminary version on 26 October (decision 39); revised after the cutoff |
@@ -1719,7 +1724,8 @@ Suggested order:
    a pulsing marker, status colors on each machine's own material), derived into one
    `Highlight`; click, toggle and box selection; and mesh against collider picking on
    Chapter 7's models, measured headless and in the window (Appendix C). The outline
-   section and `ch10_outline_modes` wait for `bevy_mod_outline` (step 9).
+   section and `ch10_outline_modes` followed on 12 November, after `bevy_mod_outline`
+   0.14.0 (step 9).
 8. **Chapter 15, multi-user tools.** Done on 22 October, the day after lightyear's
    release: the same line and commands over replicon with renet2, replicon with
    quinnet and lightyear, measured by a counting relay, and a chute replicated from
@@ -1728,8 +1734,10 @@ Suggested order:
    twin (step 10).
 9. **The waiting chapters, as their ports merge:** Chapter 11 section by section (the
    tilemap section and the crate-free ones written on 22 October), Chapter 10's outline
-   section,
-   Chapters 8 and 9 (reviewed at Volume 2's cutoff in mid-January, decision 29), and
+   section (written on 12 November),
+   Chapters 8 and 9 (reviewed at Volume 2's cutoff in mid-January, decision 29; Chapter
+   8 written on 12 November, after lyon's release, without the twin's schematic, which
+   waits for Chapter 9's crate or the review), and
    Chapter 13's scanned hall, expected last, which was written on 25 October, the day
    its crate was released; the rest of Chapter 13 was written on 23 October (decision
    32).
@@ -1741,17 +1749,18 @@ Suggested order:
     `volume-2-twin-0.1.0`, Chapter 20's preliminary release (decisions 35 and 36), in a
     workspace of their own whose path dependencies point into an export of the tag
     (decision 38): `twin2-commands`, `twin2-viz-extras`, `twin2-workbench`, `twin2-net`
-    and `twin2-studio` (Section 9.7, Appendix C). Not built: the pieces whose crates are
-    missing (the schematic of Chapters 8 and 9, the outlines of Chapter 10) and the
-    optional ones; Chapter 12's particles followed Hanabi's release on 2 November, in
-    `twin2-viz-extras` behind a feature. **On 26 October** Chapter 16
+    and `twin2-studio` (Section 9.7, Appendix C). Not built: the schematic of Chapters 8
+    and 9, which waits for Vello or the January review, and the optional ones; Chapter
+    12's particles followed Hanabi's release on 2 November, in `twin2-viz-extras` behind
+    a feature, and Chapter 10's outlines followed `bevy_mod_outline`'s on 12 November,
+    behind another. **On 26 October** Chapter 16
     itself, in a preliminary version (decision 39), with the recording view and the
     measurements (Appendix C); it follows the chapters until the cutoff (Section 10).
 
-### 10.2 Chapter status on 2 November
+### 10.2 Chapter status on 12 November
 
-Every chapter of both volumes on 2 November 2026, from the chapters' files and code
-after that day's readiness check and Chapter 12's move to Hanabi's release (Appendix
+Every chapter of both volumes on 12 November 2026, from the chapters' files and code
+after that day's readiness check, Chapter 10's outline section and Chapter 8 (Appendix
 C).
 **Ready** means written in full on released crates, or on crates that do not depend on
 Bevy: nothing waits but the review at the volume's cutoff. **Waiting** means that a
@@ -1762,12 +1771,12 @@ mid-January 2027 (decision 8), Volume 3 in spring 2027 (decision 29). Sections 1
 
 **In short.** Volume 2: 18 of 20 chapters are ready, three of them (13, 14 and 16) but
 for Draft boxes that need runs on real hardware; Chapter 18 waits for Copper, and the
-capstone, Chapter 20, is preliminary until the cutoff. Volume 3: 10 of 16 are ready;
-Chapters 8 and 9 are still sketches (the vector crates), 10 and 11 wait in one or two
-sections, 14 is a preview on an unreleased Bevy, and the capstone, Chapter 16, is
-preliminary until the cutoff. **Ready to write now:**
-nothing in Volume 2; in Volume 3, the optional twin pieces that need no missing crate
-(Chapter 3's node-graph editor, Chapter 13's path-traced still and scanned hall).
+capstone, Chapter 20, is preliminary until the cutoff. Volume 3: 12 of 16 are ready;
+Chapter 9 is still a sketch (Vello), 11 waits in two sections, 14 is a preview on an
+unreleased Bevy, and the capstone, Chapter 16, is preliminary until the cutoff. **Ready
+to write now:** nothing in Volume 2; in Volume 3, the optional twin pieces that need no
+missing crate (Chapter 3's node-graph editor, Chapter 13's path-traced still and scanned
+hall).
 
 **Volume 2**
 
@@ -1808,15 +1817,15 @@ checked against it (Section 10).
 | 5 Shortcuts and input actions | ready, on `bevy_enhanced_input` 0.27.0 | nothing (the rebinding dialog, a twin piece, is not built) | |
 | 6 Developer tooling | ready, on `bevy_mod_debugdump` 0.17.0 and Avian 0.8.0 | nothing (the schedule graphs, a twin piece, are not built) | |
 | 7 Engineering geometry | ready, with its own loaders; `bevy_obj` 0.20.0 run next to them since 26 October | only an extra: a `bevy_stl` release (no 0.20 work) would make its half of the section a program | `bevy_stl` stays described from its 0.18 release |
-| 8 Shapes as entities | sketch | `bevy_prototype_lyon`: no 0.20 work, last push 22 June (`bevy_vector_shapes` 0.14 is ready) | `bevy_vector_shapes` alone and the schematic in Vello only; reviewed at Volume 2's January cutoff (decision 29) |
-| 9 Vector scenes with Vello | sketch | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (its port merged on 25 October, not released) | the schematic in lyon only; with both vector crates missing, the schematic with `bevy_vector_shapes`, meshes and `Text2d`, or Chapters 8 and 9 to the next edition |
-| 10 Selection and highlighting | written but for its outline section | `bevy_mod_outline`: no 0.20 release; its owner opened a port on 31 October (#81, version 0.14.0 on Bevy 0.20.1), not merged, for the section and `ch10_outline_modes` | the section is dropped at the spring cutoff; the chapter stands without it |
+| 8 Shapes as entities | ready since 12 November, on `bevy_prototype_lyon` 0.18.0 and `bevy_vector_shapes` 0.14.0 | nothing (its twin piece, the schematic, waits for Chapter 9's crate or the January review) | |
+| 9 Vector scenes with Vello | sketch | `bevy_vello`: no 0.20 work, last push 21 August. `bevy_svg` is no safe fallback (its port merged on 25 October, not released) | the schematic in lyon only, as Chapter 8 draws its line, with `Text2d` for names; the chapter to the next edition; reviewed at Volume 2's January cutoff (decision 29) |
+| 10 Selection and highlighting | ready since 12 November: the outline section and `ch10_outline_modes` on `bevy_mod_outline` 0.14.0 | nothing | |
 | 11 Maps, grids and large worlds | written but for two sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83) and `bevy_slippy_tiles` (no 0.20 work), for its half of the map tiles and `ch11_site_map` | a section whose crate is still missing at the spring cutoff is dropped |
-| 12 Flow visualization with GPU particles | ready, on `bevy_hanabi` 0.20.0 since 2 November | nothing (two bugs of the chapter's own are not yet reported) | |
+| 12 Flow visualization with GPU particles | ready, on `bevy_hanabi` 0.20.0 since 2 November | nothing (two bugs of the chapter's own are not yet reported; a contributor's #586 fixes half of one) | |
 | 13 Realistic views | ready; the scanned hall on `bevy_gaussian_splatting` 9.0.0, with a stand-in scan | nothing (its twin pieces, the path-traced still and the scanned hall, are not built) | |
 | 14 Real-time ray tracing: a preview | written in full as a preview (decision 40), on Bevy at pull request #26306 (`1d8c5af`), in its own workspace | Bevy 0.21, to move to it and rerun the measurements and images; whether 0.21 has the denoiser is open (the pull request has no review, and `metalfx_wgpu` needs a crates.io release) | open |
 | 15 Multi-user tools | ready, on `bevy_replicon` 0.45.4 with `bevy_replicon_renet2` 1.0.0, lightyear 0.31.0 as the comparison | nothing | |
-| 16 Capstone | preliminary (decision 39, 26 October) | the spring cutoff, then a revision: the schematic (Chapters 8 and 9), the outlines (10), any optional piece built, any crate update | |
+| 16 Capstone | preliminary (decision 39, 26 October) | the spring cutoff, then a revision: the schematic (Chapters 8 and 9), any optional piece built, any crate update, the piece-by-piece line counts (from 26 October) | |
 
 **The twin pieces** of the written chapters were built on 25 October, on
 `volume-2-twin-0.1.0` (decision 36), the release Chapter 20's preliminary version
@@ -1825,10 +1834,12 @@ describes, in `volume-3/code/twin/` (decision 38; Section 10.1, step 10; Appendi
 `twin2-viz-extras` (Chapters 4, 7, 10 and 13), `twin2-studio` (Chapters 6 and 13) and
 `twin2-net` (Chapter 15); each chapter's section on the twin describes its piece, with a
 listing. Chapter 12's particles followed on 2 November, after Hanabi's release, in
-`twin2-viz-extras` behind the feature `particles` (Appendix C). Not built: Chapter 10's
-outlines and Chapters 8 and 9's schematic (their crates), Chapter 13's path-traced still
-and scanned hall, Chapter 5's rebinding dialog, Chapter 6's schedule graphs, and the
-optional pieces of Chapters 3 and 11.
+`twin2-viz-extras` behind the feature `particles`, and Chapter 10's outlines on 12
+November, after `bevy_mod_outline`'s release, behind the feature `outlines`, with the
+studio's `--features outlines` (Appendix C). Not built: Chapters 8 and 9's schematic
+(Vello, or the January review), Chapter 13's path-traced still and scanned hall, Chapter
+5's rebinding dialog, Chapter 6's schedule graphs, and the optional pieces of Chapters 3
+and 11.
 
 ## 11. The pan-orbit camera
 
@@ -2024,9 +2035,9 @@ counts are from 15 October.
 | `big_space` | 0.14.0-rc.0 | 2026-10-08 | Bevy 0.20.0-rc.2 | draft PR #83 and branch `bevy-0.20` |
 | `bevy_rand` | 0.16.0 | 2026-10-09 | Bevy 0.20 | released |
 | `leafwing-input-manager` | 0.22.0 | 2026-10-15 | Bevy 0.20 | released |
-| `bevy_prototype_lyon` | 0.17.0 | 2026-06-22 | Bevy 0.19 | none found |
+| `bevy_prototype_lyon` | 0.18.0 | 2026-11-10 | Bevy 0.20 | released: the owner's #300, merged the same day; Volume 3, Chapter 8 on it since 2026-11-12 |
 | `bevy_vector_shapes` | 0.14.0 | 2026-10-12 | Bevy 0.20 | released |
-| `bevy_mod_outline` | 0.13.0 | 2026-07-09 | Bevy 0.19 | the owner's port, PR #81 (branch `bevy-0.20`, version 0.14.0 on Bevy 0.20.1), opened 2026-10-31, not merged on 2026-11-02 |
+| `bevy_mod_outline` | 0.14.0 | 2026-11-07 | Bevy 0.20.1 | released: the owner's port, #81, merged that morning, after 0.13.1 (2026-11-06, two fixes for 0.19); Volume 3, Chapter 10's outlines on it since 2026-11-12 |
 | `bevy_obj` | 0.20.0 | 2026-10-25 | Bevy 0.20 | released: on issue #39 (2026-10-20) the maintainer offered to merge a port and release it; a contributor's PR #40 was merged and released on 2026-10-25 (21:10 and 21:13 UTC), the source of 0.19.0 with new version numbers |
 | `bevy_stl` | 0.18.0 | 2026-01-16 | Bevy 0.18 | main tracks Bevy's git main from January |
 | `bevy_tokio_tasks` | 0.20.0 | 2026-10-09 | Bevy 0.20 | released |
@@ -2034,11 +2045,11 @@ counts are from 15 October.
 | `lightyear` | 0.31.0 | 2026-10-21 | Bevy 0.20 | released: the owner's #1804 (merged 2026-10-21 04:18 UTC, release #1805 at 04:35); the draft #1779 was closed. Replicates through `bevy_replicon` 0.45.2 (since 0.30, which used 0.44.1); Avian 0.8 through `lightyear_avian3d`; depends on `aeronet_io` 0.22.0-rc.1 |
 | `bevy_ratatui` | 0.13.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_scripting` | 0.23.0 | 2026-10-14 | Bevy 0.20 | released |
-| `bevy_framepace` | 0.22.0 | 2026-07-16 | Bevy 0.19 | PR #81 |
+| `bevy_framepace` | 0.23.0 | 2026-11-05 | Bevy 0.20 | released, from a contributor's #81 |
 | `bevy_mod_debugdump` | 0.17.0 | 2026-10-17 | Bevy 0.20 | released |
 | `bevy_mod_openxr` | 0.6.0 | 2026-06-20 | Bevy 0.19 | PR #212 (a user reports it working on SteamVR, 2026-10-14) |
 | `bevy_panorbit_camera` | 0.36.0 | 2026-10-20 | Bevy 0.20 (+ `bevy_egui` 0.43, optional) | released: PR #148 from a contributor (opened 2026-10-19), merged by the maintainer on 2026-10-20 at 08:22 UTC, released at 08:24; versions and egui calls only, the API of 0.35.1 |
-| `bevy_editor_cam` | 0.10.1 | 2026-10-08 | Bevy 0.19 | upstreamed into Bevy 0.20; 0.9.3, the same day, is for Bevy 0.18 |
+| `bevy_editor_cam` | 0.10.6 | 2026-11-10 | Bevy 0.19 | upstreamed into Bevy 0.20; 0.10.x are still for Bevy 0.19 |
 | `bevy_infinite_grid` | 0.18.0 | 2026-01-16 | Bevy 0.18 | upstreamed into `bevy_dev_tools` |
 
 ### A.2 Other candidates
@@ -2099,7 +2110,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `transform-gizmo-bevy` | 0.11.0 | 2026-08-17 | Bevy 0.19 |
 | `vleue_navigator` | 0.17.0 | 2026-10-27 | Bevy 0.20, Avian 0.8; on `polyanya` 0.18 and `geo` 0.33, which cannot share a lock file with `bevy_landmass` 0.13 (`geo` 0.31) |
 | `bevy-async-ecs` | 0.10.0 | 2026-01-14 | Bevy 0.18 |
-| `bevy_behave` | 0.5.0 | 2026-02-06 | Bevy 0.18 |
+| `bevy_behave` | 0.5.0 | 2026-02-06 | Bevy 0.18 (a contributor's port, #24, open since 2026-11-07) |
 | `bevy_file_dialog` | 0.9.1 | 2026-02-04 | Bevy 0.18 |
 | `bevy_matchbox` | 0.15.0 | 2026-10-29 | Bevy 0.19 |
 | `bevy_points` | 0.10.0 | 2026-03-09 | Bevy 0.18 |
@@ -2121,7 +2132,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_mod_billboard` | 0.7.0 | 2024-07-10 | Bevy 0.14 |
 | `egui_node_graph2` | 0.7.0 | 2024-11-03 | egui 0.29 |
 | `bevy_plot` | 0.1.5 | 2022-02-19 | Bevy 0.6 |
-| `rfd` | 0.17.2 | 2026-01-12 | no Bevy dependency |
+| `rfd` | 0.18.0 | 2026-11-07 | no Bevy dependency (MSRV 1.92; Volume 3 on it since 2026-11-12) |
 
 Unreleased 0.20 work on GitHub for crates in this table, as of 22 October:
 
@@ -2158,7 +2169,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `bevy_event_bus` | 1.2.0 | 2026-07-05 | 39 | 0.19 |
 | `bevy-sensor` | 0.8.2 | 2026-06-23 | 144 | 0.18 |
 | `bevy-hid` | 0.1.3 | 2026-01-16 | 18 | 0.18 |
-| `cu29` (Copper) | 1.3.1 | 2026-10-21 | 12,615 | 0.19 (`bevy_reflect`) |
+| `cu29` (Copper) | 1.3.2 | 2026-11-08 | 12,615 | 0.19 (`bevy_reflect`) |
 | `cu-bevymon` | 1.3.0 | 2026-10-15 | 278 | 0.19 |
 | `serialport` | 4.10.1 | 2026-09-08 | 3,502,750 | — |
 | `tokio-serial` | 5.5.0 | 2026-06-15 | 1,801,603 | — |
@@ -2203,9 +2214,9 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `ros2-client` | 0.12.1 | 2026-10-26 | 80,831 | — |
 | `mcap` | 0.26.0 | 2026-10-19 | 2,140,765 | — |
 | `parquet` | 60.1.0 | 2026-10-28 | 20,298,514 | — |
-| `rerun` | 0.41.0 | 2026-10-28 | 551,529 | — |
+| `rerun` | 0.43.1 | 2026-11-11 | 551,529 | — (0.41 and later need Rust 1.98; Volume 2 stays on 0.40.0) |
 | `uom` | 0.38.0 | 2026-02-14 | 2,817,417 | — |
-| `cargo-zigbuild` | 0.24.0 | 2026-10-21 | 1,702,605 | — |
+| `cargo-zigbuild` | 0.24.1 | 2026-11-04 | 1,702,605 | — |
 | `cross` | 0.2.5 | 2023-02-04 | 341,322 | — |
 
 ## Appendix B. Method
@@ -2236,6 +2247,200 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   stands in for the Bevy target as a rough measure of use.
 
 ## Appendix C. Refresh log
+
+### 12 November 2026: Volume 3, Chapter 8, shapes as entities
+
+Written in full, two days after `bevy_prototype_lyon` 0.18.0, with `bevy_vector_shapes`
+0.14.0 (12 October): crate `ch08-shapes` (`src/line.rs`, a scripted line of five
+stations, four conveyors, a rework loop and five light barriers; `src/schematic.rs`, the
+line as lyon shapes on the model's own entities), three programs and four tests. 4,426
+words.
+
+- **What the sketch's open questions found, in the 0.18.0 source.** `ShapeBuilder::with(&g)
+  .fill(..).stroke(..).build()` returns `Shape` (path, `Option<Fill>`, `Option<Stroke>`),
+  which requires `Mesh2d`, `MeshMaterial2d<ColorMaterial>` (one shared white material,
+  a `uuid_handle`), `Transform` and `Visibility`. `ShapePlugin`'s one system,
+  `mesh_shapes_system` in `PostUpdate` (set `BuildShapes`, after transform propagation,
+  before asset events), tessellates every `Changed<Shape>` and replaces its `Mesh2d`
+  with a new mesh, the fill's and stroke's colors as vertex colors. So **a recolor
+  through the `Shape` re-tessellates**, and Bevy's `ColorMaterial` multiplies its color by
+  the vertex colors, so a white shape with a material of its own recolors without it.
+  Mesh picking's ray cast filter includes `Mesh2d`: lyon's shapes are pickable with
+  `MeshPickingPlugin`, which a scripted click confirmed. Strokes have no width in
+  pixels: the chapter re-tessellates on zoom (`StrokeWidths::Pixels`). `ColorMaterial`
+  blends by default, so every shape is in the transparent 2D phase, sorted by `z`. A
+  hidden shape is not picked (`RayCastVisibility::VisibleInView`), so the conveyors' hit
+  areas are transparent strokes 18 px wide. `bevy_vector_shapes` has no picking at all
+  (its own instanced pipeline); `ShapeCommands` spawns entity-backed shapes;
+  `ThicknessType::Pixels` exists; its arcs run clockwise from up, Bevy's gizmo arcs
+  counterclockwise from +Y.
+- **Programs.** `ch08_line_schematic` (window, `--demo`: a scripted click selects the
+  Wash, the pointer rests on the rework loop 6 px beside its line, inside the hit area;
+  the panel counts shapes tessellated per frame: 40 at the start, then 0 or 1).
+  `ch08_gauges` (window): five gauges, buffer bars and an alarm ring with the painter,
+  the same with gizmos. `ch08_tessellation` (headless): vertices, triangles and time at
+  tolerances 1, 0.1 and 0.01 (circle r 100: 24, 76, 236 vertices; the station: 50, 98,
+  266; a Bézier stroke: 40, 124, 382; 0.9 to 19.8 µs), and a thousand stations
+  recolored every frame: 0.05 ms quiet, 3.88 ms through `Shape` (3.8 µs a station, 2,000
+  meshes alive, the old ones freed a frame later), 0.05 ms through materials (repeated:
+  3.81 and 3.90 ms).
+- **Tests:** a shape is a `Mesh2d` with 98 vertices (32 fill, 66 stroke) in vertex
+  colors; a material recolor keeps the mesh, a shape recolor makes a new one; a
+  `SlotRow` is six closed subpaths; the schematic is on the model's entities, a queue
+  change tessellates one shape, a selection rebuilds the frame and its removal too.
+- **Not built: the twin's schematic.** The chapter's twin section describes
+  `twin2-schematic` from this chapter's design and says it waits: decision 3 asks how
+  Vello layers with Bevy's 2D content before the schematic is designed around both, and
+  the lyon-only fallback is the January review's to choose (decision 29). A workbench tab
+  for it would also need a new `View` and a second camera fitted like the scene's.
+- **Text changed:** Chapter 8 (no more sketch note), Chapter 10's "2D views" (no longer
+  "planned"); the preface's status; the volume's README; Chapter 16 (the note,
+  the replacement table, the selection section, the waits with lyon's 33 days, what it
+  leaves out), as its rule asks.
+- **Checks:** `run_examples.py --volume 3 --tests` for `ch08-shapes` (three programs, four
+  tests, pass); `cargo clippy -D warnings` clean for the crate (one `type_complexity`
+  allowed, as in the twin); `cargo fmt --check`; `build_book.py check`.
+
+### 12 November 2026: Volume 3, Chapter 10's outlines, and the twin's
+
+`bevy_mod_outline` 0.14.0 (7 November) made the outline section possible, the last part
+of the chapter. The chapter is now written in full: 8,340 words (the author said on 12
+November that chapters may run longer where the material calls for it).
+
+- **The crate, from its 0.14.0 source:** `OutlinePlugin::EXTRUDE_VERTEX` or
+  `::JUMP_FLOOD` (a default method is required since 0.13); `OutlineVolume` (`visible`,
+  `width` in logical pixels, `colour`), `OutlineStencil` (`Always`, `IfVolume`, `Never`;
+  an offset), `OutlineMode` (`ExtrudeFlat`, `ExtrudeReal`, `FloodFlat`),
+  `GlobalOutlineMode`, `InheritOutline`, `PropagateOutline` (observers mark later
+  children too), `StopPropagateOutline`, `OutlineRenderLayers` (falling back to the
+  entity's `RenderLayers`). Outlines are drawn after tone mapping, before FXAA and SMAA,
+  with a depth buffer of their own; only stencils hide them. Extrusion pushes vertices in
+  clip space along `ATTRIBUTE_OUTLINE_NORMAL`, or the normals without it;
+  `generate_outline_normals` groups vertices by exact position and sums their normals
+  weighted by the corner's angle. Flat modes put a machine's parts on its plane, so one
+  outline goes around the union; jump flood groups items by plane, width and color, with
+  `trailing_zeros(next_pow2(px/2 + 1)) + 1` passes over the screen-space bounds (six for
+  16 logical px at a scale of 2).
+- **Code:** `ch10-selection` gains `bevy_mod_outline` (default features), module
+  `outlines` (`outline_of` by `Highlight::strongest`: hover 2 px, selection 4 px, alarm
+  5 px; outline, stencil and propagation on `Add<Machine>`; outline normals on
+  `CadModelSpawned`, once per shared mesh; `apply_outlines`), `HoverStyle::Outline` (T
+  now cycles box, tint, outline; `--outlines`), and the selection boxes stay off with
+  outlines. `ch10_select_cell` adds `OutlinePlugin::EXTRUDE_VERTEX` and generates
+  outline normals for `--detail`'s housing. New `ch10_outline_modes` (window, `--width`,
+  `--no-stencils`, `--along`): the machine three times, extruded along its own normals,
+  along generated outline normals, and by jump flood. New `tests/outlines.rs` (three).
+- **What the runs showed:** at 3 px the three are alike; at 16 px extrusion along the
+  mesh's normals breaks at every edge and leaves pieces beside the stack light, the
+  generated normals close it but run thinner along the roof's edge, jump flood is even
+  with rounded corners. The cable slot in the housing's back wall gets an outline of its
+  own. Without stencils each machine is a solid silhouette. Along the row, a nearer
+  machine hides the outline of the one behind. A scratch trial (not kept) with
+  `IfVolume` and only the far machine outlined drew its outline across the middle one.
+- **The twin:** `twin2-viz-extras` gains the feature `outlines` (default in the crate,
+  off in the twin workspace's dependency, as `particles`), module `outlines`
+  (`StationOutlinesPlugin`: the same rule, outline normals for every mesh below a station,
+  boxes and lamps included), and in `highlight` a `Level`, `Highlight::strongest` and a
+  resource `HighlightStyle` that turns `draw_frames` off. `twin2_view -- --outlines`;
+  `twin2-studio` gets a feature `outlines`, off by default, so the measured build and
+  Chapter 16's screenshots are unchanged; `studio_app` adds a plugin `Outlines`, as it
+  does `Flows`. New `tests/outlines.rs` in `twin2-viz-extras` (two: the rule, and on line
+  1's models every mesh below a station gets outline normals and only the selected Mill
+  shows an outline). Screenshots of `twin2_view --outlines` in both looks (not in the
+  book): the warm start's unacknowledged alarms on the Saw and the Mill make the
+  selected Mill's outline red, the precedence at work; Chapter 10 says so. The linker's
+  `__eh_frame` warning now appears for `twin2_view` too (harmless). Public API
+  additions only; decisions-in-the-loop does not depend on these crates yet.
+- **Text changed:** Chapter 10 (no more partial note; the opening, the goals, the outline
+  section with five subsections and three screenshots, the walkthrough, the twin section,
+  when not to use, two pitfalls, the summary); Chapter 16 (the outlines' row and wait,
+  thirty days, the selection section, the crate table and totals: 12,583 lines and 27
+  tests; the piece-by-piece table keeps 26 October's counts until the revision); the
+  preface and README.
+- **Checks:** `run_examples.py --volume 3 --tests` for `ch10-selection`, `twin2-viz-extras`
+  and `twin2-studio` (all pass); clippy `-D warnings` for `twin2-viz-extras` with and
+  without its features and for `twin2-studio` with and without `outlines`; `cargo fmt
+  --check` in both workspaces; `build_book.py check`.
+
+### 12 November 2026: rfd 0.18, and Chapter 12's particle budget on a quiet machine
+
+- **`rfd` 0.18.0** in `ch02-workbench` and `twin2-workbench` (was 0.17.2): no API change
+  for the book's calls, and on macOS the fix for `set_directory` ignored next to
+  `set_file_name`, which the twin's "Save Scenario As" uses. The lock files changed in
+  `rfd` and one new `objc2-uniform-type-identifiers` 0.3.2. Chapter 2 includes the
+  manifest, so its listing shows 0.18.0. Tests pass (Chapter 2's six, the workbench's
+  six) and Chapter 2's programs run.
+- **`ch12_particle_budget`**, left on 2 November for an idle machine, ran five times at
+  load averages of 4 to 11 (another session's build had just ended): 1 million particles
+  at 7.24 to 7.30 ms (the book 7.18), 2 million at 12.56 to 12.71 (12.25), 4 million at
+  24.40 to 24.92 (23.62), the run 9.2 to 9.8 s (9.1); one run had a disturbed level (10.18
+  ms at 1 million). Chapter 12's table is now the fourth run, on the release, and "each
+  million adds about 5.5 ms" became 5.8; "somewhat under 3 million" in 16.7 ms still
+  holds.
+
+### 12 November 2026: readiness checked
+
+The crates of the chapters not yet written, and of the written chapters that wait for a
+release or run on a fallback or a pinned commit, were checked again at about 12:45 UTC
+with Appendix B's method: crates.io for the 153 crates of Appendix A, and for the
+crates without a 0.20 release, commits, pull requests and issues since 15:45 UTC on 2
+November (the last readiness check). Also checked: Bevy's releases and pull request
+#26306, esp32sim's main (CPENABLE) and issues, esp-hal's releases, `espflash` and
+`esp-generate`.
+
+- **Result: one chapter and one section are ready, with their twin pieces.**
+  `bevy_prototype_lyon` 0.18.0 (10 November, 15:01 UTC; the owner's #300, "Upgrade to
+  Bevy 0.20", merged the same day, on Bevy ^0.20.0) is lyon's release for Bevy 0.20:
+  Volume 3, Chapter 8 can be written, with the lyon half of the twin's schematic.
+  `bevy_mod_outline` 0.14.0 (7 November, 10:55 UTC; the owner's port #81, merged that
+  morning, on Bevy ^0.20.1, after 0.13.1 of 6 November with two fixes for 0.19) is the
+  outlines' release: Chapter 10's outline section, `ch10_outline_modes`, and the twin's
+  outlines can be written. Chapter 9 still waits for Vello. The work follows in the
+  entries above.
+- **Released, used by the book:** `rfd` 0.18.0 (7 November): no API change for the
+  book's calls, MSRV 1.92, and on macOS a fix for dialogs that ignored `set_directory`
+  when `set_file_name` was set too, as the twin's "Save Scenario As" sets both; taken
+  (the entry above). `rerun` 0.42.0 (4 November), 0.43.0 and 0.43.1 (11 November): like
+  0.41.0, they need Rust 1.98, above Volume 2's `rust-version` 1.97.1, so Chapter 17
+  stays on 0.40.0. `cargo-zigbuild` 0.24.1 (4 November): Volume 2, Chapter 16 names no
+  version.
+- **Released, in no chapter:** `bevy_framepace` 0.23.0 (5 November, Bevy 0.20, a
+  contributor's #81); Volume 1's Appendix E, a snapshot, is refreshed at Volume 2's
+  cutoff. `bevy_editor_cam` 0.10.6 (10 November), still on Bevy 0.19 (upstreamed into
+  Bevy 0.20).
+- **Copper:** `cu29` 1.3.2 (8 November) and 1.2.6, but `cu-bevymon` is still 1.3.0 on
+  Bevy 0.19, and master has no 0.20 work, so Volume 2, Chapter 18's Copper section still
+  waits.
+- **Hanabi:** a contributor opened #586 on 4 November, "Fix PropertyBindGroupKey not
+  including bound textures": it adds the bound images' `AssetId`s to the key, which
+  fixes the first half of the second finding of
+  [`hanabi-upstream.md`](hanabi-upstream.md) (two effects with one layout draw each
+  other's images), found independently. The second half, an image replaced by one of
+  another size and never rebound, keeps its id and is not fixed by it. Not merged, no
+  review. The draft there now says so; whether to file the rest, or to comment on #586,
+  is the author's call. Main has no commit after 0.20.0.
+- **esp32sim:** main moved from `9fdeb323` to `a57c5e0a` (esptool through the ROM's
+  UART download mode for the S3, C3, C6, classic ESP32 and P4; CCOUNT restarted on a CPU
+  reset, #323; new boards; BLE and NAT work for the web page). CPENABLE still resets to 0
+  (`xtensa-lx7/src/state.rs`), so `enable_fpu` stays. Another user opened #349 on 9
+  November, "esp32s3 (and esp32) CPENABLE should not reset to 0", with an esp-rtos
+  firmware that faults in an interrupt handler's `rur.fcr`: item 5 of #280 is tracked
+  upstream again, without the author's doing, and there is no reply yet. No release
+  after 0.3.0, so the workspace stays at `f1b5c5d5`; the S31 bring-up (#320) is still
+  open.
+- **Activity, not released:** `bevy_behave` #24 (a contributor's port to Bevy 0.20, 7
+  November, with issue #23). `bevy_svg` #67 open. Avian merged #1101 (CCD skips disabled
+  colliders), not released; new issues #1100 to #1104, none about what the books use.
+  `bevy_egui` issues #513 and #514; #512 still open. Copper: design pull requests, a
+  dependency fix.
+- **Unchanged:** `bevy_obj`, `bevy_stl`, Vello (no push since 21 August), `big_space`
+  (#83), `bevy_slippy_tiles`, `vleue_navigator`, `bevy_mod_openxr`, `seldom_state`,
+  `egui_dock`, `egui-snarl`, renet, `ros2-client`. Bevy's newest release is 0.20.1, and
+  #26306 is open at `1d8c5af`, with no review, milestone or update since 25 October, so
+  Volume 3, Chapter 14 stays as it is. esp-hal's newest is 1.2.2, so Chapter 14's
+  `flush` stays; `espflash` 4.7.0 and `esp-generate` 2.0.0, as on 2 November.
+- **Changed in the plan:** Appendix A.1, A.2 and A.3 (the rows above), Sections 1, 5.1,
+  5.2, 10, 10.1 and 10.2.
 
 ### 2 November 2026: Hanabi's release, Chapter 12 on it, and the twin's particles
 

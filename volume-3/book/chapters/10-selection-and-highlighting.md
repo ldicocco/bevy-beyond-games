@@ -1,22 +1,5 @@
 # Chapter 10 · Selection and Highlighting
 
-> [!NOTE]
-> **Partly written, 22 October 2026.** Part II, fourth chapter. Written: what a
-> highlight must do; a highlight derived from hover, selection, alarm and status, and
-> drawn in channels of its own with gizmos and materials; selecting by click, toggle and
-> rectangle; and mesh picking against collider picking on Chapter 7's models, measured,
-> with the question of colliders in the twin's discrete mode answered. Still planned, in
-> sketch form: outlines with `bevy_mod_outline`, whose newest release, 0.13.0 of 9
-> July 2026, is for Bevy 0.19; its owner opened a port to Bevy 0.20 on 31 October
-> (#81), not merged on 2 November. The outline
-> section is written when the crate has a Bevy 0.20 release or a port merged on its
-> default branch (plan, Section 10). At Volume 3's cutoff in spring 2027, if the crate
-> is still missing, the section is dropped and the chapter stands on the highlighting
-> written here. Builds on Volume 1, Chapters 22 (picking, selection as a marker
-> component) and 27 (the twin's selection box), on Chapters 4 (camera input) and 7 (CAD
-> models and their colliders), and on Volume 2, Chapter 10 (collider picking); Chapter
-> 8's schematic is planned.
-
 Selecting something has two halves. The first is finding out what the pointer is over,
 which Volume 1, Chapter 22 answered with `bevy_picking`: backends report hits, the hover
 map decides, observers react. The second is showing the answer. The user must see at a
@@ -34,17 +17,19 @@ hundreds of thousands of triangles, every frame, while the camera moves.
 The usual answer in 3D tools is an outline that traces the silhouette, and the crate
 for it, `bevy_mod_outline`, is what this chapter was planned around. It had no release
 for Bevy 0.20 when the chapter was written, so the chapter builds its highlighting from
-what Bevy and Avian have, and leaves the outlines to a section that waits for the crate.
-That turns out to be a useful order. The hard questions of highlighting are not about
-drawing a line around a mesh: they are about which state wins, where it comes from, what
-a machine made of parts is, and what it costs to ask which one is under the pointer.
-Those answers stay when the outlines arrive.
+what Bevy and Avian have first; the crate's release for Bevy 0.20 followed on 7 November
+2026, and the outlines come after the channels. That turns out to be a useful order.
+The hard questions of highlighting are not about drawing a line around a mesh: they are
+about which state wins, where it comes from, what a machine made of parts is, and what
+it costs to ask which one is under the pointer. The outlines inherit those answers.
 
 **In this chapter you will learn:**
 
 - what makes a highlight readable, and why color alone is not enough
 - how to show status, hover, selection and alarm at once, each in a channel of its own
 - how to derive a highlight from state that several sources change, removals included
+- how outlines are drawn, by vertex extrusion or jump flood, and what CAD meshes need
+  for them
 - how to select by click, toggle and rectangle when a machine is made of loaded parts
 - what mesh picking and collider picking cost on CAD meshes, and where their hits land
 - whether colliders can serve picking while the physics is paused
@@ -76,13 +61,13 @@ in one place, and not by whichever system ran last.
 ## A machine made of parts
 
 The chapter's crate is `code/crates/ch10-selection/`. It uses Chapter 7's crate for its
-loaders and sample models, and Avian with its picking backend:
+loaders and sample models, Avian with its picking backend, and, for the outlines at the
+end of the highlighting, `bevy_mod_outline`:
 
 ```toml
 # Collider picking, with Avian 0.8 from the workspace (default features
 # off): `bevy_picking` adds its picking backend, `collider-from-mesh` the
-# colliders Chapter 7's loader builds. `bevy_mod_outline`, the crate this
-# chapter is planned around, has no release for Bevy 0.20 yet.
+# colliders Chapter 7's loader builds.
 avian3d = { workspace = true, features = [
     "3d",
     "parry-f32",
@@ -92,6 +77,9 @@ avian3d = { workspace = true, features = [
 ] }
 # Chapter 7's loaders, sample models and heavy meshes.
 ch07-engineering-geometry = { path = "../ch07-engineering-geometry" }
+# Outlines, by vertex extrusion and by jump flood (the default `flood`
+# feature): 0.14 is the release line for Bevy 0.20.
+bevy_mod_outline = "0.14.0"
 ```
 
 Its windowed program, `ch10_select_cell`, shows a machining cell of six machines. Each is
@@ -120,7 +108,11 @@ fn spawn_cell(
     let heavy = detail.0.map(|k| {
         let part = housing(k);
         let collider = ColliderShape::Trimesh.build(&part.mesh).unwrap();
-        (meshes.add(part.mesh), collider)
+        let mesh = part
+            .mesh
+            .with_generated_outline_normals(&GenerateOutlineNormalsSettings::default())
+            .unwrap();
+        (meshes.add(mesh), collider)
     });
     let body = materials.add(StandardMaterial {
         perceptual_roughness: 0.6,
@@ -620,14 +612,15 @@ fn draw_frames(
 ) {
     for (machine, transform, highlight) in &machines {
         let frame_hover = highlight.hovered && *style == HoverStyle::Frame;
-        if !(highlight.selected || frame_hover) {
+        let frame_selection = highlight.selected && *style != HoverStyle::Outline;
+        if !(frame_selection || frame_hover) {
             continue;
         }
         let Some(bounds) = machine_bounds(machine, transform, &children, &parts) else {
             continue;
         };
         let bounds = grown(bounds, 0.02);
-        if highlight.selected {
+        if frame_selection {
             let color = if frame_hover {
                 SELECTION_HOVERED
             } else {
@@ -752,39 +745,390 @@ tint stays useful where status is not shown by color.
 
 ## Outlines with bevy_mod_outline
 
-> [!NOTE]
-> Planned: `bevy_mod_outline`'s newest release, 0.13.0 of 9 July 2026, is for Bevy
-> 0.19. For 0.19, a port against the release candidate was opened a month before
-> Bevy's release; for 0.20, its owner opened one on 31 October, three weeks after it
-> (#81, branch `bevy-0.20`, version 0.14.0 on Bevy 0.20.1), not merged on 2 November.
+A box says which machine is meant by enclosing it; an outline says it by tracing it. The
+line follows the silhouette, so it fits an L-shaped bracket as well as a housing, and two
+neighbors never overlap. `bevy_mod_outline` draws such lines around meshes. Its release
+for Bevy 0.20, 0.14.0, came on 7 November 2026, a month after Bevy's, from a port its
+owner opened on 31 October. The chapter's crate takes it with its default features, of
+which `flood` matters here (the manifest is in the section on machines made of parts).
 
-Plan:
-- `OutlinePlugin`; components `OutlineVolume` (the visible outline: color and width),
-  `OutlineStencil` (masks the object's interior) and `OutlineMode` (the technique per
-  entity), with `GlobalOutlineMode` as the default. Names from 0.13; check the 0.20
-  port.
-- Vertex extrusion: the mesh is drawn again with its vertices pushed outward along
-  *outline normals*. Cheap, but it needs smooth outline normals, generated with
-  `generate_outline_normals` (from `OutlineMeshExt`) or for every mesh with
-  `AutoGenerateOutlineNormalsPlugin`. Without them, hard-edged CAD meshes crack at their
-  edges. Chapter 7's loader splits vertices where its crease angle keeps an edge sharp,
-  so a box's corner is two or three vertices with one position and different normals;
-  check what `generate_outline_normals` does with them.
-- Jump flood: a screen-space technique, robust for thick outlines; it needs about log2
-  of the thickness in pixels passes over the outline's bounding box (from the crate's
-  documentation).
-- Occlusion: outlines are drawn in a pass of their own after the main 3D pass; whether
-  an outline shows through the machine in front of it, and how to choose, compared with
-  the hidden edges of this chapter's selection box.
-- Composite objects: one outline around the whole machine, not one per part:
-  `InheritOutline` on the children, `PropagateOutline` for a subtree,
-  `StopPropagateOutline` to exclude a part (check names and semantics). Chapter 7's
-  `CadModelSpawned` is the moment to add them to a model's parts.
-- Outlines as the shared channel: hover, selection and alarm as widths and colors of
-  one outline, chosen by `Highlight::strongest`, the precedence this chapter derives.
-- `ch10_outline_modes` (window): the same machine outlined by vertex extrusion and by
-  jump flood side by side, with and without generated outline normals, at several
-  widths; `ch10_select_cell` gains outlines as a third `HoverStyle`.
+### Volume and stencil
+
+An outline has two parts, each a component. `OutlineVolume` is what you see: on its own
+it would cover the whole object in the outline's color, widened by the outline's width,
+which is in logical pixels (`visible`, `width`, `colour`; the crate spells it the
+British way). `OutlineStencil` is the object's own shape, drawn first, which masks the
+interior so that only the rim of the volume remains. The crate draws both in a pass of
+its own, after Bevy's main 3D pass and tone mapping, with a depth buffer of its own. The
+outline therefore lies on top of the finished image: the floor, or anything else
+without a stencil, does not cut it. What can hide an outline is another stencil, which is
+the second job of `OutlineStencil`, and the subject of a section below.
+
+`ch10_outline_modes` shows the parts on their own: with `--no-stencils`, or the S key,
+each outlined machine becomes a flat blue silhouette, the volume with nothing masking
+it.
+
+### Two ways to draw one
+
+The crate has two methods, chosen by the `OutlineMode` component or, for entities
+without one, by the `GlobalOutlineMode` resource. Since 0.13, `OutlinePlugin` makes you
+choose that default: you add `OutlinePlugin::EXTRUDE_VERTEX` or
+`OutlinePlugin::JUMP_FLOOD`.
+
+**Vertex extrusion** draws the mesh a second time, as the volume, with every vertex
+pushed outward. The push happens in clip space: the vertex shader turns the vertex's
+*outline normal* into a direction on the screen, normalizes it, and moves the vertex that
+many pixels along it. It costs one more draw of the mesh, and it is only as good as the
+outline normals. Where the mesh has none, the shader takes the ordinary normals, and on a
+CAD mesh that is wrong. Chapter 7's loader keeps a hard edge sharp by giving each face
+its own vertex at the edge, with that face's normal, so a corner of the housing is three
+vertices at one position with three normals. Pushed along their own normals, the three
+move apart, and the volume opens at every edge.
+
+`OutlineMeshExt::generate_outline_normals` closes it. It groups the vertices of a mesh by
+their exact position, adds up their normals, each weighted by the angle of its triangle
+at that corner, and stores the normalized sum as a separate vertex attribute,
+`ATTRIBUTE_OUTLINE_NORMAL`, so the normals that light the mesh stay as they were. The
+crate's test of the housing shows both halves:
+
+```rust
+/// Chapter 7's housing keeps its edges sharp: a corner is one vertex per
+/// face, with that face's normal. The generated outline normals give all
+/// the vertices of a position one direction, so they move together.
+#[test]
+fn outline_normals_join_the_vertices_of_a_corner() {
+    let mesh = housing(1).mesh;
+    let positions = vec3s(&mesh, Mesh::ATTRIBUTE_POSITION);
+    let normals = vec3s(&mesh, Mesh::ATTRIBUTE_NORMAL);
+    assert_eq!(directions_per_position(&positions, &normals), 3);
+
+    let mesh = mesh
+        .with_generated_outline_normals(&GenerateOutlineNormalsSettings::default())
+        .unwrap();
+    let outline = vec3s(&mesh, ATTRIBUTE_OUTLINE_NORMAL);
+    assert_eq!(directions_per_position(&positions, &outline), 1);
+    // The base's front left corner, at the origin: its outline normal
+    // points out of all three faces, left, down and to the front.
+    let corner = positions.iter().position(|p| *p == [0.0; 3]).unwrap();
+    let n = Vec3::from(outline[corner]);
+    assert!(n.x < 0.0 && n.y < 0.0 && n.z > 0.0, "{n}");
+}
+```
+
+The price is in the crate's documentation: an averaged normal is not perpendicular to
+the faces it leans away from, so the outline's width varies with the angle. The function
+needs triangle lists, and it needs the mesh's data in the main world. A mesh created
+with `RenderAssetUsages::RENDER_WORLD` only, as Chapter 7's loader does with
+`keep_main_world` off, stays in `Assets<Mesh>` once it is on the GPU, but with only its
+metadata: there are no vertices left to read. For every
+mesh at once there is `AutoGenerateOutlineNormalsPlugin`, which generates them whenever a
+mesh asset is added or modified; it does not ask whether the mesh will ever be outlined.
+
+**Jump flood** works on the screen instead of the mesh. It renders the object's coverage
+into a texture, marks the pixels on its edge, and then runs passes in which every pixel
+looks at eight neighbors at a step that halves from pass to pass, keeping the offset to
+the nearest edge pixel it has heard of. After the last pass, each pixel knows its
+distance to the silhouette, and the pixels outside it within the width get the color. The
+number of passes grows with the base-2 logarithm of the width in physical pixels (six
+for 16 logical pixels on a display that doubles them), and each pass covers the
+outline's bounding box on the screen. It needs no outline normals at all, and its width is the
+same everywhere, since it is measured on the screen. In this crate it exists in one
+variant, `OutlineMode::FloodFlat`.
+
+`ch10_outline_modes` puts the three choices next to each other: the same machine, built
+in memory three times so that only one copy has outline normals:
+
+```rust
+/// Each machine has its own meshes, so that only the middle one has outline
+/// normals; the outline is set on the machine and propagates to its parts.
+fn spawn_machines(
+    mut commands: Commands,
+    options: Res<Options>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    let body = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.55, 0.68, 0.58),
+        perceptual_roughness: 0.6,
+        ..default()
+    });
+    let steel = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.72, 0.74, 0.76),
+        perceptual_roughness: 0.45,
+        ..default()
+    });
+    let settings = GenerateOutlineNormalsSettings::default();
+    for (way, x) in WAYS {
+        let mut prepare = |mesh: Mesh| match way {
+            Way::OutlineNormals => {
+                meshes.add(mesh.with_generated_outline_normals(&settings).unwrap())
+            }
+            Way::MeshNormals | Way::JumpFlood => meshes.add(mesh),
+        };
+        let shell = prepare(housing(1).mesh);
+        let fixture: Vec<_> = fixture_parts()
+            .into_iter()
+            .map(|part| prepare(part.mesh))
+            .collect();
+        let mode = match way {
+            Way::JumpFlood => OutlineMode::FloodFlat,
+            _ => OutlineMode::ExtrudeFlat,
+        };
+        commands
+            .spawn((
+                Name::new(way.label()),
+                Transform::from_xyz(x, 0.0, 0.0),
+                Visibility::default(),
+                OutlineVolume {
+                    visible: true,
+                    width: 8.0,
+                    colour: SELECTION,
+                },
+                OutlineStencil {
+                    enabled: if options.stencils {
+                        OutlineStencilEnabled::Always
+                    } else {
+                        OutlineStencilEnabled::Never
+                    },
+                    ..default()
+                },
+                mode,
+                PropagateOutline,
+            ))
+            .with_children(|machine| {
+                machine.spawn((
+                    Mesh3d(shell),
+                    MeshMaterial3d(body.clone()),
+                    Transform::from_translation(HOUSING_OFFSET),
+                ));
+                machine
+                    .spawn((
+                        Transform::from_translation(FIXTURE_OFFSET),
+                        Visibility::default(),
+                    ))
+                    .with_children(|model| {
+                        for mesh in fixture {
+                            model.spawn((Mesh3d(mesh), MeshMaterial3d(steel.clone())));
+                        }
+                    });
+            });
+    }
+}
+```
+
+```sh
+cargo run -p ch10-selection --example ch10_outline_modes -- --width 16
+```
+
+![The housing and its fixture three times, outlined 16 pixels wide. Left, extrusion along the mesh's own normals: the outline breaks into pieces at the edges and floats beside the stack light. Middle, extrusion along generated outline normals: closed, but thinner along the top edge than at the sides. Right, jump flood: closed, of even width, with rounded corners. Each also outlines the cable slot in the back wall, seen through the open front.](../images/screens/ch10_outline_modes.png)
+
+At 3 pixels, key 1, the three are hard to tell apart: the cracks are as wide
+as the outline, a pixel or two. At 16 they are not. Extrusion along the mesh's normals
+breaks at every edge of the housing and leaves pieces floating beside the stack light;
+the generated normals close the outline, which is visibly thinner along the roof's front
+edge than at the sides; jump flood draws an even band with rounded corners. All three
+also outline a small rectangle inside the housing, the cable slot in its back wall,
+which the camera sees through the open front. An outline traces every edge of what the
+machine covers on the screen, and a hole is an edge.
+
+For the cell, extrusion with generated outline normals is the choice: CAD meshes are
+regular enough, the outlines are thin, and one more draw of a mesh is the cheapest
+outline there is. Jump flood earns its passes with thick outlines, or with meshes whose
+normals cannot be fixed.
+
+### One outline for a machine of parts
+
+An outline belongs to a machine, and the machine has no mesh: its housing and fixture
+are two models, the fixture six parts. The crate lets an entity take its outline from
+its parent, with `InheritOutline`. `PropagateOutline` on the machine does that for the
+whole subtree: observers mark every descendant, including the parts that arrive later,
+when their files have loaded, and `StopPropagateOutline` would keep a subtree out. A
+parent without a mesh is fine; it only carries the settings.
+
+Inheriting the components would still give each part an outline of its own. What makes
+it one is the default mode's *flat* depth. `ExtrudeFlat` and `FloodFlat` do not draw the
+outline at the depth of each vertex but on a plane facing the camera, through the
+entity's origin, and an inheriting part uses its parent's plane. The machine's parts
+share one plane, their volumes merge there, and their stencils mask each other's
+interiors: one outline around the union. Jump flood floods the parts of one plane, width
+and color together, as one shape. `OutlineMode::ExtrudeReal` extrudes at the vertices'
+real depths instead.
+
+### Behind other machines
+
+A flat outline at its machine's depth also answers the question the selection box had to
+answer: what happens behind another machine? Every machine of the cell has a stencil,
+and a stencil writes the outline pass's depth. A machine in front, on a nearer plane,
+hides the outline of a machine behind it, as it hides the machine:
+
+![The three machines seen along the row, all outlined. The nearest one, on the right, hides the outline of the middle one where they overlap, and the middle one hides the far one's; each outline shows only where its machine does.](../images/screens/ch10_outline_along.png)
+
+`OutlineStencil` has a second setting for the other choice.
+`OutlineStencilEnabled::IfVolume` draws a machine's stencil only while its own outline is
+visible. Machines that are not highlighted then hide nothing, and a selected machine's
+outline shows through every one of them, like an X-ray. A trial of this chapter with
+only the far machine outlined drew its outline straight across the middle machine's
+front. The box did both at once, a solid line where the box is visible and dashes where
+it is hidden; an outline is either hidden or shown, and you choose per machine. The cell
+keeps the default, `Always`: a selection is something you look at, and a machine in
+front of it is something you would orbit around.
+
+### Outlines as the shared channel
+
+An outline is one channel, as a tint is. Hover, selection and an active alarm can all
+want it, so `Highlight::strongest` decides, and the outline only maps the winner to a
+width and a color:
+
+```rust
+/// The outline a machine's highlight asks for. One outline is one channel,
+/// so the strongest state decides; widths are in logical pixels.
+pub fn outline_of(highlight: &Highlight) -> OutlineVolume {
+    let (width, colour) = match highlight.strongest() {
+        None => return OutlineVolume::default(),
+        Some(Level::Hover) => (2.0, HOVER),
+        Some(Level::Selected) => (4.0, SELECTION),
+        Some(Level::Alarm) => (5.0, ALARM),
+    };
+    OutlineVolume {
+        visible: true,
+        width,
+        colour,
+    }
+}
+```
+
+The widths grow with precedence, so that the eye reads the order as well as the color.
+`OutlinesPlugin`, in `code/crates/ch10-selection/src/outlines.rs`, does three things.
+It gives every machine an outline, invisible at first, a stencil, and propagation, when
+the machine appears:
+
+```rust
+/// Every machine gets an outline, invisible until a highlight asks for it,
+/// and a stencil, which masks its own interior and hides the outlines of
+/// machines behind it. `PropagateOutline` makes every descendant inherit
+/// both, the parts that arrive later included.
+fn prepare_machine(add: On<Add<Machine>>, mut commands: Commands) {
+    commands.entity(add.entity).insert((
+        OutlineVolume::default(),
+        OutlineStencil::default(),
+        PropagateOutline,
+    ));
+}
+```
+
+It gives the parts' meshes outline normals when Chapter 7's `CadModelSpawned` says a
+model's parts exist. The six machines load the same two files and share their meshes,
+so the first one does the work:
+
+```rust
+/// Vertex extrusion pushes each vertex outward along its outline normal.
+/// A CAD mesh keeps its edges sharp by giving a corner one vertex per face,
+/// each with that face's normal; pushed apart, they open cracks. The
+/// generated normals average the normals at each position, so the
+/// vertices of a corner move together.
+fn add_outline_normals(
+    spawned: On<CadModelSpawned>,
+    children: Query<&Children>,
+    parts: Query<&Mesh3d>,
+    mut meshes: ResMut<Assets<Mesh>>,
+) {
+    for part in children.iter_descendants(spawned.entity) {
+        let Ok(Mesh3d(handle)) = parts.get(part) else {
+            continue;
+        };
+        // Machines that load one file share its meshes: generate once.
+        let has_normals = meshes
+            .get(handle)
+            .is_none_or(|mesh| mesh.contains_attribute(ATTRIBUTE_OUTLINE_NORMAL));
+        if has_normals {
+            continue;
+        }
+        if let Some(mut mesh) = meshes.get_mut(handle)
+            && let Err(error) = mesh
+                .generate_outline_normals(&GenerateOutlineNormalsSettings::default())
+        {
+            warn!("no outline normals for {part}: {error}");
+        }
+    }
+}
+```
+
+And it sets each machine's outline from its highlight, when outlines are the chosen
+style:
+
+```rust
+/// The outline follows the highlight, when outlines are the chosen style.
+fn apply_outlines(
+    style: Res<HoverStyle>,
+    mut machines: Query<(Ref<Highlight>, &mut OutlineVolume), With<Machine>>,
+) {
+    for (highlight, mut outline) in &mut machines {
+        if !(style.is_changed() || highlight.is_changed()) {
+            continue;
+        }
+        let wanted = match *style {
+            HoverStyle::Outline => outline_of(&highlight),
+            _ => OutlineVolume::default(),
+        };
+        // `OutlineVolume` has no `PartialEq`: compare what it shows.
+        let same = outline.visible == wanted.visible
+            && outline.width == wanted.width
+            && outline.colour == wanted.colour;
+        if !same {
+            *outline = wanted;
+        }
+    }
+}
+```
+
+`OutlineVolume` does not implement `PartialEq`, so the system compares the fields it
+sets before writing, for the same reason the derivation uses `set_if_neq`: the crate
+recomputes an outline when its components change. A test drives the plugin without a
+window; `OutlinePlugin`, which needs the GPU, is not in it, and nothing in the plugin
+needs it:
+
+```rust
+/// The outline is set on the machine, with a stencil and propagation, and
+/// follows its highlight when outlines are the chosen style. No GPU: the
+/// test runs without `OutlinePlugin`, which only draws what these say.
+#[test]
+fn the_outline_follows_the_selection() {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, HighlightPlugin, OutlinesPlugin))
+        .insert_resource(HoverStyle::Outline);
+    let machine = app.world_mut().spawn(Machine).id();
+    app.update();
+    let entity = app.world().entity(machine);
+    assert!(entity.contains::<OutlineStencil>());
+    assert!(entity.contains::<PropagateOutline>());
+    let visible = |app: &mut App| {
+        app.update();
+        app.world().get::<OutlineVolume>(machine).unwrap().visible
+    };
+    assert!(!visible(&mut app));
+    app.world_mut().entity_mut(machine).insert(Selected);
+    assert!(visible(&mut app));
+    app.world_mut().entity_mut(machine).remove::<Selected>();
+    assert!(!visible(&mut app));
+    // Another style takes the outline away, even from a selection.
+    app.world_mut().entity_mut(machine).insert(Selected);
+    app.world_mut().insert_resource(HoverStyle::Frame);
+    assert!(!visible(&mut app));
+}
+```
+
+`HoverStyle` gained a third variant, `Outline`, and in `ch10_select_cell` the T key now
+cycles from the boxes to the tint to the outlines (`--outlines` starts with them). The
+status colors and the alarm's marker stay as they are: they are channels of their own.
+
+![The cell after the demo's script, with outlines: M2 and M6 selected in blue, M4 under the pointer in thin white, M5 in alarm in red, with its marker above it. The outlines follow the housings and their stack lights; the small rectangles inside are the cable slots.](../images/screens/ch10_select_cell_outlines.png)
+
+The precedence shows when two states meet. Hover over a selected machine, and the
+outline stays blue, where the box turned light blue; raise an alarm on it, and the
+outline turns red, and the selection is no longer visible in the scene, only in the
+panel. That is the cost of a shared channel, and the reason the alarm keeps its marker:
+acknowledged, the alarm gives the outline back to the selection, and the marker stays
+until the alarm is cleared.
 
 ## Selecting
 
@@ -1663,10 +2007,11 @@ where it now stands.
 ```sh
 cargo run -p ch10-selection --example ch10_select_cell
 cargo run -p ch10-selection --example ch10_select_cell -- --detail 34 --colliders
+cargo run -p ch10-selection --example ch10_select_cell -- --outlines
 ```
 
-The program adds both backends, Avian's physics for the colliders, and the chapter's
-plugins:
+The program adds both backends, Avian's physics for the colliders, the outline crate's
+plugin with vertex extrusion as its default, and the chapter's plugins:
 
 ```rust
 .add_plugins((
@@ -1678,6 +2023,9 @@ plugins:
     PhysicsPickingPlugin,
     HighlightPlugin,
     ChannelsPlugin,
+    // Outlines by vertex extrusion, unless an entity asks otherwise.
+    OutlinePlugin::EXTRUDE_VERTEX,
+    OutlinesPlugin,
     SelectPlugin,
     PickingCostPlugin,
 ))
@@ -1773,7 +2121,8 @@ fn keys(
     if keys.just_pressed(KeyCode::KeyT) {
         *style = match *style {
             HoverStyle::Frame => HoverStyle::Tint,
-            HoverStyle::Tint => HoverStyle::Frame,
+            HoverStyle::Tint => HoverStyle::Outline,
+            HoverStyle::Outline => HoverStyle::Frame,
         };
     }
     for (machine, mut status, alarm) in &mut selected {
@@ -1858,21 +2207,70 @@ fn follow_selected_station(
 }
 ```
 
-Each window keeps its own selection; a client of Chapter 15 replicates none. Outlines
-replace the boxes when `bevy_mod_outline` is released; until then, and if it misses the
-cutoff, the twin keeps this chapter's channels.
+Each window keeps its own selection; a client of Chapter 15 replicates none.
+
+Outlines are in `twin2-viz-extras` too, behind its `outlines` feature, as
+`StationOutlinesPlugin`. It is this chapter's plugin with the twin's names: the same
+`outline_of`, the same precedence, which the twin's `Highlight` gained as `strongest`,
+and a resource, `HighlightStyle`, that turns the boxes off while the outlines are on.
+The stations need outline normals in more places than the cell's machines: a station
+that the view configuration gives no model is a box, and every station has a stack lamp.
+So the plugin gives them to every mesh below a station, when it appears:
+
+```rust
+/// Outline normals for every mesh below a station: its model's parts, the
+/// boxes of a station without a model, and its stack lamp. Stations that
+/// share a model share its meshes, so each mesh gets them once.
+fn add_outline_normals(
+    added: Query<(Entity, &Mesh3d), Added<Mesh3d>>,
+    parents: Query<&ChildOf>,
+    machines: Query<(), With<Machine>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+) {
+    for (entity, Mesh3d(handle)) in &added {
+        let below_a_station = parents
+            .iter_ancestors(entity)
+            .any(|ancestor| machines.contains(ancestor));
+        let missing = meshes
+            .get(handle)
+            .is_some_and(|mesh| !mesh.contains_attribute(ATTRIBUTE_OUTLINE_NORMAL));
+        if !(below_a_station && missing) {
+            continue;
+        }
+        if let Some(mut mesh) = meshes.get_mut(handle)
+            && let Err(error) = mesh
+                .generate_outline_normals(&GenerateOutlineNormalsSettings::default())
+        {
+            warn!("no outline normals for {entity}: {error}");
+        }
+    }
+}
+```
+
+Each part exists twice, once for each look of Chapter 13, on that look's render layer.
+The crate takes an outline's layers from `OutlineRenderLayers` or, without one, from the
+entity's own `RenderLayers`, so each look's camera draws the outline of its own parts.
+The feature is on by default in the crate, and `cargo run -p twin2-viz-extras --example
+twin2_view -- --outlines` shows it. The twin's workspace takes the crate without it: the
+engineering tool has outlines only when it is built with `--features outlines`, like
+Chapter 12's particles, so the build that Chapter 16 measures is unchanged. In the view's
+warm start, the Saw and the Mill carry breakdown alarms that nobody has acknowledged, and
+the selected Mill's outline is red, not blue: the alarm wins the outline, the station
+inspector names the selection, and a tablet without the inspector would not show it.
+That is the case for keeping the boxes as an option.
 
 ## When not to use these techniques
 
 **A few simple boxes.** Volume 1's tint or gizmo box is enough when machines are boxes,
 statuses are not colors, and one thing is selected at a time.
 
-**2D views.** A schematic changes a symbol's stroke and fill (Chapter 8, planned); boxes
+**2D views.** A schematic changes a symbol's stroke and fill (Chapter 8); boxes
 and markers are for 3D, where the object's own drawing cannot change shape.
 
 **Thousands of objects at once.** Highlighting every part of a lot, or every pallet in a
 warehouse, is a color change, ideally in one material or one instance buffer. Gizmo boxes
-are drawn again every frame, from a walk over each object's descendants, work that grows
+are drawn again every frame, from a walk over each object's descendants, and an outline
+draws every outlined mesh a second time or floods its box on the screen: work that grows
 with every object highlighted.
 
 **Exact points on the surface.** A measuring tool that reports where the user clicked
@@ -1903,6 +2301,11 @@ meshes, the mesh backend costs tens of microseconds per frame.
   Read them in `PreUpdate`, after the backend.
 - **Moving colliders while physics is paused.** They are found nowhere until the next
   step. Let the step run, or step once after moving them.
+- **Extruding a CAD mesh along its own normals.** The vertices of a sharp edge move
+  apart, and the outline cracks. Generate outline normals, from mesh data the main world
+  still has, or use jump flood.
+- **Expecting the floor to hide an outline.** Outlines are drawn after the main pass,
+  with a depth buffer of their own; only stencils hide them.
 
 ## Summary
 
@@ -1926,8 +2329,13 @@ meshes, the mesh backend costs tens of microseconds per frame.
   openings and grooves.
 - Static colliders serve picking with the physics paused, until one moves; running the
   step with no bodies costs about 15 µs.
-- Outlines with `bevy_mod_outline` are planned, as the shared channel the precedence was
-  derived for.
+- `bevy_mod_outline` traces the silhouette. Vertex extrusion draws the mesh again with
+  its vertices pushed out along outline normals, which CAD meshes must have generated;
+  jump flood needs none and costs a few passes over the outline's box on the screen.
+- On the flat plane of the default modes, a machine's parts share one outline; a
+  stencil hides the outlines behind it, always or only while its own outline shows.
+- As the shared channel, the outline shows the strongest state, and the alarm keeps its
+  marker.
 
 ## Exercises
 

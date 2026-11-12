@@ -2,19 +2,22 @@
 //! A machining cell of six machines, each a station housing with a shaft
 //! fixture inside, from Chapter 7's model files. Status is the surface
 //! color, hover a thin dashed box, selection a thick box whose hidden edges
-//! show dashed, an alarm a marker that pulses until it is acknowledged.
+//! show dashed, an alarm a marker that pulses until it is acknowledged; or
+//! hover, selection and alarm as one outline around the machine.
 //! The machines are picked by their triangles or by their colliders, and
 //! the panel shows what the chosen backend costs per frame.
 //!
 //! Controls: click select, Ctrl or Cmd and click toggle, Shift and drag a
 //! rectangle (left to right: entirely inside; right to left: touched), Esc
 //! or a click on the floor clear; [P] mesh or collider picking; [T] hover
-//! as a box or a tint; [F] raise an alarm on the selection, [A] acknowledge
-//! it, [C] clear it; left drag orbit, right drag pan, wheel zoom.
+//! as a box, a tint or an outline; [F] raise an alarm on the selection, [A]
+//! acknowledge it, [C] clear it; left drag orbit, right drag pan, wheel
+//! zoom.
 //!
 //! Options: `--detail K` builds the housings in memory with every face
 //! split into K x K pairs of triangles (Chapter 7's heavy housing);
-//! `--colliders` starts with collider picking; `--demo` plays a script with
+//! `--colliders` starts with collider picking; `--outlines` starts with
+//! outlines; `--demo` plays a script with
 //! a pointer of its own: it clicks M2, adds M6 to the selection, rests on
 //! M4, and M5 raises an alarm. On exit, the program prints what picking
 //! cost per frame.
@@ -30,6 +33,7 @@ use bevy::picking::pointer::{
 };
 use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, WindowRef};
+use bevy_mod_outline::{GenerateOutlineNormalsSettings, OutlineMeshExt, OutlinePlugin};
 use ch04_cameras::input::{CameraInputPlugin, PointerGate};
 use ch07_engineering_geometry::{CadModelRoot, CadPlugin, CadSettings, ColliderShape};
 use ch10_selection::bounds::machine_bounds;
@@ -37,8 +41,8 @@ use ch10_selection::channels::own_material;
 use ch10_selection::models::{FIXTURE_OFFSET, HOUSING_OFFSET, housing};
 use ch10_selection::{
     Alarm, AlarmMark, ChannelsPlugin, Highlight, HighlightPlugin, HoverStyle, Machine,
-    MachineMaterial, PickingCost, PickingCostPlugin, PickingMode, SelectPlugin,
-    Selected, Status, TimedMeshPickingPlugin,
+    MachineMaterial, OutlinesPlugin, PickingCost, PickingCostPlugin, PickingMode,
+    SelectPlugin, Selected, Status, TimedMeshPickingPlugin,
 };
 
 fn main() {
@@ -52,6 +56,11 @@ fn main() {
         PickingMode::Colliders
     } else {
         PickingMode::Meshes
+    };
+    let style = if args.iter().any(|a| a == "--outlines") {
+        HoverStyle::Outline
+    } else {
+        HoverStyle::Frame
     };
     let mut app = App::new();
     app.add_plugins((
@@ -83,12 +92,16 @@ fn main() {
         PhysicsPickingPlugin,
         HighlightPlugin,
         ChannelsPlugin,
+        // Outlines by vertex extrusion, unless an entity asks otherwise.
+        OutlinePlugin::EXTRUDE_VERTEX,
+        OutlinesPlugin,
         SelectPlugin,
         PickingCostPlugin,
     ))
     // ANCHOR_END: plugins
     .insert_resource(Detail(detail))
     .insert_resource(mode)
+    .insert_resource(style)
     .add_systems(Startup, (spawn_cell, spawn_view, spawn_panel))
     .add_systems(Update, (keys, gate_camera, show_panel))
     .add_systems(Last, report_on_exit);
@@ -132,7 +145,11 @@ fn spawn_cell(
     let heavy = detail.0.map(|k| {
         let part = housing(k);
         let collider = ColliderShape::Trimesh.build(&part.mesh).unwrap();
-        (meshes.add(part.mesh), collider)
+        let mesh = part
+            .mesh
+            .with_generated_outline_normals(&GenerateOutlineNormalsSettings::default())
+            .unwrap();
+        (meshes.add(mesh), collider)
     });
     let body = materials.add(StandardMaterial {
         perceptual_roughness: 0.6,
@@ -234,7 +251,8 @@ fn keys(
     if keys.just_pressed(KeyCode::KeyT) {
         *style = match *style {
             HoverStyle::Frame => HoverStyle::Tint,
-            HoverStyle::Tint => HoverStyle::Frame,
+            HoverStyle::Tint => HoverStyle::Outline,
+            HoverStyle::Outline => HoverStyle::Frame,
         };
     }
     for (machine, mut status, alarm) in &mut selected {
@@ -311,8 +329,9 @@ fn show_panel(
         .median_us(*mode)
         .map_or("-".to_string(), |us| format!("{us:.1} us per frame"));
     let hover = match *style {
-        HoverStyle::Frame => "box",
-        HoverStyle::Tint => "tint",
+        HoverStyle::Frame => "a box",
+        HoverStyle::Tint => "a tint",
+        HoverStyle::Outline => "an outline",
     };
     let mut alarms: Vec<String> = machines
         .iter()
@@ -329,7 +348,7 @@ fn show_panel(
     alarms.sort();
     panel.0 = format!(
         "[P] picking by {backend}: {cost}\n\
-         [T] hover shown as a {hover}\n\
+         [T] hover shown as {hover}\n\
          hovered: {}\n\
          selected: {}\n\
          alarms: {}\n\

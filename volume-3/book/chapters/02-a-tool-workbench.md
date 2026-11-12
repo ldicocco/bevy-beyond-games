@@ -2131,7 +2131,7 @@ egui_tiles = { workspace = true }
 egui_table = { workspace = true }
 egui_extras = { workspace = true }
 # Native file dialogs; no Bevy or egui dependency.
-rfd = "0.17.2"
+rfd = "0.18.0"
 # Project Fluent, through the chapter's own asset loader.
 fluent-bundle = "0.16.0"
 fluent-langneg = "0.13"

@@ -23,13 +23,14 @@ use crate::highlight::{
 #[derive(Component, Clone, Debug)]
 pub struct MachineMaterial(pub Handle<StandardMaterial>);
 
-/// What hover and selection change: a box around the machine, or the tint
-/// of its material.
+/// What hover and selection change: a box around the machine, the tint of
+/// its material, or an outline (`outlines`).
 #[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum HoverStyle {
     #[default]
     Frame,
     Tint,
+    Outline,
 }
 
 // ANCHOR: groups
@@ -185,14 +186,15 @@ fn draw_frames(
 ) {
     for (machine, transform, highlight) in &machines {
         let frame_hover = highlight.hovered && *style == HoverStyle::Frame;
-        if !(highlight.selected || frame_hover) {
+        let frame_selection = highlight.selected && *style != HoverStyle::Outline;
+        if !(frame_selection || frame_hover) {
             continue;
         }
         let Some(bounds) = machine_bounds(machine, transform, &children, &parts) else {
             continue;
         };
         let bounds = grown(bounds, 0.02);
-        if highlight.selected {
+        if frame_selection {
             let color = if frame_hover {
                 SELECTION_HOVERED
             } else {

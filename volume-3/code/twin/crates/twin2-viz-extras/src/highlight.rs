@@ -8,7 +8,9 @@
 //! acknowledges it. Selection is a `Selected` marker on the station, by
 //! click, toggle and box, and the first selected station is also Volume 2's
 //! `SelectedStation`, which its views and the workbench's inspector read.
-//! Outlines replace the boxes when `bevy_mod_outline` is released.
+//! With the `outlines` feature, `StationOutlinesPlugin` (module `outlines`)
+//! draws hover, selection and an active alarm as one outline instead of the
+//! boxes.
 
 use std::f32::consts::TAU;
 
@@ -55,6 +57,15 @@ pub enum AlarmMark {
     Acknowledged,
 }
 
+/// For a channel that shows one state, such as an outline: the state that
+/// wins. The order of the variants is the order of precedence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Level {
+    Hover,
+    Selected,
+    Alarm,
+}
+
 impl Highlight {
     pub fn of(hovered: bool, selected: bool, alarm: Option<&StationAlarm>) -> Self {
         let alarm = match alarm {
@@ -68,8 +79,31 @@ impl Highlight {
             alarm,
         }
     }
+
+    /// Alarm over selection over hover; an acknowledged alarm keeps its
+    /// marker but gives a shared channel back.
+    pub fn strongest(&self) -> Option<Level> {
+        if self.alarm == AlarmMark::Active {
+            Some(Level::Alarm)
+        } else if self.selected {
+            Some(Level::Selected)
+        } else if self.hovered {
+            Some(Level::Hover)
+        } else {
+            None
+        }
+    }
 }
 // ANCHOR_END: state
+
+/// What shows hover and selection: Chapter 10's boxes, or one outline,
+/// which `StationOutlinesPlugin` sets when it is added.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HighlightStyle {
+    #[default]
+    Boxes,
+    Outlines,
+}
 
 /// Orders the channels after the derivation.
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
@@ -81,6 +115,7 @@ impl Plugin for HighlightPlugin {
     fn build(&self, app: &mut App) {
         configure_groups(app);
         app.init_resource::<SelectedStation>()
+            .init_resource::<HighlightStyle>()
             .init_resource::<PressedAt>()
             .init_resource::<SelectionBox>()
             .add_observer(make_machine)
@@ -92,7 +127,11 @@ impl Plugin for HighlightPlugin {
                 (
                     (clear_on_escape, drag_box, follow_selected_station).chain(),
                     derive_highlights.before(HighlightSystems),
-                    (apply_status_colors, draw_frames, draw_alarm_markers)
+                    (
+                        apply_status_colors,
+                        draw_frames.run_if(resource_equals(HighlightStyle::Boxes)),
+                        draw_alarm_markers,
+                    )
                         .in_set(HighlightSystems),
                 )
                     .chain()
