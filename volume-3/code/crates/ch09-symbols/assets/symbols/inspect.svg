@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Inspection: a lens over a check mark, and the letters QC, which
+       usvg turns into outlines with the book's font. Drawn for this book. -->
+  <g fill="none" stroke="#1f2328" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="26" cy="24" r="16"/>
+    <path d="M 37.5 35.5 L 52 50" stroke-width="5"/>
+    <path d="M 18 24 L 24 30 L 35 17"/>
+  </g>
+  <text x="50" y="22" font-family="Fira Mono" font-size="12" text-anchor="middle" fill="#1f2328">QC</text>
+</svg>

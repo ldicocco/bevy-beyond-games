@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A washer: a spray bar with three nozzles over a basin, and a
+       blower that dries the parts (part-fan, which turns). Drawn for
+       this book. -->
+  <g fill="none" stroke="#1f2328" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M 6 8 L 40 8 M 12 8 L 12 14 M 23 8 L 23 14 M 34 8 L 34 14"/>
+    <path d="M 12 18 L 9 30 M 12 18 L 15 30 M 23 18 L 20 30 M 23 18 L 26 30 M 34 18 L 31 30 M 34 18 L 37 30" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+    <path d="M 4 34 L 8 56 L 40 56 L 44 34"/>
+    <path d="M 7 44 Q 13 40 19 44 T 31 44 T 42 44" stroke-width="1.5"/>
+    <circle cx="53" cy="20" r="9"/>
+    <path d="M 53 29 L 53 56 M 46 56 L 60 56"/>
+  </g>
+  <g id="part-fan" fill="#1f2328" stroke="none">
+    <path d="M 53 20 C 51 15 53 12 56 13 C 57 16 55 18 53 20 Z"/>
+    <path d="M 53 20 C 58 21 59 24 57 26 C 54 25 54 22 53 20 Z"/>
+    <path d="M 53 20 C 50 24 47 24 46 21 C 48 19 51 19 53 20 Z"/>
+  </g>
+</svg>

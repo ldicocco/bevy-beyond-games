@@ -63,8 +63,8 @@ release that Volume 2, Chapter 20 describes):
 - `twin2-workbench`, the docked workbench, with the inspector, tables and plots, file
   dialogs, localization, input actions and a recording of the signals on a timeline
   (Chapters 1, 2, 5 and 16);
-- `twin2-schematic`, a 2D schematic of the line with vector shapes and scenes
-  (Chapters 8 and 9);
+- `twin2-schematic`, a 2D schematic of the line with lyon's shapes, symbols from SVG
+  files and annotations (Chapters 8 and 9);
 - `twin2-viz-extras`, additions to the 3D view: touch input for the camera, station
   models from CAD files with colliders, highlighting, and a realistic look beside the
   engineering one (Chapters 4, 7, 10 and 13);
@@ -85,7 +85,7 @@ workbenches, node graphs, cameras that work with mouse and touch, input actions 
 of hard-coded keys, and the developer tools that look inside a running application.
 
 **Part II — Geometry and Visualization** (Chapters 7–14) is about what the screen can
-show: meshes from CAD files, 2D shapes as entities and vector scenes, selection and
+show: meshes from CAD files, 2D shapes as entities, symbols and annotations, selection and
 highlighting, maps, grids and worlds too large for `f32`, flow fields drawn with GPU
 particles, and realistic views: physical light, a sky and a sun placed by site and date,
 materials, path-traced stills and scanned halls. It ends with a preview of the next
@@ -103,7 +103,7 @@ whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapters 1 to 8, 10 and 12 to 15 are written, and
+This is a preliminary edition. Chapters 1 to 10 and 12 to 15 are written, and
 Chapter 11 in part. Chapter 16, the capstone, is written in a preliminary version before
 the volume's cutoff for crates, and follows the other chapters as they change. Chapters 6, 7, 10 and 15 use Avian 0.8, its release for Bevy 0.20. Chapter 12 uses
 `bevy_hanabi` 0.20, its release for Bevy 0.20, Chapter 8 `bevy_prototype_lyon` 0.18 and
@@ -113,6 +113,10 @@ STL and OBJ files, because the crates that load them had no Bevy 0.20 release; i
 `bevy_obj`, released for Bevy 0.20 on 25 October, next to its own loader. Chapter 2
 loads its translations with a loader of its own over `fluent-bundle`, for the same
 reason, and runs `bevy_fluent`, released for Bevy 0.20 on 26 October, next to it. Chapter
+9 loads SVG symbols with a loader of its own over `usvg` and lyon's tessellator, and
+rasterizes with `resvg`, because `bevy_vello`, the vector renderer the plan had chosen,
+had no Bevy 0.20 release and no work toward one; if it gets one, the chapter will be
+revisited. Chapter
 11 is written up to the crates that had none: its sections on `big_space` and map tiles
 remain sketches. Chapter 13 uses nothing but Bevy, except in its last
 section, on scanned halls, which draws a stand-in scan made in code with
@@ -121,8 +125,9 @@ Bevy at the head of its pull request #26306, which adds MetalFX ray reconstructi
 workspace of its own; it moves to Bevy 0.21 when that is released. The other chapters appear as **sketches**: a short plan of the chapter,
 with draft prose where the content was already defined, the programs it will build, and
 the open questions to settle before writing. Each sketch says so on its first lines.
-Chapter 9 and two sections of Chapter 11 wait for crates that had no Bevy 0.20 release
-when this edition was produced (Vello, maps); each of their sketches names a fallback.
+Two sections of Chapter 11 wait for crates that had no Bevy 0.20 release when this
+edition was produced (large worlds and map tiles); each of their sketches names a
+fallback.
 The pieces of the twin are built, on Volume 2's preliminary release
 `volume-2-twin-0.1.0`, except the schematic, which waits for Chapter 9's crate, and the
 optional ones (the scanned hall, the node-graph editor, the site map); the particles

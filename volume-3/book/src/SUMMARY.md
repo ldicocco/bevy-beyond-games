@@ -19,7 +19,7 @@
 
 - [Engineering Geometry](07-engineering-geometry.md)
 - [Shapes as Entities](08-shapes-as-entities.md)
-- [Vector Scenes with Vello](09-vector-scenes-with-vello.md)
+- [Symbols and Annotations](09-symbols-and-annotations.md)
 - [Selection and Highlighting](10-selection-and-highlighting.md)
 - [Maps, Grids and Large Worlds](11-maps-grids-and-large-worlds.md)
 - [Flow Visualization with GPU Particles](12-flow-visualization-with-gpu-particles.md)

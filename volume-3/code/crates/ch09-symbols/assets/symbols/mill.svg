@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A milling machine: spindle, end mill with flutes, and the workpiece
+       on the table. Drawn for this book. -->
+  <g fill="none" stroke="#1f2328" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="24" y="4" width="16" height="14" rx="2"/>
+    <path d="M 28 18 L 28 40 L 36 40 L 36 18"/>
+    <path d="M 28 23 L 36 28 M 28 30 L 36 35"/>
+    <rect x="10" y="44" width="44" height="10"/>
+    <path d="M 4 58 L 60 58"/>
+  </g>
+  <path d="M 16 44 L 22 38 L 26 44 Z" fill="#1f2328"/>
+</svg>

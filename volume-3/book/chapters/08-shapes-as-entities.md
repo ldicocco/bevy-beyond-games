@@ -22,7 +22,7 @@ That is the point of the title. In a schematic, most elements have an identity: 
 box *is* the Mill. Volume 1's twin decorated its model entities with 3D meshes
 (Volume 1, Chapter 27); this chapter decorates them with 2D shapes. Values that change
 every frame, such as a gauge needle, are drawn in immediate mode with
-`bevy_vector_shapes`, and symbols and text are Chapter 9's job, with Vello.
+`bevy_vector_shapes`, and symbols, text and annotations are Chapter 9's job.
 
 **In this chapter you will learn:**
 
@@ -34,7 +34,7 @@ every frame, such as a gauge needle, are drawn in immediate mode with
   of geometry cost
 - how to pick shapes, including thin lines that are hard to hit
 - when immediate-mode shapes from `bevy_vector_shapes` fit better than entities
-- how lyon and Vello are meant to share the work in one schematic view
+- how shapes and symbols share the work in one schematic view
 
 ## Five ways to draw a line
 
@@ -47,7 +47,7 @@ less in what they can draw than in what the line *is* once it is drawn:
 | Meshes by hand (Vol. 1, Ch. 18) | an entity with a mesh | yes | mesh picking | simple primitives |
 | `bevy_prototype_lyon` | an entity with a 2D mesh | yes, any path | mesh picking | schematic elements |
 | `bevy_vector_shapes` | an instance, usually per frame | yes, built-in shapes | none | gauges, highlights |
-| Vello (Chapter 9) | part of a vector scene | yes, with text and SVG | bounding box | symbols, annotations |
+| SVG symbols (Chapter 9) | an entity with meshes from a file | yes, solid colors | mesh picking | symbols, annotations |
 
 The question to ask is the one Volume 1, Chapter 19 asked about gizmos: does this
 shape have a lifecycle? A station box exists as long as the station does, changes
@@ -318,7 +318,7 @@ Volume 2's 3D view dresses its stations; an `Add` observer would do as well here
 in the twin, a loaded scenario's components arrive one at a time, and an observer
 would meet a station before its placement. The body is filled white and drawn with a
 material of its own, whose color is the status: the reason comes with recoloring. The
-name is Bevy's `Text2d`; symbols and annotations with print quality are Chapter 9's
+name is Bevy's `Text2d`; symbols, and text that stays sharp under zoom, are Chapter 9's
 job.
 
 A conveyor gets more pieces: the polyline, with round joins at its bends, an
@@ -886,21 +886,21 @@ meshes, and has no picking backend, so neither mesh picking nor anything else se
 its shapes. Anything the user clicks stays with lyon. A `Canvas` draws shapes into a
 texture, for a panel that is drawn once and shown many times.
 
-## Lyon and Vello: a division of labor
+## Shapes and symbols: a division of labor
 
-Decision 3 of the plan uses both lyon and Vello, and the schematic shows why. Lyon's
-output enters Bevy's own 2D pipeline. Layers, cameras, render layers, transforms,
-visibility and picking behave exactly as Volume 1 taught, and each element is an
-entity that can carry components: the station it stands for, its `Selected` marker, a
-reference to its signal. That makes lyon the right tool for everything in the
-schematic that the model also has.
+A schematic has two kinds of content, and the twin's needs both. Lyon's shapes enter
+Bevy's own 2D pipeline. Layers, cameras, render layers, transforms, visibility and
+picking behave exactly as Volume 1 taught, and each element is an entity that can carry
+components: the station it stands for, its `Selected` marker, a reference to its signal.
+That makes lyon the right tool for everything in the schematic that the model also has.
 
-Vello (Chapter 9) is a vector renderer of its own. It draws text, gradients and
-whole SVG files with print quality, but what it draws is a *scene*, one value held by
-one entity; the lines inside it are not entities. That suits whatever has an
-appearance and a meaning but no state: symbols, labels, dimension lines, a legend.
-Hence the rule for the twin's schematic: **lyon for what the model has, Vello for
-what the drawing says.** Whether the two interleave in one view is Chapter 9's check.
+The rest has an appearance and a meaning but no state: a standard symbol for each kind
+of station, labels, dimension lines, a legend. Someone designed it, often in a drawing
+program, and it should be loaded from a file and stay sharp at any zoom. Hence the rule
+for the twin's schematic: **lyon for what the model has, symbols and annotations for what
+the drawing says.** The plan gave the second half to Vello, a vector renderer; it had no
+release for Bevy 0.20, and Chapter 9 draws symbols from SVG files as meshes instead,
+tessellated by the same lyon, so that both halves sort, pick and recolor alike.
 
 ## Putting it together: the line schematic
 
@@ -985,13 +985,10 @@ layout in the line's configuration (Volume 2, Chapter 1), and parts from the
 `Transform` the transport writes in both modes, so that the schematic is a top view of
 the same positions; sensors come from the signal layer (Volume 2, Chapter 6).
 
-It is not built yet. Its other half, the symbols and annotations, is Vello's, and the
-plan asks first how Vello's output layers with Bevy's own 2D content, the question of
-Chapter 9, whose crate has no release for Bevy 0.20. If it gets one, the schematic is
-built on both; if not, the review at Volume 2's cutoff in January decides whether the
-twin's schematic is drawn with lyon alone, with this chapter's `Text2d` names in place
-of Vello's text. The engineering tool of Chapter 16 runs without it either way, as an
-optional piece.
+It is not built yet. Its other half, the symbols and annotations, is Chapter 9's, whose
+symbols are meshes from SVG files, tessellated by lyon as these shapes are, so that both
+halves sort, pick and recolor alike. The engineering tool of Chapter 16 runs without the
+schematic, as an optional piece.
 
 ## When not to use lyon
 
@@ -1005,8 +1002,9 @@ per group of elements that always share a color.
 **Hundreds of thousands of elements.** Each shape is an entity and a mesh. A field of
 that size is one mesh or a shader (Volume 1, Chapters 20 and 25).
 
-**Text, symbol libraries, gradients, drawings made in a drawing program.** That is
-Vello's work (Chapter 9). Plots with axes and legends are `egui_plot`'s (Chapter 2).
+**Symbol libraries, drawings made in a drawing program, text under zoom.** Chapter 9
+loads SVG files as meshes, draws labels as outlines and rasterizes what a mesh cannot
+show, such as gradients. Plots with axes and legends are `egui_plot`'s (Chapter 2).
 
 **3D.** Lyon's shapes are flat. A marker above a 3D station is a
 `bevy_vector_shapes` billboard, and a highlight is an outline (Chapter 10).

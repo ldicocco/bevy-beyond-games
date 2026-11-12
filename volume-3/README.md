@@ -4,14 +4,14 @@ The third volume of [*Bevy Beyond Games*](../README.md) turns Volume 2's twin in
 engineering tool. Part I builds the tools around an application: inspectors from
 reflection, a docked workbench, node graphs, cameras for inspection, input actions
 and developer tooling. Part II is about what the screen can show: engineering
-geometry, shapes and vector scenes, selection and highlighting, maps and large
+geometry, shapes, symbols and annotations, selection and highlighting, maps and large
 worlds, GPU particles, realistic views with path-traced stills and scanned halls, and
 a preview of real-time ray tracing on a Mac. Part III brings several users into one tool, and the capstone assembles the twin as an
 engineering tool. Where Volume 1 built an interface by hand, this volume uses the crate
 that does the job in full.
 
-**Status:** preliminary edition, being written. Chapters 1 to 7 and 12 to 15 are
-written, Chapters 10 and 11 in part, and Chapter 16, the capstone, in a preliminary
+**Status:** preliminary edition, being written. Chapters 1 to 10 and 12 to 15 are
+written, Chapter 11 in part, and Chapter 16, the capstone, in a preliminary
 version that follows the chapters until the volume's cutoff.
 Their crates depend on egui (`bevy-inspector-egui`, `egui_dock`, `egui_tiles`,
 `egui_table`, `egui_extras`, `egui-snarl`), which works with Bevy 0.20 through
@@ -34,7 +34,10 @@ on the server; its trial chose Replicon with renet2 for the twin. Chapter 11's t
 section uses `bevy_ecs_tilemap` 0.20.0, released on 21 October; its sections on
 `big_space` and map tiles wait for their crates. Chapter 8 draws a line schematic with
 `bevy_prototype_lyon` 0.18 and an instrument panel with `bevy_vector_shapes` 0.14, both
-released for Bevy 0.20 (lyon on 10 November). Chapter 10 picks Chapter 7's models by
+released for Bevy 0.20 (lyon on 10 November). Chapter 9 loads SVG symbols with its own
+loader over `usvg` and lyon's tessellator, and rasterizes with `resvg` (both 0.50, which
+do not depend on Bevy), because `bevy_vello`, the vector renderer the plan had chosen,
+had no Bevy 0.20 release; it describes `bevy_vello` from its last release. Chapter 10 picks Chapter 7's models by
 their triangles and by Avian's colliders, and highlights them with gizmos and materials
 and with outlines from `bevy_mod_outline` 0.14, released for Bevy 0.20 on 7 November.
 Chapter 13 uses Bevy for physical
@@ -43,9 +46,9 @@ Bevy's Solari, which need a GPU with ray tracing (on a Mac, an M3 or newer); its
 on scanned halls uses `bevy_gaussian_splatting` 9.0, released for Bevy 0.20 on 25
 October, with a stand-in scan made in code. Chapter 14 is a preview on an unreleased
 Bevy, the head of Bevy's pull request #26306 (MetalFX ray reconstruction), and runs on a
-Mac with an M3 or newer and macOS 26 or later. The other chapters wait for crates
-without a Bevy 0.20 release; until then the book prints their **sketches**, which fix
-their scope. The plan behind the volume, with the order in which its chapters are written, is
+Mac with an M3 or newer and macOS 26 or later. Chapter 11's sections on
+`big_space` and map tiles wait for crates without a Bevy 0.20 release; until then the
+book prints them as **sketches**, which fix their scope. The plan behind the volume, with the order in which its chapters are written, is
 [`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter
@@ -84,7 +87,7 @@ example `cargo run -p ch14-ray-tracing-preview --example ch14_hall_realtime`.
 |---|---|
 | 7 | [Engineering Geometry](book/chapters/07-engineering-geometry.md) |
 | 8 | [Shapes as Entities](book/chapters/08-shapes-as-entities.md) |
-| 9 | [Vector Scenes with Vello](book/chapters/09-vector-scenes-with-vello.md) |
+| 9 | [Symbols and Annotations](book/chapters/09-symbols-and-annotations.md) |
 | 10 | [Selection and Highlighting](book/chapters/10-selection-and-highlighting.md) |
 | 11 | [Maps, Grids and Large Worlds](book/chapters/11-maps-grids-and-large-worlds.md) |
 | 12 | [Flow Visualization with GPU Particles](book/chapters/12-flow-visualization-with-gpu-particles.md) |

@@ -4,9 +4,10 @@
 > **Preliminary, 26 October 2026.** Part III, second and last chapter. This chapter is
 > written before the volume's cutoff for crates in spring 2027, on the preliminary
 > release of Volume 2's twin, `volume-2-twin-0.1.0` (Volume 2, Chapter 20). One piece
-> still waits for a crate: the schematic of Chapters 8 and 9, whose lyon half Chapter 8
-> settled on 12 November and whose Vello half waits for Vello; the twin does without
-> it, as this chapter shows. The particles of Chapter 12 and the outlines of Chapter
+> waited for a crate: the schematic of Chapters 8 and 9, whose lyon half Chapter 8
+> settled on 12 November and whose symbols waited for Vello until the same day, when the
+> plan stopped waiting and Chapter 9 drew them as meshes too; it is not built yet, and
+> the twin does without it, as this chapter shows. The particles of Chapter 12 and the outlines of Chapter
 > 10 waited too, until Hanabi's release on 1 November and `bevy_mod_outline`'s on 7
 > November.
 > Whenever a chapter of this volume changes, this one is checked with it, and it is
@@ -199,15 +200,15 @@ nothing can fall back into it.
 | Keys read directly (Space pauses) | input actions for every command, with `bevy_enhanced_input` | 5 | built; no rebinding dialog yet |
 | A BRP server with a custom method | console commands, `twin/command`, `bevy_brp_extras` | 6 | built; no schedule graphs yet |
 | Boxes as stations | CAD station models with colliders | 7 | built, with this volume's loaders |
-| No 2D view | a schematic: lyon shapes, Vello symbols | 8, 9 | waits for Vello; lyon released on 10 November |
+| No 2D view | a schematic: lyon shapes, SVG symbols and annotations | 8, 9 | not built yet; lyon released on 10 November, symbols without Vello since 12 November |
 | Emissive hover, a gizmo box for selection | highlight channels, or outlines | 10 | built with Chapter 10's boxes and markers; outlines on 12 November, behind the `outlines` feature |
 | No flows | particles at the stations, illustrative | 12 | built on 2 November, after Hanabi's release; behind the `particles` feature |
 | One look | an engineering drawing and a presentation under the sky | 13 | built; no path-traced still yet |
 | BRP for every other program | several operators with roles | 14 | built |
 | No way to look back | a recording of the signals on a timeline | this one | built |
 
-One piece waits for a crate, the schematic; the particles and the outlines waited
-until their releases. None of them blocks the tool: each is a plugin that is either there or not, and nothing else
+One piece is not built, the schematic, which waited for Vello until the plan stopped
+waiting; the particles and the outlines waited until their releases. None of them blocks the tool: each is a plugin that is either there or not, and nothing else
 depends on it. That was a rule from the
 plan's first day, and it is the reason the tool runs today.
 
@@ -465,10 +466,10 @@ selection, by Chapter 10's precedence, and the marker stays.
 The schematic of Chapters 8 and 9 would be one more reader. Its plan holds, and
 Chapter 8 has shown it working on a line of its own: the shapes go on the model's
 station entities, as the 3D view's do, so selecting a shape selects the station. Lyon
-was released for Bevy 0.20 on 10 November; Vello has no release and no work toward one.
-At the January review the plan decides between drawing the schematic with lyon alone,
-with `Text2d` for its names, or waiting for Vello. Either way, nothing in this chapter
-changes but a row of the table above.
+was released for Bevy 0.20 on 10 November; Vello has no release and no work toward one,
+and on 12 November the plan stopped waiting for it: Chapter 9 draws the symbols and
+annotations as meshes too. When the schematic is built, nothing in this chapter changes
+but a row of the table above.
 
 ## Several operators
 
@@ -649,7 +650,8 @@ each fallback cost. Of the crates the tool uses, the developer tools came first 
 BRP extras the day after Bevy's release, the console two days after), `bevy_egui` two
 days after, the input actions in six, Replicon within a week, renet2's transport in
 eight, the inspector in nine and Avian in twelve. Five pieces met a crate without a
-release for 0.20: three took a fallback, one waited for its crate, and one still waits.
+release for 0.20: three took a fallback, one waited for its crate, and one waited until
+the plan gave up on its crate and took a fallback too.
 
 - **Localization:** `bevy_fluent`'s release came after the tool was built, on 26
   October (eighteen days), from a contributor's port opened on 12 October. The
@@ -671,8 +673,10 @@ release for 0.20: three took a fallback, one waited for its crate, and one still
   October and released on 1 November (twenty-four days), and the piece was built the
   next day. It is behind a cargo feature, so the tool measured in this chapter has no
   flows.
-- **The schematic** waits for Vello. Lyon's release came on 10 November (thirty-three
-  days), and the January review decides whether lyon alone draws it.
+- **The schematic** waited for Vello, which never came. Lyon's release came on 10
+  November (thirty-three days), and on 12 November, with no sign of a port of
+  `bevy_vello`, Chapter 9 drew the symbols as meshes through a loader of its own over
+  `usvg`, which does not depend on Bevy. The piece is not built yet.
 
 The trade in one sentence: hand-built code is yours to keep current; a crate is someone
 else's, and you wait for it. The tool waited for nothing it needed, because every
