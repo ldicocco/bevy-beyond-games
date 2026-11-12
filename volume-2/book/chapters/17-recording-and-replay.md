@@ -1792,17 +1792,17 @@ arrived, and the viewer switches between them. Quality changes and timeouts go t
 `TextLog`.
 
 ```text
-cell.rrd: 14461 samples of 6 signals and 4 events, 419 KiB (cell.mcap: 455 KiB)
+cell.rrd: 14461 samples of 6 signals and 4 events, 418 KiB (cell.mcap: 455 KiB)
 open it in Rerun's viewer: rerun cell.rrd
 ```
 
-The size changes by about a kilobyte from run to run (418 or 419 KiB here): Rerun
+The size changes by about a kilobyte from run to run (417 or 418 KiB here): Rerun
 stamps what it stores with ids and times of its own. The viewer is the `rerun` binary,
 from `cargo install rerun-cli --locked` or Python's `rerun-sdk` package; take the
-release that matches the SDK, 0.40 here. Its command line (`rerun rrd verify`) accepts
+release that matches the SDK, 0.43 here. Its command line (`rerun rrd verify`) accepts
 the file. Does Rerun read MCAP
 directly? Yes: its viewer loads `.mcap` files, and the `rerun` binary has a `rerun mcap
-convert` command. What it makes of a file depends on the message encoding. Rerun 0.40's
+convert` command. What it makes of a file depends on the message encoding. Rerun 0.43's
 importer decodes ROS 2 and protobuf messages into its own types (with special support
 for Foxglove's message types); other channels, our JSON ones among them, are imported
 as raw message blobs, with `message_log_time` and `message_publish_time` timelines, but
@@ -1814,10 +1814,10 @@ The other side of the comparison is weight. The manifest asks for the SDK only:
 
 ```toml
 # The SDK only: no viewer, no web server, no importers.
-rerun = { version = "0.40.0", default-features = false, features = ["sdk"] }
+rerun = { version = "0.43.1", default-features = false, features = ["sdk"] }
 ```
 
-Even so, `cargo tree` counts 682 crates for `ch17-rerun` against 488 for
+Even so, `cargo tree` counts 684 crates for `ch17-rerun` against 488 for
 `ch17-recording`, among them a gRPC client, TLS and Arrow 58, an older Arrow than the
 `parquet` crate's 60. That is why Rerun has a crate of its own: in `ch17-recording` it
 would have put two Arrows and a network stack into every program of the chapter. Its

@@ -240,6 +240,7 @@ Section 13. Chapter numbers below are the current ones, per volume.
 | 40 | Volume 3 gets **Chapter 14, *Real-Time Ray Tracing: A Preview*** (26 October, the author's request after the MetalFX trial of `realistic-rendering-proposal.md`, Section 5.2): Solari's real-time lighting with MetalFX ray reconstruction, on Bevy at the head of its pull request #26306 (commit `1d8c5af`), in a workspace of its own, `volume-3/code/preview/`; it renders both Bevy's Solari demo room and Chapter 13's hall, and no length rule applies to it. Multi-User Tools becomes Chapter 15 and the capstone Chapter 16 (crate `ch15-multi-user`; Appendix C keeps the numbers of its time). It is the series' only code on an unreleased Bevy: when Bevy 0.21 is released the workspace moves to it, and if 0.21 has no MetalFX denoiser, the author decides at the spring 2027 cutoff whether the chapter stays a pinned preview or waits for a later edition. |
 | 41 | The Raspberry Pi examples are **run on a Raspberry Pi 4 with 64-bit Raspberry Pi OS trixie** (27 October, the author's decision after Chapter 15's measurement and Chapter 16's runs without new hardware showed that a Pi 4 is enough): no Pi 5 is needed. The chapters still say where a Pi 5 differs (the RP1 I/O controller, VideoCore VII, PCIe), from documentation and sources; Chapter 16's Draft boxes ask for a Pi 4 only. |
 | 42 | **Volume 3 is written as if Vello will not be available before publishing** (12 November, the author's direction: `bevy_vello` had no sign of work toward Bevy 0.20, its last push on 21 August). Volume 3, Chapter 9 becomes *Symbols and Annotations*: SVG symbols through an asset loader of its own over `usvg` and lyon's tessellator (as Chapter 7 wrote its own STL and OBJ loaders), labels as glyph outlines or as `Text2d` rasterized again per zoom level, dimension lines, leaders and keys, and `resvg` for what a mesh cannot show; it describes `bevy_vello` from its last release (0.14.0, Bevy 0.19). The twin's schematic (`twin2-schematic`) draws its symbols the same way. **If a release of `bevy_vello` for Bevy 0.20, or another Vello integration for it, comes before publishing, Chapter 9, the schematic's symbols and annotations, and decision 3 are reconsidered**; the readiness checks keep watching `linebender/bevy_vello` (Appendix B). `bevy_svg` stays out (Section 5.4). |
+| 43 | **Rust 1.99.1 is the minimum** for the code of all three volumes (12 November, the author's request): every desktop workspace declares `rust-version = "1.99.1"` (1.97.1 before, Bevy 0.20.1's own minimum), and what that unlocks is taken: `rerun` 0.43 in Volume 2, Chapter 17, and `str::strip_circumfix` (1.98) in three parsers. The ESP32 firmware keeps an older minimum (1.95), as the author confirmed the same day: Espressif's toolchains from 1.99.0.0 on, 1.100.0.0 included, cannot link `esp-hal` 1.2 firmware, so the firmware stays on 1.98.1.0, and Cargo refuses a `rust-version` newer than the compiler; `twin2-messages`, which the firmware builds by path, declares 1.95 too. |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Volume 1's Chapter 27 includes.
@@ -364,8 +365,9 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   OpenPLC's runtime also runs on a Raspberry Pi, which could put the PLC on Chapter
   16's board (check with the current version).
 - **14:** the reference board is the ESP32-S3-DevKitC-1. Its Xtensa cores need
-  Espressif's toolchain, installed with `espup` (pinned to 1.98.1.0: 1.99.0.0 cannot
-  link `esp-hal` 1.2 firmware); the S31's RISC-V cores build with upstream stable Rust.
+  Espressif's toolchain, installed with `espup` (pinned to 1.98.1.0: 1.99.0.0 and
+  1.100.0.0 cannot link `esp-hal` 1.2 firmware; so the firmware's `rust-version` stays
+  1.95, decision 43); the S31's RISC-V cores build with upstream stable Rust.
   With the pinned crates the serial and MQTT builds already compile for the S31;
   Bluetooth waits for `esp-radio`; flashing needs `espflash` 4.7.0 (29 October). The C3
   and C6 builds were dropped.
@@ -2242,7 +2244,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `ros2-client` | 0.12.1 | 2026-10-26 | 80,831 | — |
 | `mcap` | 0.26.0 | 2026-10-19 | 2,140,765 | — |
 | `parquet` | 60.1.0 | 2026-10-28 | 20,298,514 | — |
-| `rerun` | 0.43.1 | 2026-11-11 | 551,529 | — (0.41 and later need Rust 1.98; Volume 2 stays on 0.40.0) |
+| `rerun` | 0.43.1 | 2026-11-11 | 551,529 | — (0.41 and later need Rust 1.98; Volume 2, Chapter 17 on 0.43.1 since 12 November, decision 43) |
 | `uom` | 0.38.0 | 2026-02-14 | 2,817,417 | — |
 | `cargo-zigbuild` | 0.24.1 | 2026-11-04 | 1,702,605 | — |
 | `cross` | 0.2.5 | 2023-02-04 | 341,322 | — |
@@ -2280,6 +2282,77 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   it as such.
 
 ## Appendix C. Refresh log
+
+### 12 November 2026: Rust 1.99.1 as the minimum (decision 43)
+
+The author asked to move the minimum Rust version of all volumes to 1.99.1 and to take
+whatever that unlocks, dependencies or code; later the same day, that the embedded parts
+may keep a different requirement.
+
+- **Manifests:** `rust-version` 1.97.1 → 1.99.1 in the five desktop workspaces (Volume 1,
+  Volume 2, Volume 3, the twin and the preview). The firmware's workspace and its three
+  logic crates keep 1.95, and `twin2-messages`, which every firmware image builds by
+  path, now declares 1.95 instead of inheriting the workspace's (each with a comment).
+  The lock files are unchanged except Volume 2's (Rerun, below).
+- **The firmware's toolchain:** Espressif's 1.100.0.0 (10 November), installed here as
+  `esp-1.100`, cannot link any of the six builds (`ch14-node` serial, MQTT and BLE,
+  `twin2-node`, `twin2-cell` with `pins` and `loop`): the same "dangerous relocation:
+  l32r: literal placed after use" in `.rwtext` as 1.99.0.0. No issue about it in
+  `esp-hal`, `esp-rs/rust` or `rust-build`, and no `esp-hal` release after 1.2.2. With the
+  pinned 1.98.1.0 all six build without warnings after the change. The board was
+  attached (`/dev/cu.usbmodem1101`, the same S3), but `espflash` could not connect,
+  twice; since the firmware's code did not change, the board run was left out.
+- **Dependencies unlocked:** `cargo update --dry-run --verbose` in all six workspaces,
+  before and after the move. The only entry held back by a Rust version was `rerun`
+  (0.41 and later need 1.98). The other pending updates, 75 to 125 per workspace, are
+  identical before and after: ordinary compatible releases, not taken here.
+- **Rerun 0.43.1** (Volume 2, Chapter 17): `ch17-rerun` 0.40.0 → 0.43.1, `cargo update -p
+  rerun --precise 0.43.1`: every `re_*` crate 0.43.1, Rerun's Arrow 58.4.0 → 58.4.1,
+  `rerun-tonic-web-wasm-client` 0.8.3, a vendored `protoc` and
+  `rustls-platform-verifier`. No code change. `ch17_rerun`: 14,461 samples, 6 signals,
+  4 events, 417 and 418 KiB in two runs (418 and 419 before). `cargo tree -e normal`: 684
+  crates (682), `ch17-recording` 488; Rerun's Arrow is still 58. The cold build
+  (`cargo build -p ch17-rerun --examples --timings`, empty target directory) took 6 min
+  15 s and 3,940 s of CPU (5 min 58 s and 4,212 s on 22 October), 12 GB, but another
+  session's build pushed the load average to 160 before it ended, so the chapter keeps
+  "six minutes". Rerun 0.43.1's command line (`rerun-sdk` in a scratch environment):
+  `rrd verify` accepts `cell.rrd`; `mcap convert cell.mcap` gives `McapMessage` data on
+  the `message_log_time` and `message_publish_time` timelines (14,834 rows, 11 entity
+  paths), as the chapter says. Its claim about ROS 2 and protobuf messages was not
+  checked again, and the viewer window was not run.
+- **Code unlocked:** from the release notes of 1.98.0, 1.99.0 and 1.99.1,
+  `str::strip_circumfix` (1.98) in three parsers: `twin2-core`'s `every_hours`, the
+  route of `ch05_order_feed`'s MES (both with the same results as before, the
+  overlapping case included), and `twin2-signals`' `Quality::from_str`, which now
+  requires exactly one closing parenthesis (`trim_end_matches(')')` accepted none or
+  several). No chapter shows them. Clippy on all five workspaces with `rust-version`
+  1.97.1 and 1.99.1: the only difference is `incompatible_msrv` on those four calls, so
+  no MSRV-gated suggestion is left. Nothing else fits: no `then_some(()).ok_or` for
+  `bool::ok_or`; Cargo 1.99's `default-features = false` on an inherited dependency does
+  not make Chapter 16's slim Bevy unnecessary, since the workspace's features are still
+  inherited.
+- **Text changed:** the top-level README; Volume 1's Appendix A (the course needs 1.99.1,
+  Bevy 0.20.1 alone 1.97.1) and outline; the PDFs' colophon (`tools/pdf_build.py`);
+  Volume 2, Chapter 14 (1.100.0.0 fails too, and why the firmware's `rust-version` is
+  older), Chapter 16 (Cargo 1.99 is the oldest the book supports) and Chapter 17
+  (Rerun 0.43, the file's size, the crate count); the firmware's `rust-toolchain.toml`
+  and `Cargo.toml` comments; decision 43, decision 14's effect, Appendix A's `rerun`
+  row; `esp32sim-upstream.md`.
+- **The twin's release and the companion books:** the tag `volume-2-twin-0.1.0` keeps
+  `rust-version` 1.97.1 and the old parsers, and Volume 3's twin workspace (now 1.99.1)
+  builds it unchanged, so no new tag. `decisions-in-the-loop` uses the `twin2-*` crates
+  by path and its trials declare `rust-version` 1.99, now below theirs: Cargo 1.99.0
+  would refuse them. Not changed there.
+- **Capstone:** Chapter 20 names no Rust or Rerun version. Its crate table gives
+  `twin2-core` 5,196 lines; the committed crate already had 5,198, and this change takes
+  one off (5,197): left for the revision after the cutoff.
+- **Checks:** `cargo test` for `twin2-messages` (9), `twin2-signals` (21), `twin2-core`
+  (37) and `ch17-recording` (2), all passed; `ch05-async` and `ch17-rerun` build (no
+  tests). `run_examples.py --volume 2 --only` `ch04`, `ch05`, `ch06` and `ch17`: 19
+  passed; the order feed prints the chapter's lines. Clippy: no warnings in the touched
+  crates (the others' style warnings are unchanged). `cargo fmt --check` in the five
+  workspaces; `build_book.py check` (74 files, no errors) and `all` (three PDFs).
+- **Not done:** the compatible lock updates above; the board run.
 
 ### 12 November 2026: the twin's schematic, without Vello
 

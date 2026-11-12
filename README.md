@@ -40,7 +40,7 @@ keeps its book and its Cargo workspace in its own directory.
 
 ## Running the examples
 
-You need Rust 1.97.1 or newer and the platform dependencies listed in Volume 1,
+You need Rust 1.99.1 or newer and the platform dependencies listed in Volume 1,
 Appendix A (on macOS: the Xcode Command Line Tools; on Linux: a few
 X11/Wayland/ALSA/udev development packages; on Windows: the Visual Studio C++ build
 tools). Each volume's code is a Cargo workspace of its own; run Cargo from it:

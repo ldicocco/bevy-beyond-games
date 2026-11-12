@@ -344,8 +344,9 @@ timer groups' watchdogs.
 - **`esp` toolchain 1.99.0.0** cannot link `esp-hal` 1.2 firmware for the S3, including
   `esp-generate` 1.4.0's unmodified template, in debug and release: "dangerous
   relocation: l32r: literal placed after use: (.literal+0x28)" in `__pre_init`
-  (`.rwtext`). 1.98.1.0 links the same code. A report would go to `esp-rs/rust` (or
-  `esp-rs/esp-hal`); no existing issue was found.
+  (`.rwtext`). 1.98.1.0 links the same code. 1.100.0.0 (10 November) fails the same way
+  for all six of the book's builds (checked 12 November). A report would go to
+  `esp-rs/rust` (or `esp-rs/esp-hal`); no existing issue was found, again on 12 November.
 - **The twin's in-the-loop driver** (`twin2-protocols/src/node/hil.rs`) takes a node's
   first `Hello` at `connect` and ends the session on any later one. A node that boots
   while the driver connects sends two, its boot `Hello` and its answer to `Describe`,

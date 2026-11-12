@@ -187,8 +187,7 @@ impl RuleRef {
 /// The hours of `every_hours(N)`, if `name` has that form with N > 0.
 pub fn every_hours(name: &str) -> Option<f64> {
     let hours: f64 = name
-        .strip_prefix("every_hours(")?
-        .strip_suffix(')')?
+        .strip_circumfix("every_hours(", ')')?
         .trim()
         .parse()
         .ok()?;

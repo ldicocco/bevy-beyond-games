@@ -136,9 +136,7 @@ fn route(
     body: &[u8],
     state: &mut MesState,
 ) -> (&'static str, String) {
-    let start_id = path
-        .strip_prefix("/api/orders/")
-        .and_then(|rest| rest.strip_suffix("/start"));
+    let start_id = path.strip_circumfix("/api/orders/", "/start");
     match (method, path, start_id) {
         ("GET", "/api/shifts/current/orders", _) => {
             state.polls += 1;

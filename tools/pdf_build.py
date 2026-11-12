@@ -127,7 +127,7 @@ def about_page(vol: Volume, date: str) -> str:
 Copyright © 2026 #book-author
 
 First edition, {date}. This volume targets *Bevy 0.20* (released 8 October 2026),
-in its patch release 0.20.1, and Rust 1.97 or newer (edition 2024).
+in its patch release 0.20.1, and Rust 1.99.1 or newer (edition 2024).
 
 Every program shown in this volume is part of the accompanying Cargo workspace in
 the `volume-{vol.number}/code/` directory of the course repository and was compiled

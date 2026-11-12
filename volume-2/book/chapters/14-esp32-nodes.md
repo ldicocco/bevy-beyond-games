@@ -78,17 +78,20 @@ firmware's `rust-toolchain.toml` selects the toolchain:
 ```toml
 # The ESP32-S3's Xtensa cores need Espressif's fork of Rust, which `espup`
 # installs as the toolchain `esp`: `espup install --toolchain-version
-# 1.98.1.0`, then `. ~/export-esp.sh` in each shell. (1.99.0.0 cannot link
-# `esp-hal` 1.2 firmware: "dangerous relocation: l32r: literal placed after
-# use".) Upstream stable Rust builds only the RISC-V members of the family,
+# 1.98.1.0`, then `. ~/export-esp.sh` in each shell. (1.99.0.0 and 1.100.0.0
+# cannot link `esp-hal` 1.2 firmware: "dangerous relocation: l32r: literal
+# placed after use".) Upstream stable Rust builds only the RISC-V members of the family,
 # such as the ESP32-S31.
 [toolchain]
 channel = "esp"
 ```
 
-The newer release, 1.99.0.0, cannot link firmware built with `esp-hal` 1.2, not even
-`esp-generate`'s unmodified template ("dangerous relocation: l32r: literal placed after
-use"), so the chapter stays on 1.98.1.0.
+The newer releases, 1.99.0.0 and 1.100.0.0, cannot link firmware built with `esp-hal`
+1.2, not even `esp-generate`'s unmodified template ("dangerous relocation: l32r: literal
+placed after use"), so the chapter stays on 1.98.1.0. That is also why the firmware's
+crates, and `twin2-messages`, which they share with the application, declare an older
+`rust-version` than the rest of the book's code (1.95 against 1.99.1): Cargo refuses to
+build a crate whose `rust-version` is newer than the compiler.
 
 > [!NOTE]
 > The **ESP32-S31**, in mass production since July 2026, is the S3's successor, with

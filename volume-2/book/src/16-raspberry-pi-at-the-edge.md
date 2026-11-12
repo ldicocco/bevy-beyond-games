@@ -605,9 +605,9 @@ The workspace defines Bevy once, with its default features and the course's extr
 bevy = { workspace = true, default-features = false }
 ```
 
-is still far from slim. With Cargo 1.99 and this workspace's edition, 2024, the key
-does turn Bevy's `default` feature off; with edition 2021, Cargo ignores it, with a
-warning. But the features the workspace lists are inherited either way, and `dev`
+is still far from slim. With Cargo 1.99, the oldest the book supports, and this
+workspace's edition, 2024, the key does turn Bevy's `default` feature off; older
+Cargos, or edition 2021, ignore it, with a warning. But the features the workspace lists are inherited either way, and `dev`
 alone brings `bevy_dev_tools`, which depends on Bevy's audio and rendering crates: for
 the Pi's target such a crate's tree still holds 64 `bevy` crates, `wgpu` and
 `alsa-sys`. A slim crate therefore declares Bevy itself, as this chapter's does:

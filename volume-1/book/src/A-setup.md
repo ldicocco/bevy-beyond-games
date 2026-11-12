@@ -6,13 +6,15 @@ often stop a first Bevy build.
 
 ## Rust
 
-Bevy 0.20 requires **Rust 1.97.1 or newer** (Bevy itself uses the 2024 edition; your
-own crates do not have to). Install Rust with `rustup` from <https://rustup.rs>. If
-you already have it, update:
+The course's code needs **Rust 1.99.1 or newer**: every volume's workspace declares it
+as its `rust-version`. Bevy 0.20.1 alone would accept 1.97.1, but some crates of the
+later volumes need a newer compiler. Bevy uses the 2024 edition; your own crates do
+not have to. Install Rust with `rustup` from <https://rustup.rs>. If you already have
+it, update:
 
 ```sh
 rustup update stable
-rustc --version     # must print 1.97.1 or newer
+rustc --version     # must print 1.99.1 or newer
 ```
 
 The course was produced with Rust 1.99. Nightly Rust is not required anywhere.

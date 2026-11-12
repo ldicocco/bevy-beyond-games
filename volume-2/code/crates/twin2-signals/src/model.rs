@@ -187,7 +187,7 @@ impl FromStr for Quality {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let cause = |text: &str| -> Result<Cause, String> {
-            Ok(match text.trim_end_matches(')') {
+            Ok(match text {
                 "no value" => Cause::NoValue,
                 "stale" => Cause::Stale,
                 "link down" => Cause::LinkDown,
@@ -198,10 +198,10 @@ impl FromStr for Quality {
         };
         if s == "good" {
             Ok(Quality::Good)
-        } else if let Some(rest) = s.strip_prefix("uncertain (") {
-            cause(rest).map(Quality::Uncertain)
-        } else if let Some(rest) = s.strip_prefix("bad (") {
-            cause(rest).map(Quality::Bad)
+        } else if let Some(text) = s.strip_circumfix("uncertain (", ')') {
+            cause(text).map(Quality::Uncertain)
+        } else if let Some(text) = s.strip_circumfix("bad (", ')') {
+            cause(text).map(Quality::Bad)
         } else {
             Err(format!("not a quality: `{s}`"))
         }

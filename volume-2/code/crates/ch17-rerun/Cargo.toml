@@ -15,7 +15,7 @@ publish.workspace = true
 bevy = { workspace = true }
 # ANCHOR: crates
 # The SDK only: no viewer, no web server, no importers.
-rerun = { version = "0.40.0", default-features = false, features = ["sdk"] }
+rerun = { version = "0.43.1", default-features = false, features = ["sdk"] }
 # ANCHOR_END: crates
 twin2-signals = { path = "../twin2-signals" }
 twin2-recording = { path = "../twin2-recording" }
