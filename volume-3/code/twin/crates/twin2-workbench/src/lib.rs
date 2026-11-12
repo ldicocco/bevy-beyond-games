@@ -112,6 +112,7 @@ impl Plugin for WorkbenchPlugin {
             EguiPrimaryContextPass,
             (begin_pass, workbench, fit_scene_camera).chain(),
         )
+        .add_plugins(SchematicView)
         .add_systems(
             Update,
             (
@@ -125,6 +126,26 @@ impl Plugin for WorkbenchPlugin {
     }
 }
 // ANCHOR_END: plugin
+
+/// The schematic's tab, in builds with `schematic`: the drawing, its
+/// camera fitted to the tab after each pass, and the pointer let through
+/// while it is over the tab.
+struct SchematicView;
+
+impl Plugin for SchematicView {
+    fn build(&self, _app: &mut App) {
+        #[cfg(feature = "schematic")]
+        _app.add_plugins(twin2_schematic::SchematicPlugin)
+            .init_resource::<views::SchematicTab>()
+            .add_systems(
+                EguiPrimaryContextPass,
+                (
+                    begin_schematic_pass.before(workbench),
+                    fit_schematic_camera.after(workbench),
+                ),
+            );
+    }
+}
 
 /// A message for the status bar.
 #[derive(Resource, Default)]
@@ -173,7 +194,8 @@ fn spawn_egui_camera(mut commands: Commands, mut settings: ResMut<EguiGlobalSett
         Camera2d,
         RenderLayers::none(),
         Camera {
-            order: 1,
+            // Above the 3D view (0) and the schematic's camera (1).
+            order: 2,
             output_mode: CameraOutputMode::Write {
                 blend_state: Some(BlendState::ALPHA_BLENDING),
                 clear_color: ClearColorConfig::None,
@@ -203,9 +225,9 @@ fn restore_layout(world: &mut World) {
         }
         Some(Err(reason)) => {
             world.resource_mut::<StatusLine>().0 = format!("layout: {reason}");
-            layout::default_layout(role)
+            layout::starting_layout(role)
         }
-        None => layout::default_layout(role),
+        None => layout::starting_layout(role),
     };
     world.insert_resource(WorkbenchLayout {
         dock,
@@ -245,13 +267,14 @@ impl TabViewer for DockViews<'_> {
         views::show(*view, ui, self.world);
     }
 
-    /// The scene's tab stays transparent: the 3D camera drew there first.
+    /// The scene's and the schematic's tabs stay transparent: their cameras
+    /// drew there first.
     fn clear_background(&self, view: &View) -> bool {
-        *view != View::Scene
+        !matches!(view, View::Scene | View::Schematic)
     }
 
     fn tab_style_override(&self, view: &View, global: &TabStyle) -> Option<TabStyle> {
-        (*view == View::Scene).then(|| {
+        matches!(view, View::Scene | View::Schematic).then(|| {
             let mut style = global.clone();
             style.tab_body.inner_margin = egui::Margin::ZERO;
             style
@@ -262,9 +285,9 @@ impl TabViewer for DockViews<'_> {
         [false, false]
     }
 
-    /// The 3D camera renders below all of egui: the scene cannot float.
+    /// The cameras render below all of egui: their views cannot float.
     fn allowed_in_windows(&self, view: &mut View) -> bool {
-        *view != View::Scene
+        !matches!(view, View::Scene | View::Schematic)
     }
 }
 // ANCHOR_END: tab_viewer
@@ -407,7 +430,7 @@ fn apply_choices(
                 let translations = layout.dock.translations.clone();
                 let role = user_role(world);
                 layout.dock =
-                    layout::default_layout(role).with_translations(translations);
+                    layout::starting_layout(role).with_translations(translations);
             }
             MenuChoice::Language(id) => {
                 world.resource_mut::<RequestedLanguage>().0 = id.to_string();
@@ -453,6 +476,59 @@ fn fit_scene_camera(
     }
 }
 // ANCHOR_END: fit_camera
+
+/// At the start of the pass nothing has shown the schematic yet.
+#[cfg(feature = "schematic")]
+fn begin_schematic_pass(mut tab: ResMut<views::SchematicTab>) {
+    tab.rect = None;
+    tab.hovered = false;
+}
+
+// ANCHOR: fit_schematic
+/// After the pass: the schematic's tab becomes its camera's viewport, as the
+/// scene's does for the 3D camera; and while the pointer is over the tab,
+/// the gate opens for it. Each camera's own input and picking stay inside
+/// its viewport, so one gate serves both views.
+#[cfg(feature = "schematic")]
+fn fit_schematic_camera(
+    tab: Res<views::SchematicTab>,
+    window: Single<&Window, With<PrimaryWindow>>,
+    mut camera: Single<
+        &mut Camera,
+        With<twin2_schematic::prelude::TwinSchematicCamera>,
+    >,
+    mut gate: ResMut<PointerGate>,
+) {
+    let viewport = tab.rect.and_then(|rect| {
+        let scale = tab.pixels_per_point;
+        let window_size = window.physical_size();
+        let min = UVec2::new((rect.min.x * scale) as u32, (rect.min.y * scale) as u32)
+            .min(window_size);
+        let max = UVec2::new((rect.max.x * scale) as u32, (rect.max.y * scale) as u32)
+            .min(window_size);
+        (max.x > min.x && max.y > min.y).then(|| (min, max - min))
+    });
+    if camera.is_active != viewport.is_some() {
+        camera.is_active = viewport.is_some();
+    }
+    if let Some((position, size)) = viewport {
+        let current = camera
+            .viewport
+            .as_ref()
+            .map(|v| (v.physical_position, v.physical_size));
+        if current != Some((position, size)) {
+            camera.viewport = Some(Viewport {
+                physical_position: position,
+                physical_size: size,
+                ..default()
+            });
+        }
+    }
+    if tab.hovered {
+        gate.open = true;
+    }
+}
+// ANCHOR_END: fit_schematic
 
 /// The docking crate's own texts follow the language.
 fn follow_language(

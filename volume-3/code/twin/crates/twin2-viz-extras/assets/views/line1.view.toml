@@ -50,3 +50,17 @@ kind = "vapor"
 at = [500.0, 0.0, 1800.0]
 scale = { signal = "tank_temp", zero = 25.0, full = 60.0 }
 # ANCHOR_END: flows
+
+# ANCHOR: symbols
+# A symbol per station type for the schematic (Volume 3, Chapter 9), drawn
+# for the book as line art in one ink: the schematic loads them monochrome
+# and colors each with a material of its own. Paths are relative to this
+# file. A group whose id starts with `part-` turns while its station works:
+# the saw's blade and the washer's fan.
+[symbols]
+saw = "../symbols/saw.svg"
+mill = "../symbols/mill.svg"
+drill = "../symbols/drill.svg"
+wash = "../symbols/wash.svg"
+inspect = "../symbols/inspect.svg"
+# ANCHOR_END: symbols

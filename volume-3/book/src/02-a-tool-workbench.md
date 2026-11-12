@@ -274,7 +274,10 @@ When a view must float, overlap others or appear twice, render to a texture inst
 (Volume 1, Chapter 24) and show the image with `ui.image(...)`. It can then go
 anywhere egui draws, for the price of one more texture, a copy per frame, and pointer
 coordinates mapped by hand. Several scene tabs (top, side, perspective) work either
-way, with one camera and one `SceneTab`-like resource each.
+way, with one camera and one `SceneTab`-like resource each. With viewports, the cameras
+share the window's textures, which has a catch: the twin's schematic tab, a 2D camera
+drawn after the 3D view, replaced the 3D view's image until it was given
+`msaa_writeback: MsaaWriteback::Always` (Chapter 9).
 
 ## Tables that scale
 

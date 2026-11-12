@@ -10,7 +10,7 @@
 use std::collections::BTreeMap;
 
 use bevy::asset::io::Reader;
-use bevy::asset::{AssetLoader, LoadContext};
+use bevy::asset::{AssetLoader, AssetPath, LoadContext};
 use bevy::prelude::*;
 use serde::Deserialize;
 
@@ -35,6 +35,10 @@ pub struct ViewConfig {
     /// Flows by station type, in builds with `particles` (Chapter 12).
     #[serde(default)]
     pub flows: BTreeMap<String, FlowEntry>,
+    /// An SVG symbol per station type, for the schematic (Chapter 9):
+    /// `saw = "../symbols/saw.svg"`, relative to this file's folder.
+    #[serde(default)]
+    pub symbols: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -156,6 +160,9 @@ pub struct TwinViewConfig {
     pub config: ViewConfig,
     pub models: BTreeMap<String, Handle<CadModel>>,
     pub materials: BTreeMap<String, Handle<StandardMaterial>>,
+    /// The symbols' paths, resolved against the configuration's folder and
+    /// source. Not loaded here: the schematic loads them with its settings.
+    pub symbols: BTreeMap<String, AssetPath<'static>>,
 }
 
 impl TwinViewConfig {
@@ -174,6 +181,11 @@ impl TwinViewConfig {
     /// The flow of a station, if its type has one.
     pub fn flow_of(&self, station: &str) -> Option<&FlowEntry> {
         self.config.flows.get(self.config.stations.get(station)?)
+    }
+
+    /// The symbol of a station, if its type has one.
+    pub fn symbol_of(&self, station: &str) -> Option<&AssetPath<'static>> {
+        self.symbols.get(self.config.stations.get(station)?)
     }
 }
 
@@ -249,6 +261,14 @@ impl AssetLoader for ViewConfigLoader {
                 )));
             }
         }
+        let mut symbols = BTreeMap::new();
+        for (kind, file) in &config.symbols {
+            let path = load_context
+                .path()
+                .resolve_embed_str(file)
+                .map_err(|e| ViewConfigError::Invalid(format!("{file}: {e}")))?;
+            symbols.insert(kind.clone(), path.into_owned());
+        }
         let mut materials = BTreeMap::new();
         for (name, entry) in &config.materials {
             let material = entry.material().map_err(ViewConfigError::Invalid)?;
@@ -260,6 +280,7 @@ impl AssetLoader for ViewConfigLoader {
             config,
             models,
             materials,
+            symbols,
         })
     }
 

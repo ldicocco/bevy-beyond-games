@@ -13,6 +13,7 @@ view-signals = Signals
 view-desk = Commands
 view-developer = Developer
 view-recording = Recording
+view-schematic = Schematic
 
 ## Stations
 

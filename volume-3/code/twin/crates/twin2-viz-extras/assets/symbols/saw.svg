@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A circular saw: the blade turns (part-blade), the guard and the
+       table stay. Drawn for this book; line art in one ink. -->
+  <g fill="none" stroke="#1f2328" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M 6 30 A 26 26 0 0 1 58 30"/>
+    <path d="M 4 58 L 60 58"/>
+    <path d="M 32 52 L 32 58"/>
+  </g>
+  <g id="part-blade" fill="none" stroke="#1f2328" stroke-width="2" stroke-linejoin="round">
+    <polygon points="54.00,30.00 48.35,34.67 51.82,39.55 44.70,41.30 45.72,47.20 38.54,45.69 36.90,51.45 31.08,46.98 27.10,51.45 23.81,44.90 18.28,47.20 18.16,39.87 12.18,39.55 15.25,32.89 10.00,30.00 15.65,25.33 12.18,20.45 19.30,18.70 18.28,12.80 25.46,14.31 27.10,8.55 32.92,13.02 36.90,8.55 40.19,15.10 45.72,12.80 45.84,20.13 51.82,20.45 48.75,27.11"/>
+    <circle cx="32" cy="30" r="4"/>
+    <path d="M 32 21 L 32 25 M 32 35 L 32 39 M 23 30 L 27 30 M 37 30 L 41 30"/>
+  </g>
+</svg>

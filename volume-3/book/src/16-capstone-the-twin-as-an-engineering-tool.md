@@ -3,13 +3,12 @@
 > [!NOTE]
 > **Preliminary, 26 October 2026.** Part III, second and last chapter. This chapter is
 > written before the volume's cutoff for crates in spring 2027, on the preliminary
-> release of Volume 2's twin, `volume-2-twin-0.1.0` (Volume 2, Chapter 20). One piece
-> waited for a crate: the schematic of Chapters 8 and 9, whose lyon half Chapter 8
-> settled on 12 November and whose symbols waited for Vello until the same day, when the
-> plan stopped waiting and Chapter 9 drew them as meshes too; it is not built yet, and
-> the twin does without it, as this chapter shows. The particles of Chapter 12 and the outlines of Chapter
-> 10 waited too, until Hanabi's release on 1 November and `bevy_mod_outline`'s on 7
-> November.
+> release of Volume 2's twin, `volume-2-twin-0.1.0` (Volume 2, Chapter 20). Three
+> pieces waited for crates: the particles of Chapter 12 and the outlines of Chapter 10
+> until Hanabi's release on 1 November and `bevy_mod_outline`'s on 7 November, and the
+> schematic of Chapters 8 and 9 for Vello, until the plan stopped waiting on 12 November
+> and built it with lyon and Chapter 9's symbols. All three are behind cargo features,
+> and the tool runs without them, as this chapter shows.
 > Whenever a chapter of this volume changes, this one is checked with it, and it is
 > revised after the cutoff.
 
@@ -25,7 +24,7 @@ This volume turned that twin into an engineering tool, one chapter at a time: an
 application that engineers arrange around their work, that shows the line in a
 drawing and under the sky, that a tablet could run beside the line, and that several
 people use at once. Every chapter ended with a section on its piece, and the pieces
-are built: five crates beside Volume 2's, on a tagged release of its twin, which
+are built: six crates beside Volume 2's, on a tagged release of its twin, which
 they leave as it is. This chapter writes little new code. It looks at the whole: how
 the pieces meet, where Volume 2's seams took them and where they did not reach, and
 whether the result still computes what Volume 2's twin computed.
@@ -126,7 +125,7 @@ no change for any of the pieces: there is no release 0.1.1.
 
 ## The assembled tool
 
-The engineering tool is five crates and about 12,600 lines with their tests:
+The engineering tool is six crates and about 15,100 lines with their tests:
 
 - `twin2-commands`: one command layer for every front end (Chapters 5, 6 and 15);
 - `twin2-workbench`: the docked egui workbench, with the inspector, tables, trends,
@@ -135,6 +134,8 @@ The engineering tool is five crates and about 12,600 lines with their tests:
 - `twin2-viz-extras`: the touch camera, CAD station models with colliders, the
   highlight and the two looks, and, behind cargo features, the flows and the outlines
   (Chapters 4, 7, 10, 12 and 13);
+- `twin2-schematic`: the 2D schematic, lyon's shapes with SVG symbols and annotations,
+  in a workbench tab behind the cargo feature `schematic` (Chapters 8 and 9);
 - `twin2-net`: several operators sharing one twin (Chapter 15);
 - `twin2-studio`: the binaries, with the console and BRP (Chapters 6 and 13).
 
@@ -200,15 +201,15 @@ nothing can fall back into it.
 | Keys read directly (Space pauses) | input actions for every command, with `bevy_enhanced_input` | 5 | built; no rebinding dialog yet |
 | A BRP server with a custom method | console commands, `twin/command`, `bevy_brp_extras` | 6 | built; no schedule graphs yet |
 | Boxes as stations | CAD station models with colliders | 7 | built, with this volume's loaders |
-| No 2D view | a schematic: lyon shapes, SVG symbols and annotations | 8, 9 | not built yet; lyon released on 10 November, symbols without Vello since 12 November |
+| No 2D view | a schematic in a workbench tab: lyon shapes, SVG symbols, annotations | 8, 9 | built on 12 November, without Vello; behind the `schematic` feature |
 | Emissive hover, a gizmo box for selection | highlight channels, or outlines | 10 | built with Chapter 10's boxes and markers; outlines on 12 November, behind the `outlines` feature |
 | No flows | particles at the stations, illustrative | 12 | built on 2 November, after Hanabi's release; behind the `particles` feature |
 | One look | an engineering drawing and a presentation under the sky | 13 | built; no path-traced still yet |
-| BRP for every other program | several operators with roles | 14 | built |
+| BRP for every other program | several operators with roles | 15 | built |
 | No way to look back | a recording of the signals on a timeline | this one | built |
 
-One piece is not built, the schematic, which waited for Vello until the plan stopped
-waiting; the particles and the outlines waited until their releases. None of them blocks the tool: each is a plugin that is either there or not, and nothing else
+Three pieces waited: the particles and the outlines until their releases, and the
+schematic until the plan stopped waiting for Vello. None of them blocks the tool: each is a plugin that is either there or not, and nothing else
 depends on it. That was a rule from the
 plan's first day, and it is the reason the tool runs today.
 
@@ -463,13 +464,18 @@ acknowledged, so selection, status and alarm never compete for one channel. The
 outlines make them compete, on purpose: an active alarm takes the outline from the
 selection, by Chapter 10's precedence, and the marker stays.
 
-The schematic of Chapters 8 and 9 would be one more reader. Its plan holds, and
-Chapter 8 has shown it working on a line of its own: the shapes go on the model's
-station entities, as the 3D view's do, so selecting a shape selects the station. Lyon
-was released for Bevy 0.20 on 10 November; Vello has no release and no work toward one,
-and on 12 November the plan stopped waiting for it: Chapter 9 draws the symbols and
-annotations as meshes too. When the schematic is built, nothing in this chapter changes
-but a row of the table above.
+The schematic of Chapters 8 and 9 is one more reader, in builds with the feature
+`schematic`. Its drawings are entities of their own, related to the stations, since a
+station's transform belongs to the 3D view (Chapter 9); a click on a station's body or
+symbol sets the same `Selected` marker and `SelectedStation`, and a selection made
+anywhere else thickens the station's frame. With the feature, the workbench starts with
+the schematic in a tab below the scene:
+
+```sh
+cargo run -p twin2-studio --features schematic -- --warmup-hours 3.5 --select Wash
+```
+
+![The engineering tool built with the schematic, at 03:30 of simulated time. The scene above and the Schematic tab below show the same line: the Saw blocked, four parts waiting before the Mill, the Mill down with alarm markers in the scene and a red body and symbol in the schematic, the other stations starved. The Wash is selected in the three views that show stations: a blue box in the scene, the highlighted row of the station table, a thick blue frame in the schematic.](../images/screens/ch16_schematic_tab.png)
 
 ## Several operators
 
@@ -676,7 +682,10 @@ the plan gave up on its crate and took a fallback too.
 - **The schematic** waited for Vello, which never came. Lyon's release came on 10
   November (thirty-three days), and on 12 November, with no sign of a port of
   `bevy_vello`, Chapter 9 drew the symbols as meshes through a loader of its own over
-  `usvg`, which does not depend on Bevy. The piece is not built yet.
+  `usvg`, which does not depend on Bevy, and the piece was built the same day, behind
+  the feature `schematic`. The copied loader is 664 of its 2,330 lines. Should
+  `bevy_vello` be released for Bevy 0.20 before this edition is printed, the plan
+  reconsiders the choice.
 
 The trade in one sentence: hand-built code is yours to keep current; a crate is someone
 else's, and you wait for it. The tool waited for nothing it needed, because every
@@ -794,13 +803,14 @@ every Rust file of the crate, its tests and examples included, counted the way V
 
 | Crate | Contents | Chapters | Lines |
 |---|---|---|---|
-| `twin2-commands` | commands, roles, control, the authority, the desk, alarms, the local user | 5, 6, 14 | 1,062 |
-| `twin2-workbench` | the dock, views, inspector, trends, dialogs, languages, shortcuts, the recording view | 1, 2, 5, 15 | 3,795 |
-| `twin2-viz-extras` | touch camera, CAD loaders and models, highlight, picking, two looks, the view configuration; flows and outlines behind features | 4, 7, 10, 12, 13 | 5,077 |
-| `twin2-net` | replication rules, identities, server, client | 14 | 801 |
-| `twin2-studio` | the window, the headless authority, command lines, BRP, the console, two programs that measure | 6, 13, 15 | 1,848 |
+| `twin2-commands` | commands, roles, control, the authority, the desk, alarms, the local user | 5, 6, 15 | 1,062 |
+| `twin2-workbench` | the dock, views, inspector, trends, dialogs, languages, shortcuts, the recording view, the schematic's tab | 1, 2, 5, 9, 16 | 3,939 |
+| `twin2-viz-extras` | touch camera, CAD loaders and models, highlight, picking, two looks, the view configuration; flows and outlines behind features | 4, 7, 10, 12, 13 | 5,107 |
+| `twin2-schematic` | drawings related to the model, Chapter 9's symbol loader, outline labels, the camera, picking (feature `schematic`) | 8, 9 | 2,330 |
+| `twin2-net` | replication rules, identities, server, client | 15 | 801 |
+| `twin2-studio` | the window, the headless authority, command lines, BRP, the console, two programs that measure | 6, 13, 16 | 1,848 |
 
-Together, 12,583 lines and 27 tests, beside Volume 2's 38,000. Three
+Together, 15,087 lines and 34 tests, beside Volume 2's 38,000. Three
 rules kept the work small where it could be.
 
 - **Volume 2's twin is used as released.** Every piece goes beside it, as a plugin, a
@@ -811,8 +821,8 @@ rules kept the work small where it could be.
   it.** The chapter crates teach with small examples; the twin's crates keep what the
   tool needs, and each chapter's last section shows the tool's version.
 - **No piece needs a crate that might miss a Bevy release, unless the piece is
-  optional.** The schematic is missing today, and the outlines and the flows are left
-  out of the measured build; the tool runs without them. A crate that misses the cutoff takes its piece out of the
+  optional.** The schematic, the outlines and the flows are left out of the measured
+  build; the tool runs without them. A crate that misses the cutoff takes its piece out of the
   tool, not the tool out of the book.
 
 This chapter is preliminary, like Volume 2's capstone, and follows the chapters the
@@ -823,12 +833,12 @@ and every test and program of the workspace run again.
 
 ## What the capstone leaves out
 
-- **The waiting piece:** the schematic (Chapters 8 and 9); the optional ones, the
-  node-graph editor of Chapter 3, the site map of Chapter 11 and the scanned hall of
-  Chapter 13; and the path-traced still of Chapter 13, which needs its camera and
-  plugins before the app is built. The particles of Chapter 12 are in the tool only
-  when it is built with `--features particles`, and the outlines of Chapter 10 with
-  `--features outlines`.
+- **The optional pieces not built:** the node-graph editor of Chapter 3, the site map
+  of Chapter 11 and the scanned hall of Chapter 13; and the path-traced still of Chapter
+  13, which needs its camera and plugins before the app is built. The particles of
+  Chapter 12 are in the tool only when it is built with `--features particles`, the
+  outlines of Chapter 10 with `--features outlines`, and the schematic of Chapters 8
+  and 9 with `--features schematic`.
 - **A real-time ray-traced look.** Chapter 14 runs the hall with Solari's real-time
   lighting and MetalFX ray reconstruction, as a preview on an unreleased Bevy. The tool
   stays on Bevy 0.20; its presentation look can gain the real-time one, from Chapter
@@ -882,7 +892,7 @@ and every test and program of the workspace run again.
 
 ## Summary
 
-- The engineering tool is five crates beside Volume 2's twin, on a tagged release
+- The engineering tool is six crates beside Volume 2's twin, on a tagged release
   that they use unchanged, in a workspace of their own whose dependencies point into
   an export of the tag.
 - Volume 2's refactorings decided the work: the view as a plugin group let the tool

@@ -67,4 +67,8 @@ particles = ["dep:bevy_hanabi", "twin2-viz-extras/particles"]
 # Chapter 10's boxes. Off by default, like the flows: the measured build
 # leaves them out.
 outlines = ["dep:bevy_mod_outline", "twin2-viz-extras/outlines"]
+# The schematic: the line as a 2D drawing in a tab of the workbench, with
+# lyon shapes and SVG symbols (Chapters 8 and 9). Off by default, like the
+# flows and the outlines: the measured build leaves it out.
+schematic = ["twin2-workbench/schematic"]
 screenshots = ["bevy/bevy_ci_testing"]

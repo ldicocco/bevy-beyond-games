@@ -1681,15 +1681,220 @@ dimension labels and the notes, while the stations' names, which are Chapter 8's
 
 ## The twin, version 2
 
-The twin's schematic, `twin2-schematic`, is planned for this chapter and the previous
-one (plan, Sections 9.5 and 9.7): Chapter 8's shapes on the line's stations and
-conveyors, and this chapter's symbols and annotations. The view configuration of
-Chapter 7, which already names a model file per station type, names a symbol file per
-type too, so that a new symbol is a data change, hot reloaded. Symbols are loaded
-monochrome and tinted through their materials, their parts turn while their station
-works, and the annotations are the stations' names, their figures and the dimensions
-between them, in meters from the line's layout. It is not built yet; Chapter 16 says
-where it stands.
+The twin's schematic, `twin2-schematic`, is the piece Chapters 8 and 9 planned together:
+Chapter 8's shapes for the line and this chapter's symbols and annotations, in a tab of
+the workbench. It was built on 12 November, the day this chapter stopped waiting for
+Vello, behind a cargo feature, `schematic`, which the engineering tool leaves off by
+default, as it does the particles and the outlines, so that Chapter 16's measured build
+is unchanged:
+
+```sh
+cargo run -p twin2-schematic --example twin2_schematic -- --demo
+cargo run -p twin2-studio --features schematic
+```
+
+The first command, from `volume-3/code/twin/`, runs the twin with nothing but the
+schematic; the second, the engineering tool with it in a tab. The crate copies this
+chapter's loader, as the twin's workspace copies Chapter 7's: without the parsed tree,
+since the twin rasterizes nothing, and with one addition, since render layers are not
+inherited: a symbol's meshes take their symbol's layers and pickability.
+
+### Drawings beside the model
+
+Chapter 8 put each shape on the model's own entity, so that the shape *was* the
+station. In the twin that cannot work. Volume 2's view gives every station a transform
+at its footprint in the hall, and every belt and part meshes and transforms of their
+own in 3D, and an entity has one transform. So each drawing is an entity of its own,
+one relationship away from what it stands for:
+
+```rust
+/// A drawing of the schematic, and the model entity it stands for: one
+/// relationship away, since the model entity's transform is the 3D view's.
+#[derive(Component, Debug)]
+#[relationship(relationship_target = Drawings)]
+pub struct DrawingOf(pub Entity);
+
+/// On a station or a belt: its drawings, kept by Bevy, and despawned with
+/// it (`linked_spawn`).
+#[derive(Component, Debug)]
+#[relationship_target(relationship = DrawingOf, linked_spawn)]
+pub struct Drawings(Vec<Entity>);
+
+impl Drawings {
+    pub fn entities(&self) -> &[Entity] {
+        &self.0
+    }
+}
+```
+
+Systems draw every station and belt that has no `Drawings` yet, at 40 units to the meter
+of the line's layout: the hall's x is the drawing's x, and its z, across the hall, is
+the drawing's y, downward. The relationship keeps what Chapter 8 wanted from shapes on
+the model: a drawing despawns with its station (`linked_spawn`), the systems that recolor
+and rebuild read the model through `DrawingOf`, and a click maps back to the station in
+one step:
+
+```rust
+/// A click on a station's drawing, its symbol included, selects that
+/// station alone, for every view: the `Selected` marker that Chapter 10's
+/// highlight reads, and Volume 2's `SelectedStation`. The click stops
+/// here; a click on the background reaches the window, which clears.
+fn click_station(
+    mut click: On<PointerClick>,
+    drawings: Query<&DrawingOf, With<StationDrawing>>,
+    marked: Query<Entity, With<Selected>>,
+    mut primary: ResMut<SelectedStation>,
+    mut commands: Commands,
+) {
+    let Ok(of) = drawings.get(click.entity) else {
+        return;
+    };
+    click.propagate(false);
+    if click.button != PointerButton::Primary {
+        return;
+    }
+    for entity in &marked {
+        if entity != of.0 {
+            commands.entity(entity).remove::<Selected>();
+        }
+    }
+    commands.entity(of.0).insert(Selected);
+    primary.0 = Some(of.0);
+}
+```
+
+The click sets Chapter 10's `Selected` marker and Volume 2's `SelectedStation`, so the
+scene, the station table and the inspector follow, and a selection made in any of them
+thickens the station's frame in the schematic. Recoloring is Chapter 8's: a status
+change writes the body's material, and a test checks that nothing is tessellated and that
+a breakdown turns the symbol red through its materials too.
+
+### Symbols from the view configuration
+
+The view configuration of Chapter 7 names a model file per station type; it now names a
+symbol file per type too:
+
+```toml
+# A symbol per station type for the schematic (Volume 3, Chapter 9), drawn
+# for the book as line art in one ink: the schematic loads them monochrome
+# and colors each with a material of its own. Paths are relative to this
+# file. A group whose id starts with `part-` turns while its station works:
+# the saw's blade and the washer's fan.
+[symbols]
+saw = "../symbols/saw.svg"
+mill = "../symbols/mill.svg"
+drill = "../symbols/drill.svg"
+wash = "../symbols/wash.svg"
+inspect = "../symbols/inspect.svg"
+```
+
+A new symbol is a change of data, hot reloaded like the models. The symbols load
+monochrome, are inked or red as in the annotated line, and their parts turn at half a
+turn per second of wall-clock time while their station works, whatever the twin's speed:
+at 60 times real time, a turning blade at the simulation's pace would only flicker.
+
+### Annotations
+
+Each station shows its name and its utilization, "67.3 % busy", as outline labels; the
+utilization is formatted at most once a second of wall-clock time and rebuilt only when
+its text changes, which keeps the twin's labels within the cost the chapter measured.
+Each belt gets a dimension between the centers of its stations, "7.00 m" on line 1, from
+the layout. The program `twin2_schematic` adds a legend of the status colors in Bevy UI;
+in the workbench, the station table says the same in words.
+
+### One more camera in the window
+
+The schematic has its own render layer, 3, and its own 2D camera, drawn after the 3D
+view and before the workbench's egui. Fitting it to the tab is Chapter 2's
+`fit_scene_camera` again, for a `SchematicTab`. Two cameras with viewports in one window
+held a surprise. They share the window's textures, and only the first camera of a frame
+clears them, all of them, whatever its viewport. And a camera with a viewport that
+renders second gets no multisample writeback by default (`MsaaWriteback::Auto` writes
+back only for a full-window camera), so its multisampled pass replaced what the 3D view
+had drawn. The symbol sheet's two 2D cameras showed nothing of the kind; a 2D camera
+after a 3D one did. The schematic's camera therefore writes back always, clears to
+transparent, and draws its own sheet of paper:
+
+```rust
+/// The schematic's camera.
+#[derive(Component, Debug)]
+pub struct TwinSchematicCamera;
+
+/// Until the user pans or zooms, the view fits the whole line, and fits it
+/// again when its viewport changes size.
+#[derive(Resource, Debug, Default)]
+pub struct SchematicView {
+    pub moved: bool,
+    fitted: Option<(Vec2, Rect)>,
+}
+
+fn spawn_camera(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+) {
+    commands.spawn((
+        Name::new("Schematic camera"),
+        TwinSchematicCamera,
+        Camera2d,
+        Camera {
+            // After the 3D view (0), before the workbench's egui (2).
+            order: 1,
+            // Keep what the 3D camera drew in the shared texture.
+            msaa_writeback: MsaaWriteback::Always,
+            // Where it clears first, the workbench's egui draws the
+            // texture over the window: transparent outside the paper.
+            clear_color: ClearColorConfig::Custom(Color::NONE),
+            ..default()
+        },
+        Msaa::Sample4,
+        on_schematic(),
+        // Mesh picking casts rays only from cameras with this marker.
+        MeshPickingCamera,
+    ));
+    // The paper: far larger than any view the zoom allows, below the rest.
+    commands.spawn((
+        Name::new("Schematic sheet"),
+        Mesh2d(meshes.add(Rectangle::new(200_000.0, 200_000.0))),
+        MeshMaterial2d(materials.add(PAPER)),
+        Transform::from_xyz(0.0, 0.0, -10.0),
+        on_schematic(),
+    ));
+}
+```
+
+The twin picks stations in 3D by their colliders (Chapter 10), and mesh picking would make
+every 3D mesh pickable a second time. The schematic's plugin therefore restricts mesh
+picking to what carries a marker, its camera and its shapes:
+
+```rust
+/// The drawing with its camera, input and picking. Mesh picking sees only
+/// what carries a marker: the schematic's camera and shapes, not the 3D
+/// view's meshes, which the twin picks by their colliders (Chapter 10).
+pub struct SchematicPlugin;
+
+impl Plugin for SchematicPlugin {
+    fn build(&self, app: &mut App) {
+        if !app.is_plugin_added::<MeshPickingPlugin>() {
+            app.add_plugins(MeshPickingPlugin);
+        }
+        app.insert_resource(MeshPickingSettings {
+            require_markers: true,
+            ..default()
+        })
+        .init_resource::<PointerGate>()
+        .add_plugins((SchematicDrawingPlugin, camera::SchematicCameraPlugin));
+    }
+}
+```
+
+![The twin's schematic of line 1 at 03:30 of simulated time, at ten times real time: five stations seven meters apart, with dimension lines along the top. The Saw is blocked, ochre, with all four places of its belt filled; the Mill is down, its body and its symbol red; the Drill and the Wash work, green; Inspect is starved, gray. Each station shows its utilization below, from 51.1 % at Inspect to 92.1 % at the Mill. The Wash is selected by the demo's click, with a thick blue frame, and a legend of the status colors stands in the lower left corner.](../images/screens/ch09_twin_schematic.png)
+
+Five tests, on line 1 loaded as Volume 2 loads it, pin the piece down: every station and
+belt is drawn, with only the blade and the fan as parts; a status change recolors without
+a new mesh; a change of a belt's load rebuilds only its slots, and only when the count
+changes; every station type of the view configuration has a symbol that loads with no
+approximation; and a click on a symbol selects its station.
 
 ## Vello, when it comes
 

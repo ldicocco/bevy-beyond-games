@@ -28,6 +28,10 @@ pub fn show(view: View, ui: &mut egui::Ui, world: &mut World) {
         View::Signals => signals(ui, world),
         View::Desk => desk(ui, world),
         View::Recording => crate::timeline::recording_view(ui, world),
+        #[cfg(feature = "schematic")]
+        View::Schematic => schematic(ui, world),
+        #[cfg(not(feature = "schematic"))]
+        View::Schematic => {}
         #[cfg(feature = "dev-tools")]
         View::Developer => crate::inspector::developer_tab(world, ui),
         #[cfg(not(feature = "dev-tools"))]
@@ -80,6 +84,30 @@ fn scene(ui: &mut egui::Ui, world: &mut World) {
     world.resource_mut::<PointerGate>().open = response.hovered();
 }
 // ANCHOR_END: scene
+
+// ANCHOR: schematic
+/// Where the schematic is, from the last egui pass, and whether the pointer
+/// is over it: as the scene's tab, for the schematic's camera.
+#[cfg(feature = "schematic")]
+#[derive(Resource, Default)]
+pub struct SchematicTab {
+    pub rect: Option<egui::Rect>,
+    pub pixels_per_point: f32,
+    pub hovered: bool,
+}
+
+/// Claims the rest of the tab for the schematic, as `scene` does for the 3D
+/// view.
+#[cfg(feature = "schematic")]
+fn schematic(ui: &mut egui::Ui, world: &mut World) {
+    let rect = ui.available_rect_before_wrap();
+    let response = ui.allocate_rect(rect, egui::Sense::click_and_drag());
+    let mut tab = world.resource_mut::<SchematicTab>();
+    tab.rect = Some(rect);
+    tab.pixels_per_point = ui.ctx().pixels_per_point();
+    tab.hovered = response.hovered();
+}
+// ANCHOR_END: schematic
 
 struct StationRow {
     entity: Entity,

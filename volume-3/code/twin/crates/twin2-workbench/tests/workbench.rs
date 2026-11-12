@@ -53,9 +53,9 @@ fn a_layout_survives_a_round_trip_and_unknown_views() {
     assert!(restored.dropped.is_empty());
 
     // A layout from a later version, with a view this one does not know.
-    let later = text.replace("Signals", "Schematic");
+    let later = text.replace("Signals", "SiteMap");
     let restored = from_ron(&later).unwrap();
-    assert_eq!(restored.dropped, ["Schematic"]);
+    assert_eq!(restored.dropped, ["SiteMap"]);
     assert!(restored.dock.find_tab(&View::Signals).is_none());
     assert!(restored.dock.find_tab(&View::Scene).is_some());
 
@@ -145,4 +145,29 @@ fn scenarios_are_named_by_their_file_in_the_folder() {
     );
     assert!(scenario_name(Path::new("elsewhere/shift-2.scn.ron"), folder).is_err());
     assert!(scenario_name(Path::new("scenarios/.scn.ron"), folder).is_err());
+}
+
+/// In builds with the schematic, it starts in front of the trends, below
+/// the scene; the role's default layout itself does not change.
+#[cfg(feature = "schematic")]
+#[test]
+fn the_schematic_starts_beside_the_trends() {
+    use twin2_workbench::layout::starting_layout;
+    for role in [Role::Viewer, Role::Operator, Role::Engineer] {
+        let dock = starting_layout(role);
+        let schematic = dock.find_tab(&View::Schematic).expect("no schematic");
+        let trends = dock.find_tab(&View::Trends).expect("no trends");
+        assert_eq!(schematic.node_path(), trends.node_path());
+        assert!(default_layout(role).find_tab(&View::Schematic).is_none());
+    }
+}
+
+/// A view this build leaves out, such as the schematic without its feature,
+/// is dropped from a layout like an unknown one.
+#[cfg(not(feature = "schematic"))]
+#[test]
+fn a_view_this_build_leaves_out_is_dropped() {
+    let text = to_ron(&default_layout(Role::Engineer)).unwrap();
+    let restored = from_ron(&text.replace("Signals", "Schematic")).unwrap();
+    assert_eq!(restored.dropped, ["Schematic"]);
 }

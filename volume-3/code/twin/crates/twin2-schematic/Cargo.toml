@@ -1,0 +1,36 @@
+[package]
+name = "twin2-schematic"
+description = "The twin as an engineering tool: the 2D schematic, with lyon shapes and SVG symbols (Volume 3, Chapters 8 and 9)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+twin2-core = { workspace = true }
+# The selection Volume 2's views read.
+twin2-viz = { workspace = true }
+# The view configuration (symbols per station type), the selection markers,
+# the status colors and the pointer gate of this volume's view.
+twin2-viz-extras = { workspace = true }
+# ANCHOR: crates
+# Shapes as entities (Chapter 8): 0.18 is the release line for Bevy 0.20.
+bevy_prototype_lyon = "0.18.0"
+# Chapter 9's symbol loader parses SVG with usvg, which turns text into
+# outlines too; no system fonts, the book's font is compiled in.
+usvg = { version = "0.50.0", default-features = false, features = ["text"] }
+# ANCHOR_END: crates
+thiserror = "2.0"
+serde = { workspace = true }
+
+[dev-dependencies]
+# The example's twin: the plant from its files, with its rules and a local
+# user.
+twin2-scenarios = { workspace = true }
+twin2-control = { workspace = true }
+twin2-commands = { workspace = true }
+
+[features]
+screenshots = ["bevy/bevy_ci_testing"]

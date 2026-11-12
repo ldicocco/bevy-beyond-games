@@ -430,21 +430,30 @@ tessellated.
 
 ## The twin, version 2
 
-The twin's schematic, `twin2-schematic`, is planned as a crate beside Volume 2's, for
-this chapter and the next (plan, Sections 9.5 and 9.7). This chapter settles how its
-lyon half works, and it is the design of `src/schematic.rs`: the shapes go on the
-model's station and conveyor entities, added by `Added` systems, so that picking a
-shape picks the station and the selection is the one Chapter 10's 3D view shows;
-colors that follow the model, a status or a sensor's quality, go through materials of
-the elements' own; geometry is rebuilt only when it changes. Positions come from the
-layout in the line's configuration (Volume 2, Chapter 1), and parts from the
-`Transform` the transport writes in both modes, so that the schematic is a top view of
-the same positions; sensors come from the signal layer (Volume 2, Chapter 6).
+The twin's schematic, `twin2-schematic`, is a crate beside Volume 2's for this chapter
+and the next (plan, Sections 9.5 and 9.7), built on 12 November behind a cargo feature,
+`schematic`. Its lyon half is this chapter's design: colors that follow the model go
+through materials of the elements' own, geometry is rebuilt only when it changes, and
+belts get hit areas wider than their lines. Positions come from the layout in the line's
+configuration (Volume 2, Chapter 1).
 
-It is not built yet. Its other half, the symbols and annotations, is Chapter 9's, whose
-symbols are meshes from SVG files, tessellated by lyon as these shapes are, so that both
-halves sort, pick and recolor alike. The engineering tool of Chapter 16 runs without the
-schematic, as an optional piece.
+One part of the design did not survive the twin. This chapter put each shape on the
+model's own entity, so that picking the shape picked the station. A station of Volume
+2's twin already has a transform, at its footprint in the hall, which its 3D models
+hang below, and an entity has one transform; so in the twin each drawing is an entity of
+its own, related to its station or belt, and a click maps back in one step (Chapter 9).
+The drawing reads the model and never writes it. A belt's filled slots follow its load,
+and are rebuilt only when the number of parts on it changes:
+
+```rust
+{{#include ../../code/twin/crates/twin2-schematic/src/draw.rs:rebuild}}
+```
+
+A belt's load changes many times a minute at the twin's speeds, and its count much less
+often, so the check keeps lyon's tessellations to the frames that need them. The
+schematic does not draw the parts themselves or the line's sensors yet; Exercise 3 shows
+how the parts would go. Chapter 9's section on the twin shows the whole piece, with its
+symbols and annotations.
 
 ## When not to use lyon
 

@@ -38,6 +38,16 @@ pub fn default_layout(role: Role) -> DockState<View> {
 }
 // ANCHOR_END: default_layout
 
+/// The role's default layout with the views this build adds: in builds
+/// with `schematic`, the schematic in front of the trends, below the scene.
+pub fn starting_layout(role: Role) -> DockState<View> {
+    let mut dock = default_layout(role);
+    if View::Schematic.available() {
+        add_view(&mut dock, View::Schematic);
+    }
+    dock
+}
+
 /// A view as a layout file names it: one this version does not know is
 /// `Unknown`, not an error.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -122,7 +132,7 @@ pub fn add_view(dock: &mut DockState<View>, view: View) {
         View::Alarms => Some(View::Signals),
         View::Signals => Some(View::Alarms),
         View::Trends => Some(View::Desk),
-        View::Desk | View::Recording => Some(View::Trends),
+        View::Desk | View::Recording | View::Schematic => Some(View::Trends),
     };
     match neighbor.and_then(|n| dock.find_tab(&n)) {
         Some(path) => {

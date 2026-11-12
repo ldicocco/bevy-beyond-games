@@ -1,0 +1,122 @@
+//! Labels as glyph outlines (Chapter 9's `OutlineText`, copied): usvg lays
+//! the text out with the book's font and turns the glyphs into paths, and
+//! the symbol loader's tessellation fills them, so a label is as sharp at
+//! any zoom as the drawing around it.
+
+use std::sync::Arc;
+
+use bevy::prelude::*;
+use bevy::sprite_render::{ColorMaterial, MeshMaterial2d};
+
+use crate::svg::{self, SymbolSettings};
+use crate::{BookFonts, FONT_FAMILY};
+
+/// A label drawn as glyph outlines, rebuilt whenever it changes.
+#[derive(Component, Clone, Debug)]
+#[require(Mesh2d, Transform, Visibility)]
+pub struct OutlineText {
+    pub text: String,
+    /// The font size, in world units.
+    pub size: f32,
+    /// Horizontal anchor: -0.5 puts the text's left edge at the entity,
+    /// 0 its middle, 0.5 its right edge. Capitals are centered vertically.
+    pub anchor: f32,
+    /// The color of the label's material, which tints its white outlines.
+    pub color: Color,
+}
+
+impl OutlineText {
+    pub fn new(text: impl Into<String>, size: f32, color: Color) -> Self {
+        Self {
+            text: text.into(),
+            size,
+            anchor: 0.0,
+            color,
+        }
+    }
+}
+
+/// A one-line SVG document with the text, for usvg to lay out.
+fn label_document(text: &str, size: f32) -> String {
+    let escaped = text
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+        <text x="1" y="1" font-family="{FONT_FAMILY}" font-size="{size}">{escaped}</text>
+        </svg>"#
+    )
+}
+
+/// The label's outlines as a white mesh, anchored as the label asks.
+pub fn outline_mesh(
+    label: &OutlineText,
+    fonts: Arc<usvg::fontdb::Database>,
+) -> Option<Mesh> {
+    let document = label_document(&label.text, label.size);
+    let tree = svg::parse(document.as_bytes(), fonts).ok()?;
+    let settings = SymbolSettings {
+        tolerance: label.size * 0.0005,
+        monochrome: true,
+    };
+    let mut mesh = svg::tessellate(&tree, &settings).body;
+    let (min, max) = ink_bounds(&mesh)?;
+    let x = -min.x - (max.x - min.x) * (label.anchor + 0.5);
+    mesh.translate_by(Vec3::new(x, -0.35 * label.size, 0.0));
+    Some(mesh)
+}
+
+fn ink_bounds(mesh: &Mesh) -> Option<(Vec2, Vec2)> {
+    let positions = mesh.attribute(Mesh::ATTRIBUTE_POSITION)?.as_float3()?;
+    let mut bounds: Option<(Vec2, Vec2)> = None;
+    for p in positions {
+        let p = Vec2::new(p[0], p[1]);
+        bounds = Some(match bounds {
+            Some((min, max)) => (min.min(p), max.max(p)),
+            None => (p, p),
+        });
+    }
+    bounds
+}
+
+/// A changed label gets new outlines, and its material its color. An empty
+/// label has no outlines and keeps its old mesh, hidden.
+#[allow(clippy::type_complexity)]
+pub(crate) fn build_outline_text(
+    mut labels: Query<
+        (
+            Entity,
+            &OutlineText,
+            &mut Mesh2d,
+            &mut Visibility,
+            Option<&MeshMaterial2d<ColorMaterial>>,
+        ),
+        Changed<OutlineText>,
+    >,
+    fonts: Res<BookFonts>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+    mut commands: Commands,
+) {
+    for (entity, label, mut mesh, mut visibility, material) in &mut labels {
+        match outline_mesh(label, fonts.0.clone()) {
+            Some(outlines) => {
+                mesh.0 = meshes.add(outlines);
+                *visibility = Visibility::Inherited;
+            }
+            None => *visibility = Visibility::Hidden,
+        }
+        match material {
+            Some(material) => {
+                if let Some(mut material) = materials.get_mut(&material.0) {
+                    material.color = label.color;
+                }
+            }
+            None => {
+                let material = materials.add(label.color);
+                commands.entity(entity).insert(MeshMaterial2d(material));
+            }
+        }
+    }
+}

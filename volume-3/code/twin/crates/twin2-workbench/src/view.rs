@@ -25,11 +25,14 @@ pub enum View {
     Developer,
     /// A recording of the signals on a timeline (Chapter 16).
     Recording,
+    /// The line as a 2D drawing (feature `schematic`, Chapters 8 and 9).
+    Schematic,
 }
 
 impl View {
-    pub const ALL: [View; 9] = [
+    pub const ALL: [View; 10] = [
         View::Scene,
+        View::Schematic,
         View::Stations,
         View::Trends,
         View::Alarms,
@@ -52,12 +55,14 @@ impl View {
             View::Desk => "view-desk",
             View::Developer => "view-developer",
             View::Recording => "view-recording",
+            View::Schematic => "view-schematic",
         }
     }
 
     /// Whether this build has the view.
     pub fn available(self) -> bool {
-        self != View::Developer || cfg!(feature = "dev-tools")
+        (self != View::Developer || cfg!(feature = "dev-tools"))
+            && (self != View::Schematic || cfg!(feature = "schematic"))
     }
 }
 // ANCHOR_END: view

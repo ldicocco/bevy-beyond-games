@@ -162,9 +162,9 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
   Chapter 18 and Volume 3's Chapter 11 are partly written, each waiting for a crate in
   one or two sections; Volume 3's Chapter 14 is a preview on an unreleased Bevy. Ready:
   18 of Volume 2's 20 chapters (three with Draft boxes for runs on real hardware) and 13
-  of Volume 3's 16. Of Volume 3's twin pieces, the schematic is being built without
-  Vello (decision 42) and the optional ones wait, but for the particles and the outlines,
-  built on 2 and 12 November behind features.
+  of Volume 3's 16. Of Volume 3's twin pieces, the optional ones wait, but for the
+  particles, the outlines and the schematic, built on 2 and 12 November behind features
+  (the schematic without Vello, decision 42).
 - **Realistic rendering (decision 32, 23 October):** Volume 3's Chapter 13 became
   *Realistic Views*, written the same day up to its scans: two looks of one world on
   render layers, physical light and exposure, Bevy's atmosphere with a sun placed by
@@ -1526,6 +1526,17 @@ in crates beside Volume 2's, in a workspace of their own, `volume-3/code/twin/`
   piece: no TAA on viewports (images instead), no inactive camera with the atmosphere's
   environment light, no `SolariPlugins` beside a forward camera, and no anisotropic
   materials (Appendix C).
+- **From Chapters 8 and 9** (built on 12 November, without Vello, decision 42; Appendix C):
+  `twin2-schematic`, behind the feature `schematic` of `twin2-workbench` and
+  `twin2-studio`, off by default. Drawings are entities of their own, related to stations
+  and belts (`DrawingOf`, `Drawings` with `linked_spawn`), since a station's transform is
+  the 3D view's; Chapter 9's loader copied without the parsed tree; symbols per station
+  type from the view configuration's new `[symbols]` (`ViewConfig::symbols`,
+  `symbol_of`); render layer 3, a `Camera2d` at order 1 with `MsaaWriteback::Always`
+  and a transparent clear, a paper mesh of its own, the egui camera moved to order 2;
+  mesh picking for marked entities only (`require_markers`); the tab beside Trends and
+  Commands in `starting_layout`, with `default_layout` (Chapter 2) unchanged; box
+  selection in the 3D view starts only inside its viewport.
 - **Volume 2's crates stay as released** (decision 30). Volume 3's own settings
   (station models, symbols, a map reference, a scanned hall) go in a view
   configuration next to the line configuration. Checked on 22 October: `TwinVizPlugins`
@@ -1764,8 +1775,9 @@ Suggested order:
     `volume-2-twin-0.1.0`, Chapter 20's preliminary release (decisions 35 and 36), in a
     workspace of their own whose path dependencies point into an export of the tag
     (decision 38): `twin2-commands`, `twin2-viz-extras`, `twin2-workbench`, `twin2-net`
-    and `twin2-studio` (Section 9.7, Appendix C). Not built: the schematic of Chapters 8
-    and 9, which waited for Vello until decision 42 and is being built, and the optional ones; Chapter
+    and `twin2-studio` (Section 9.7, Appendix C). The schematic of Chapters 8
+    and 9 waited for Vello until decision 42 and was built on 12 November, behind the
+    feature `schematic`; not built: the optional ones; Chapter
     12's particles followed Hanabi's release on 2 November, in `twin2-viz-extras` behind
     a feature, and Chapter 10's outlines followed `bevy_mod_outline`'s on 12 November,
     behind another. **On 26 October** Chapter 16
@@ -1832,7 +1844,7 @@ checked against it (Section 10).
 | 5 Shortcuts and input actions | ready, on `bevy_enhanced_input` 0.27.0 | nothing (the rebinding dialog, a twin piece, is not built) | |
 | 6 Developer tooling | ready, on `bevy_mod_debugdump` 0.17.0 and Avian 0.8.0 | nothing (the schedule graphs, a twin piece, are not built) | |
 | 7 Engineering geometry | ready, with its own loaders; `bevy_obj` 0.20.0 run next to them since 26 October | only an extra: a `bevy_stl` release (no 0.20 work) would make its half of the section a program | `bevy_stl` stays described from its 0.18 release |
-| 8 Shapes as entities | ready since 12 November, on `bevy_prototype_lyon` 0.18.0 and `bevy_vector_shapes` 0.14.0 | nothing (its twin piece, the schematic, is being built with Chapter 9's, decision 42) | |
+| 8 Shapes as entities | ready since 12 November, on `bevy_prototype_lyon` 0.18.0 and `bevy_vector_shapes` 0.14.0 | nothing (its twin piece, the schematic, built on 12 November with Chapter 9's, decision 42) | |
 | 9 Symbols and annotations | ready since 12 November, without Vello (decision 42): its own SVG loader over `usvg` 0.50.0 and lyon 0.18.0, outline text, `resvg` 0.50.0 | nothing; a `bevy_vello` release for 0.20 before publishing means reconsidering the chapter (decision 42) | |
 | 10 Selection and highlighting | ready since 12 November: the outline section and `ch10_outline_modes` on `bevy_mod_outline` 0.14.0 | nothing | |
 | 11 Maps, grids and large worlds | written but for two sections | `big_space` (0.14.0-rc.0 on Bevy's rc.2, draft #83) and `bevy_slippy_tiles` (no 0.20 work), for its half of the map tiles and `ch11_site_map` | a section whose crate is still missing at the spring cutoff is dropped |
@@ -1840,7 +1852,7 @@ checked against it (Section 10).
 | 13 Realistic views | ready; the scanned hall on `bevy_gaussian_splatting` 9.0.0, with a stand-in scan | nothing (its twin pieces, the path-traced still and the scanned hall, are not built) | |
 | 14 Real-time ray tracing: a preview | written in full as a preview (decision 40), on Bevy at pull request #26306 (`1d8c5af`), in its own workspace | Bevy 0.21, to move to it and rerun the measurements and images; whether 0.21 has the denoiser is open (the pull request has no review, and `metalfx_wgpu` needs a crates.io release) | open |
 | 15 Multi-user tools | ready, on `bevy_replicon` 0.45.4 with `bevy_replicon_renet2` 1.0.0, lightyear 0.31.0 as the comparison | nothing | |
-| 16 Capstone | preliminary (decision 39, 26 October) | the spring cutoff, then a revision: the schematic (Chapters 8 and 9), any optional piece built, any crate update, the piece-by-piece line counts (from 26 October) | |
+| 16 Capstone | preliminary (decision 39, 26 October) | the spring cutoff, then a revision: any optional piece built, any crate update, the piece-by-piece line counts (from 26 October) | |
 
 **The twin pieces** of the written chapters were built on 25 October, on
 `volume-2-twin-0.1.0` (decision 36), the release Chapter 20's preliminary version
@@ -1851,8 +1863,9 @@ describes, in `volume-3/code/twin/` (decision 38; Section 10.1, step 10; Appendi
 listing. Chapter 12's particles followed on 2 November, after Hanabi's release, in
 `twin2-viz-extras` behind the feature `particles`, and Chapter 10's outlines on 12
 November, after `bevy_mod_outline`'s release, behind the feature `outlines`, with the
-studio's `--features outlines` (Appendix C). Not built: Chapters 8 and 9's schematic
-(being built since 12 November, without Vello, decision 42), Chapter 13's path-traced still and scanned hall, Chapter
+studio's `--features outlines`, and Chapters 8 and 9's schematic on 12 November, without
+Vello (decision 42), in `twin2-schematic` behind the feature `schematic` (Appendix C). Not
+built: Chapter 13's path-traced still and scanned hall, Chapter
 5's rebinding dialog, Chapter 6's schedule graphs, and the optional pieces of Chapters 3
 and 11.
 
@@ -2268,6 +2281,66 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 12 November 2026: the twin's schematic, without Vello
+
+Built the same day as Chapter 9 (decision 42), in a new crate of the twin's workspace,
+`twin2-schematic` (2,330 lines with its example and five tests), behind a feature
+`schematic` that the engineering tool leaves off, so that Chapter 16's measured build and
+its screenshots are unchanged.
+
+- **The design point Chapter 8 left open.** Volume 2's `twin2-viz` gives every station a
+  transform at its footprint in the hall (`place_stations`) and every belt and part 3D
+  meshes and transforms (`decorate_conveyors`, `decorate_part`), so the 2D drawing cannot
+  live on the model's entities: each drawing is its own entity, `DrawingOf(model)`, with
+  `Drawings` on the model (`linked_spawn`); a changed `Placement` redraws the line. 40
+  units to the meter, x along the hall, y = -z.
+- **Drawing:** bodies of the footprint tinted through their materials (twin2-viz-extras'
+  `status_color`), frames rebuilt on selection, names and "67.3 % busy" labels as outline
+  text (rebuilt at most once a second of wall time, only when the text changes), belts
+  with arrowheads, hit areas and `capacity` slots whose fill is rebuilt only when
+  `load.len()` changes, a "7.00 m" dimension per belt, symbols from the view
+  configuration's new `[symbols]`, monochrome, ink or red while down, parts turning half
+  a turn per second of real time while working. Not drawn: parts on the belts, sensors.
+- **Camera and picking:** layer 3, `Camera2d` at order 1 (the egui camera moved from 1
+  to 2), `MsaaWriteback::Always` and a transparent clear, since viewport cameras share
+  the window's textures and only the first clears them: without writeback the schematic's
+  pass replaced the 3D view (at order 1) or the 3D view's replaced the schematic (at -1),
+  both seen in screenshots; Chapter 9's two 2D cameras did not show it. A paper mesh of
+  its own. `MeshPickingSettings { require_markers: true }` with `MeshPickingCamera` and
+  `Pickable` markers, so the 3D meshes, picked by colliders (Chapter 10), are not picked
+  twice. One gate (`PointerGate`) for both views; `drag_box` in `twin2-viz-extras` now
+  starts only inside the 3D viewport, since a Shift drag in the schematic cleared the
+  selection.
+- **Workbench and studio:** `View::Schematic` (with the feature), "Schematic" /
+  "Anlagenschema", `SchematicTab` and `fit_schematic_camera` as for the scene,
+  `starting_layout(role)` puts the tab beside Trends and Commands (Restore and Reset use
+  it; `default_layout`, included in Chapter 2, is unchanged); the round-trip test's
+  example of an unknown view became "SiteMap", and two tests were added (one per build).
+  `twin2-studio` gets `schematic = ["twin2-workbench/schematic"]`; `studio_app` is
+  unchanged, the workbench adds the plugin.
+- **Program and tests:** `twin2_schematic` (window, `--demo`, `--select`,
+  `--warmup-hours`): line 1 at 03:30, the Saw blocked with four parts, the Mill down, the
+  Wash selected by a scripted click counted from the frame its drawing exists (counting
+  from start-up missed it when loading ran long). Tests: every station and belt drawn,
+  only the blade and fan parts; a status change recolors without a new mesh; a belt's
+  load rebuilds only its slots; every station type's symbol loads with no approximation;
+  a click on a symbol selects its station (pointer events bubble only if `Window` is a
+  registered component, so the test registers it in its `MinimalPlugins` world).
+  Screenshots: `ch09_twin_schematic.png` (the program) and `ch16_schematic_tab.png` (the
+  studio built with `schematic,screenshots`, run with a fresh layout file, at frame 300).
+- **Text changed:** Chapter 9's twin section (written), Chapter 8's twin section (the
+  relationship instead of shapes on the model's entities, with `rebuild`), Chapter 2 (a
+  sentence on viewport cameras sharing textures), Chapter 16 (the note, six crates and
+  15,087 lines with 34 tests, the replacement table and the crate table, whose chapter
+  numbers still predated decision 40's renumbering and now follow it, the selection
+  section with the studio's screenshot, what waiting cost, what it leaves out), the
+  preface and README.
+- **Checks:** `cargo test` for `twin2-schematic` (5), `twin2-workbench` with and without
+  the feature (7 each), `twin2-studio` with and without, `twin2-viz-extras`; clippy
+  `-D warnings` for all of them with and without the feature; `cargo fmt --check`;
+  `run_examples.py --volume 3 --package twin2-schematic --tests` (window and tests pass);
+  `build_book.py check`.
+
 ### 12 November 2026: decision 42, Volume 3, Chapter 9 without Vello
 
 The author's direction: `bevy_vello` shows no sign of work toward Bevy 0.20 (last push 21
@@ -2278,8 +2351,8 @@ release comes. Recorded as decision 42 (Section 2), with the notes in Sections 1
 (decision 3), 5.1, 5.4, 6.2, 9.5, 9.7, 10, 10.1, 10.2 and Appendix B.
 
 - **Chapter 9 became *Symbols and Annotations*** (`09-symbols-and-annotations.md`; the
-  sketch `09-vector-scenes-with-vello.md` is gone), written in full: 5,150 words of
-  prose. Crate `ch09-symbols` (2,204 lines with programs and tests): `svg` (an asset
+  sketch `09-vector-scenes-with-vello.md` is gone), written in full: 6,056 words of
+  prose with its twin section. Crate `ch09-symbols` (2,204 lines with programs and tests): `svg` (an asset
   loader of its own over `usvg` 0.50.0, released 11 November, without default features
   and with the book's font, Fira Mono, compiled in; lyon's tessellator through
   `bevy_prototype_lyon`'s `tess`; groups named `part-*` become parts centered on their
@@ -2323,9 +2396,7 @@ release comes. Recorded as decision 42 (Section 2), with the notes in Sections 1
   note, the replacement table, the selection section, what waiting cost; the schematic is
   not built yet); Part II's introduction, the preface, the volume's README; Volume 1's
   Appendix E, whose sentence on Volume 3's schematic named Vello (Volume 1 rebuilt).
-- **Not done yet:** the twin's schematic, `twin2-schematic`, with a workbench tab behind a
-  feature `schematic`, is being built; Chapter 9's twin section describes its plan, and
-  Chapters 8, 9 and 16 change again when it is built. Volume 3's PDF is not rebuilt yet.
+- **The twin's schematic** followed the same day (the entry above).
 - **Checks:** `run_examples.py --volume 3 --only ch09 --package ch09-symbols --tests`
   (three programs, six tests, pass); `cargo clippy -D warnings` clean (one
   `type_complexity` allowed); `cargo fmt --check`; `build_book.py check`.

@@ -547,10 +547,19 @@ fn drag_box(
     mut commands: Commands,
 ) {
     let cursor = window.cursor_position();
+    // The gate may be open for another view of the workbench (the
+    // schematic's tab): a box starts only over the 3D view.
+    let in_view = |at: Vec2| {
+        camera
+            .0
+            .logical_viewport_rect()
+            .is_none_or(|rect| rect.contains(at))
+    };
     if buttons.just_pressed(MouseButton::Left)
         && boxes(&keys)
         && gate.open
         && let Some(at) = cursor
+        && in_view(at)
     {
         drag.start = Some(at);
         drag.end = at;

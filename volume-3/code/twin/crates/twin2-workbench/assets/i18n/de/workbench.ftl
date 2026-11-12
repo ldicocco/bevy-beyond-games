@@ -12,6 +12,7 @@ view-signals = Signale
 view-desk = Befehle
 view-developer = Entwicklung
 view-recording = Aufzeichnung
+view-schematic = Anlagenschema
 
 ## Stationen
 

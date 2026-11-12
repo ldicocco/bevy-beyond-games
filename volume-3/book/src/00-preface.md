@@ -129,9 +129,9 @@ Two sections of Chapter 11 wait for crates that had no Bevy 0.20 release when th
 edition was produced (large worlds and map tiles); each of their sketches names a
 fallback.
 The pieces of the twin are built, on Volume 2's preliminary release
-`volume-2-twin-0.1.0`, except the schematic, which waits for Chapter 9's crate, and the
-optional ones (the scanned hall, the node-graph editor, the site map); the particles
-and the outlines, also optional, are built behind cargo features. The capstone assembles
+`volume-2-twin-0.1.0`, except the optional ones (the scanned hall, the node-graph
+editor, the site map); the particles, the outlines and the schematic are built behind
+cargo features. The capstone assembles
 them as they are, and is revised after the cutoff.
 
 ## Conventions

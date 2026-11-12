@@ -37,7 +37,8 @@ section uses `bevy_ecs_tilemap` 0.20.0, released on 21 October; its sections on
 released for Bevy 0.20 (lyon on 10 November). Chapter 9 loads SVG symbols with its own
 loader over `usvg` and lyon's tessellator, and rasterizes with `resvg` (both 0.50, which
 do not depend on Bevy), because `bevy_vello`, the vector renderer the plan had chosen,
-had no Bevy 0.20 release; it describes `bevy_vello` from its last release. Chapter 10 picks Chapter 7's models by
+had no Bevy 0.20 release; it describes `bevy_vello` from its last release. The twin's
+schematic uses the same loader, behind the feature `schematic` of `twin2-studio`. Chapter 10 picks Chapter 7's models by
 their triangles and by Avian's colliders, and highlights them with gizmos and materials
 and with outlines from `bevy_mod_outline` 0.14, released for Bevy 0.20 on 7 November.
 Chapter 13 uses Bevy for physical
@@ -57,7 +58,7 @@ The code is a Cargo workspace of its own in [`code/`](code/): one crate per chap
 into an engineering tool are a second workspace, [`code/twin/`](code/twin/), on a tagged
 release of Volume 2's `twin2-*` crates, the first of which is `volume-2-twin-0.1.0`
 (Volume 2, Chapter 20, preliminary): `twin2-commands`, `twin2-workbench`,
-`twin2-viz-extras`, `twin2-net` and `twin2-studio`. They never build against Volume 2's
+`twin2-viz-extras`, `twin2-schematic`, `twin2-net` and `twin2-studio`. They never build against Volume 2's
 working tree: `python3 tools/twin_release.py` exports the release once, then
 `cargo run -p twin2-studio` in `volume-3/code/twin/` runs the engineering tool. Chapter
 14's preview is a third workspace, [`code/preview/`](code/preview/), with Bevy pinned to
