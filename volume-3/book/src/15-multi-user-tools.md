@@ -881,9 +881,6 @@ authority: if the server stops, the clients stop with it.
   panel can say *applied* while the world still shows the old state.
 - **A lightyear receiver read at the wrong time.** Order systems that read
   `MessageReceiver` after `MessageSystems::Receive`; it is cleared every frame.
-- **Features turned on by a direct dependency.** `bevy_quinnet` with its default features
-  switches on `recv_channels` for the backend as well, and the client then drops every
-  message on channels it did not configure. Match the backend's features.
 - **Counters that stay at zero.** Insert `ClientReplicationStats` yourself.
 
 ## Summary

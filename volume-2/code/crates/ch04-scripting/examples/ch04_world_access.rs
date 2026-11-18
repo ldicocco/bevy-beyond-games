@@ -1,15 +1,15 @@
 // harness: headless
-//! What a script may touch: one Lua script, run once as a tool with the
-//! default plugins of `bevy_mod_scripting`, and once with the configuration
-//! for rules.
+//! What a script may touch: one tool script in Lua and one in Rune, run once
+//! with the default plugins of `bevy_mod_scripting`, and once with the
+//! configuration for rules.
 //!
 //! The tool finds every station through reflection and shortens its cycle
 //! time: Volume 1, Chapter 15's function that edits any component, with a
-//! language around it. The rule configuration gives the same script nothing
+//! language around it. The rule configuration gives the same scripts nothing
 //! of the world.
 //!
-//! Demonstrates: `BMSPlugin`, the `world` global, reflection from a script,
-//! what the rule host removes.
+//! Demonstrates: `BMSPlugin`, the `bms` namespace and its `world`,
+//! reflection from a script, what the rule host removes.
 //!
 //! Run with: `cargo run -p ch04-scripting --example ch04_world_access`
 
@@ -22,6 +22,7 @@ use bevy_mod_scripting::core::commands::AttachScript;
 use bevy_mod_scripting::core::event::CallbackLabel;
 use bevy_mod_scripting::lua::LuaScriptingPlugin;
 use bevy_mod_scripting::prelude::BMSPlugin;
+use bevy_mod_scripting::rune::RuneScriptingPlugin;
 use bevy_mod_scripting::script::ScriptAttachment;
 use ch04_scripting::host::{
     RuleHostPlugin, RuleLanguage, RuleLog, call_script, load_rule, wait_for_rules,
@@ -36,7 +37,8 @@ struct StationParams {
 }
 // ANCHOR_END: station
 
-const SCRIPT: &str = "tools/speed_up.lua";
+const LUA: &str = "tools/speed_up.lua";
+const RUNE: &str = "tools/speed_up.rn";
 
 fn main() {
     // ANCHOR: tool
@@ -46,20 +48,26 @@ fn main() {
         .register_type::<StationParams>();
     tool.finish();
     tool.cleanup();
-    let handle = tool.world().resource::<AssetServer>().load(SCRIPT);
+    let lua = tool.world().resource::<AssetServer>().load(LUA);
     AttachScript::<LuaScriptingPlugin>::new(ScriptAttachment::StaticScript(
-        handle.clone(),
+        lua.clone(),
+    ))
+    .apply(tool.world_mut());
+    let rune = tool.world().resource::<AssetServer>().load(RUNE);
+    AttachScript::<RuneScriptingPlugin>::new(ScriptAttachment::StaticScript(
+        rune.clone(),
     ))
     .apply(tool.world_mut());
     // ANCHOR_END: tool
-    spawn_stations(tool.world_mut());
     tool.insert_resource(TimeUpdateStrategy::FixedTimesteps(0));
-    while !tool.world().resource::<AssetServer>().is_loaded(&handle) {
+    let server = |app: &App| app.world().resource::<AssetServer>().clone();
+    while !(server(&tool).is_loaded(&lua) && server(&tool).is_loaded(&rune)) {
         tool.update();
     }
-    // One more update: the scripting pipeline loads the script in PreUpdate.
+    // One more update: the scripting pipeline loads the scripts in PreUpdate.
     tool.update();
-    run(tool.world_mut(), handle);
+    run(tool.world_mut(), RuleLanguage::Lua, lua);
+    run(tool.world_mut(), RuleLanguage::Rune, rune);
 
     // ANCHOR: rule
     println!();
@@ -69,16 +77,27 @@ fn main() {
         .register_type::<StationParams>();
     rule.finish();
     rule.cleanup();
-    let handle = load_rule(rule.world_mut(), SCRIPT);
+    let lua = load_rule(rule.world_mut(), LUA);
+    let rune = load_rule(rule.world_mut(), RUNE);
     // ANCHOR_END: rule
-    spawn_stations(rule.world_mut());
     wait_for_rules(&mut rule);
-    let version = &rule.world().resource::<RuleLog>().rules[0].versions[0];
-    println!("loaded {SCRIPT}, version {:016x}", version.hash);
-    run(rule.world_mut(), handle);
+    for (path, record) in [LUA, RUNE]
+        .iter()
+        .zip(&rule.world().resource::<RuleLog>().rules)
+    {
+        println!("loaded {path}, version {:016x}", record.versions[0].hash);
+    }
+    run(rule.world_mut(), RuleLanguage::Lua, lua);
+    run(rule.world_mut(), RuleLanguage::Rune, rune);
 }
 
+/// Three stations, as the plant's engineering data has them.
 fn spawn_stations(world: &mut World) {
+    let mut old = world.query_filtered::<Entity, With<StationParams>>();
+    let old: Vec<Entity> = old.iter(world).collect();
+    for entity in old {
+        world.despawn(entity);
+    }
     for (name, cycle_s) in [("Saw", 40.0), ("Mill", 55.0), ("Drill", 45.0)] {
         world.spawn((
             Name::new(name),
@@ -90,13 +109,24 @@ fn spawn_stations(world: &mut World) {
 }
 
 // ANCHOR: run
-/// Asks the script what it can see, then lets it speed up the stations.
-fn run(world: &mut World, script: Handle<bevy_mod_scripting::asset::ScriptAsset>) {
+/// Asks the Lua script what it can see, then lets the script speed up a
+/// fresh set of stations.
+fn run(
+    world: &mut World,
+    language: RuleLanguage,
+    script: Handle<bevy_mod_scripting::asset::ScriptAsset>,
+) {
     let call = |world: &mut World, function: &str| {
         let function = CallbackLabel::new(function).expect("a valid name");
-        call_script(world, RuleLanguage::Lua, script.clone(), function, vec![])
+        call_script(world, language, script.clone(), function, vec![])
     };
+    spawn_stations(world);
+    if language == RuleLanguage::Rune {
+        println!("in Rune:");
+    }
     match call(world, "inventory") {
+        // Rune has no table of globals to count: its file has no inventory.
+        Ok(ScriptValue::Unit) if language == RuleLanguage::Rune => {}
         Ok(ScriptValue::Map(seen)) => {
             let flag = |key: &str| match seen.get(key) {
                 Some(ScriptValue::Bool(true)) => "yes",

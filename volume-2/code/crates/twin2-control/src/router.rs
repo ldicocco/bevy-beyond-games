@@ -5,7 +5,7 @@ use bevy::platform::collections::{HashMap, HashSet};
 use bevy::prelude::*;
 use bevy_mod_scripting::core::script::ScriptContexts;
 use bevy_mod_scripting::lua::LuaScriptingPlugin;
-use bevy_mod_scripting::rhai::RhaiScriptingPlugin;
+use bevy_mod_scripting::rune::RuneScriptingPlugin;
 use bevy_mod_scripting::script::ScriptAttachment;
 use iyes_progress::prelude::Progress;
 use twin2_core::prelude::*;
@@ -222,14 +222,14 @@ pub(crate) fn rules_ready(
     config: Option<Res<LineConfig>>,
     log: Res<RuleLog>,
     lua: Res<ScriptContexts<LuaScriptingPlugin>>,
-    rhai: Res<ScriptContexts<RhaiScriptingPlugin>>,
+    rune: Res<ScriptContexts<RuneScriptingPlugin>>,
 ) -> Progress {
     let Some(config) = config else {
         return false.into();
     };
     rule_files(&config)
         .iter()
-        .all(|path| log.get(path).is_some_and(|rule| settled(rule, &lua, &rhai)))
+        .all(|path| log.get(path).is_some_and(|rule| settled(rule, &lua, &rune)))
         .into()
 }
 // ANCHOR_END: rules_ready
@@ -237,7 +237,7 @@ pub(crate) fn rules_ready(
 fn settled(
     rule: &RuleFile,
     lua: &ScriptContexts<LuaScriptingPlugin>,
-    rhai: &ScriptContexts<RhaiScriptingPlugin>,
+    rune: &ScriptContexts<RuneScriptingPlugin>,
 ) -> bool {
     let attachment = ScriptAttachment::StaticScript(rule.handle.clone());
     let loaded = match rule.language {
@@ -245,7 +245,7 @@ fn settled(
             .read()
             .get_context(&attachment)
             .is_some_and(|context| context.as_loaded().is_some()),
-        RuleLanguage::Rhai => rhai
+        RuleLanguage::Rune => rune
             .read()
             .get_context(&attachment)
             .is_some_and(|context| context.as_loaded().is_some()),

@@ -108,6 +108,21 @@ the issue stays open for item 5, the only place upstream that tracks it:
 > of #281, so I'll leave this open for it, unless you'd rather track it in an issue of
 > its own and close this one.
 
+### Since then (27 October to 18 November)
+
+- **27 October:** `mfiumara` closed #280 ("Everything seems resolved here"), although
+  CPENABLE still resets to 0 on `main`. Whether to reopen it was the author's call.
+- **9 November:** another user, `frozenprocess`, opened #349, "esp32s3 (and esp32)
+  CPENABLE should not reset to 0", with an `esp-rtos` firmware that faults in
+  `rur.fcr`; item 5 is tracked upstream again without the author's doing. No reply by 18
+  November.
+- **15 November: release 0.4.0** (tag `v0.4.0`, `357b0e54`), the first after 0.3.0; it
+  contains #281 and #282, and its notes name both. On 18 November the book's workspace
+  moved from `rev = "f1b5c5d5…"` to `tag = "v0.4.0"`; the emulated runs print what they
+  did, except the boot after a reset (7146 µs instead of 7218), from #323, which
+  restarts CCOUNT on a CPU reset. CPENABLE still resets to 0 in 0.4.0, so the book
+  still sets it from the host.
+
 Drafts for <https://github.com/mikroverk/esp32sim>, read before anything was
 published. They report what Volume 2, Chapter 14 needed to run its `esp-hal` firmware in
 esp32sim; the book carries the same fixes in `volume-2/code/vendor/esp32sim/` until they

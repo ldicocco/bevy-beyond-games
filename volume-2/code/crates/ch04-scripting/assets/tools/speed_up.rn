@@ -1,0 +1,13 @@
+// The same tool in Rune, which has no globals: the world comes from the
+// `bms` namespace, and lists count from 0.
+pub fn speed_up() {
+    let world = import_namespace("bms").world;
+    let params = world.get_type_by_name("ch04_world_access::StationParams");
+    let changed = 0;
+    for result in world.query().component(params).build() {
+        let station = result[1];
+        station.mean_cycle_s = station.mean_cycle_s * 0.9;
+        changed += 1;
+    }
+    changed
+}

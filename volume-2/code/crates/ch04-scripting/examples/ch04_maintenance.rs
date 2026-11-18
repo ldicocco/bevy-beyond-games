@@ -1,5 +1,5 @@
 // harness: headless timeout=120
-//! Maintenance rules in Rhai: run to failure against preventive services, on
+//! Maintenance rules in Rune: run to failure against preventive services, on
 //! a fleet of machines whose failure rate grows with operating hours.
 //!
 //! Every rule runs on the same seeds: the n-th life of each machine, its n-th
@@ -7,7 +7,7 @@
 //! rule. The last rule has a typo in a field name, to show what the host does
 //! when a rule fails on every call.
 //!
-//! Demonstrates: rules as Rhai scripts, a rule that reads a sensor value,
+//! Demonstrates: rules as Rune scripts, a rule that reads a sensor value,
 //! the fallback to the built-in rule.
 //!
 //! Run with: `cargo run -p ch04-scripting --example ch04_maintenance`
@@ -26,10 +26,10 @@ const SEEDS: u64 = 5;
 fn rules() -> Vec<Rule<Service>> {
     vec![
         Rule::Builtin("run to failure", run_to_failure),
-        Rule::Script("rules/every_100h.rhai".to_string()),
-        Rule::Script("rules/every_150h.rhai".to_string()),
-        Rule::Script("rules/vibration.rhai".to_string()),
-        Rule::Script("rules/vibration_typo.rhai".to_string()),
+        Rule::Script("rules/every_100h.rn".to_string()),
+        Rule::Script("rules/every_150h.rn".to_string()),
+        Rule::Script("rules/vibration.rn".to_string()),
+        Rule::Script("rules/vibration_typo.rn".to_string()),
     ]
 }
 // ANCHOR_END: plan

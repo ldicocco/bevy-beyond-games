@@ -16,7 +16,7 @@ digraph G {
   subgraph cluster_control {
     label="the control: one controller per question"; fontname="Helvetica"; fontsize=11; color="#94a3b8"; style="rounded";
     builtin  [label="built-in rule\n(a Rust system)", fillcolor="#ffedd5", color="#c2410c"];
-    script   [label="rule file\n(Lua or Rhai)", fillcolor="#ffedd5", color="#c2410c"];
+    script   [label="rule file\n(Lua or Rune)", fillcolor="#ffedd5", color="#c2410c"];
     external [label="external controller\nover signals\n(Chapters 6, 13, 19)", fillcolor="#f1f5f9", color="#475569", style="rounded,filled,dashed"];
     {rank=same; builtin; script; external;}
   }

@@ -1,5 +1,5 @@
 //! The scripting host of Volume 2, Chapter 4, for the twin: rule files in
-//! Rhai or Lua, loaded as assets, called synchronously, behind a narrow door
+//! Rune or Lua, loaded as assets, called synchronously, behind a narrow door
 //! (no world, no clock, no files, no random numbers of their own, a budget
 //! per call). The chapter's crate `ch04-scripting` explains every piece.
 
@@ -17,12 +17,8 @@ use bevy_mod_scripting::core::script::ScriptContexts;
 use bevy_mod_scripting::display::WithTypeInfo;
 use bevy_mod_scripting::lua::mlua::{self, HookTriggers, VmState};
 use bevy_mod_scripting::lua::{IntoInteropError, LuaContext, LuaScriptingPlugin};
-use bevy_mod_scripting::rhai::rhai::Engine;
-use bevy_mod_scripting::rhai::rhai::packages::{
-    BasicArrayPackage, BasicMapPackage, BasicMathPackage, CorePackage, LogicPackage,
-    MoreStringPackage, Package,
-};
-use bevy_mod_scripting::rhai::{RhaiRuntime, RhaiScriptingPlugin};
+use bevy_mod_scripting::rune::RuneScriptingPlugin;
+use bevy_mod_scripting::rune::rune::runtime::budget;
 use bevy_mod_scripting::script::ScriptAttachment;
 use twin2_core::prelude::*;
 
@@ -91,31 +87,16 @@ fn reset_lua_budget(
     Ok(())
 }
 
-/// Rhai for rules: a raw engine with the packages a rule needs (no clock,
-/// no file imports), strict variables and map properties, and a budget of a
-/// million operations per call.
-pub fn rhai_for_rules() -> RhaiScriptingPlugin {
-    let mut rhai = RhaiScriptingPlugin::default();
-    rhai.scripting_plugin.runtime_initializers = vec![rhai_engine_for_rules];
-    rhai.scripting_plugin.context_initializers = vec![];
-    rhai.scripting_plugin.context_pre_handling_initializers = vec![];
-    rhai
+/// Rune for rules: its default modules have no clock, files, processes or
+/// random numbers, and the twin does not register `bevy_mod_scripting`'s
+/// core functions, so the `bms` namespace has no `world`. The budget, a
+/// million instructions per call, is set around each call (`call_rule`).
+pub fn rune_for_rules() -> RuneScriptingPlugin {
+    RuneScriptingPlugin::default()
 }
 
-fn rhai_engine_for_rules(runtime: &RhaiRuntime) -> Result<(), ScriptError> {
-    let mut engine = runtime.write();
-    *engine = Engine::new_raw();
-    engine.register_global_module(CorePackage::new().as_shared_module());
-    engine.register_global_module(LogicPackage::new().as_shared_module());
-    engine.register_global_module(BasicMathPackage::new().as_shared_module());
-    engine.register_global_module(BasicArrayPackage::new().as_shared_module());
-    engine.register_global_module(BasicMapPackage::new().as_shared_module());
-    engine.register_global_module(MoreStringPackage::new().as_shared_module());
-    engine.set_max_operations(1_000_000);
-    engine.set_strict_variables(true);
-    engine.set_fail_on_invalid_map_property(true);
-    Ok(())
-}
+/// Rune's budget per call, in virtual machine instructions.
+const RUNE_BUDGET: usize = 1_000_000;
 
 // ANCHOR: script_question
 /// A question that a rule file can answer: the function it calls, the facts
@@ -170,7 +151,7 @@ impl ScriptQuestion for Dispatch {
 impl ScriptQuestion for Service {
     const FUNCTION: &'static str = "service";
 
-    /// `service(station)`: one table (Lua) or map (Rhai) of facts.
+    /// `service(station)`: one table (Lua) or object (Rune) of facts.
     fn arguments(&self) -> Vec<ScriptValue> {
         vec![ScriptValue::Map(HashMap::from_iter([
             (
@@ -210,14 +191,14 @@ fn unexpected(value: ScriptValue, expected: &str) -> String {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuleLanguage {
     Lua,
-    Rhai,
+    Rune,
 }
 
 impl RuleLanguage {
     pub fn of(path: &str) -> Option<Self> {
         match path.rsplit_once('.')?.1 {
             "lua" => Some(Self::Lua),
-            "rhai" => Some(Self::Rhai),
+            "rn" => Some(Self::Rune),
             _ => None,
         }
     }
@@ -257,7 +238,7 @@ pub fn load_rule(world: &mut World, path: &str) -> usize {
     if let Some(index) = world.resource::<RuleLog>().index_of(path) {
         return index;
     }
-    let language = RuleLanguage::of(path).expect("a rule file ends in .lua or .rhai");
+    let language = RuleLanguage::of(path).expect("a rule file ends in .lua or .rn");
     let handle: Handle<ScriptAsset> =
         world.resource::<AssetServer>().load(path.to_string());
     let attachment = ScriptAttachment::StaticScript(handle.clone());
@@ -265,8 +246,8 @@ pub fn load_rule(world: &mut World, path: &str) -> usize {
         RuleLanguage::Lua => {
             AttachScript::<LuaScriptingPlugin>::new(attachment).apply(world)
         }
-        RuleLanguage::Rhai => {
-            AttachScript::<RhaiScriptingPlugin>::new(attachment).apply(world)
+        RuleLanguage::Rune => {
+            AttachScript::<RuneScriptingPlugin>::new(attachment).apply(world)
         }
     }
     let mut log = world.resource_mut::<RuleLog>();
@@ -298,11 +279,16 @@ pub fn call_rule<Q: ScriptQuestion>(
         )
         .with_send_errors(false)
         .apply(world),
-        RuleLanguage::Rhai => RunScriptCallback::<RhaiScriptingPlugin>::new(
-            attachment, label, arguments, false,
-        )
-        .with_send_errors(false)
-        .apply(world),
+        // The budget is the calling thread's, and the call runs on it.
+        RuleLanguage::Rune => budget::with(RUNE_BUDGET, || {
+            RunScriptCallback::<RuneScriptingPlugin>::new(
+                attachment, label, arguments, false,
+            )
+            .with_send_errors(false)
+            .apply(world)
+        })
+        .call()
+        .map_err(out_of_budget),
     };
     let value = result.map_err(|error| match error.downcast_ref::<ScriptError>() {
         Some(error) => short_message(error),
@@ -311,11 +297,24 @@ pub fn call_rule<Q: ScriptQuestion>(
     question.answer(value)
 }
 
+/// Rune stops a call that used up its budget with "Halted for unexpected
+/// reason `limited`"; the rule log says it as for Lua.
+fn out_of_budget(error: BevyError) -> BevyError {
+    if error.to_string().contains("reason `limited`") {
+        BevyError::from("the rule used up its budget of a million instructions")
+    } else {
+        error
+    }
+}
+
 /// The first line of a script error, without its wrappers. Lua's messages
-/// in `bevy_mod_scripting` 0.23 start with the Rust location of the loader;
-/// the number after it is the line in the script.
+/// start with the Rust location of the loader; the number after it is the
+/// line in the script. Rune's are a diagnostic over several lines.
 pub fn short_message(error: &ScriptError) -> String {
     let reason = WithTypeInfo::new(&error.reason).to_string();
+    if let Some(message) = rune_message(&reason) {
+        return message;
+    }
     let mut text = reason.lines().next().unwrap_or_default();
     for prefix in ["External error: ", "runtime error: "] {
         while let Some(rest) = text.strip_prefix(prefix) {
@@ -330,6 +329,36 @@ pub fn short_message(error: &ScriptError) -> String {
         return format!("line {script_line}:{message}");
     }
     text.to_string()
+}
+
+/// A Rune diagnostic in one line: `error: message`, the place as
+/// `┌─ path:line:column`, and the line of code it points at.
+fn rune_message(reason: &str) -> Option<String> {
+    let place = reason
+        .lines()
+        .find_map(|line| line.trim_start().strip_prefix("┌─ "))?;
+    let mut fields = place.rsplit(':');
+    let (_column, line) = (fields.next()?, fields.next()?);
+    let message = reason.lines().find_map(|mut text| {
+        while let Some(rest) = text.strip_prefix("External error: ") {
+            text = rest;
+        }
+        text.strip_prefix("error: ")
+    })?;
+    let mut message = message;
+    for prefix in ["Panicked: ", "External error: "] {
+        while let Some(rest) = message.strip_prefix(prefix) {
+            message = rest;
+        }
+    }
+    let code = reason.lines().find_map(|text| {
+        let (number, code) = text.split_once('│')?;
+        (number.trim() == line).then(|| code.trim())
+    });
+    Some(match code {
+        Some(code) => format!("line {line}: {message} (`{code}`)"),
+        None => format!("line {line}: {message}"),
+    })
 }
 
 /// FNV-1a over the bytes of a file.
@@ -348,8 +377,8 @@ pub fn rule_is_loaded(world: &World, rule: &RuleFile) -> bool {
             .read()
             .get_context(&attachment)
             .is_some_and(|context| context.as_loaded().is_some()),
-        RuleLanguage::Rhai => world
-            .resource::<ScriptContexts<RhaiScriptingPlugin>>()
+        RuleLanguage::Rune => world
+            .resource::<ScriptContexts<RuneScriptingPlugin>>()
             .read()
             .get_context(&attachment)
             .is_some_and(|context| context.as_loaded().is_some()),

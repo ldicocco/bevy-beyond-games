@@ -490,7 +490,7 @@ fn rules_and_rule_versions_are_saved() {
     run_hours(&mut app, 1.0);
     let line = line(&mut app);
     let recorded = RuleVersion {
-        path: "rules/edd.rhai".to_string(),
+        path: "rules/edd.rn".to_string(),
         hash: 0x1234,
         since_s: 60.0,
         refused: None,

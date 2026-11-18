@@ -14,7 +14,7 @@ programmers. Scripting moves the rules out of the binary into small files they c
 edit, in a small language, while the twin runs. Volume 1, Chapter 15 ended its tour of
 reflection with a function that read and wrote any component by name, and a remark:
 every editor, inspector and scripting bridge in the Bevy ecosystem is a more polished
-version of that function. `bevy_mod_scripting` is that bridge, for Lua and Rhai.
+version of that function. `bevy_mod_scripting` is that bridge, for Lua and Rune.
 
 Before a script can take a decision, though, there has to be a place where decisions
 are taken. In Volume 1 the station systems both model the machines and decide what
@@ -27,11 +27,11 @@ of the twin's version 2, and this chapter is where it starts.
 - why the plant and its control should be separate, and how a question-and-answer
   interface between them looks in Bevy
 - which rules of a production line are worth scripting
-- how `bevy_mod_scripting` loads Lua and Rhai scripts as assets, gives them contexts
+- how `bevy_mod_scripting` loads Lua and Rune scripts as assets, gives them contexts
   and calls them, and how to get an answer back within the same simulation step
 - how scripts reach the world through reflection, and how to keep rules away from it
 - how to keep scripted runs reproducible, and what a call into a script costs
-- what happens when a rule fails or is reloaded, and how to choose between Lua and Rhai
+- what happens when a rule fails or is reloaded, and how to choose between Lua and Rune
 
 ## Plant and control
 
@@ -166,32 +166,34 @@ time.
 
 ## Scripts as assets
 
-`bevy_mod_scripting` 0.23.0 is a family of crates behind one facade: a core with the
+`bevy_mod_scripting` 0.24.0 is a family of crates behind one facade: a core with the
 script lifecycle and the calling machinery, a bindings crate that turns reflected
 values into script values, one crate per language family (`bevy_mod_scripting_lua`
-on top of `mlua`, `bevy_mod_scripting_rhai` on top of `rhai`), and generated bindings
-for many of Bevy's own types. Each language is a cargo feature: `lua51` to `lua54`,
-`luajit`, `luajit52`, `luau`, and `rhai`. The default features are `core_functions`
-and the generated bindings (vectors, transforms, colors, time, input and more), which
-tool scripts use and rules do not, so the chapter's crate turns them off and enables
-`core_functions` alone again:
+on top of `mlua`, `bevy_mod_scripting_rune` on top of `rune`), and bindings for many
+of Bevy's own types. Each language is a cargo feature: `lua51` to `lua54`, `luajit`,
+`luajit52`, `luau`, and `rune`. Rune is new in 0.24 (12 November 2026), which removed
+the Rhai backend of earlier versions. The default features are `core_functions` and
+seven groups of bindings (ECS, input, math, time, transforms, colors and windows),
+which tool scripts use and rules do not, so the chapter's crate turns them off and
+enables `core_functions` alone again:
 
 ```toml
 {{#include ../../code/crates/ch04-scripting/Cargo.toml:crates}}
 ```
 
 The Lua plugin depends on `mlua` with its `vendored` feature: the build compiles Lua
-5.4.8 from the C sources bundled in the `lua-src` crate, so no system library is
-needed, but a C compiler is. `core_functions` registers the functions that give
-scripts the world, used in the section "What a script may touch".
+5.4.9 from the C sources bundled in the `lua-src` crate, so no system library is
+needed, but a C compiler is. Rune 0.14 is written in Rust and needs nothing more.
+`core_functions` registers the functions that give scripts the world, used in the
+section "What a script may touch".
 
 ### Plugins
 
 The crate's `BMSPlugin` is a plugin group: `ScriptFunctionsPlugin` (the `world` API
-and the core functions), `CoreScriptGlobalsPlugin` (every registered type as a global
-of scripts), `ConstructorsPlugin`, `BMSScriptingInfrastructurePlugin` (the asset
-type, the messages, the systems that run the lifecycle) and one plugin per enabled
-language, `LuaScriptingPlugin` and `RhaiScriptingPlugin`. A tool adds the group; the
+and the core functions), `CoreScriptGlobalsPlugin` (the namespaces from which scripts
+import types and functions), `ConstructorsPlugin`, `BMSScriptingInfrastructurePlugin`
+(the asset type, the messages, the systems that run the lifecycle) and one plugin per
+enabled language, `LuaScriptingPlugin` and `RuneScriptingPlugin`. A tool adds the group; the
 rule host of this chapter adds only the infrastructure and the two language plugins,
 configured for rules:
 
@@ -202,7 +204,7 @@ configured for rules:
 ### Script files are assets
 
 A script is a `ScriptAsset`: the file's bytes and its `Language`. Each language plugin
-registers a loader for its extensions (`lua` and `luau`, or `rhai`), so
+registers a loader for its extensions (`lua` and `luau`, or `rn`), so
 `asset_server.load::<ScriptAsset>("rules/edd.lua")` works like any load of Volume 1,
 Chapter 16: a handle at once, the content later, and, with Bevy's `file_watcher`
 feature (part of the volume's `dev` feature), a reload when the file changes on disk.
@@ -224,14 +226,18 @@ plant's business, not the script's:
 Attaching starts a small state machine, the crate's loading pipeline, which runs in
 `PreUpdate`. It waits until the asset is loaded, then creates a **context** for the
 script, runs the file in it, and calls the script's `on_script_loaded` function if it
-has one. For Lua, a context is a Lua state, an `mlua::Lua` behind a mutex; for Rhai,
-it is a compiled AST with its scope. While a context is created, it is `Loading`; then
+has one. For Lua, a context is a Lua state, an `mlua::Lua` behind a mutex; for Rune,
+it is the compiled unit with the runtime it was compiled against, and running the
+file means running its `main` function, if it has one, since Rune has no statements
+outside functions. While a context is created, it is `Loading`; then
 it is `Loaded`, the only state in which callbacks run. When the asset changes, the
 pipeline calls `on_script_unloaded`, runs the new content in the context
 (`Reloading`), and calls `on_script_reloaded` with whatever `on_script_unloaded`
-returned, so that a script can hand state to its next version. The pipeline works
-within a time budget, 16 ms per frame by default, so that a thousand scripts do not
-freeze a window; batch runs simply update until it is done.
+returned, so that a script can hand state to its next version. The pipeline can be
+limited to a number of loading steps per frame (`tick_budget`), so that a thousand
+scripts do not freeze a window. The limit counts steps, not milliseconds, so the frame
+in which a script finishes loading does not depend on the machine; by default there
+is none, and batch runs simply update until the pipeline is done.
 
 Which scripts share a context is a **context policy**, set with
 `set_context_policy` on a language plugin. The default,
@@ -254,7 +260,7 @@ whether that works inside the twin's fixed step, and with an answer. It does: th
 handler is an ordinary exclusive system, it runs in `FixedUpdate` like any other, and
 a message created `with_response()` produces a `ScriptCallbackResponseMessage` that a
 system later in the same step can read. In outline, verified in a probe while writing
-this chapter:
+this chapter and repeated with 0.24:
 
 ```rust,ignore
 callback_labels!(OnTick => "on_tick");
@@ -289,19 +295,21 @@ through the `Command` trait, its `apply` returns the script's return value, as
 ```
 
 `with_send_errors(false)` keeps the error out of the crate's own error channel
-(`ScriptErrorMessage`, which it logs), because the host reports failures itself.
+(`ScriptErrorMessage`, which it logs), because the host reports failures itself. A
+Rune call runs inside `budget::with`, which limits the instructions it may execute;
+the section "What a script may touch" explains why there.
 
 ### What crosses the boundary
 
 The facts cross the boundary as `ScriptValue`s, the crate's language-neutral value
 type, and each language plugin converts them into its own:
 
-| `ScriptValue` | Lua | Rhai |
+| `ScriptValue` | Lua | Rune |
 |---|---|---|
 | `Unit` | `nil` | `()` |
-| `Bool`, `Integer`, `Float`, `String` | boolean, integer, float, string | `bool`, `i64`, `f64`, string |
-| `List` | a table with keys 1 to n | an array, from index 0 |
-| `Map` | a table with string keys | an object map |
+| `Bool`, `Integer`, `Float`, `String` | boolean, integer, float, string | `bool`, `i64`, `f64`, `String` |
+| `List` | a table with keys 1 to n | a `Vec`, from index 0 |
+| `Map` | a table with string keys | an object |
 | `Reference` | userdata: a reflected value | a reflected value |
 
 A `Reference` is the bridge to the world: a reflected value, a component for
@@ -344,10 +352,11 @@ The scripts themselves are the short part. Earliest due date in Lua:
 
 `ipairs` walks the parts in order, and the strict `<` keeps the first of equal parts,
 so the script breaks ties exactly as the built-in rule's `min_by` does. The same rule
-in Rhai differs mostly in its brackets, and in counting from 0:
+in Rune looks like Rust without types. It counts from 0, and the function is `pub`,
+because the host may call only what the file exports:
 
-```rhai
-{{#include ../../code/crates/ch04-scripting/assets/rules/edd.rhai}}
+```rune
+{{#include ../../code/crates/ch04-scripting/assets/rules/edd.rn}}
 ```
 
 A rule a planner might invent rather than find in a textbook is just as short. The
@@ -384,12 +393,19 @@ is a liability. A dispatching rule that also shortens the mill's cycle time is n
 longer a dispatching rule, and a result produced with it can be neither trusted nor
 reproduced from the rule's description.
 
-The program `ch04_world_access` runs one Lua file twice. The file holds a tool, which
-finds every station through the world and shortens its cycle time by ten percent,
-and a function that reports what the script can see:
+The program `ch04_world_access` runs two tool files twice each. The Lua file holds a
+tool, which finds every station through the world and shortens its cycle time by ten
+percent, and a function that reports what the script can see:
 
 ```lua
 {{#include ../../code/crates/ch04-scripting/assets/tools/speed_up.lua}}
+```
+
+The Rune file holds the same tool. Rune has no globals, so the world is fetched in the
+function that uses it, and its lists count from 0:
+
+```rune
+{{#include ../../code/crates/ch04-scripting/assets/tools/speed_up.rn}}
 ```
 
 The first time, the app has `BMSPlugin`, as a tool would:
@@ -410,36 +426,50 @@ cargo run -p ch04-scripting --example ch04_world_access
 
 ```text
 == as a tool, with BMSPlugin ==
-global names: 1098; world: yes, io: yes, os: yes, math.random: yes
+global names: 39; world: yes, io: yes, os: yes, math.random: yes
+before: Drill 45.0 s, Mill 55.0 s, Saw 40.0 s
+speed_up() returned Integer(3)
+after : Drill 40.5 s, Mill 49.5 s, Saw 36.0 s
+in Rune:
 before: Drill 45.0 s, Mill 55.0 s, Saw 40.0 s
 speed_up() returned Integer(3)
 after : Drill 40.5 s, Mill 49.5 s, Saw 36.0 s
 
 == as a rule, with the rule host ==
-loaded tools/speed_up.lua, version 83e30d5bfd63367d
+loaded tools/speed_up.lua, version f0c1abf8ee143eaa
+loaded tools/speed_up.rn, version 6648162f85862134
 global names: 29; world: no, io: no, os: no, math.random: no
 before: Drill 45.0 s, Mill 55.0 s, Saw 40.0 s
-speed_up() failed: line 6: attempt to index a nil value (global 'world')
+speed_up() failed: line 4: attempt to call a nil value (global 'import_namespace')
+after : Drill 45.0 s, Mill 55.0 s, Saw 40.0 s
+in Rune:
+before: Drill 45.0 s, Mill 55.0 s, Saw 40.0 s
+speed_up() failed: line 4: the namespace has no member `world` (`let world = import_namespace("bms").world;`)
 after : Drill 45.0 s, Mill 55.0 s, Saw 40.0 s
 ```
 
-As a tool, the script sees 1,098 global names: the `world`, every registered type
-under its short name, the crate's functions (`run_script_callback`, `system_builder`,
-the `log_*` family and more) and Lua's standard library. `world.get_type_by_name`
-returns a type registration, `world.query():component(T):build()` runs a dynamic
-query, and assigning to `params.mean_cycle_s` writes through a reflected reference,
-like the `set_field` function of Volume 1, Chapter 15. As a rule,
-the same file sees 29 names, and the first line that touches the world fails.
+As a tool, the Lua script sees 39 global names: Lua's standard library and the
+crate's builtins, among them `import_namespace`. Everything else is in namespaces,
+and `import_namespace("bms")` returns the crate's own, with the `world` and the
+crate's functions (`log_info` and its family, `system_builder` and more). This is new
+in 0.24: up to 0.23, the `world` and every registered type were globals, 1,098 of them
+in this program. `world.get_type_by_name` returns a type registration,
+`world.query():component(T):build()` runs a dynamic query whose results are lists,
+the entity and then the components, and assigning to `params.mean_cycle_s` writes
+through a reflected reference, like the `set_field` function of Volume 1, Chapter 15.
+The Rune tool does the same. As rules, both fail at the first line that reaches for
+the world, each in its own way: Lua finds no `import_namespace` at all, while in Rune
+the namespace `bms` exists but has no `world` in it.
 
 ### The narrowest door
 
-Where do those 1,098 names come from? Each language plugin has two lists of
-functions it runs on a context: *context initializers*, run when a script is loaded or
-reloaded, and *pre-handling initializers*, run before every call. The Lua plugin's
-defaults set the `world` global, register the crate's functions, and add every global
-of `CoreScriptGlobalsPlugin`; before every call they set `entity` (for entity
-scripts) and `script_asset`. Both lists are public fields of the plugin's
-`scripting_plugin`, so the rule host replaces them:
+Where do those names come from? Each language plugin has two lists of functions it
+runs on a context: *context initializers*, run when a script is loaded or reloaded,
+and *pre-handling initializers*, run before every call. The Lua plugin's default
+context initializer sets the builtins as globals, `import_namespace`,
+`export_namespace` and `register_callback`; it has no pre-handling initializers. Both
+lists are public fields of the plugin's `scripting_plugin`, so the rule host replaces
+them:
 
 ```rust
 {{#include ../../code/crates/ch04-scripting/src/host.rs:lua_for_rules}}
@@ -456,17 +486,23 @@ the same point on every machine, and the run continues with the fallback. (A scr
 that catches the error with `pcall` and loops on can still defeat it: the budget
 protects against mistakes, not against malice.)
 
-Rhai starts out narrower. It is written in Rust, has no file or process access and
-no random numbers. But `Engine::new()` adds `timestamp()`, which reads the clock, and
-a module resolver that loads the files named in `import` statements from disk, so the
-host starts from a raw engine with the packages a rule needs:
+Rune starts out narrower. It is written in Rust, and its default modules have no
+files, no processes, no clock and no random numbers; its only way out is printing to
+the standard output. The Rune plugin installs the builtins while it compiles a script,
+not through initializers, so they cannot be removed, and a Rune rule can always call
+`import_namespace`. What it finds there is up to the app: the `world` is a member of
+the namespace `bms` only when `ScriptFunctionsPlugin`, part of `BMSPlugin`, has
+registered it, and the rule host does not add it. So the plugin keeps its defaults:
 
 ```rust
-{{#include ../../code/crates/ch04-scripting/src/host.rs:rhai_for_rules}}
+{{#include ../../code/crates/ch04-scripting/src/host.rs:rune_for_rules}}
 ```
 
-`set_max_operations` is Rhai's own budget per call. The last two settings belong to
-the section on failures.
+The budget cannot be set on the plugin. Rune counts the instructions of its virtual
+machine against a budget that belongs to the calling thread, so `call_script` runs
+each call inside `budget::with`, as the section "Calling a rule" showed. A rule that
+uses it up stops with "Halted for unexpected reason `limited`", which the host
+reports in the same words as for Lua.
 
 Tool scripts, such as a scripted experiment or a test that drives the twin, may keep
 the whole world, through `BMSPlugin`, in an app of their own; never let a rule file
@@ -478,20 +514,24 @@ A twin's what-if runs are only worth something if they can be repeated (Chapter 
 Scripts add three ways to lose that:
 
 - **Randomness of their own.** Lua 5.4 seeds `math.random` at startup from the time
-  and an address (`randseed` in `lmathlib.c`), and `os.time` and `os.clock` read the
-  clock. A rule that uses them gives a different run every time. The host removes
-  them; a rule that needs a random draw must get it as a fact, drawn by the plant from
-  a stream of its own, so that it stays on the plant's side of common random numbers.
-  The test `rules_cannot_read_the_clock_or_draw_random_numbers` in `tests/rules.rs`
-  checks that such a rule fails into its fallback.
-- **Iteration order.** Lua's `pairs` visits a table's keys in no defined order. Lists
-  arrive as sequences, so rules walk them with `ipairs`, which goes from 1 upwards.
-  Rhai's object maps are `BTreeMap`s, ordered by key.
+  and an address (`randseed` in `lmathlib.c`); `bevy_mod_scripting` 0.24 seeds every
+  new Lua state with 0 instead, so a script draws the same numbers in every run, but
+  they are still the script's own stream, outside the plant's common random numbers
+  (Chapter 2): a change to the rule changes which draws other decisions get. And
+  `os.time` and `os.clock` read the clock, which gives a different run every time. The
+  host removes all of them; a rule that needs a random draw must get it as a fact,
+  drawn by the plant from a stream of its own. The test
+  `rules_cannot_read_the_clock_or_draw_random_numbers` in `tests/rules.rs` checks that
+  such a rule fails into its fallback. Rune has neither a clock nor random numbers.
+- **Iteration order.** Lua's `pairs` visits a table's keys in no defined order, and a
+  Rune object is a hash map with none either. Lists arrive as sequences, so rules walk
+  them with `ipairs` in Lua, which goes from 1 upwards, and with `for` in Rune.
 - **State inside the script.** Globals of a Lua context survive from call to call, so
-  a rule can count, remember and drift. That state is invisible to the plant, to a
-  saved scenario (Chapter 3) and to anyone who reads the rule's description. Rules in
-  this chapter are functions of their facts; a rule that needs a memory gets it as a
-  fact, such as the operating hours since the last service.
+  a rule can count, remember and drift. Rune has no globals, but the builtin `state()`
+  is a store per context that survives calls, and reloads too. That state is invisible
+  to the plant, to a saved scenario (Chapter 3) and to anyone who reads the rule's
+  description. Rules in this chapter are functions of their facts; a rule that needs a
+  memory gets it as a fact, such as the operating hours since the last service.
 
 With those three closed, a rule in a script is as deterministic as one in Rust, as
 long as it computes only from the values of its facts: `pairs` over a part's map, or
@@ -570,7 +610,7 @@ than the shifts themselves.
 ## What a call costs
 
 `ch04_rule_cost` measures one decision at a time, the same rule built in, in Lua and in
-Rhai, and then a year-long batch run:
+Rune, and then a year-long batch run:
 
 ```rust
 {{#include ../../code/crates/ch04-scripting/examples/ch04_rule_cost.rs:time_calls}}
@@ -578,29 +618,31 @@ Rhai, and then a year-long batch run:
 
 ```text
 One decision, microseconds per call (mean of 100000 calls)
-question                      built in     Lua    Rhai
-dispatch, 1 waiting               0.06    1.81    1.97
-dispatch, 4 waiting               0.07    4.14    4.47
-dispatch, 16 waiting              0.12   13.38   14.06
-service                           0.05    1.48    1.22
+question                      built in     Lua    Rune
+dispatch, 1 waiting               0.06    1.32    1.51
+dispatch, 4 waiting               0.07    2.69    3.34
+dispatch, 16 waiting              0.11    8.23   10.45
+service                           0.05    1.06    1.16
 
 A year of 20 machines, one service question per operating hour
-built in                170085 questions   1.12 s  availability 97.22%
-every_150h.lua          170085 questions   1.38 s  availability 97.22%
-every_150h.rhai         170085 questions   1.30 s  availability 97.22%
+built in                170085 questions   1.03 s  availability 97.22%
+every_150h.lua          170085 questions   1.24 s  availability 97.22%
+every_150h.rn           170085 questions   1.25 s  availability 97.22%
 ```
 
 These numbers come from the author's machine, in the workspace's development profile,
-which optimizes all dependencies. Two things stand out. Lua and Rhai cost about the
-same: for rules this small, the time goes into crossing the boundary, not into
-running the script. And the cost grows with the facts, about 0.8 µs for every waiting
-part, because each part is a map of five named values that is built in Rust and
-converted into a Lua table or a Rhai map on every call. The fixed part, locking the
+which optimizes all dependencies. Two things stand out. Lua and Rune cost about the
+same for a small question: for rules this small, the time goes into crossing the
+boundary, not into running the script. And the cost grows with the facts, because
+each part is a map of five named values that is built in Rust and converted into a
+Lua table or a Rune object on every call: about 0.46 µs per waiting part in Lua and
+0.6 µs in Rune. The fixed part, locking the
 context, preparing the world guard and converting the result, is around a
-microsecond.
+microsecond. Version 0.24 made the crossing cheaper: with 0.23, the same Lua calls
+took 1.81, 4.14 and 13.38 µs.
 
-The year-long fleet above pays more, 23 % for Lua, because its model does almost
-nothing besides asking. A model whose every step is a decision should keep its facts
+The year-long fleet above pays more, 20 % for Lua and 21 % for Rune, because its model
+does almost nothing besides asking. A model whose every step is a decision should keep its facts
 small (Exercise 2 measures how much that saves). The twin decides about once per
 simulated minute and station, and the section "The twin, version 2" measures what
 scripts cost it: next to nothing.
@@ -612,18 +654,19 @@ failure must neither crash the line nor stop it silently. The host's answer is i
 `script_controller`: any failure is counted, its first message is kept, and the
 fallback controller answers instead. The failures it covers:
 
-- an error while the script runs: a `nil` indexed in Lua, an unknown property in Rhai;
+- an error while the script runs: a `nil` indexed in Lua, a missing field in Rune;
 - a script that never returns, ended by the budget;
 - a missing function, or an answer that is not a decision;
 - a script that is not loaded: the file is missing, or does not compile.
 
-The third case hides a trap of `bevy_mod_scripting` 0.23. When a script has no
-function of the callback's name, the call does not fail: it returns `Unit`, by design,
-so that a message sent to all scripts only reaches those that implement it. For Rhai
-it goes further: the handler treats *any* "function not found" error as "this script
-does not handle the callback", including a call to an unknown function deep inside
-the rule. A misspelled function name therefore returns nothing, silently. The host
-treats nothing as a failure, which is why `answer` checks every return value.
+The third case hides a trap of `bevy_mod_scripting`. When a script has no function of
+the callback's name, the call does not fail: it returns `Unit`, by design, so that a
+message sent to all scripts only reaches those that implement it. A misspelled
+function name therefore returns nothing, silently, and so does, in Rune, a function
+that is not `pub`: the host finds only what the file exports. The host treats nothing
+as a failure, which is why `answer` checks every return value. (A call to an unknown
+function *inside* a Rune rule is caught earlier: Rune resolves names when it compiles,
+so the file is refused.)
 
 `ch04_maintenance` shows the host at work on the second kind of rule. A fleet of
 twenty machines wears out: a machine's life, its operating hours until a failure, is
@@ -637,13 +680,13 @@ asks the `Service` question:
 {{#include ../../code/crates/ch04-scripting/src/control.rs:service}}
 ```
 
-The rules are Rhai files, `rules/vibration.rhai` for example:
+The rules are Rune files, `rules/vibration.rn` for example:
 
-```rhai
-{{#include ../../code/crates/ch04-scripting/assets/rules/vibration.rhai}}
+```rune
+{{#include ../../code/crates/ch04-scripting/assets/rules/vibration.rn}}
 ```
 
-The last rule of the program, `vibration_typo.rhai`, is the same rule with
+The last rule of the program, `vibration_typo.rn`, is the same rule with
 `machine.vibraton_mm_s`:
 
 ```sh
@@ -655,13 +698,13 @@ cargo run -p ch04-scripting --example ch04_maintenance
 
 rule                   failures services  repair h  service h availability
 run to failure            46.64     0.00     374.0        0.0       95.73%
-every_100h.rhai           10.13    76.72      81.9      115.1       97.75%
-every_150h.rhai           21.80    40.37     177.5       60.5       97.28%
-vibration.rhai            12.09    47.78      98.2       71.7       98.06%
-vibration_typo.rhai       46.64     0.00     374.0        0.0       95.73%
+every_100h.rn             10.13    76.72      81.9      115.1       97.75%
+every_150h.rn             21.80    40.37     177.5       60.5       97.28%
+vibration.rn              12.09    47.78      98.2       71.7       98.06%
+vibration_typo.rn         46.64     0.00     374.0        0.0       95.73%
 
-rules/vibration_typo.rhai: failed 836212 of 836212 calls
-  first failure: Property not found: vibraton_mm_s (line 3, position 13)
+rules/vibration_typo.rn: failed 836212 of 836212 calls
+  first failure: line 3: Missing index by static string slot `0` (`machine.vibraton_mm_s > 4.0`)
   every failed call was answered by the built-in rule
 ```
 
@@ -672,14 +715,21 @@ hours prevents almost four failures in five and raises availability by two point
 vibration rule does better with fewer services, because it services a machine when it
 is actually wearing out, and it still misses the failures that give no warning.
 
-The typo is the instructive row. With Rhai's defaults, it never fails: a property
-missing from an object map reads as `()`, and comparing `()` with a number is simply
-false, so the rule silently became run to failure. The program was run that way while
-the chapter was written, with exactly the numbers of the first row and not a single
-error. The two strict settings of `rhai_for_rules` turn the misspelled property into
-an error and a misspelled variable into a compile error, and now the host can see the
-failure, count it, and say where it is. In Lua, the same typo is a `nil`, and comparing
-`nil` with a number raises an error by itself.
+The typo is the instructive row. Its numbers are those of run to failure, because
+every call failed and the fallback answered, and the host can say so because the call
+fails at all. Rune is strict without being asked: a field missing from an object is an
+error at run time, and a misspelled variable an error when the file compiles. Not every
+language is. Rhai, which `bevy_mod_scripting` supported up to 0.23 and this chapter
+used for these rules then, reads a missing field as `()` by default, and comparing
+`()` with a number is simply false: the rule silently became run to failure, with
+the numbers of the first row and not a single error, until two strict settings of the
+engine were turned on. In Lua, the same typo is a `nil`, and comparing `nil` with a
+number raises an error by itself.
+
+Rune's message is less helpful than its strictness. It does not name the missing
+field: `static string slot 0` is the field's name as an index into the compiled
+unit's strings. The line and the code are there, though, because the plugin builds the
+error from the script's text, and the host's `short_message` keeps both.
 
 ### Reloading a rule
 
@@ -691,8 +741,9 @@ the new content. Three behaviors are worth knowing, and `tests/rules.rs` checks 
   invalid configuration left the last valid one running in Chapter 1.
 - **Lua keeps what the new version no longer defines.** The new content runs *in the
   existing Lua state*, so a function that was renamed or deleted in the file is still
-  there, still answering. Rhai replaces the script's functions with the new AST, so a
-  deleted `dispatch` is gone and the rule fails into its fallback.
+  there, still answering. Rune compiles the new file into a new unit, so a deleted
+  `dispatch` is gone and the rule fails into its fallback; only what the script put
+  into `state()` is kept.
 - **A reload changes the experiment.** From the moment of the save, the run follows
   another rule. A report or a saved scenario must say which version of each rule was
   active when, and batch runs load their rules once and do not watch the files.
@@ -723,39 +774,56 @@ With `--nocapture`, it prints the reason the second version was refused:
 version 2 refused: line 3: 'end' expected (to close 'function' at line 1) near <eof>
 ```
 
-That message has been tidied up by the host's `short_message`. In 0.23, the Lua plugin
-loads every script under a chunk name that is the Rust source location of its own
-loader, so Lua's raw message reads
-`...bevy_mod_scripting_lua-0.23.0/src/lib.rs:278:3: ...`: the `278` is a line of
+That message has been tidied up by the host's `short_message`. The Lua plugin loads
+every script under a chunk name that is the Rust source location of its own loader,
+so Lua's raw message reads
+`...bevy_mod_scripting_lua-0.24.0/src/lib.rs:191:3: ...`: the `191` is a line of
 Rust, and only the number after it, `3`, is the line in your script. Neither Lua's text
-nor the load error names the script; only the `ProcessInterrupted` event does.
+nor the load error names the script; only the `ProcessInterrupted` event does. Rune's
+errors are diagnostics over several lines, with the script's path, the line and
+column, and the line of code; `short_message` turns them into one line too, here for
+`tests/broken.rn`, a function without its closing brace:
 
-## Lua or Rhai
+```text
+line 3: Expected expression but got eof (`parts[0].serial`)
+```
 
-|  | Lua (`lua54`) | Rhai |
+## Lua or Rune
+
+|  | Lua (`lua54`) | Rune |
 |---|---|---|
 | Implementation | C, through `mlua`; also LuaJIT and Luau | pure Rust |
-| Feels familiar to | users of the many tools that embed Lua | Rust programmers |
-| Cost of a small rule | about the same (measured above) | about the same |
+| Feels familiar to | users of the many tools that embed Lua | Rust programmers: Rust's syntax without types |
+| Cost of a small rule | about the same (measured above) | about the same, a little more per fact |
 | Building | needs a C compiler, also when cross-compiling | plain `cargo build` |
-| Out of the box | files, processes and the clock: remove them | `import` from files and the clock: remove them |
-| Typos | `nil`, an error in most uses | `()` and `false`, unless made strict |
-| Reloads | old functions survive | functions replaced |
-| Error positions | after a Rust location (0.23) | line and position |
+| Out of the box | files, processes and the clock: remove them | no files, processes or clock; builtins that stay |
+| Typos | `nil`, an error in most uses | an error: a variable when compiling, a field when running |
+| Numbers | integers and floats mix | `100` and `100.0` do not compare: an error |
+| Reloads | old functions survive | functions replaced, `state()` kept |
+| Error positions | after a Rust location | path, line, column and code; fields by slot, not name |
 
 For rules this size, the boundary costs more than the language; LuaJIT and Luau would
 matter only for rules that compute a lot. Lua needs a C compiler for the target, on
 the Raspberry Pi (Chapter 16) a cross compiler: a test program with `mlua` (vendored
-Lua 5.4) and Rhai, built on macOS for `aarch64-unknown-linux-gnu` with `zig cc` as C
+Lua 5.4) and Rune, built on macOS for `aarch64-unknown-linux-gnu` with `zig cc` as C
 compiler and linker (what `cargo-zigbuild` automates), ran unchanged in an arm64
-Debian container. Rhai needs nothing beyond Rust.
+Debian container. Rune needs nothing beyond Rust.
 
-The twin accepts both, by extension, and its examples use **Rhai**: it builds
-anywhere Rust builds, it starts closer to a sandbox, its strict modes catch the typos
-that rule authors make, its reloads replace what they should, and its errors point at
-the line. Lua is the better choice when the people who write the rules already know
-it, or when a rule needs a faster interpreter. The dispatching rules of this chapter
-are in Lua so that you have seen both.
+The twin accepts both, by extension, and its examples use **Rune**: it builds
+anywhere Rust builds, it starts closer to a sandbox, it catches the typos that rule
+authors make without being asked, its reloads replace what they should, and its errors
+point at the line. Two of its habits need a word in the rule authors' guide: a
+function the host calls must be `pub`, and a number compared with a float must be
+written as one (`150.0`). Lua is the better choice when the people who write the rules
+already know it, or when a rule needs a faster interpreter. The dispatching rules of
+this chapter are in Lua so that you have seen both.
+
+Rune is younger than Lua by decades, and new in `bevy_mod_scripting`: its backend
+came with 0.24.0, the release that removed Rhai, which the twin used until then. The
+twin followed. A language that a crate can drop in one release is a reason for the narrow
+interface of this chapter: the plant asks its questions through `Question` and
+`ScriptQuestion`, and the move from Rhai to Rune changed the host and the rule files,
+not the plant.
 
 ## The twin, version 2
 
@@ -811,7 +879,7 @@ A station names its rules in the line file, next to its parameters:
 ```
 
 The plant `line1-rules` in `twin2-app/assets` gives parts due dates, lets the drill
-take them by `rules/edd.rhai`, and makes the mill wear:
+take them by `rules/edd.rn`, and makes the mill wear:
 
 ```toml
 {{#include ../../code/crates/twin2-app/assets/plant/line1-rules.line.toml:due_dates}}
@@ -843,11 +911,11 @@ Built-in rules are plain Rust (`fifo`, `spt`, `edd`, `mdd`, `run_to_failure`,
 `every_hours(N)`); rule files go through the host of this chapter, with the same
 narrow door, budgets and checked answers. A failing rule file is answered by `fifo`
 or `run_to_failure`, counted, and reported once per version of the file on the
-twin's alarm list. A test gives the mill a Rhai rule that reads a field parts do not
+twin's alarm list. A test gives the mill a Rune rule that reads a field parts do not
 have, and prints the alarm:
 
 ```text
-Mill: rule rules/broken.rhai failed, fifo used: Property not found: priority (line 3, position 14)
+Mill: rule rules/broken.rn failed, fifo used: line 3: Missing index by static string slot `0` (`parts[0].priority`)
 ```
 
 A station whose rule is `external` is asked through `ExternalControllers`. When the
@@ -885,10 +953,10 @@ Saw       91.6%  64.8%  99.8%  59.2%  66.6%    0.0%   25.0%     7
 Mill      99.5%  86.0%  98.5%  84.3%  95.1%    4.4%    0.0%     1
 ...
 Rules
-  Mill     dispatch fifo, service rules/mill_service.rhai: 6 services, 0.4 h
-  Drill    dispatch rules/edd.rhai, service run_to_failure: 0 services, 0.0 h
-  rules/mill_service.rhai (version 8d3ffa2c): 7 calls, 0 failed
-  rules/edd.rhai (version 70d67ed2): 467 calls, 0 failed
+  Mill     dispatch fifo, service rules/mill_service.rn: 6 services, 0.4 h
+  Drill    dispatch rules/edd.rn, service run_to_failure: 0 services, 0.0 h
+  rules/mill_service.rn (version 60ccc47d): 7 calls, 0 failed
+  rules/edd.rn (version d25f469a): 467 calls, 0 failed
   due dates: 120 of 454 parts late, 0.4 min late on average
 ```
 
@@ -904,21 +972,21 @@ turns it into one.
 ### What scripts cost the twin
 
 The plant `line1-scripted` sends every decision of line 1 to a rule file that does
-what Volume 1's rules do: `rules/fifo.rhai` and `rules/run_to_failure.rhai` at every
+what Volume 1's rules do: `rules/fifo.rn` and `rules/run_to_failure.rn` at every
 station. Its KPIs are line 1's, byte for byte, and its section on rules counts 1,734
 calls of the dispatching rule in eight hours. Ten days of simulated time, three runs of each plant in turn on
 the author's machine, gave:
 
 | plant | decisions by rule files | wall time of three runs |
 |---|---|---|
-| `line1` | none | 23.2 s, 19.6 s, 19.7 s |
-| `line1-scripted` | about 53,000 | 23.5 s, 23.1 s, 21.4 s |
+| `line1` | none | 13.2 s, 13.1 s, 13.3 s |
+| `line1-scripted` | about 53,000 | 13.1 s, 13.3 s, 13.2 s |
 
-Runs of one plant differ by more than the two plants do: the machine was busy. The
-calls themselves are cheap enough to compute: 2 to 4 µs each with one to four
-parts waiting, as measured in "What a call costs", or a tenth to a fifth of a second
-for those 53,000, under one percent of the run. A year of the twin with every
-decision scripted costs a few seconds more.
+Runs of one plant differ as much as the two plants do. The calls themselves are cheap
+enough to compute: 1.5 to 3.3 µs each in Rune with one to four parts waiting, as
+measured in "What a call costs", or a tenth to a fifth of a second for those 53,000,
+about one percent of the run. A year of the twin with every decision scripted costs a
+few seconds more.
 
 ### Versions and live edits
 
@@ -947,7 +1015,7 @@ cargo run -p ch04-scripting --example ch04_live_rules
   above.
 - **Scripts that are only ever rules.** The rule host uses almost nothing of
   `bevy_mod_scripting`: no bindings, no world, no callbacks of its own. A plain
-  `rhai::Engine` behind the same `Question` trait, with an asset loader of Volume 1,
+  `rune::Vm` behind the same `Question` trait, with an asset loader of Volume 1,
   Chapter 16 for the files, does the same job in about a hundred lines and without a
   dependency that follows Bevy's releases. The crate earns its place when scripts need
   the world, many languages, or its lifecycle for many scripts on many entities.
@@ -963,23 +1031,26 @@ Volume 1's Appendix E advises looking at a crate's release history. For
 `bevy_mod_scripting` it shows speed and churn: Bevy 0.18 (13 January 2026) was
 followed by 0.19.0 two weeks later, Bevy 0.19 (19 June) by 0.21.0 six weeks later,
 Bevy 0.20 (8 October) by 0.22.0 three days later and 0.23.0, breaking again, three
-days after that: six breaking releases in 2026. Pin the version (for a 0.x crate, the
-requirement `0.23.0` admits only 0.23 patch releases, and `Cargo.lock` fixes the exact
-one), and keep the scripts behind an interface of your own, as the `Question` trait
-does here. 0.23 also
-pins Rhai to exactly 1.24.0 and uses `mlua` 0.11, while newer versions of both exist.
+days after that, and 0.24.0 followed on 12 November with more than twenty breaking
+changes, Rhai's removal among them: seven breaking releases in 2026. Pin the version
+(for a 0.x crate, the requirement `0.24.0` admits only 0.24 patch releases, and
+`Cargo.lock` fixes the exact one), and keep the scripts behind an interface of your
+own, as the `Question` trait does here; the section "Lua or Rune" tells what that
+interface saved when Rhai went.
 
 ## Common pitfalls
 
 - **Treating nothing as a decision.** A missing function returns `Unit` without an
-  error, and in Rhai so does a call to an unknown function inside the rule. Check every
-  return value, and treat anything that is not a decision as a failure.
-- **Silent Rhai typos.** Without `set_fail_on_invalid_map_property` and
-  `set_strict_variables`, a misspelled field is `()` and comparisons with it are false.
+  error, and so does, in Rune, a function that is not `pub`. Check every return value,
+  and treat anything that is not a decision as a failure.
+- **Integers against floats in Rune.** `machine.hours_since_service >= 150` compares a
+  float with an integer, which Rune refuses when the rule runs. Write `150.0`.
 - **The default plugins for rules.** `BMSPlugin` gives every script the world, and
-  `mlua`'s safe libraries include `io` and `os`. Configure the plugins for rules.
-- **Randomness and time inside rules.** Lua 5.4 seeds `math.random` from the clock.
-  Draw random numbers in the plant, from named streams, and pass them as facts.
+  `mlua`'s safe libraries include `io` and `os`. Configure the plugins for rules, and
+  keep `BMSPlugin` out of an app that loads them: Rune's builtins cannot be removed.
+- **Randomness and time inside rules.** `math.random` is the script's own stream, and
+  `os.time` reads the clock. Draw random numbers in the plant, from named streams, and
+  pass them as facts.
 - **Deciding before the rules are loaded.** A run that starts while a script is still
   `Loading` takes its first decisions with the fallback. Wait for the rules.
 - **A rule file that fails its first load.** Its context stays `Loading`, and saving a
@@ -1002,19 +1073,20 @@ pins Rhai to exactly 1.24.0 and uses `mlua` 0.11, while newer versions of both e
   within the same step.
 - Built-in rules, rule files and, later, external controllers all have that shape;
   `Wait` is an explicit answer, and a failed rule is answered by a built-in fallback.
-- `bevy_mod_scripting` 0.23 loads `.lua` and `.rhai` files as `ScriptAsset`s, attaches
+- `bevy_mod_scripting` 0.24 loads `.lua` and `.rn` files as `ScriptAsset`s, attaches
   them to entities (`ScriptComponent`) or as static scripts (`AttachScript`), and runs
   them in contexts that a context policy assigns.
 - Callbacks run through `ScriptCallbackMessage` and `event_handler`, which work in
   `FixedUpdate`, or synchronously through `RunScriptCallback`, whose `apply` returns
   the script's value.
-- By default, scripts reach the whole world through reflection, and Lua's standard
-  library reaches files, processes and the clock. Rules get a configuration of their
-  own: no world, no clock, no randomness, a budget per call.
+- By default, scripts reach the whole world through reflection, from the `bms`
+  namespace, and Lua's standard library reaches files, processes and the clock. Rules
+  get a configuration of their own: no world, no clock, no randomness, a budget per
+  call.
 - Keep rules functions of their facts; then a scripted rule is as reproducible as a
   built-in one, down to the last digit.
-- A call costs a microsecond or two plus the conversion of the facts, about the same
-  in Lua and Rhai: negligible at the twin's decision rate.
+- A call costs about a microsecond plus the conversion of the facts, about the same
+  in Lua and Rune: negligible at the twin's decision rate.
 - Reloads replace a running rule: record versions, keep the last good one when a save
   does not compile, and know that Lua keeps functions a new version no longer defines.
 - In the twin, `twin2-core` asks and `twin2-control` answers: each station names its
@@ -1032,15 +1104,15 @@ pins Rhai to exactly 1.24.0 and uses `mlua` 0.11, while newer versions of both e
    (serials, due dates, planned times) instead of a list of maps, and measure the
    cost with `ch04_rule_cost` for 16 waiting parts.
    *Hint:* change `Dispatch::arguments` and the rule files together; Lua's lists
-   start at 1, Rhai's at 0.
+   start at 1, Rune's at 0.
 3. **A rule per station.** Give the shop a second CMM, attach a different rule file to
    each as an entity script, and route each question to the station's own script.
    *Hint:* put a `ScriptComponent` on each CMM entity and call `RunScriptCallback` with
    `ScriptAttachment::EntityScript(entity, handle)`; with the default context policy,
    each pair gets a context of its own.
-4. **Belt and braces.** Write a Rhai maintenance rule that services on a rising
+4. **Belt and braces.** Write a Rune maintenance rule that services on a rising
    vibration *or* after 250 operating hours, whichever comes first, and compare its
-   availability with `vibration.rhai`.
+   availability with `vibration.rn`.
    *Hint:* the failures the vibration misses are the ones a time limit can catch.
 5. **A release rule.** Add a second question to the shop: before a mill starts a new
    part, it asks whether to start, given the number of parts in the buffer. Compare a

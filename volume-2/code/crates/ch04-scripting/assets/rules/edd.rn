@@ -1,0 +1,11 @@
+// Earliest due date, in Rune: lists count from 0, an object's fields are
+// read as in Lua, and a function a host may call is `pub`.
+pub fn dispatch(now, parts) {
+    let best = parts[0];
+    for part in parts {
+        if part.due_s < best.due_s {
+            best = part;
+        }
+    }
+    best.serial
+}

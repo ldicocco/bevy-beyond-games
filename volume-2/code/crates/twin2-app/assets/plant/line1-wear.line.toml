@@ -43,7 +43,7 @@ cycle_cv = 0.20
 mtbf_h = 3.0
 mttr_min = 5.0
 scrap_rate = 0.005
-dispatch = "rules/edd.rhai"
+dispatch = "rules/edd.rn"
 
 [[stations]]
 name = "Wash"

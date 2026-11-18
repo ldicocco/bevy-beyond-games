@@ -1,6 +1,6 @@
 // harness: headless timeout=120
 //! What a script call per decision costs: the same rules built in, in Lua and
-//! in Rhai, first one decision at a time, then in a year-long batch run.
+//! in Rune, first one decision at a time, then in a year-long batch run.
 //!
 //! The numbers depend on the machine; the program prints what it measured.
 //!
@@ -19,7 +19,7 @@ use ch04_scripting::control::{
 use ch04_scripting::fleet::{FleetSetup, run_fleet};
 use ch04_scripting::host::{Rule, register_rule, wait_for_rules};
 
-/// The built-in version of `rules/every_150h.lua` and `.rhai`.
+/// The built-in version of `rules/every_150h.lua` and `.rn`.
 fn every_150h(In(machine): In<Service>) -> ServiceDecision {
     if machine.hours_since_service >= 150.0 {
         ServiceDecision::Service
@@ -72,7 +72,7 @@ fn main() {
     let edd: Vec<Controller<Dispatch>> = [
         Rule::Builtin("edd", earliest_due_date),
         Rule::Script("rules/edd.lua".to_string()),
-        Rule::Script("rules/edd.rhai".to_string()),
+        Rule::Script("rules/edd.rn".to_string()),
     ]
     .iter()
     .map(|rule| register_rule(world, rule, first_in_first_out))
@@ -80,7 +80,7 @@ fn main() {
     let service: Vec<Controller<Service>> = [
         Rule::Builtin("every 150 h", every_150h),
         Rule::Script("rules/every_150h.lua".to_string()),
-        Rule::Script("rules/every_150h.rhai".to_string()),
+        Rule::Script("rules/every_150h.rn".to_string()),
     ]
     .iter()
     .map(|rule| register_rule(world, rule, run_to_failure))
@@ -92,7 +92,7 @@ fn main() {
     println!("One decision, microseconds per call (mean of {CALLS} calls)");
     println!(
         "{:<28} {:>9} {:>7} {:>7}",
-        "question", "built in", "Lua", "Rhai"
+        "question", "built in", "Lua", "Rune"
     );
     for parts in [1, 4, 16] {
         let question = dispatch_question(parts);
@@ -130,7 +130,7 @@ fn main() {
     for rule in [
         Rule::Builtin("built in", every_150h),
         Rule::Script("rules/every_150h.lua".to_string()),
-        Rule::Script("rules/every_150h.rhai".to_string()),
+        Rule::Script("rules/every_150h.rn".to_string()),
     ] {
         let start = Instant::now();
         let result = run_fleet(&FleetSetup {

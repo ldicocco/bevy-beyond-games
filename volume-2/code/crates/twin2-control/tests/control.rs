@@ -117,10 +117,10 @@ fn volume_1s_properties_hold_with_the_controllers() {
 
 #[test]
 fn rule_files_match_their_built_in_rules() {
-    // FIFO in Rhai, against Volume 1's rule.
+    // FIFO in Rune, against Volume 1's rule.
     let builtin = run(LineConfig::default(), true, 8.0);
     assert_eq!(
-        run(ruled("rules/fifo.rhai", "run_to_failure"), true, 8.0),
+        run(ruled("rules/fifo.rn", "run_to_failure"), true, 8.0),
         builtin
     );
     // EDD in Lua, with due dates, against the built-in EDD.
@@ -132,7 +132,7 @@ fn rule_files_match_their_built_in_rules() {
         run(with_dates("rules/edd.lua"), true, 8.0),
         run(with_dates("edd"), true, 8.0)
     );
-    // A service rule in Rhai, against the built-in rule, on wearing stations.
+    // A service rule in Rune, against the built-in rule, on wearing stations.
     let wearing = |service| {
         let mut config = ruled("fifo", service);
         for station in &mut config.stations {
@@ -140,7 +140,7 @@ fn rule_files_match_their_built_in_rules() {
         }
         config
     };
-    let scripted = run(wearing("rules/every_2h.rhai"), true, 100.0);
+    let scripted = run(wearing("rules/every_2h.rn"), true, 100.0);
     assert_eq!(scripted, run(wearing("every_hours(2)"), true, 100.0));
     assert!(scripted.5 > 0, "the rule serviced the stations");
 }
@@ -163,7 +163,7 @@ fn due_dates_change_nothing_else() {
 #[test]
 fn a_failing_rule_falls_back_and_raises_one_alarm() {
     let mut config = LineConfig::default();
-    config.stations[1].rules.dispatch = "rules/broken.rhai".to_string();
+    config.stations[1].rules.dispatch = "rules/broken.rn".to_string();
     let mut app = twin(config, true);
     run_hours(&mut app, 0.5);
     let alarms = line_state::<AlarmLog>(app.world());
@@ -178,7 +178,7 @@ fn a_failing_rule_falls_back_and_raises_one_alarm() {
     // Every decision at the mill fell back to FIFO: the run is Volume 1's.
     assert_eq!(outcome(&mut app), run(LineConfig::default(), true, 8.0));
     let log = app.world().resource::<RuleLog>();
-    let rule = log.get("rules/broken.rhai").unwrap();
+    let rule = log.get("rules/broken.rn").unwrap();
     assert!(rule.calls > 0);
     assert_eq!(rule.failures, rule.calls);
     // One alarm for the rule's version, not one per call.

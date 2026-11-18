@@ -3,8 +3,8 @@
 //! Chapter 4).
 //!
 //! The plant `line1-rules` gives parts due dates; the drill takes them by
-//! `rules/edd.rhai`, and the mill stops for planned services by
-//! `rules/mill_service.rhai`. A scripted operator edits the drill's rule file
+//! `rules/edd.rn`, and the mill stops for planned services by
+//! `rules/mill_service.rn`. A scripted operator edits the drill's rule file
 //! while the twin runs: first a save with a syntax error, which the twin
 //! refuses (an alarm, and the previous version keeps deciding), then a
 //! correct new rule, which takes over at the next decision. The panel at the
@@ -25,7 +25,7 @@ use twin2_core::prelude::*;
 use twin2_scenarios::prelude::*;
 use twin2_viz::TwinVizPlugins;
 
-const RULE: &str = "rules/edd.rhai";
+const RULE: &str = "rules/edd.rn";
 
 // ANCHOR: main
 fn main() -> AppExit {
@@ -128,7 +128,7 @@ struct Operator {
 /// The broken save: the closing brace of the loop is missing.
 const BROKEN: &str = "\
 // Earliest due date, saved half edited.
-fn dispatch(now, parts) {
+pub fn dispatch(now, parts) {
     let best = parts[0];
     for part in parts {
         if part.due_s < best.due_s {
@@ -142,7 +142,7 @@ fn dispatch(now, parts) {
 /// due date minus the work still ahead of it at this station.
 const LEAST_SLACK: &str = "\
 // Least slack: the part with the least time to spare.
-fn dispatch(now, parts) {
+pub fn dispatch(now, parts) {
     let best = parts[0];
     for part in parts {
         if part.due_s - now - part.work_s < best.due_s - now - best.work_s {

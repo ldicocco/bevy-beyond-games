@@ -1871,12 +1871,13 @@ mask ROM through the bootloader in the image to the application, instruction by
 instruction, with models of the peripherals the firmware touches. The S3 is its most
 complete chip.
 
-esp32sim is not on crates.io, so the workspace takes its crates from GitHub, at one
-commit. Firmware built with `esp-hal` needed fixes to some of its models, which ESP-IDF
-firmware, its main test material, never exercised: the reset values of the system timer
-and the timer groups, the timer groups' prescaler and alarms, a status bit of the I²C
-controller, and byte-wide access to the radio's registers. They went upstream in
-October 2026, and the commit the workspace names includes them.
+esp32sim is not on crates.io, so the workspace takes its crates from GitHub, at the
+tag of its release 0.4.0. Firmware built with `esp-hal` needed fixes to some of its
+models, which ESP-IDF firmware, its main test material, never exercised: the reset
+values of the system timer and the timer groups, the timer groups' prescaler and
+alarms, a status bit of the I²C controller, and byte-wide access to the radio's
+registers. They went upstream in October 2026, and 0.4.0, of November, is the first
+release with them.
 
 The emulator needs two files. One is the image of the whole flash, as `espflash`
 writes it with `--merge`: bootloader, partition table and application, at their
@@ -2116,32 +2117,32 @@ the session:
 ```text
  0.01  log:  INFO - bench-1: up at 7145 us
  0.02  link bench-1: Connecting -> Connected
- 0.02  bench.temp: bad (device) -> good
- 0.02  bench.humidity: bad (device) -> good
+ 0.03  bench.temp: bad (device) -> good
+ 0.03  bench.humidity: bad (device) -> good
  1.50  app: relay on
  1.50  bench.relay command 1: pending -> sent
  1.52  node: relay on
  1.51  bench.relay command 1: sent -> acknowledged
  1.51  bench.relay command 1: acknowledged -> confirmed
- 3.00  app: application time = node time -0.014 s
+ 3.01  app: application time = node time -0.010 s
          bench.barrier     false bool  at  3.00 s, arrived  3.00 s, good
          bench.parts           1 count at  3.00 s, arrived  3.00 s, good
-         bench.temp        26.75 degC  at  3.00 s, arrived  3.00 s, good
-         bench.humidity    37.22 %RH   at  3.00 s, arrived  3.00 s, good
+         bench.temp        26.76 degC  at  3.01 s, arrived  3.01 s, good
+         bench.humidity    37.19 %RH   at  3.01 s, arrived  3.01 s, good
          bench.relay        true bool  at  3.00 s, arrived  3.00 s, good
          bench.interlock       0 code  at  3.00 s, arrived  3.00 s, good
- 3.50  app: (someone presses the node's reset button)
+ 3.51  app: (someone presses the node's reset button)
  3.52  node: relay off
- 3.53  log:  INFO - bench-1: up at 7218 us
+ 3.53  log:  INFO - bench-1: up at 7146 us
  3.55  bench.temp: good -> bad (device)
  3.55  bench.humidity: good -> bad (device)
  3.55  bench.relay feedback is now false, but the command says true
  3.55  bench.temp: bad (device) -> good
  3.55  bench.humidity: bad (device) -> good
- 5.01  app: application time = node time +3.507 s
+ 5.01  app: application time = node time +3.513 s
  5.01  app: relay on, again
  5.01  bench.relay command 2: pending -> sent
- 5.02  node: relay on
+ 5.03  node: relay on
  5.02  bench.relay command 2: sent -> acknowledged
  5.02  bench.relay command 2: acknowledged -> confirmed
 parts counted by the node since its reset: 0

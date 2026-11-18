@@ -13,7 +13,7 @@
 //! the controllers registered in [`Controllers`]. Without one, it does what
 //! Volume 1's twin did: it takes the part that arrived first and never stops
 //! for service. `twin2-control` registers controllers that follow each
-//! station's [`StationRules`]: built-in rules, rule files in Rhai or Lua, or
+//! station's [`StationRules`]: built-in rules, rule files in Rune or Lua, or
 //! an external controller over signals (Volume 2, Chapter 6), which answers
 //! `Wait` until it has decided; the station then asks again at the next step.
 
@@ -124,7 +124,7 @@ impl Question for Service {
 #[reflect(Component, Default)]
 #[type_path = "twin"]
 pub struct StationRules {
-    /// `fifo`, `spt`, `edd` or `mdd`, a rule file (`rules/x.rhai`,
+    /// `fifo`, `spt`, `edd` or `mdd`, a rule file (`rules/x.rn`,
     /// `rules/x.lua`), or `external`.
     pub dispatch: String,
     /// `run_to_failure`, `every_hours(N)`, a rule file, or `external`.
@@ -174,7 +174,7 @@ impl RuleRef {
         let name = name.trim();
         if name == "external" {
             Some(Self::External)
-        } else if name.ends_with(".rhai") || name.ends_with(".lua") {
+        } else if name.ends_with(".rn") || name.ends_with(".lua") {
             Some(Self::Script(name.to_string()))
         } else if builtin(name) {
             Some(Self::Builtin(name.to_string()))
@@ -197,7 +197,7 @@ pub fn every_hours(name: &str) -> Option<f64> {
 fn unknown(name: &str, builtin: &str) -> String {
     format!(
         "unknown rule `{name}`: expected one of {builtin}, a rule file \
-         (`.rhai` or `.lua`) or `external`"
+         (`.rn` or `.lua`) or `external`"
     )
 }
 // ANCHOR_END: station_rules
@@ -235,8 +235,8 @@ mod tests {
     fn rule_names_parse() {
         assert_eq!(RuleRef::dispatch("edd"), Ok(RuleRef::Builtin("edd".into())));
         assert_eq!(
-            RuleRef::dispatch("rules/edd.rhai"),
-            Ok(RuleRef::Script("rules/edd.rhai".into()))
+            RuleRef::dispatch("rules/edd.rn"),
+            Ok(RuleRef::Script("rules/edd.rn".into()))
         );
         assert_eq!(RuleRef::service("external"), Ok(RuleRef::External));
         assert_eq!(every_hours("every_hours(150)"), Some(150.0));

@@ -75,7 +75,7 @@ pub struct StationFile {
     pub scrap_rate: f32,
     // ANCHOR: station_rules
     /// The rule that picks the next part from the infeed: `fifo` (the
-    /// default), `spt`, `edd`, `mdd`, a rule file such as `rules/edd.rhai`,
+    /// default), `spt`, `edd`, `mdd`, a rule file such as `rules/edd.rn`,
     /// or `external` (Volume 2, Chapter 4).
     #[serde(default)]
     pub dispatch: Option<String>,

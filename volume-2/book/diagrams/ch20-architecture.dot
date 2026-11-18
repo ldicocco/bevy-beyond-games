@@ -15,7 +15,7 @@ digraph G {
   viz      [label="twin2-viz\nTwinVizPlugins (six)\nsignal panel | physical view", fillcolor="#dbeafe", color="#1d4ed8"];
   physics  [label="twin2-physics\nbelts | robot cell | watch\nvehicles | cell_io", fillcolor="#dbeafe", color="#1d4ed8"];
   outside  [label="twin2-protocols, twin2-recording\nOPC UA | Modbus | MQTT | nodes\nMCAP | controller in the loop", fillcolor="#dbeafe", color="#1d4ed8"];
-  control  [label="twin2-control\nbuilt-in rules | Rhai | external", fillcolor="#dbeafe", color="#1d4ed8"];
+  control  [label="twin2-control\nbuilt-in rules | Rune | external", fillcolor="#dbeafe", color="#1d4ed8"];
   scenarios [label="twin2-scenarios\nfiles | loading state | saving", fillcolor="#dbeafe", color="#1d4ed8"];
   signals  [label="twin2-signals, twin2-io\nsensors | actuators | sources | links", fillcolor="#dbeafe", color="#1d4ed8"];
   core     [label="twin2-core\nTwinModelPlugin | TwinSimPlugin\nTwinSignalsPlugin", fillcolor="#dcfce7", color="#15803d"];

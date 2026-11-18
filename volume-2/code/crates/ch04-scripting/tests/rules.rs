@@ -51,8 +51,8 @@ fn failures(app: &App) -> (u64, u64, Option<String>) {
 fn the_lua_rules_answer_like_the_built_in_rules() {
     let (mut app, lua) = host_with(Rule::Script("rules/edd.lua".to_string()));
     assert_eq!(ask(app.world_mut(), lua, question()), EDD);
-    let (mut app, rhai) = host_with(Rule::Script("rules/edd.rhai".to_string()));
-    assert_eq!(ask(app.world_mut(), rhai, question()), EDD);
+    let (mut app, rune) = host_with(Rule::Script("rules/edd.rn".to_string()));
+    assert_eq!(ask(app.world_mut(), rune, question()), EDD);
     let (mut app, builtin) = host_with(Rule::Builtin("edd", earliest_due_date));
     assert_eq!(ask(app.world_mut(), builtin, question()), EDD);
 }
@@ -95,12 +95,14 @@ fn an_answer_that_is_not_a_decision_is_a_failure() {
 
 #[test]
 fn an_endless_rule_runs_out_of_budget() {
-    for path in ["tests/endless.lua", "tests/endless.rhai"] {
+    for path in ["tests/endless.lua", "tests/endless.rn"] {
         let (mut app, rule) = host_with(Rule::Script(path.to_string()));
         assert_eq!(ask(app.world_mut(), rule, question()), FIFO, "{path}");
         let (_, failed, message) = failures(&app);
         assert_eq!(failed, 1, "{path}");
-        println!("{path}: {}", message.unwrap());
+        let message = message.unwrap();
+        println!("{path}: {message}");
+        assert!(message.contains("budget"), "{message}");
     }
 }
 
@@ -114,12 +116,18 @@ fn a_missing_rule_file_falls_back() {
 
 #[test]
 fn a_rule_that_does_not_compile_falls_back() {
-    let (mut app, rule) = host_with(Rule::Script("tests/broken.lua".to_string()));
-    assert_eq!(ask(app.world_mut(), rule, question()), FIFO);
-    let log = app.world().resource::<RuleLog>();
-    let refused = log.rules[0].versions[0].rejected.clone().expect("refused");
-    assert!(refused.contains("'end' expected"), "{refused}");
-    assert_eq!(log.rules[0].failures, 1);
+    for (path, expected) in [
+        ("tests/broken.lua", "'end' expected"),
+        ("tests/broken.rn", "line 3"),
+    ] {
+        let (mut app, rule) = host_with(Rule::Script(path.to_string()));
+        assert_eq!(ask(app.world_mut(), rule, question()), FIFO);
+        let log = app.world().resource::<RuleLog>();
+        let refused = log.rules[0].versions[0].rejected.clone().expect("refused");
+        println!("{path}: {refused}");
+        assert!(refused.contains(expected), "{refused}");
+        assert_eq!(log.rules[0].failures, 1);
+    }
 }
 
 /// Replaces the content of the rule's asset, as a saved file would, and lets
@@ -181,11 +189,11 @@ fn a_lua_reload_keeps_the_functions_it_no_longer_defines() {
 }
 
 #[test]
-fn a_rhai_reload_replaces_the_functions() {
-    let (mut app, rule) = host_with(Rule::Script("rules/edd.rhai".to_string()));
+fn a_rune_reload_replaces_the_functions() {
+    let (mut app, rule) = host_with(Rule::Script("rules/edd.rn".to_string()));
     edit(
         &mut app,
-        "fn dispatch_v2(now, parts) {\n  parts[0].serial\n}\n",
+        "pub fn dispatch_v2(now, parts) {\n  parts[0].serial\n}\n",
     );
     // The new script has no `dispatch`: the call returns nothing, a failure.
     assert_eq!(ask(app.world_mut(), rule, question()), FIFO);

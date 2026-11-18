@@ -1,6 +1,6 @@
 [package]
 name = "ch04-scripting"
-description = "User-defined rules in Lua and Rhai with bevy_mod_scripting (Chapter 4)"
+description = "User-defined rules in Lua and Rune with bevy_mod_scripting (Chapter 4)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,7 +16,7 @@ bevy = { workspace = true }
 # system library is needed; `core_functions` gives scripts the `world` API.
 bevy_mod_scripting = { workspace = true, default-features = false, features = [
     "lua54",
-    "rhai",
+    "rune",
     "core_functions",
 ] }
 # ANCHOR_END: crates

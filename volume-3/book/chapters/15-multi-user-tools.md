@@ -103,15 +103,8 @@ crate, `code/crates/ch15-multi-user/`, uses both, as Chapter 5 used both input c
 # socket is behind `native_transport`.
 bevy_replicon = "0.45.4"
 bevy_replicon_renet2 = { version = "1.0.0", features = ["native_transport"] }
-bevy_replicon_quinnet = "0.21.0"
-# Only for quinnet's configuration types. Its default features would switch
-# on `recv_channels` for the backend too, which then drops every message on
-# a channel it does not configure: the same features as the backend.
-bevy_quinnet = { version = "0.22.0", default-features = false, features = [
-    "client",
-    "server",
-    "shared-client-id",
-] }
+# It re-exports `bevy_quinnet`, for quinnet's configuration types.
+bevy_replicon_quinnet = "0.22.0"
 # The comparison: lightyear 0.31, its release for Bevy 0.20, without
 # prediction (a twin's clients predict nothing), over UDP with netcode.
 lightyear = { version = "0.31.0", default-features = false, features = [
@@ -2283,9 +2276,6 @@ authority: if the server stops, the clients stop with it.
   panel can say *applied* while the world still shows the old state.
 - **A lightyear receiver read at the wrong time.** Order systems that read
   `MessageReceiver` after `MessageSystems::Receive`; it is cleared every frame.
-- **Features turned on by a direct dependency.** `bevy_quinnet` with its default features
-  switches on `recv_channels` for the backend as well, and the client then drops every
-  message on channels it did not configure. Match the backend's features.
 - **Counters that stay at zero.** Insert `ClientReplicationStats` yourself.
 
 ## Summary

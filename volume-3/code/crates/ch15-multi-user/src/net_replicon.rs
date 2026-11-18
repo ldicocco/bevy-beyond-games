@@ -25,6 +25,8 @@ use bevy_quinnet::server::{
 use bevy_replicon::prelude::*;
 use bevy_replicon::server::increment_tick;
 use bevy_replicon::shared::backend::connected_client::NetworkId;
+// quinnet's own types, through the backend's re-export.
+use bevy_replicon_quinnet::bevy_quinnet;
 use bevy_replicon_quinnet::{ChannelsConfigurationExt, RepliconQuinnetPlugins};
 use bevy_replicon_renet2::netcode::{
     ClientAuthentication, ConnectToken, NativeSocket, NetcodeClientTransport,
@@ -260,6 +262,7 @@ pub fn start_server(world: &mut World, backend: Backend, port: u16) -> Result<()
                 },
                 defaultables: ServerEndpointConfigurationDefaultables {
                     send_channels_cfg: configs,
+                    ..Default::default()
                 },
             })?;
         } // ANCHOR_END: quic_server
@@ -341,6 +344,7 @@ pub fn connect(
                 cert_mode: CertificateVerificationMode::SkipVerification,
                 defaultables: ClientConnectionConfigurationDefaultables {
                     send_channels_cfg: configs,
+                    ..Default::default()
                 },
             })?;
         }

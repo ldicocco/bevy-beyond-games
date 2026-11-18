@@ -7,7 +7,7 @@
 //! - [`TwinControlPlugin`] registers two controllers in the core's
 //!   `Controllers`: one for `Dispatch`, one for `Service`. Each reads the
 //!   asking station's `StationRules` (from the line configuration) and asks
-//!   that rule: a built-in rule ([`builtin`]), a rule file in Rhai or Lua
+//!   that rule: a built-in rule ([`builtin`]), a rule file in Rune or Lua
 //!   ([`host`]), or an external controller ([`ExternalControllers`], filled
 //!   in by the signal layer of Volume 2, Chapter 6).
 //! - With every station on `fifo` and `run_to_failure`, the line behaves
@@ -51,7 +51,7 @@ impl Plugin for TwinControlPlugin {
         app.add_plugins((
             BMSScriptingInfrastructurePlugin::default(),
             host::lua_for_rules(),
-            host::rhai_for_rules(),
+            host::rune_for_rules(),
         ))
         .init_resource::<RuleLog>()
         .init_resource::<ExternalControllers>()

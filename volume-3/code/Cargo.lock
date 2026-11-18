@@ -2236,9 +2236,9 @@ checksum = "845b9f43ea7e4be1a19b93673325d47c091df8e3a57a2cd30dd003d0972796be"
 
 [[package]]
 name = "bevy_quinnet"
-version = "0.22.0"
+version = "0.23.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "80023f7a2942fb1216acc525feddd11b112e1c91d93811e082ef990d5e31f81f"
+checksum = "7dd3f654b8e8f123c275ecf83e0d4e33cbfd41e32d1b9095d88ee10093517c9c"
 dependencies = [
  "base64 0.22.1",
  "bevy",
@@ -2434,9 +2434,9 @@ dependencies = [
 
 [[package]]
 name = "bevy_replicon_quinnet"
-version = "0.21.0"
+version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f7f4d9a028e2cd7af586af3570588210b55423afc400547920e914020f91330"
+checksum = "184fc5a98f6bf1bde3530c9245de262ac52bf648aa54d84c8522b654b96777b0"
 dependencies = [
  "bevy",
  "bevy_quinnet",
@@ -3445,7 +3445,6 @@ dependencies = [
  "avian3d",
  "bevy",
  "bevy_egui",
- "bevy_quinnet",
  "bevy_replicon",
  "bevy_replicon_quinnet",
  "bevy_replicon_renet2",

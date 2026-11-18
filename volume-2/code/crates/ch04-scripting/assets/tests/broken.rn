@@ -1,0 +1,3 @@
+// Does not compile: the block has no closing brace.
+pub fn dispatch(now, parts) {
+    parts[0].serial

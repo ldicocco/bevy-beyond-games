@@ -38,7 +38,7 @@ scrap_rate = 0.01
 # 1.5 h); a planned service takes 4 minutes, a repair 10 on average.
 wear_shape = 3.0
 service_min = 4.0
-service = "rules/mill_service.rhai"
+service = "rules/mill_service.rn"
 # ANCHOR_END: mill
 
 [[stations]]
@@ -48,7 +48,7 @@ cycle_cv = 0.20
 mtbf_h = 3.0
 mttr_min = 5.0
 scrap_rate = 0.005
-dispatch = "rules/edd.rhai"
+dispatch = "rules/edd.rn"
 
 [[stations]]
 name = "Wash"

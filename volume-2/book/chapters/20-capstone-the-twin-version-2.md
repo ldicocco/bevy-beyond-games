@@ -8,7 +8,9 @@
 > an earlier chapter still waits for a crate, Chapter 18's Copper; it adds no piece to
 > the twin, and neither did Chapter 12's mobile robots, written on 27 October. Whenever
 > a chapter of this volume changes, this one is checked with it, and the twin's final
-> release follows the cutoff.
+> release follows the cutoff. Since 18 November, the workspace's twin reads its rule
+> files in Rune instead of Rhai, after `bevy_mod_scripting` 0.24 (Chapter 4); the
+> release 0.1.0 and its tag keep Rhai.
 
 Volume 1 ended with a twin of a five-step machining line: a simulation core with no
 rendering, a 3D view with a hand-built inspector and dashboard, and a headless runner
@@ -134,7 +136,7 @@ where Volume 1 built something by hand, version 2 uses the crate that does the j
 | A `ChaCha8Rng` per station, seeded by hand | `bevy_rand` streams, one per purpose, seeded by name | 2 |
 | The line built in code | TOML files, followed while the twin runs; a loading state with `bevy_asset_loader` | 1 |
 | No saved state | scenarios with `moonshine-save`, branches from a saved state | 3 |
-| Decisions fixed in the systems | rules per station, built in or in Rhai and Lua files with `bevy_mod_scripting` | 4 |
+| Decisions fixed in the systems | rules per station, built in or in Rune and Lua files with `bevy_mod_scripting` | 4 |
 | Batch runs that print a report | a terminal dashboard with `bevy_ratatui` | 15 |
 | Mesh picking on station boxes | collider picking with Avian, in the physical mode | 10 |
 | Conveyors as FIFO queues | kept as the discrete mode, next to a physical one in Avian | 7, 8 |
@@ -1047,7 +1049,7 @@ beside these ones rather than changing them, and it relies on refactorings 1, 5,
    *Hint:* Chapter 9 mounts the robot cell's signals on the cell's entity; do the same on
    each vehicle, and add rows to the tag map only for the ones a protocol should reach.
 5. **When the test should fail.** Run `twin2-compare versions --plant line1-scripted`,
-   whose every decision goes through a Rhai file that does what Volume 1's rules do, and
+   whose every decision goes through a Rune file that does what Volume 1's rules do, and
    then `--plant line1-rules`, with due dates, a wearing mill and its service rule. What
    do the identity line and the verdict say for each, and which result is a bug?
    *Hint:* Chapter 4 showed that `line1-scripted` reproduces `line1` byte for byte;

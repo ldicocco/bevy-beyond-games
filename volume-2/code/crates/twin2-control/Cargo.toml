@@ -1,6 +1,6 @@
 [package]
 name = "twin2-control"
-description = "Production-line digital twin, version 2: the controllers of the line's decisions, built-in rules and rule files in Rhai or Lua (Volume 2, Chapter 4)"
+description = "Production-line digital twin, version 2: the controllers of the line's decisions, built-in rules and rule files in Rune or Lua (Volume 2, Chapter 4)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -19,12 +19,12 @@ bevy = { version = "0.20.1", default-features = false, features = [
     "bevy_world_serialization", # world snapshots (saved scenarios)
 ] }
 twin2-core = { path = "../twin2-core" }
-# Rule files in Rhai and Lua 5.4 (vendored: built from C sources). Without
+# Rule files in Rune and Lua 5.4 (vendored: built from C sources). Without
 # the default features, which add generated bindings for Bevy's types: rules
 # see their facts, not the world (Volume 2, Chapter 4).
-bevy_mod_scripting = { version = "0.23.0", default-features = false, features = [
+bevy_mod_scripting = { version = "0.24.0", default-features = false, features = [
     "lua54",
-    "rhai",
+    "rune",
 ] }
 # The loading state waits for the rule files (Volume 2, Chapter 1).
 iyes_progress = { workspace = true }
