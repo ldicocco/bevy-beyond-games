@@ -169,3 +169,29 @@ fn spawn_population(mut commands: Commands, params: Res<SimParams>) {
     }));
 }
 // ANCHOR_END: spawn
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grid_wraps_around_like_a_torus() {
+        let grid = SpatialGrid::new(10, 5);
+        assert_eq!(grid.wrap(3, 2), Position { x: 3, y: 2 });
+        assert_eq!(grid.wrap(-1, -1), Position { x: 9, y: 4 });
+        assert_eq!(grid.wrap(10, 5), Position { x: 0, y: 0 });
+    }
+
+    #[test]
+    fn grid_counts_infectious_agents_per_cell() {
+        let mut grid = SpatialGrid::new(10, 5);
+        let corner = Position { x: 9, y: 4 };
+        grid.add_infectious(corner);
+        grid.add_infectious(corner);
+        grid.add_infectious(Position { x: 0, y: 0 });
+        assert_eq!(grid.infectious_at(corner), 2);
+        assert_eq!(grid.infectious_at(Position { x: 8, y: 4 }), 0);
+        grid.clear();
+        assert_eq!(grid.infectious_at(corner), 0);
+    }
+}

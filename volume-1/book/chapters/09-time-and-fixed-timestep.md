@@ -748,7 +748,8 @@ fn hourly_report(
         .map_or("off".to_string(), |sp| format!("{sp:.0}"));
     let avg_kw = kpis.energy_kwh - kpis.energy_at_last_report; // kWh in 1 h
     println!(
-        "{:>5.0}  {:>5}  {:>6.1}  {:>6.1}  {:>5.1} / {:>2.0}  {:>6.1}  {:>5}  {:>4}  {:>4}",
+        "{:>5.0}  {:>5}  {:>6.1}  {:>6.1}  {:>5.1} / {:>2.0}  \
+         {:>6.1}  {:>5}  {:>4}  {:>4}",
         time.elapsed_secs_f64() / HOUR,
         setpoint,
         temperature.0,

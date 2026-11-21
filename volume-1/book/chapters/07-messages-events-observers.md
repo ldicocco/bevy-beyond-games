@@ -439,10 +439,10 @@ fn record_alarm(mut event: On<AlarmRaised>, mut commands: Commands) {
 fn stop_line(event: On<AlarmRaised>, names: Query<&Name>, mut commands: Commands) {
     let culprit = names
         .get(event.original_event_target())
-        .map_or("?", |n| n.as_str());
+        .map_or("?", Name::as_str);
     println!(
         "      {} STOPPED by critical alarm on {culprit}",
-        names.get(event.entity).map_or("?", |n| n.as_str())
+        names.get(event.entity).map_or("?", Name::as_str)
     );
     commands.entity(event.entity).insert(LineStopped);
 }
@@ -450,7 +450,7 @@ fn stop_line(event: On<AlarmRaised>, names: Query<&Name>, mut commands: Commands
 /// Global observer. With propagation it runs once per hop: `event.entity` is
 /// the current hop, `original_event_target()` the entity first targeted.
 fn audit_log(event: On<AlarmRaised>, names: Query<&Name>, tick: Res<TickCount>) {
-    let name = names.get(event.entity).map_or("?", |n| n.as_str());
+    let name = names.get(event.entity).map_or("?", Name::as_str);
     if event.entity == event.original_event_target() {
         println!(
             "[t{:02}] ALARM {:?} on {name}: {:.1} C",
@@ -466,7 +466,7 @@ fn page_engineer(event: On<AlarmRaised>, names: Query<&Name>) {
     if event.severity == Severity::Critical
         && event.entity == event.original_event_target()
     {
-        let name = names.get(event.entity).map_or("?", |n| n.as_str());
+        let name = names.get(event.entity).map_or("?", Name::as_str);
         println!("      paging on-call engineer about {name}");
     }
 }
@@ -744,7 +744,7 @@ fn report_cleared(
     tick: Res<TickCount>,
 ) {
     for message in cleared.read() {
-        let name = names.get(message.machine).map_or("?", |n| n.as_str());
+        let name = names.get(message.machine).map_or("?", Name::as_str);
         println!("[t{:02}] alarm on {name} cleared", tick.0);
     }
 }

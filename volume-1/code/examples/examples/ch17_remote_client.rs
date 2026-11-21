@@ -185,7 +185,7 @@ impl BrpClient {
         let config = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(10)))
             .build();
-        BrpClient {
+        Self {
             url,
             agent: config.into(),
         }
@@ -259,3 +259,45 @@ impl EventStream {
     }
 }
 // ANCHOR_END: watch_client
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    fn stream(text: &str) -> EventStream {
+        EventStream {
+            lines: Box::new(Cursor::new(text.to_string()).lines()),
+        }
+    }
+
+    #[test]
+    fn request_omits_null_params() {
+        let request = BrpClient::request("rpc.discover", Value::Null);
+        assert_eq!(
+            request,
+            json!({ "jsonrpc": "2.0", "id": 1, "method": "rpc.discover" })
+        );
+        let request = BrpClient::request("line.step", json!({ "ticks": 5 }));
+        assert_eq!(request["params"], json!({ "ticks": 5 }));
+    }
+
+    #[test]
+    fn event_stream_returns_the_result_of_each_data_line() {
+        let mut events = stream(
+            ": a comment\n\
+             data: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"n\":1}}\n\
+             \n\
+             data: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"n\":2}}\n",
+        );
+        assert_eq!(events.next_event().unwrap(), json!({ "n": 1 }));
+        assert_eq!(events.next_event().unwrap(), json!({ "n": 2 }));
+        let closed = events.next_event().unwrap_err();
+        assert_eq!(closed.to_string(), "event stream closed");
+    }
+
+    #[test]
+    fn event_stream_reports_malformed_json() {
+        assert!(stream("data: {not json}\n").next_event().is_err());
+    }
+}

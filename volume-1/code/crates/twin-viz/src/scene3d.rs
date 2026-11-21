@@ -46,7 +46,7 @@ impl VizAssets {
 
 /// Where station `index` of `count` stands on the floor (line along +X).
 fn station_position(index: usize, count: usize) -> Vec3 {
-    let offset = (count.saturating_sub(1)) as f32 / 2.0;
+    let offset = count.saturating_sub(1) as f32 / 2.0;
     Vec3::new((index as f32 - offset) * STATION_SPACING, 0.0, 0.0)
 }
 
@@ -212,3 +212,38 @@ pub(crate) fn place_parts(
     }
 }
 // ANCHOR_END: place_parts
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    #[test]
+    fn stations_stand_centered_and_evenly_spaced() {
+        let xs: Vec<f32> = (0..5).map(|i| station_position(i, 5).x).collect();
+        assert_eq!(xs, [-14.0, -7.0, 0.0, 7.0, 14.0]);
+        let even: Vec<f32> = (0..2).map(|i| station_position(i, 2).x).collect();
+        assert_eq!(even, [-3.5, 3.5]);
+        assert_eq!(station_position(0, 1), Vec3::ZERO);
+    }
+
+    #[test]
+    fn each_status_gets_a_material_of_its_color() {
+        let mut world = World::new();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        world.run_system_once(setup_scene).unwrap();
+        let assets = world.resource::<VizAssets>();
+        let materials = world.resource::<Assets<StandardMaterial>>();
+        for status in [
+            StationStatus::Starved,
+            StationStatus::Working,
+            StationStatus::Blocked,
+            StationStatus::Down,
+        ] {
+            let material = materials.get(&assets.status_material(status)).unwrap();
+            assert_eq!(material.base_color, status_color(status));
+        }
+    }
+}

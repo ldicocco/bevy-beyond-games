@@ -245,3 +245,29 @@ fn draw_series(
 fn nearest_index(xs: &[f64], x: f64) -> Option<usize> {
     (0..xs.len()).min_by(|&a, &b| (xs[a] - x).abs().total_cmp(&(xs[b] - x).abs()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nearest_index_picks_the_closest_sample() {
+        let xs = [0.0, 1.0, 4.0, 10.0];
+        assert_eq!(nearest_index(&xs, -3.0), Some(0));
+        assert_eq!(nearest_index(&xs, 2.4), Some(1));
+        assert_eq!(nearest_index(&xs, 2.6), Some(2));
+        assert_eq!(nearest_index(&xs, 99.0), Some(3));
+        assert_eq!(nearest_index(&[], 1.0), None);
+    }
+
+    #[test]
+    fn lanes_split_the_plot_from_top_to_bottom() {
+        let rect = Rect::new(0.0, 0.0, 200.0, 300.0);
+        let lanes: Vec<Rect> = (0..3).map(|i| lane_rect(rect, i, 3)).collect();
+        assert_eq!(lanes[0], Rect::new(0.0, 210.0, 200.0, 300.0));
+        assert_eq!(lanes[2], Rect::new(0.0, 10.0, 200.0, 100.0));
+        // A 10-unit gap separates neighboring lanes.
+        assert_eq!(lanes[0].min.y - lanes[1].max.y, 10.0);
+        assert_eq!(data_range(lanes[0]), (216.0, 274.0));
+    }
+}

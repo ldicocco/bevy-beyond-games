@@ -381,13 +381,131 @@ fn handle_keys(
         }
     }
     if keys.just_pressed(KeyCode::Space) {
-        if time.is_paused() {
-            time.unpause();
-        } else {
-            time.pause();
-        }
+        time.toggle();
     }
     if keys.just_pressed(KeyCode::KeyR) {
         *field = HeatField::new();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::ecs::system::RunSystemOnce;
+
+    /// Runs `ticks` fixed ticks of the simulation on a fresh field.
+    fn simulate(ticks: usize) -> HeatField {
+        let mut world = World::new();
+        world.insert_resource(HeatField::new());
+        for _ in 0..ticks {
+            world.run_system_once(step_heat_equation).unwrap();
+        }
+        world.remove_resource::<HeatField>().unwrap()
+    }
+
+    fn is_boundary(i: usize) -> bool {
+        let (row, column) = (i / N, i % N);
+        row == 0 || column == 0 || row == N - 1 || column == N - 1
+    }
+
+    #[test]
+    fn each_tick_runs_the_substeps() {
+        assert_eq!(simulate(3).steps, 3 * SUBSTEPS_PER_TICK as u64);
+    }
+
+    #[test]
+    fn edges_stay_at_ambient_temperature() {
+        let field = simulate(50);
+        for (i, &u) in field.u.iter().enumerate() {
+            if is_boundary(i) {
+                assert_eq!(u, 0.0, "boundary node {i}");
+            }
+        }
+    }
+
+    #[test]
+    fn heat_appears_under_the_laser_and_stays_bounded() {
+        let field = simulate(50);
+        let laser = laser_position(field.steps).round();
+        let (row, column) = (laser.y as usize, laser.x as usize);
+        let at_laser = field.u[row * N + column];
+        let corner = field.u[N + 1]; // far from the laser path
+        assert!(at_laser > 0.1, "u under the laser = {at_laser}");
+        assert!(corner < 1e-3, "u in the corner = {corner}");
+        assert!(field.u.iter().all(|u| (0.0..=1.0).contains(u)));
+    }
+
+    #[test]
+    fn laser_starts_at_the_plate_center_and_stays_inside() {
+        let center = (N as f32 - 1.0) / 2.0;
+        assert_eq!(laser_position(0), Vec2::splat(center));
+        for steps in (0..20_000).step_by(97) {
+            let p = laser_position(steps);
+            assert!(
+                p.min_element() > 2.0 && p.max_element() < N as f32 - 3.0,
+                "{p}"
+            );
+        }
+    }
+
+    #[test]
+    fn viridis_runs_from_dark_purple_to_yellow() {
+        let [r0, g0, b0, a0] = viridis(0.0);
+        let [r1, g1, b1, a1] = viridis(1.0);
+        assert!(b0 > r0 && b0 > g0, "low end is blue-purple");
+        assert!(r1 > b1 && g1 > b1, "high end is yellow");
+        assert_eq!((a0, a1), (1.0, 1.0));
+        // Out-of-range input is clamped.
+        assert_eq!(viridis(-3.0), viridis(0.0));
+        assert_eq!(viridis(7.0), viridis(1.0));
+    }
+
+    #[test]
+    fn viridis_gets_brighter_monotonically() {
+        let luminance = |[r, g, b, _]: [f32; 4]| 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        let values: Vec<f32> = (0..=20)
+            .map(|i| luminance(viridis(i as f32 / 20.0)))
+            .collect();
+        assert!(values.windows(2).all(|w| w[1] > w[0]), "{values:?}");
+    }
+
+    #[test]
+    fn surface_mesh_covers_the_plate_with_two_triangles_per_cell() {
+        let mesh = build_surface_mesh();
+        assert_eq!(mesh.count_vertices(), N * N);
+        let Some(Indices::U32(indices)) = mesh.indices() else {
+            panic!("expected u32 indices");
+        };
+        assert_eq!(indices.len(), (N - 1) * (N - 1) * 6);
+        assert!(indices.iter().all(|&i| (i as usize) < N * N));
+        let half = PLATE_SIZE / 2.0;
+        let first = Vec3::from(node_position(0, 0, 0.0));
+        let last = Vec3::from(node_position(N - 1, N - 1, 1.0));
+        assert!(
+            first.abs_diff_eq(Vec3::new(-half, 0.0, -half), 1e-5),
+            "{first}"
+        );
+        assert!(
+            last.abs_diff_eq(Vec3::new(half, HEIGHT_SCALE, half), 1e-5),
+            "{last}"
+        );
+    }
+
+    #[test]
+    fn surface_triangles_face_up() {
+        let mesh = build_surface_mesh();
+        let Some(VertexAttributeValues::Float32x3(positions)) =
+            mesh.attribute(Mesh::ATTRIBUTE_POSITION)
+        else {
+            panic!("expected positions");
+        };
+        let Some(Indices::U32(indices)) = mesh.indices() else {
+            panic!("expected u32 indices");
+        };
+        for triangle in indices.chunks(3) {
+            let [a, b, c] =
+                [0, 1, 2].map(|k| Vec3::from(positions[triangle[k] as usize]));
+            assert!((b - a).cross(c - a).y > 0.0, "triangle {triangle:?}");
+        }
     }
 }

@@ -187,3 +187,46 @@ fn misconfigured_line_fails_at_startup() {
     app.update();
 }
 // ANCHOR_END: should_panic_test
+
+#[test]
+fn downstream_station_starves_until_the_first_part_arrives() {
+    let (mut app, line) = test_app(&[("press", 2.0), ("oven", 3.0)], 3);
+
+    run_for(&mut app, 60);
+
+    // The oven waits for the press's first 2 s cycle, then never runs dry.
+    let oven = app.world().get::<StationStats>(line.stations[1]).unwrap();
+    assert_eq!((oven.starved, oven.busy, oven.blocked), (2.0, 58.0, 0.0));
+    assert_eq!(oven.utilization(), 58.0 / 60.0);
+}
+
+#[test]
+fn mean_lead_time_is_unknown_until_a_part_finishes() {
+    let (mut app, _) = test_app(&[("press", 2.0), ("oven", 3.0)], 3);
+    run_for(&mut app, 4);
+    assert_eq!(app.world().resource::<LineStats>().mean_lead_time(), None);
+
+    run_for(&mut app, 2);
+
+    // The first part needs both cycle times, measured to within one fixed step.
+    let line = app.world().resource::<LineStats>();
+    assert_eq!(line.completed, 1);
+    let lead_time = line.mean_lead_time().unwrap();
+    assert!(
+        (lead_time - 5.0).abs() <= 1.0 / 64.0,
+        "lead time {lead_time}"
+    );
+}
+
+#[test]
+#[should_panic(expected = "stoppage for an entity that is not a station")]
+fn stoppage_for_a_conveyor_is_an_error() {
+    let (mut app, line) = test_app(&[("press", 2.0), ("oven", 3.0)], 3);
+    run_for(&mut app, 1);
+
+    app.world_mut().write_message(Stoppage {
+        station: line.conveyors[0],
+        duration: 4.0,
+    });
+    run_for(&mut app, 1);
+}

@@ -123,7 +123,7 @@ fn load(source: &CsvSource) -> anyhow::Result<Dataset> {
                 .file_name()
                 .unwrap_or_default()
                 .to_string_lossy()
-                .to_string();
+                .into_owned();
             parse_csv(std::fs::File::open(path)?, name)
         }
         CsvSource::Text(text) => parse_csv(text.as_bytes(), "clipboard".to_string()),
@@ -187,4 +187,56 @@ fn absolute(path: &Path) -> String {
         .unwrap_or_else(|_| path.to_path_buf())
         .display()
         .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE: &str = "\
+time_s, station ,temp_c,status
+0, Saw, 20.0, ok
+1, Mill, 22.0, ok
+2, Drill, 27.0, alarm
+";
+
+    #[test]
+    fn non_numeric_columns_are_dropped_and_the_first_numeric_one_is_x() {
+        let dataset = parse_csv(SAMPLE.as_bytes(), "sample".into()).unwrap();
+        assert_eq!(dataset.source, "sample");
+        assert_eq!(dataset.x_name, "time_s");
+        assert_eq!(dataset.x, [0.0, 1.0, 2.0]);
+        assert_eq!(dataset.x_range(), (0.0, 2.0));
+        let [temp] = dataset.columns.as_slice() else {
+            panic!("expected one series");
+        };
+        assert_eq!(temp.name, "temp_c");
+        assert_eq!((temp.min, temp.max, temp.mean), (20.0, 27.0, 23.0));
+        assert_eq!(
+            dataset.summary(),
+            "column\tmin\tmax\tmean\ntemp_c\t20.000\t27.000\t23.000\n"
+        );
+    }
+
+    #[test]
+    fn a_column_with_one_bad_value_is_not_numeric() {
+        let text = "x,a,b\n0,1,2\n1,n/a,3\n";
+        let dataset = parse_csv(text.as_bytes(), String::new()).unwrap();
+        let names: Vec<&str> =
+            dataset.columns.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, ["b"]);
+    }
+
+    #[test]
+    fn unusable_tables_are_errors() {
+        let error = |text: &str| {
+            parse_csv(text.as_bytes(), String::new())
+                .err()
+                .expect("should fail")
+                .to_string()
+        };
+        assert_eq!(error("name,place\nSaw,A\nMill,B\n"), "no numeric columns");
+        assert_eq!(error("x\n0\n1\n"), "need two numeric columns and two rows");
+        assert_eq!(error("x,y\n0,1\n"), "need two numeric columns and two rows");
+    }
 }

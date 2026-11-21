@@ -139,13 +139,13 @@ fn count_changes(
     mut last_naive: Local<Option<NaiveGain>>,
 ) {
     counts.frames += 1;
-    counts.naive += naive.is_changed() as u32;
+    counts.naive += u32::from(naive.is_changed());
     if *last_naive != Some(*naive) {
         *last_naive = Some(*naive);
         counts.naive_compared += 1;
     }
-    counts.copy += copy.is_changed() as u32;
-    counts.bypass += bypass.is_changed() as u32;
+    counts.copy += u32::from(copy.is_changed());
+    counts.bypass += u32::from(bypass.is_changed());
     if counts.frames == 120 {
         let frames = counts.frames;
         println!("{frames} frames, no slider touched:");

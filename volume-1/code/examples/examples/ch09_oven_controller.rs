@@ -300,7 +300,8 @@ fn hourly_report(
         .map_or("off".to_string(), |sp| format!("{sp:.0}"));
     let avg_kw = kpis.energy_kwh - kpis.energy_at_last_report; // kWh in 1 h
     println!(
-        "{:>5.0}  {:>5}  {:>6.1}  {:>6.1}  {:>5.1} / {:>2.0}  {:>6.1}  {:>5}  {:>4}  {:>4}",
+        "{:>5.0}  {:>5}  {:>6.1}  {:>6.1}  {:>5.1} / {:>2.0}  \
+         {:>6.1}  {:>5}  {:>4}  {:>4}",
         time.elapsed_secs_f64() / HOUR,
         setpoint,
         temperature.0,
@@ -437,4 +438,105 @@ fn main() {
         Duration::from_secs(60),
         false,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    /// A world whose generic `Time` has just advanced by `dt` seconds.
+    fn world_with_step(dt: f64) -> World {
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_secs_f64(dt));
+        let mut world = World::new();
+        world.insert_resource(time);
+        world
+    }
+
+    fn oven(setpoint_c: Option<f64>, celsius: f64, integral: f64) -> impl Bundle {
+        (
+            Oven,
+            Temperature(celsius),
+            HeatCapacity(OVEN_CAPACITY),
+            Heater {
+                power_kw: 0.0,
+                max_kw: HEATER_MAX_KW,
+            },
+            PiController {
+                setpoint_c,
+                kp: 2.0,
+                ki: 0.004,
+                integral,
+            },
+        )
+    }
+
+    fn integral(world: &mut World) -> f64 {
+        let mut query = world.query::<&PiController>();
+        query.single(world).unwrap().integral
+    }
+
+    fn heater_kw(world: &mut World) -> f64 {
+        let mut query = world.query::<&Heater>();
+        query.single(world).unwrap().power_kw
+    }
+
+    #[test]
+    fn integral_does_not_wind_up_while_the_heater_is_saturated() {
+        // Cold oven, far below the setpoint: the output is clamped at maximum.
+        let mut world = world_with_step(1.0);
+        world.spawn(oven(Some(180.0), 20.0, 5.0));
+        for _ in 0..100 {
+            world.run_system_once(pi_control).unwrap();
+        }
+        assert_eq!(heater_kw(&mut world), HEATER_MAX_KW);
+        assert_eq!(integral(&mut world), 5.0);
+    }
+
+    #[test]
+    fn integral_accumulates_while_the_output_is_not_saturated() {
+        // 2 K below the setpoint: 2.0 * 2 + 5 = 9 kW, inside the range.
+        let mut world = world_with_step(1.0);
+        world.spawn(oven(Some(180.0), 178.0, 5.0));
+        world.run_system_once(pi_control).unwrap();
+        assert!((integral(&mut world) - (5.0 + 0.004 * 2.0)).abs() < 1e-12);
+        assert!((heater_kw(&mut world) - (4.0 + 5.008)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn switching_off_resets_the_controller() {
+        let mut world = world_with_step(1.0);
+        world.spawn(oven(None, 150.0, 12.0));
+        world.run_system_once(pi_control).unwrap();
+        assert_eq!(heater_kw(&mut world), 0.0);
+        assert_eq!(integral(&mut world), 0.0);
+    }
+
+    #[test]
+    fn heat_balance_conserves_energy_between_oven_and_racks() {
+        // Heater off and door closed: what the oven loses goes into the rack
+        // or through the walls.
+        let mut world = world_with_step(1.0);
+        world.init_resource::<Kpis>();
+        world.spawn(oven(None, 180.0, 0.0));
+        let rack = world
+            .spawn((
+                Rack {
+                    cure: Timer::from_seconds(1500.0, TimerMode::Once),
+                },
+                Temperature(AMBIENT_C),
+                HeatCapacity(35.0),
+            ))
+            .id();
+        world.run_system_once(heat_balance).unwrap();
+
+        let rack_gain = (world.get::<Temperature>(rack).unwrap().0 - AMBIENT_C) * 35.0;
+        let mut ovens = world.query_filtered::<&Temperature, With<Oven>>();
+        let oven_loss = (180.0 - ovens.single(&world).unwrap().0) * OVEN_CAPACITY;
+        let wall_loss = WALL_UA * (180.0 - AMBIENT_C);
+        assert!((rack_gain - RACK_HA * 160.0).abs() < 1e-9);
+        assert!((oven_loss - rack_gain - wall_loss).abs() < 1e-9);
+    }
 }

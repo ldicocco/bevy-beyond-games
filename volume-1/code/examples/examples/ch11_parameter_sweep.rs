@@ -339,3 +339,50 @@ fn main() {
     // ANCHOR_END: validation
 }
 // ANCHOR_END: main
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ode_epidemic_dies_out_below_the_threshold() {
+        // R0 = 0.10 * 1 agent per cell * 8 days = 0.8 < 1.
+        let ode = sir_ode(&experiment(Mobility::WellMixed, 0.10, 0));
+        assert_eq!((ode.peak_infected, ode.peak_day), (20, 0));
+        assert!(ode.attack_rate < 0.02, "{ode:?}");
+    }
+
+    #[test]
+    fn ode_attack_rate_matches_the_final_size_equation() {
+        // R0 = 0.25 * 1 * 8 = 2. With a tiny initial outbreak, the attack rate z
+        // solves z = 1 - exp(-R0 z) (Kermack and McKendrick).
+        let r0 = 2.0;
+        let mut z = 0.5;
+        for _ in 0..100 {
+            z = 1.0 - f64::exp(-r0 * z);
+        }
+        let ode = sir_ode(&experiment(Mobility::WellMixed, 0.25, 0));
+        assert!((ode.attack_rate - z).abs() < 0.01, "{ode:?}, z = {z}");
+    }
+
+    #[test]
+    fn parallel_results_keep_the_job_order() {
+        let jobs: Vec<SimParams> = (1..=6)
+            .map(|seed| SimParams {
+                grid_width: 20,
+                grid_height: 20,
+                population: 400,
+                max_days: 100,
+                ..experiment(Mobility::WellMixed, 0.25, seed)
+            })
+            .collect();
+        let sequential: Vec<Summary> = jobs
+            .iter()
+            .map(|params| {
+                run_to_completion(params.clone(), AppThreading::MultiThreaded)
+            })
+            .collect();
+        let parallel = run_parallel(&jobs, 3, AppThreading::MultiThreaded);
+        assert_eq!(parallel, sequential);
+    }
+}

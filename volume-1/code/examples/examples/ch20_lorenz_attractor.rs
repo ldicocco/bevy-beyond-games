@@ -377,11 +377,129 @@ fn handle_keys(
         });
     }
     if keys.just_pressed(KeyCode::Space) {
-        if time.is_paused() {
-            time.unpause();
-        } else {
-            time.pause();
-        }
+        time.toggle();
     }
 }
 // ANCHOR_END: keys
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::ecs::system::RunSystemOnce;
+
+    #[test]
+    fn fixed_points_do_not_move() {
+        // C+ and C- = (+-sqrt(beta (rho - 1)), +-sqrt(beta (rho - 1)), rho - 1).
+        let a = (BETA * (RHO - 1.0)).sqrt();
+        for p in [
+            DVec3::ZERO,
+            DVec3::new(a, a, RHO - 1.0),
+            DVec3::new(-a, -a, RHO - 1.0),
+        ] {
+            assert!(lorenz(p).length() < 1e-12, "lorenz({p}) = {}", lorenz(p));
+            assert!(rk4_step(p, DT).distance(p) < 1e-12);
+        }
+    }
+
+    #[test]
+    fn rk4_is_fourth_order() {
+        // Halving the step size shrinks the error over a fixed time by about 2^4.
+        let integrate = |h: f64, steps: usize| {
+            (0..steps).fold(DVec3::new(1.0, 1.0, 1.0), |p, _| rk4_step(p, h))
+        };
+        let reference = integrate(0.000_2, 5000); // t = 1
+        let coarse = integrate(DT, 250).distance(reference);
+        let fine = integrate(DT / 2.0, 500).distance(reference);
+        let ratio = coarse / fine;
+        assert!((12.0..20.0).contains(&ratio), "error ratio {ratio}");
+    }
+
+    #[test]
+    fn nearby_starts_diverge_but_stay_on_the_attractor() {
+        let (mut a, mut b) =
+            (DVec3::new(1.0, 1.0, 1.0), DVec3::new(1.0 + 1e-5, 1.0, 1.0));
+        for _ in 0..10_000 {
+            // t = 40
+            a = rk4_step(a, DT);
+            b = rk4_step(b, DT);
+            assert!(a.length() < 60.0 && b.length() < 60.0);
+        }
+        assert!(a.distance(b) > 1.0, "separation {}", a.distance(b));
+    }
+
+    /// Runs `ticks` fixed ticks of `integrate` for one trajectory and returns the
+    /// positions of its line chunks, oldest first.
+    fn integrate_chunks(ticks: usize) -> Vec<Vec<[f32; 3]>> {
+        let mut world = World::new();
+        world.init_resource::<SimTime>();
+        world.init_resource::<Assets<Mesh>>();
+        let start = DVec3::new(1.0, 1.0, 1.0);
+        let chunk = new_chunk(
+            &mut world.resource_mut::<Assets<Mesh>>(),
+            start.as_vec3(),
+            [1.0; 4],
+        );
+        let trajectory = world
+            .spawn(Trajectory {
+                state: start,
+                slow: Color::BLACK,
+                fast: Color::WHITE,
+                material: Handle::default(),
+                active_chunk: chunk.clone(),
+                vertices_in_chunk: 1,
+                last_point: start.as_vec3(),
+            })
+            .id();
+        world.spawn((Mesh3d(chunk), ChildOf(trajectory)));
+        for _ in 0..ticks {
+            world.run_system_once(integrate).unwrap();
+        }
+        // Children keep their spawn order: oldest chunk first.
+        let chunks = world.get::<Children>(trajectory).unwrap().to_vec();
+        chunks
+            .into_iter()
+            .map(|chunk| {
+                let handle = &world.get::<Mesh3d>(chunk).unwrap().0;
+                let mesh = world.resource::<Assets<Mesh>>().get(handle).unwrap();
+                match mesh.attribute(Mesh::ATTRIBUTE_POSITION) {
+                    Some(VertexAttributeValues::Float32x3(positions)) => {
+                        positions.clone()
+                    }
+                    _ => panic!("chunk without positions"),
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn chunks_fill_up_and_stay_continuous() {
+        let ticks = 400; // 4800 new vertices: two full chunks and a partial one
+        let chunks = integrate_chunks(ticks);
+        assert_eq!(chunks.len(), 3);
+        assert_eq!(chunks[0].len(), CHUNK_SIZE);
+        assert_eq!(chunks[1].len(), CHUNK_SIZE);
+        // Each chunk after the first repeats the previous chunk's last point.
+        for pair in chunks.windows(2) {
+            assert_eq!(pair[1][0], pair[0][CHUNK_SIZE - 1]);
+        }
+        let total: usize = chunks.iter().map(Vec::len).sum();
+        assert_eq!(total, 1 + ticks * STEPS_PER_TICK + chunks.len() - 1);
+    }
+
+    #[test]
+    fn chunks_match_a_plain_integration() {
+        let chunks = integrate_chunks(200);
+        let strip: Vec<[f32; 3]> = chunks
+            .iter()
+            .enumerate()
+            .flat_map(|(i, chunk)| chunk.iter().skip(usize::from(i > 0)).copied())
+            .collect();
+        let mut p = DVec3::new(1.0, 1.0, 1.0);
+        let mut expected = vec![p.as_vec3().to_array()];
+        for _ in 0..200 * STEPS_PER_TICK {
+            p = rk4_step(p, DT);
+            expected.push(p.as_vec3().to_array());
+        }
+        assert_eq!(strip, expected);
+    }
+}

@@ -83,7 +83,7 @@ impl FromWorld for ReorderPolicy {
             let batches_during_lead_time = lead_time.div_ceil(BATCH_EVERY_HOURS) as u32;
             spec.usage_per_batch * (batches_during_lead_time + 1)
         });
-        ReorderPolicy { reorder_point }
+        Self { reorder_point }
     }
 }
 
@@ -605,7 +605,8 @@ fn close_shift(mut shift: Local<u32>, world: &mut World) {
         .count();
     let stats = world.resource::<ProductionStats>();
     println!(
-        "[h{hour:02}] shift {} closed: {} batches, {} starved, archived orders: {delivered}",
+        "[h{hour:02}] shift {} closed: {} batches, {} starved, \
+         archived orders: {delivered}",
         *shift, stats.batches, stats.starved
     );
     // Archive (despawn) every delivered order in one call.

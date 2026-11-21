@@ -303,29 +303,10 @@ fn main() {
     }
     println!();
 
-    // A schedule's systems are bound to the World they first ran on, so we
-    // keep *constructors* and build a fresh schedule for every world.
-    let methods: [(&str, fn() -> Schedule); 6] = [
-        ("all pairs, iter_mut", || schedule(all_pairs)),
-        ("all pairs, par_iter_mut", || schedule(all_pairs_parallel)),
-        ("HashMap grid + Query::get", || {
-            schedule((build_hash_grid, search_hash_grid).chain())
-        }),
-        ("sorted grid + Query::get", || {
-            schedule((build_sorted_grid, search_sorted_entities).chain())
-        }),
-        ("sorted grid, positions copied", || {
-            schedule((build_sorted_grid, search_sorted_grid).chain())
-        }),
-        ("sorted grid, positions copied, par_iter", || {
-            schedule((build_sorted_grid, search_sorted_grid_parallel).chain())
-        }),
-    ];
-
     let mut worlds: Vec<World> = SIZES.iter().map(|&n| world_with_points(n)).collect();
     // Total neighbor count per size, per method: they must all agree.
     let mut totals: Vec<Vec<u64>> = vec![Vec::new(); SIZES.len()];
-    for (label, make_schedule) in methods {
+    for (label, make_schedule) in methods() {
         print!("  {label:<38}");
         for ((world, total), points) in worlds.iter_mut().zip(&mut totals).zip(SIZES) {
             if label.starts_with("all pairs") && points > ALL_PAIRS_LIMIT {
@@ -354,8 +335,74 @@ fn main() {
     );
 }
 
+/// Builds a fresh schedule that runs one search method.
+type MakeSchedule = fn() -> Schedule;
+
+/// Every search method, with its label in the table. A schedule's systems are
+/// bound to the World they first ran on, so we keep *constructors* and build a
+/// fresh schedule for every world.
+fn methods() -> [(&'static str, MakeSchedule); 6] {
+    [
+        ("all pairs, iter_mut", || schedule(all_pairs)),
+        ("all pairs, par_iter_mut", || schedule(all_pairs_parallel)),
+        ("HashMap grid + Query::get", || {
+            schedule((build_hash_grid, search_hash_grid).chain())
+        }),
+        ("sorted grid + Query::get", || {
+            schedule((build_sorted_grid, search_sorted_entities).chain())
+        }),
+        ("sorted grid, positions copied", || {
+            schedule((build_sorted_grid, search_sorted_grid).chain())
+        }),
+        ("sorted grid, positions copied, par_iter", || {
+            schedule((build_sorted_grid, search_sorted_grid_parallel).chain())
+        }),
+    ]
+}
+
 fn schedule<M>(systems: impl IntoScheduleConfigs<ScheduleSystem, M>) -> Schedule {
     let mut schedule = Schedule::default();
     schedule.add_systems(systems);
     schedule
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn neighbor_counts(world: &mut World) -> Vec<u32> {
+        world
+            .query::<&Neighbors>()
+            .iter(world)
+            .map(|n| n.0)
+            .collect()
+    }
+
+    #[test]
+    fn every_method_finds_the_same_neighbors() {
+        ComputeTaskPool::get_or_init(TaskPool::default);
+        let mut world = world_with_points(500);
+        let mut reference = None;
+        for (label, make_schedule) in methods() {
+            // Overwrite the previous result, so a method that writes nothing fails.
+            for mut neighbors in world.query::<&mut Neighbors>().iter_mut(&mut world) {
+                neighbors.0 = u32::MAX;
+            }
+            make_schedule().run(&mut world);
+            let counts = neighbor_counts(&mut world);
+            let reference = reference.get_or_insert_with(|| counts.clone());
+            assert_eq!(&counts, reference, "{label}");
+        }
+        let total: u32 = reference.unwrap().iter().sum();
+        assert!(total > 500, "only {total} neighbors found");
+    }
+
+    #[test]
+    fn cells_outside_the_domain_have_no_index() {
+        let grid = SortedGrid::new(2.5); // 3 x 3 cells of size RADIUS
+        assert_eq!(grid.cell_index(IVec2::new(0, 0)), Some(0));
+        assert_eq!(grid.cell_index(IVec2::new(2, 1)), Some(5));
+        assert_eq!(grid.cell_index(IVec2::new(-1, 0)), None);
+        assert_eq!(grid.cell_index(IVec2::new(0, 3)), None);
+    }
 }

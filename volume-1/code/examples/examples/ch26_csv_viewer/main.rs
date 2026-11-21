@@ -369,7 +369,7 @@ fn show_toast(
     // Fully visible for two seconds, then fade out during the last second.
     let alpha = (TOAST_SECS - age).clamp(0.0, 1.0);
     if text.0 != toast.text {
-        text.0 = toast.text.clone();
+        text.0.clone_from(&toast.text);
     }
     color.0 = Color::srgba(0.95, 0.96, 0.98, alpha);
     background.0 = Color::srgba(0.15, 0.39, 0.92, 0.85 * alpha);

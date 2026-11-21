@@ -348,3 +348,17 @@ pub(crate) fn hms(seconds: f64) -> String {
     let s = seconds.max(0.0) as u64;
     format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hms_formats_simulated_time() {
+        assert_eq!(hms(0.0), "00:00:00");
+        assert_eq!(hms(59.9), "00:00:59");
+        assert_eq!(hms(3.0 * 3600.0 + 25.0 * 60.0 + 7.0), "03:25:07");
+        assert_eq!(hms(100.0 * 3600.0), "100:00:00");
+        assert_eq!(hms(-5.0), "00:00:00");
+    }
+}

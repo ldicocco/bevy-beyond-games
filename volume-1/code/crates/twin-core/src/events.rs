@@ -114,3 +114,41 @@ pub(crate) fn log_repair(
         station,
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_alarm_log_keeps_the_newest_alarms_first() {
+        let mut world = World::new();
+        world.init_resource::<Time>();
+        world.init_resource::<AlarmLog>();
+        world.add_observer(log_failure);
+        world.add_observer(log_repair);
+        let mill = world.spawn(Name::new("Mill")).id();
+        let unnamed = world.spawn_empty().id();
+
+        world.trigger(StationFailed {
+            entity: mill,
+            repair_s: 30.0,
+        });
+        world.trigger(StationFailed {
+            entity: unnamed,
+            repair_s: 600.0,
+        });
+        let log = world.resource::<AlarmLog>();
+        let texts: Vec<_> = log.recent.iter().map(|a| a.text.as_str()).collect();
+        assert_eq!(texts, ["DOWN, repair ~10 min", "DOWN, repair ~30 s"]);
+        assert_eq!(log.recent[0].station, "?");
+        assert_eq!(log.recent[1].station, "Mill");
+
+        for _ in 0..AlarmLog::CAPACITY {
+            world.trigger(StationRepaired { entity: mill });
+        }
+        let log = world.resource::<AlarmLog>();
+        assert_eq!(log.recent.len(), AlarmLog::CAPACITY);
+        assert!(log.recent.iter().all(|a| a.text == "back in operation"));
+        assert_eq!((log.failures, log.repairs), (2, AlarmLog::CAPACITY as u32));
+    }
+}

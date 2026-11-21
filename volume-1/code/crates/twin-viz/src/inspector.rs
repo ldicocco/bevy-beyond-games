@@ -184,3 +184,14 @@ pub(crate) fn position_labels(
     }
 }
 // ANCHOR_END: labels
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn share_is_a_percentage_and_zero_for_no_time() {
+        assert_eq!(share(30.0, 120.0), 25.0);
+        assert_eq!(share(5.0, 0.0), 0.0);
+    }
+}

@@ -269,10 +269,10 @@ fn record_alarm(mut event: On<AlarmRaised>, mut commands: Commands) {
 fn stop_line(event: On<AlarmRaised>, names: Query<&Name>, mut commands: Commands) {
     let culprit = names
         .get(event.original_event_target())
-        .map_or("?", |n| n.as_str());
+        .map_or("?", Name::as_str);
     println!(
         "      {} STOPPED by critical alarm on {culprit}",
-        names.get(event.entity).map_or("?", |n| n.as_str())
+        names.get(event.entity).map_or("?", Name::as_str)
     );
     commands.entity(event.entity).insert(LineStopped);
 }
@@ -280,7 +280,7 @@ fn stop_line(event: On<AlarmRaised>, names: Query<&Name>, mut commands: Commands
 /// Global observer. With propagation it runs once per hop: `event.entity` is
 /// the current hop, `original_event_target()` the entity first targeted.
 fn audit_log(event: On<AlarmRaised>, names: Query<&Name>, tick: Res<TickCount>) {
-    let name = names.get(event.entity).map_or("?", |n| n.as_str());
+    let name = names.get(event.entity).map_or("?", Name::as_str);
     if event.entity == event.original_event_target() {
         println!(
             "[t{:02}] ALARM {:?} on {name}: {:.1} C",
@@ -296,7 +296,7 @@ fn page_engineer(event: On<AlarmRaised>, names: Query<&Name>) {
     if event.severity == Severity::Critical
         && event.entity == event.original_event_target()
     {
-        let name = names.get(event.entity).map_or("?", |n| n.as_str());
+        let name = names.get(event.entity).map_or("?", Name::as_str);
         println!("      paging on-call engineer about {name}");
     }
 }
@@ -338,7 +338,7 @@ fn report_cleared(
     tick: Res<TickCount>,
 ) {
     for message in cleared.read() {
-        let name = names.get(message.machine).map_or("?", |n| n.as_str());
+        let name = names.get(message.machine).map_or("?", Name::as_str);
         println!("[t{:02}] alarm on {name} cleared", tick.0);
     }
 }
@@ -380,3 +380,87 @@ fn stop_after_last_tick(
     }
 }
 // ANCHOR_END: followup
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The observers and the threshold check of `main`, with one line and one
+    /// machine that warns above 80 C and trips above 95 C.
+    fn alarm_app() -> (App, Entity, Entity) {
+        let mut app = App::new();
+        app.add_message::<SensorReading>()
+            .add_message::<AlarmCleared>()
+            .init_resource::<ActiveAlarmIndex>()
+            .init_resource::<TickCount>()
+            .add_observer(audit_log)
+            .add_observer(index_alarm)
+            .add_observer(unindex_alarm)
+            .add_systems(Update, check_thresholds);
+        let world = app.world_mut();
+        let line = world
+            .spawn((Name::new("line"), Line))
+            .observe(stop_line)
+            .id();
+        let machine = world
+            .spawn((
+                Name::new("welder"),
+                Machine {
+                    sensor_offset: 0.0,
+                    warn_above: 80.0,
+                    trip_above: 95.0,
+                },
+                ChildOf(line),
+            ))
+            .observe(record_alarm)
+            .id();
+        (app, line, machine)
+    }
+
+    /// Feeds one reading through `check_thresholds` and its observers.
+    fn read(app: &mut App, machine: Entity, celsius: f32) -> Option<Severity> {
+        app.world_mut()
+            .write_message(SensorReading { machine, celsius });
+        app.update();
+        let alarm = app.world().get::<ActiveAlarm>(machine);
+        alarm.map(|alarm| alarm.severity)
+    }
+
+    #[test]
+    fn alarms_escalate_and_clear_with_hysteresis() {
+        let (mut app, _, machine) = alarm_app();
+        assert_eq!(read(&mut app, machine, 70.0), None);
+        assert_eq!(read(&mut app, machine, 85.0), Some(Severity::Warning));
+        assert_eq!(read(&mut app, machine, 99.0), Some(Severity::Critical));
+        // No de-escalation, and no clearing inside the 5-degree band.
+        assert_eq!(read(&mut app, machine, 85.0), Some(Severity::Critical));
+        assert_eq!(read(&mut app, machine, 77.0), Some(Severity::Critical));
+        assert_eq!(read(&mut app, machine, 74.0), None);
+    }
+
+    #[test]
+    fn only_critical_alarms_reach_and_stop_the_line() {
+        let (mut app, line, machine) = alarm_app();
+        read(&mut app, machine, 85.0);
+        assert!(!app.world().entity(line).contains::<LineStopped>());
+        read(&mut app, machine, 99.0);
+        assert!(app.world().entity(line).contains::<LineStopped>());
+    }
+
+    #[test]
+    fn clearing_an_alarm_updates_the_index_and_writes_a_message() {
+        let (mut app, _, machine) = alarm_app();
+        read(&mut app, machine, 85.0);
+        let index = &app.world().resource::<ActiveAlarmIndex>().0;
+        assert!(index.contains(&machine));
+
+        app.world_mut().entity_mut(machine).remove::<ActiveAlarm>();
+        assert!(app.world().resource::<ActiveAlarmIndex>().0.is_empty());
+        let cleared = app.world().resource::<Messages<AlarmCleared>>();
+        let machines: Vec<Entity> = cleared
+            .iter_current_update_messages()
+            .map(|message| message.machine)
+            .collect();
+        assert_eq!(machines, [machine]);
+    }
+}

@@ -74,3 +74,92 @@ pub fn rotate(a: Vec3, b: Bivector, angle: f32) -> Vec3 {
     Quat::from_axis_angle(axis, angle) * a
 }
 // ANCHOR_END: ga_ops
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::FRAC_PI_2;
+
+    use super::*;
+
+    const EPS: f32 = 1e-5;
+
+    fn close(a: Vec3, b: Vec3) -> bool {
+        a.abs_diff_eq(b, EPS)
+    }
+
+    /// The plane `B` used by the inspector at startup, and a vector `a` off it.
+    fn sample() -> (Vec3, Bivector) {
+        let b = Bivector::wedge(Vec3::X, Vec3::new(0.0, 1.0, 0.3));
+        (Vec3::new(1.0, 0.8, 1.3), b)
+    }
+
+    #[test]
+    fn wedge_is_antisymmetric_and_measures_area() {
+        let (u, v) = (Vec3::new(2.0, 0.0, 0.0), Vec3::new(1.0, 3.0, 0.0));
+        let (uv, vu) = (Bivector::wedge(u, v), Bivector::wedge(v, u));
+        assert_eq!(uv.dual(), -vu.dual());
+        // The parallelogram spanned by u and v has area 2 x 3 in the e12 plane.
+        assert_eq!(
+            uv,
+            Bivector {
+                e23: 0.0,
+                e31: 0.0,
+                e12: 6.0
+            }
+        );
+        assert_eq!(uv.norm(), 6.0);
+        assert_eq!(Bivector::wedge(u, u).norm(), 0.0);
+    }
+
+    #[test]
+    fn projection_and_rejection_split_a_vector() {
+        let (a, b) = sample();
+        let (p, r) = (project(a, b), reject(a, b));
+        assert!(close(p + r, a));
+        // The projection lies in the plane, the rejection along its normal.
+        assert!(outer(p, b).abs() < EPS);
+        assert!(r.cross(b.dual()).length() < EPS);
+        assert!(p.dot(r).abs() < EPS);
+    }
+
+    #[test]
+    fn inner_and_outer_products() {
+        let (a, b) = sample();
+        // `a . B` lies in the plane and is perpendicular to `a`.
+        let i = inner(a, b);
+        assert!(i.dot(b.dual()).abs() < EPS);
+        assert!(i.dot(a).abs() < EPS);
+        // `a ^ B` vanishes exactly when `a` lies in the plane.
+        assert!(outer(project(a, b), b).abs() < EPS);
+        assert!(outer(a, b).abs() > 0.1);
+    }
+
+    #[test]
+    fn reflection_keeps_the_length_and_flips_the_rejection() {
+        let (a, b) = sample();
+        let m = reflect(a, b);
+        assert!((m.length() - a.length()).abs() < EPS);
+        assert!(close(project(m, b), project(a, b)));
+        assert!(close(reject(m, b), -reject(a, b)));
+    }
+
+    #[test]
+    fn rotation_in_a_plane() {
+        // A quarter turn in the e12 plane takes e1 to e2.
+        let e12 = Bivector::wedge(Vec3::X, Vec3::Y);
+        assert!(close(rotate(Vec3::X, e12, FRAC_PI_2), Vec3::Y));
+        // The part of `a` perpendicular to the plane is not affected.
+        let (a, b) = sample();
+        let rotated = rotate(a, b, 1.0);
+        assert!((rotated.length() - a.length()).abs() < EPS);
+        assert!(close(reject(rotated, b), reject(a, b)));
+    }
+
+    #[test]
+    fn degenerate_planes_leave_vectors_alone() {
+        let (a, zero) = (Vec3::new(1.0, 2.0, 3.0), Bivector::default());
+        assert_eq!(rotate(a, zero, 1.0), a);
+        assert_eq!(project(a, zero), a);
+        assert_eq!(reject(a, zero), Vec3::ZERO);
+    }
+}

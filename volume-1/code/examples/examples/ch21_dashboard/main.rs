@@ -296,3 +296,148 @@ pub fn clock_text(t: f32) -> String {
     let t = t as u32;
     format!("{:02}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60)
 }
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    /// The model part of the app: resources, stations and the fixed-step systems.
+    fn line() -> World {
+        let mut world = World::new();
+        world.insert_resource(LineControl {
+            running: true,
+            speed: 1.0,
+            heater_on: true,
+        });
+        world.insert_resource(Kpis {
+            availability: 1.0,
+            ..default()
+        });
+        world.init_resource::<AlarmLog>();
+        world.init_resource::<SimClock>();
+        let mut schedule = Schedule::new(FixedUpdate);
+        schedule.add_systems((simulate_stations, compute_kpis, detect_alarms).chain());
+        world.add_schedule(schedule);
+        world.run_system_once(spawn_line).unwrap();
+        world
+    }
+
+    fn step(world: &mut World, steps: u32) {
+        for _ in 0..steps {
+            world.run_schedule(FixedUpdate);
+        }
+    }
+
+    fn alarms_since(world: &World, t: f32) -> Vec<String> {
+        let log = &world.resource::<AlarmLog>().0;
+        log.iter()
+            .filter(|(at, _)| *at > t)
+            .map(|(_, message)| message.clone())
+            .collect()
+    }
+
+    #[test]
+    fn clock_text_formats_hours_minutes_seconds() {
+        assert_eq!(clock_text(0.0), "00:00:00");
+        assert_eq!(clock_text(59.9), "00:00:59");
+        assert_eq!(clock_text(3725.0), "01:02:05");
+    }
+
+    #[test]
+    fn the_packer_jams_for_25_seconds_every_5_minutes() {
+        let mut world = line();
+        step(&mut world, 149);
+        let mut stopped = Vec::new();
+        for _ in 0..40 {
+            step(&mut world, 1);
+            if world.resource::<Kpis>().throughput_pph == 0.0 {
+                stopped.push(world.resource::<SimClock>().0);
+            }
+        }
+        // The bottleneck station stops the whole line.
+        assert_eq!(stopped.len(), 25);
+        assert_eq!(stopped[0], 150.0);
+        let log = &world.resource::<AlarmLog>().0;
+        let jam: Vec<_> = log
+            .iter()
+            .filter(|(_, m)| m.starts_with("Packer"))
+            .collect();
+        assert_eq!(jam.len(), 2);
+        assert_eq!(
+            *jam[0],
+            (150.0, "Packer: jam detected, line blocked".into())
+        );
+        assert_eq!(jam[1].1, "Packer: jam cleared");
+        assert_eq!(jam[1].0, stopped[24]);
+    }
+
+    #[test]
+    fn a_cold_oven_slows_the_line_and_raises_an_alarm() {
+        let mut world = line();
+        step(&mut world, 1);
+        // The oven starts at room temperature and heats up.
+        let first = &world.resource::<AlarmLog>().0[0];
+        assert_eq!(first.0, 1.0);
+        assert!(
+            first.1.starts_with("Oven below 160 C (28 C)"),
+            "{}",
+            first.1
+        );
+        assert!(world.resource::<Kpis>().throughput_pph < 20.0);
+        step(&mut world, 120);
+        let kpis = world.resource::<Kpis>();
+        assert!(kpis.oven_c >= 160.0);
+        assert!(kpis.throughput_pph > 400.0);
+        assert_eq!(
+            alarms_since(&world, 1.0),
+            ["Oven back at process temperature"]
+        );
+
+        // Heater off: the oven cools down and the alarm comes back.
+        world.resource_mut::<LineControl>().heater_on = false;
+        step(&mut world, 20);
+        let alarms = alarms_since(&world, 121.0);
+        assert_eq!(alarms.len(), 1);
+        assert!(alarms[0].starts_with("Oven below 160 C"), "{}", alarms[0]);
+    }
+
+    #[test]
+    fn overspeed_alarms_fire_on_both_edges() {
+        let mut world = line();
+        step(&mut world, 120);
+        world.resource_mut::<LineControl>().speed = 1.3;
+        step(&mut world, 5);
+        world.resource_mut::<LineControl>().speed = 1.0;
+        step(&mut world, 5);
+        assert_eq!(
+            alarms_since(&world, 120.0),
+            [
+                "Speed above 120 %: increased wear",
+                "Speed back to 120 % or less"
+            ]
+        );
+    }
+
+    #[test]
+    fn kpis_follow_the_bottleneck() {
+        let mut world = line();
+        step(&mut world, 600);
+        let kpis = world.resource::<Kpis>();
+        // One sample per 10 s, but never more than the chart shows.
+        assert_eq!(kpis.history.len(), HISTORY_LEN);
+        // The oven (ideal 480 parts/h) is the slowest station.
+        assert!(kpis.throughput_pph > 0.0 && kpis.throughput_pph <= 480.0);
+        assert!(kpis.oee > 0.0 && kpis.oee < kpis.availability);
+
+        // A stopped line produces nothing, and availability starts to drop.
+        let (produced, availability) = (kpis.produced, kpis.availability);
+        world.resource_mut::<LineControl>().running = false;
+        step(&mut world, 10);
+        let kpis = world.resource::<Kpis>();
+        assert_eq!(kpis.throughput_pph, 0.0);
+        assert_eq!(kpis.produced, produced);
+        assert!(kpis.availability < availability);
+    }
+}

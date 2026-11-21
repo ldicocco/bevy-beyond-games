@@ -185,7 +185,7 @@ fn pause_run(frame: Res<FrameCount>) {
 // ANCHOR: acquisition
 /// A deterministic stand-in for the detector signal.
 fn absorbance(frame: u32, i: u32) -> f64 {
-    1.0 + 0.05 * ((frame * 4 + i) as f64 * 0.7).sin()
+    1.0 + 0.05 * (f64::from(frame * 4 + i) * 0.7).sin()
 }
 
 fn acquire_survey(frame: Res<FrameCount>, mut data: ResMut<Measurements>) {
@@ -217,14 +217,13 @@ fn write_report(
     mut data: ResMut<Measurements>,
     mut next: ResMut<NextState<Instrument>>,
 ) {
-    let all: Vec<f64> = data.survey.iter().chain(&data.fine).copied().collect();
-    let mean = all.iter().sum::<f64>() / all.len() as f64;
+    let count = data.survey.len() + data.fine.len();
+    let mean = data.survey.iter().chain(&data.fine).sum::<f64>() / count as f64;
     log(
         &frame,
         "OnEnter(Report)",
         format!(
-            "{} spectra ({} survey, {} fine), mean {mean:.4}",
-            all.len(),
+            "{count} spectra ({} survey, {} fine), mean {mean:.4}",
             data.survey.len(),
             data.fine.len()
         ),
@@ -337,4 +336,58 @@ fn main() {
         )
         .run();
     // ANCHOR_END: app
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The main state, the sub-state if it exists, and whether `Busy` exists.
+    fn states(app: &App) -> (Instrument, Option<AcquisitionMode>, bool) {
+        let world = app.world();
+        (
+            *world.resource::<State<Instrument>>().get(),
+            world
+                .get_resource::<State<AcquisitionMode>>()
+                .map(|mode| *mode.get()),
+            world.contains_resource::<State<Busy>>(),
+        )
+    }
+
+    fn go_to(app: &mut App, instrument: Instrument) {
+        app.world_mut()
+            .resource_mut::<NextState<Instrument>>()
+            .set(instrument);
+        app.update();
+    }
+
+    #[test]
+    fn sub_state_and_computed_state_follow_the_main_state() {
+        let mut app = App::new();
+        app.add_plugins(StatesPlugin)
+            .init_state::<Instrument>()
+            .add_sub_state::<AcquisitionMode>()
+            .add_computed_state::<Busy>();
+        app.update();
+        assert_eq!(states(&app), (Instrument::Idle, None, false));
+
+        go_to(&mut app, Instrument::Calibrating);
+        assert_eq!(states(&app), (Instrument::Calibrating, None, true));
+
+        go_to(&mut app, Instrument::Acquiring);
+        let survey = Some(AcquisitionMode::Survey);
+        assert_eq!(states(&app), (Instrument::Acquiring, survey, true));
+
+        // The sub-state keeps its value across a pause.
+        app.world_mut()
+            .resource_mut::<NextState<AcquisitionMode>>()
+            .set(AcquisitionMode::Fine);
+        app.update();
+        go_to(&mut app, Instrument::Paused);
+        let fine = Some(AcquisitionMode::Fine);
+        assert_eq!(states(&app), (Instrument::Paused, fine, true));
+
+        go_to(&mut app, Instrument::Report);
+        assert_eq!(states(&app), (Instrument::Report, None, false));
+    }
 }

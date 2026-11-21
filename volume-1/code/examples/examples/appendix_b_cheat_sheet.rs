@@ -600,7 +600,8 @@ fn setup_3d(
 ) {
     commands.spawn((
         Camera3d::default(),
-        // Built-in orbit camera (needs DefaultPanOrbitCameraPlugins + MeshPickingPlugin).
+        // Built-in orbit camera (needs DefaultPanOrbitCameraPlugins and
+        // MeshPickingPlugin).
         PanOrbitCamera::default(),
         Transform::from_xyz(4.0, 3.0, 6.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
@@ -765,4 +766,13 @@ fn main() {
         "cheat sheet OK: {stations} stations, {parts} parts, {} tracked",
         world.resource::<TrackedCount>().0
     );
+}
+
+#[cfg(test)]
+mod tests {
+    /// The "testing" snippet of the cheat sheet, run as a real test.
+    #[test]
+    fn cheat_sheet_testing_section() {
+        super::test_a_system();
+    }
 }

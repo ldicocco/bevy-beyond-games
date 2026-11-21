@@ -962,7 +962,7 @@ fn run_script(
     }
 }
 
-fn edit_file(path: &PathBuf, replacements: &[(&str, &str)]) {
+fn edit_file(path: &Path, replacements: &[(&str, &str)]) {
     let mut text = std::fs::read_to_string(path).unwrap();
     for (from, to) in replacements {
         text = text.replace(from, to);

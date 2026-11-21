@@ -329,3 +329,35 @@ fn draw_wire_drafts(drafts: Query<(&GlobalTransform, &WireDraft)>, mut gizmos: G
         );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wire_runs_from_port_to_port() {
+        let (from, to) = (vec2(-120.0, 40.0), vec2(250.0, -90.0));
+        let points: Vec<Vec2> = wire_points(from, to).collect();
+        assert_eq!(points.len(), WIRE_SEGMENTS + 1);
+        assert_eq!(points[0], from);
+        assert!(points[WIRE_SEGMENTS].distance(to) < 1e-3);
+        // It leaves the output and enters the input horizontally.
+        let start = (points[1] - points[0]).normalize();
+        let end = (points[WIRE_SEGMENTS] - points[WIRE_SEGMENTS - 1]).normalize();
+        assert!(start.x > 0.9 && end.x > 0.9, "{start} {end}");
+    }
+
+    #[test]
+    fn picking_tolerance_around_a_wire() {
+        // Ports at the same height: the wire is the straight segment between them.
+        let (from, to) = (vec2(0.0, 0.0), vec2(200.0, 0.0));
+        assert_eq!(distance_to_wire(from, from, to), 0.0);
+        let near = distance_to_wire(vec2(100.0, 5.0), from, to);
+        assert!((near - 5.0).abs() < 1e-3, "{near}");
+        assert!(near <= PICK_TOLERANCE);
+        assert!(distance_to_wire(vec2(100.0, 10.0), from, to) > PICK_TOLERANCE);
+        // Beyond the end of the wire, the distance is to the nearest end point.
+        let beyond = distance_to_wire(vec2(203.0, 4.0), from, to);
+        assert!((beyond - 5.0).abs() < 1e-3, "{beyond}");
+    }
+}

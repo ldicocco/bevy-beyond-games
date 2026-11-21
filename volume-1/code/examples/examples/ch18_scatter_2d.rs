@@ -388,3 +388,84 @@ fn zoom(
     }
 }
 // ANCHOR_END: zoom
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plot() -> PlotArea {
+        PlotArea {
+            origin: Vec2::new(-420.0, -250.0),
+            size: Vec2::new(880.0, 500.0),
+            x_range: (30.0, 80.0),
+            y_range: (0.0, 6.0),
+        }
+    }
+
+    #[test]
+    fn plot_area_maps_the_data_range_onto_the_plot_rectangle() {
+        let plot = plot();
+        assert_eq!(plot.to_world(Vec2::new(30.0, 0.0)), plot.origin);
+        assert_eq!(plot.to_world(Vec2::new(80.0, 6.0)), plot.origin + plot.size);
+        assert_eq!(plot.to_world(Vec2::new(55.0, 3.0)), Vec2::new(20.0, 0.0));
+    }
+
+    #[test]
+    fn segment_stretches_the_unit_square_from_a_to_b() {
+        let (a, b) = (Vec2::new(-3.0, 1.0), Vec2::new(5.0, 7.0));
+        let transform = segment(a, b, 2.0, 4.0);
+        assert_eq!(transform.scale, Vec3::new(10.0, 2.0, 1.0));
+        assert_eq!(transform.translation, Vec3::new(1.0, 4.0, 4.0));
+        // The unit square's right and left edge centers land on b and a.
+        let right = transform.transform_point(Vec3::new(0.5, 0.0, 0.0));
+        let left = transform.transform_point(Vec3::new(-0.5, 0.0, 0.0));
+        assert!(right.truncate().abs_diff_eq(b, 1e-4), "{right}");
+        assert!(left.truncate().abs_diff_eq(a, 1e-4), "{left}");
+    }
+
+    #[test]
+    fn fit_line_recovers_an_exact_line() {
+        let points: Vec<Vec2> = (0..10)
+            .map(|i| {
+                let x = 30.0 + 5.0 * i as f32;
+                Vec2::new(x, 0.3 + 0.035 * x)
+            })
+            .collect();
+        let (a, b) = fit_line(&points);
+        assert!((a - 0.3).abs() < 1e-4, "intercept {a}");
+        assert!((b - 0.035).abs() < 1e-6, "slope {b}");
+    }
+
+    #[test]
+    fn fit_line_balances_symmetric_noise() {
+        // Points alternately 1 above and 1 below y = 2x: the fit ignores them.
+        let points = [
+            Vec2::new(0.0, 1.0),
+            Vec2::new(0.0, -1.0),
+            Vec2::new(4.0, 9.0),
+            Vec2::new(4.0, 7.0),
+        ];
+        assert_eq!(fit_line(&points), (0.0, 2.0));
+    }
+
+    #[test]
+    fn gaussian_is_reproducible_and_roughly_normal() {
+        let draw = |seed| {
+            let mut rng = ChaCha8Rng::seed_from_u64(seed);
+            (0..4000)
+                .map(|_| gaussian(&mut rng, 60.0, 6.0))
+                .collect::<Vec<f32>>()
+        };
+        let samples = draw(7);
+        assert_eq!(samples, draw(7), "same seed, same samples");
+        let n = samples.len() as f32;
+        let mean = samples.iter().sum::<f32>() / n;
+        let variance = samples.iter().map(|s| (s - mean).powi(2)).sum::<f32>() / n;
+        assert!((mean - 60.0).abs() < 0.5, "mean {mean}");
+        assert!(
+            (variance.sqrt() - 6.0).abs() < 0.5,
+            "std dev {}",
+            variance.sqrt()
+        );
+    }
+}

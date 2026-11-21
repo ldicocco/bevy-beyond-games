@@ -102,7 +102,7 @@ fn register_tag(mut world: DeferredWorld, ctx: HookContext) {
         Some(owner) if owner != ctx.entity => {
             // Reject the duplicate. Hooks cannot change the world's structure
             // directly, but they can queue commands.
-            let name = world.get::<Name>(ctx.entity).map_or("?", |n| n.as_str());
+            let name = world.get::<Name>(ctx.entity).map_or("?", Name::as_str);
             println!("  rejected duplicate tag {tag} on '{name}'");
             world.commands().entity(ctx.entity).remove::<AssetTag>();
         }
@@ -215,7 +215,7 @@ fn print_grid(
         let owned: Vec<&str> = children
             .into_iter()
             .flatten()
-            .filter_map(|&child| sensors.get(child).ok().map(|n| n.as_str()))
+            .filter_map(|&child| sensors.get(child).ok().map(Name::as_str))
             .collect();
         let owned = if owned.is_empty() {
             String::new()
@@ -297,8 +297,8 @@ fn restore_via_tie_lines(
 ) {
     for (failed, out, inc) in &faulted {
         // Walk the edges: every tie line touching the failed substation.
-        let edges = out.into_iter().flat_map(|o| o.iter());
-        let edges = edges.chain(inc.into_iter().flat_map(|i| i.iter()));
+        let edges = out.into_iter().flat_map(LinesOut::iter);
+        let edges = edges.chain(inc.into_iter().flat_map(LinesIn::iter));
         for edge in edges {
             let (line, tie, from, to) = lines.get(edge).unwrap();
             let other = if from.0 == failed { to.0 } else { from.0 };
@@ -342,7 +342,7 @@ fn decommission(
     mut commands: Commands,
 ) {
     let feeder = registry.0[tag];
-    let owned = children.get(feeder).map_or(0, |c| c.len());
+    let owned = children.get(feeder).map_or(0, Children::len);
     println!("  despawning {tag} (owns {owned} sensor)");
     // Children (linked_spawn) are despawned with it; the consumers it
     // powers only lose their `PoweredBy` component.
@@ -414,4 +414,66 @@ fn main() {
     let kept = world.entity(loopback).contains::<PoweredBy>();
     println!("  self-referential PoweredBy kept: {kept}");
     // ANCHOR_END: invariants
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn grid() -> World {
+        let mut world = World::new();
+        world.init_resource::<AssetRegistry>();
+        world.run_system_once(build_grid).unwrap();
+        world
+    }
+
+    fn tagged(world: &World, tag: &str) -> Entity {
+        world.resource::<AssetRegistry>().0[tag]
+    }
+
+    fn deenergized(world: &mut World) -> Vec<String> {
+        let mut query = world.query_filtered::<&Name, With<Deenergized>>();
+        let mut names: Vec<String> = query.iter(world).map(Name::to_string).collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn the_registry_rejects_duplicates_and_forgets_despawned_assets() {
+        let mut world = grid();
+        let bakery = tagged(&world, "C-101");
+        let annex = world.spawn((Name::new("annex"), AssetTag("C-101"))).id();
+        assert!(!world.entity(annex).contains::<AssetTag>());
+        assert_eq!(tagged(&world, "C-101"), bakery);
+
+        world.despawn(bakery);
+        assert!(!world.resource::<AssetRegistry>().0.contains_key("C-101"));
+    }
+
+    #[test]
+    fn a_fault_deenergizes_everything_downstream_and_nothing_else() {
+        let mut world = grid();
+        world.run_system_once_with(trip, "SS-N").unwrap();
+        world.run_system_once(propagate_outage).unwrap();
+        let expected = ["Bakery", "Clinic", "F-N1", "F-N2", "School"];
+        assert_eq!(deenergized(&mut world), expected);
+    }
+
+    #[test]
+    fn the_tie_line_moves_the_feeders_to_the_healthy_substation() {
+        let mut world = grid();
+        world.run_system_once_with(trip, "SS-N").unwrap();
+        world.run_system_once(propagate_outage).unwrap();
+        world.run_system_once(restore_via_tie_lines).unwrap();
+
+        assert!(deenergized(&mut world).is_empty());
+        let (south, clinic) = (tagged(&world, "SS-S"), tagged(&world, "C-103"));
+        let root = world
+            .run_system_once(move |supplied_by: Query<&PoweredBy>| {
+                supplied_by.root_ancestor(clinic)
+            })
+            .unwrap();
+        assert_eq!(root, south);
+        assert!(world.get::<Powers>(tagged(&world, "SS-N")).is_none());
+    }
 }

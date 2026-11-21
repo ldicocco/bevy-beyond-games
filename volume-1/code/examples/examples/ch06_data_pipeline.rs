@@ -83,7 +83,7 @@ struct Aggregates {
 
 impl Default for Aggregates {
     fn default() -> Self {
-        Aggregates { mean: NOMINAL }
+        Self { mean: NOMINAL }
     }
 }
 
@@ -431,3 +431,48 @@ fn stop(mut exit: MessageWriter<AppExit>) {
     exit.write(AppExit::Success);
 }
 // ANCHOR_END: main
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    #[test]
+    fn the_detector_finds_the_missing_set_and_nothing_else() {
+        let report = ambiguity_report(Wiring::MissingSet).unwrap();
+        assert!(report.contains("update_means"));
+        assert_eq!(ambiguity_report(Wiring::Correct), None);
+    }
+
+    #[test]
+    fn correct_wiring_gives_the_same_result_in_any_order() {
+        let reference = shuffled_run(Wiring::Correct, 1);
+        for seed in 2..=6 {
+            assert_eq!(shuffled_run(Wiring::Correct, seed), reference);
+        }
+    }
+
+    #[test]
+    fn validation_rejects_impossible_values_and_applies_the_calibration() {
+        let mut world = World::new();
+        world.init_resource::<CleanFrames>();
+        world.insert_resource(Calibration([0.0, -1.5, 0.0]));
+        world.insert_resource(RawFrames(vec![
+            Frame {
+                station: 1,
+                celsius: 61.5,
+            },
+            Frame {
+                station: 2,
+                celsius: -273.0,
+            },
+        ]));
+        let rejected = world.run_system_once(validate_frames).unwrap();
+        assert_eq!(rejected.len(), 1);
+        assert_eq!(rejected[0].celsius, -273.0);
+        let clean = &world.resource::<CleanFrames>().0;
+        assert_eq!(clean.len(), 1);
+        assert_eq!((clean[0].station, clean[0].celsius), (1, 60.0));
+    }
+}

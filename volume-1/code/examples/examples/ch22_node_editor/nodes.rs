@@ -66,27 +66,27 @@ pub struct ValueLabel;
 impl NodeKind {
     fn title(self) -> &'static str {
         match self {
-            NodeKind::Constant(_) => "Constant",
-            NodeKind::Add => "Add",
-            NodeKind::Multiply => "Multiply",
-            NodeKind::Display => "Display",
+            Self::Constant(_) => "Constant",
+            Self::Add => "Add",
+            Self::Multiply => "Multiply",
+            Self::Display => "Display",
         }
     }
 
     pub fn input_count(self) -> u8 {
         match self {
-            NodeKind::Constant(_) => 0,
-            NodeKind::Add | NodeKind::Multiply => 2,
-            NodeKind::Display => 1,
+            Self::Constant(_) => 0,
+            Self::Add | Self::Multiply => 2,
+            Self::Display => 1,
         }
     }
 
     fn index(self) -> usize {
         match self {
-            NodeKind::Constant(_) => 0,
-            NodeKind::Add => 1,
-            NodeKind::Multiply => 2,
-            NodeKind::Display => 3,
+            Self::Constant(_) => 0,
+            Self::Add => 1,
+            Self::Multiply => 2,
+            Self::Display => 3,
         }
     }
 }
@@ -265,7 +265,7 @@ fn input_port_y(count: u8, index: u8) -> f32 {
     let body_center = -HEADER_HEIGHT / 2.0;
     match count {
         1 => body_center,
-        _ => body_center + 15.0 - 30.0 * index as f32,
+        _ => body_center + 15.0 - 30.0 * f32::from(index),
     }
 }
 
@@ -467,5 +467,44 @@ fn draw_node_outlines(
         gizmos
             .rounded_rect_2d(center, NODE_SIZE + Vec2::splat(8.0), color)
             .corner_radius(CORNER_RADIUS + 4.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn input_ports_are_placed_on_the_body() {
+        let body_center = -HEADER_HEIGHT / 2.0;
+        assert_eq!(input_port_y(1, 0), body_center);
+        let (first, second) = (input_port_y(2, 0), input_port_y(2, 1));
+        assert_eq!(first - body_center, body_center - second);
+        assert!(first > second, "input 0 is the upper port");
+        // Both ports fit below the header.
+        let body_top = NODE_SIZE.y / 2.0 - HEADER_HEIGHT;
+        assert!(first + PORT_RADIUS < body_top);
+        assert!(second - PORT_RADIUS > -NODE_SIZE.y / 2.0);
+    }
+
+    #[test]
+    fn port_counts_match_the_node_kinds() {
+        let kinds = [
+            NodeKind::Constant(1.0),
+            NodeKind::Add,
+            NodeKind::Multiply,
+            NodeKind::Display,
+        ];
+        let counts = kinds.map(NodeKind::input_count);
+        assert_eq!(counts, [0, 2, 2, 1]);
+        // Every kind has its own header color.
+        assert_eq!(kinds.map(NodeKind::index), [0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn node_shapes_are_convex() {
+        // `rounded_rect` panics if the polygon is not convex.
+        rounded_rect(NODE_SIZE, CORNER_RADIUS, CORNER_RADIUS);
+        rounded_rect(Vec2::new(NODE_SIZE.x, HEADER_HEIGHT), CORNER_RADIUS, 0.0);
     }
 }

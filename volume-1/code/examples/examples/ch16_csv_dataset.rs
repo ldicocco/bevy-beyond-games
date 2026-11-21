@@ -309,3 +309,128 @@ fn max_vibration(log: &SensorLog, station: &str) -> f32 {
         .fold(0.0, f32::max)
 }
 // ANCHOR_END: report
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::asset::LoadState;
+    use std::time::{Duration, Instant};
+
+    fn sample(station: &str, temperature_c: f32, vibration_mm_s: f32) -> Sample {
+        Sample {
+            time_s: 0.0,
+            station: station.to_string(),
+            temperature_c,
+            vibration_mm_s,
+        }
+    }
+
+    fn log(samples: Vec<Sample>) -> SensorLog {
+        SensorLog {
+            samples,
+            stations: Vec::new(),
+            series: Vec::new(),
+            skipped_rows: 0,
+        }
+    }
+
+    #[test]
+    fn statistics_only_look_at_one_station() {
+        let log = log(vec![
+            sample("press", 70.0, 2.0),
+            sample("oven", 180.0, 0.5),
+            sample("press", 80.0, 2.5),
+            sample("press", 90.0, 1.5),
+        ]);
+        assert_eq!(mean_temperature(&log, "press"), 80.0);
+        assert_eq!(mean_temperature(&log, "oven"), 180.0);
+        assert_eq!(max_vibration(&log, "press"), 2.5);
+        assert_eq!(max_vibration(&log, "oven"), 0.5);
+    }
+
+    /// An app with the asset plugin and our loader, reading from `assets/`.
+    fn asset_app() -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<SensorLog>()
+            .init_asset::<StationSeries>()
+            .init_asset_loader::<SensorLogLoader>();
+        app
+    }
+
+    /// Updates the app until `handle` has finished loading or failed.
+    fn wait_for<A: Asset>(app: &mut App, handle: &Handle<A>) -> LoadState {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            app.update();
+            let state = app.world().resource::<AssetServer>().load_state(handle);
+            if !state.is_loading() || Instant::now() > deadline {
+                return state;
+            }
+        }
+    }
+
+    #[test]
+    fn loader_skips_malformed_rows_when_asked_and_adds_one_series_per_station() {
+        let mut app = asset_app();
+        let handle: Handle<SensorLog> = app
+            .world()
+            .resource::<AssetServer>()
+            .load_builder()
+            .with_settings(|settings: &mut SensorLogSettings| {
+                settings.skip_malformed_rows = true;
+            })
+            .load("ch16/night_shift.csv");
+        assert!(wait_for(&mut app, &handle).is_loaded());
+
+        let log = app
+            .world()
+            .resource::<Assets<SensorLog>>()
+            .get(&handle)
+            .unwrap();
+        assert_eq!((log.samples.len(), log.skipped_rows), (358, 2));
+        assert_eq!(log.stations, ["press", "oven", "pack"]);
+        let series = app.world().resource::<Assets<StationSeries>>();
+        let points: usize = log
+            .series
+            .iter()
+            .map(|handle| series.get(handle).unwrap().temperature_c.len())
+            .sum();
+        assert_eq!(points, log.samples.len());
+    }
+
+    #[test]
+    fn loader_rejects_a_malformed_row_by_default() {
+        let mut app = asset_app();
+        let handle: Handle<SensorLog> = app
+            .world()
+            .resource::<AssetServer>()
+            .load("ch16/corrupt_log.csv");
+        let state = wait_for(&mut app, &handle);
+        let LoadState::Failed(error) = state else {
+            panic!("expected a failed load, got {state:?}");
+        };
+        let AssetLoadError::AssetLoaderError(error) = error.as_ref() else {
+            panic!("expected a loader error, got {error}");
+        };
+        let error = error.error().downcast_ref::<SensorLogError>();
+        assert!(matches!(error, Some(SensorLogError::Row(_))), "{error:?}");
+    }
+
+    #[test]
+    fn a_labeled_sub_asset_can_be_loaded_by_its_path() {
+        let mut app = asset_app();
+        let handle: Handle<StationSeries> = app
+            .world()
+            .resource::<AssetServer>()
+            .load("ch16/press_line_log.csv#oven");
+        assert!(wait_for(&mut app, &handle).is_loaded());
+        let oven = app
+            .world()
+            .resource::<Assets<StationSeries>>()
+            .get(&handle)
+            .unwrap();
+        assert_eq!(oven.time_s.len(), 180);
+        assert_eq!(oven.time_s.len(), oven.temperature_c.len());
+    }
+}

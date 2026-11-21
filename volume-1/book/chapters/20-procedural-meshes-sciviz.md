@@ -600,11 +600,7 @@ fn handle_keys(
         });
     }
     if keys.just_pressed(KeyCode::Space) {
-        if time.is_paused() {
-            time.unpause();
-        } else {
-            time.pause();
-        }
+        time.toggle();
     }
 }
 ```

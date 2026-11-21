@@ -133,3 +133,64 @@ fn print_storage(world: &World) {
     );
 }
 // ANCHOR_END: storage_stats
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::platform::collections::HashSet;
+
+    use super::*;
+
+    fn small_world() -> World {
+        let mut world = World::new();
+        world.spawn_batch((0..100).map(|i| (particle(i), Id(i as u32), Phase::Moving)));
+        world
+    }
+
+    /// (non-empty archetypes, distinct tables) that hold particles.
+    fn storage(world: &World) -> (usize, usize) {
+        let id = world.component_id::<Id>().unwrap();
+        let archetypes: Vec<_> = world
+            .archetypes()
+            .iter()
+            .filter(|archetype| !archetype.is_empty() && archetype.contains(id))
+            .collect();
+        let tables: HashSet<_> =
+            archetypes.iter().map(|a| a.table_id().as_u32()).collect();
+        (archetypes.len(), tables.len())
+    }
+
+    #[test]
+    fn enum_flag_flips_one_tenth_in_place() {
+        let mut world = small_world();
+        world.run_system_once(toggle_enum).unwrap();
+        let mut phases = world.query::<(&Id, &Phase)>();
+        for (id, phase) in phases.iter(&world) {
+            let expected = if id.0 % 10 == 1 {
+                Phase::Resting
+            } else {
+                Phase::Moving
+            };
+            assert!(*phase == expected, "particle {}", id.0);
+        }
+        assert_eq!(storage(&world), (1, 1));
+    }
+
+    #[test]
+    fn table_marker_splits_the_table_but_sparse_marker_does_not() {
+        let mut world = small_world();
+        world
+            .run_system_once(toggle_marker::<RestingTable>)
+            .unwrap();
+        assert_eq!(storage(&world), (2, 2));
+
+        let mut world = small_world();
+        world
+            .run_system_once(toggle_marker::<RestingSparse>)
+            .unwrap();
+        assert_eq!(storage(&world), (2, 1));
+        let mut resting = world.query_filtered::<&Id, With<RestingSparse>>();
+        assert!(resting.iter(&world).all(|id| id.0 % 10 == 1));
+        assert_eq!(resting.iter(&world).count(), 10);
+    }
+}

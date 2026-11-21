@@ -405,3 +405,62 @@ fn toggle_layers(
     }
 }
 // ANCHOR_END: toggle
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn assert_close(actual: Vec3, expected: Vec3) {
+        assert!(
+            actual.abs_diff_eq(expected, 1e-5),
+            "{actual} is not close to {expected}"
+        );
+    }
+
+    #[test]
+    fn dipole_field_on_the_axis_points_along_the_moment() {
+        // On the axis, B = 2 m / r^3.
+        assert_close(dipole_field(Vec3::new(0.0, 2.0, 0.0)), Vec3::Y * 0.25);
+        assert_close(dipole_field(Vec3::new(0.0, -2.0, 0.0)), Vec3::Y * 0.25);
+    }
+
+    #[test]
+    fn dipole_field_in_the_equatorial_plane_points_against_the_moment() {
+        // In the plane y = 0, B = -m / r^3.
+        assert_close(dipole_field(Vec3::new(2.0, 0.0, 0.0)), Vec3::NEG_Y / 8.0);
+        assert_close(dipole_field(Vec3::new(0.0, 0.0, -2.0)), Vec3::NEG_Y / 8.0);
+    }
+
+    #[test]
+    fn dipole_field_falls_off_with_the_cube_of_the_distance() {
+        let near = dipole_field(Vec3::new(1.0, 1.0, 0.5));
+        let far = dipole_field(Vec3::new(2.0, 2.0, 1.0));
+        assert_close(far * 8.0, near);
+    }
+
+    fn assert_color_close(actual: Color, expected: Color) {
+        let (a, e) = (LinearRgba::from(actual), LinearRgba::from(expected));
+        let diff =
+            Vec4::from_array(a.to_f32_array()) - Vec4::from_array(e.to_f32_array());
+        assert!(
+            diff.abs().max_element() < 1e-4,
+            "{a:?} is not close to {e:?}"
+        );
+    }
+
+    #[test]
+    fn magnitude_color_clamps_to_the_end_stops() {
+        let blue = Color::srgb(0.20, 0.25, 0.75);
+        let yellow = Color::srgb(1.00, 0.85, 0.25);
+        assert_color_close(magnitude_color(1e-3), blue); // log10 = -3
+        assert_color_close(magnitude_color(1e-6), blue);
+        assert_color_close(magnitude_color(1.0), yellow); // log10 = 0
+        assert_color_close(magnitude_color(50.0), yellow);
+    }
+
+    #[test]
+    fn magnitude_color_passes_through_magenta_in_the_middle() {
+        let magenta = Color::srgb(0.80, 0.25, 0.60);
+        assert_color_close(magnitude_color(10f32.powf(-1.25)), magenta);
+    }
+}

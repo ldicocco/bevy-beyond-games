@@ -190,11 +190,11 @@ fn avoid_near_misses(
             continue;
         }
         let offset = pos_b.0 - pos_a.0;
+        let distance = offset.length();
         let closing = (cruise_b.0 - cruise_a.0).dot(offset) < 0.0;
-        if offset.length() < NEAR_MISS && closing {
+        if distance < NEAR_MISS && closing {
             cruise_a.0 = -cruise_a.0;
             cruise_b.0 = -cruise_b.0;
-            let distance = offset.length();
             println!(
                 "[t={:>4.1}s] near miss: {name_a} and {name_b} at {distance:.1} m, \
                  both reverse",
@@ -374,9 +374,91 @@ fn main() {
                 }
             }
         }
-        if tick % REPORT_EVERY == 0 {
+        if tick.is_multiple_of(REPORT_EVERY) {
             world.run_system_once(report).unwrap();
         }
     }
     // ANCHOR_END: main_loop
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A world with the dock at the origin and the schedule from `main`.
+    fn hall() -> (World, Schedule) {
+        let mut world = World::new();
+        world.insert_resource(SimTime(0.0));
+        world.spawn((ChargingDock, Position(Vec2::ZERO)));
+        let mut schedule = Schedule::default();
+        schedule.add_systems(
+            (
+                update_status,
+                avoid_near_misses,
+                steer,
+                integrate_motion,
+                drain_batteries,
+                dock_and_charge,
+            )
+                .chain(),
+        );
+        (world, schedule)
+    }
+
+    #[test]
+    fn low_battery_vehicle_returns_charges_and_resumes_work() {
+        let (mut world, mut schedule) = hall();
+        let vehicle = world
+            .spawn((
+                Vehicle,
+                Name::new("TG-9"),
+                Position(Vec2::new(3.0, 0.0)),
+                Cruise(Vec2::new(1.0, 0.0)),
+                Battery { percent: 29.0 },
+            ))
+            .id();
+        let mut seen = vec![Status::Working];
+        for _ in 0..40 {
+            schedule.run(&mut world);
+            let status = *world.get::<Status>(vehicle).unwrap();
+            if seen.last() != Some(&status) {
+                seen.push(status);
+            }
+        }
+        let expected = [
+            Status::Working,
+            Status::Returning,
+            Status::Charging,
+            Status::Working,
+        ];
+        assert_eq!(seen, expected);
+    }
+
+    #[test]
+    fn working_vehicle_bounces_off_the_hall_walls() {
+        let (mut world, mut schedule) = hall();
+        let outside = Vec2::new(HALL_HALF_SIZE.x + 0.5, 0.0);
+        let vehicle = world
+            .spawn((
+                Vehicle,
+                Name::new("FL-9"),
+                Position(outside),
+                Cruise(Vec2::new(1.0, 0.0)),
+            ))
+            .id();
+        schedule.run(&mut world);
+        assert_eq!(
+            world.get::<Cruise>(vehicle).unwrap().0,
+            Vec2::new(-1.0, 0.0)
+        );
+        assert!(world.get::<Position>(vehicle).unwrap().0.x < outside.x);
+    }
+
+    #[test]
+    fn steer_reports_a_missing_dock_as_an_error() {
+        let mut world = World::new();
+        world.spawn((Vehicle, Position(Vec2::ZERO), Cruise(Vec2::X)));
+        let outcome: Result = world.run_system_once(steer).unwrap();
+        assert!(outcome.is_err());
+    }
 }

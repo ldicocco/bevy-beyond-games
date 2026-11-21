@@ -67,3 +67,57 @@ pub fn monte_carlo_line_cycle(stations: &[(Entity, Station, f64)]) -> (f64, f64)
     let line_cycle_s = sum / f64::from(cycles);
     (line_cycle_s, 3600.0 / line_cycle_s)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn station(jitter_s: f32, stall_probability: f32, seed: u64) -> Station {
+        Station {
+            nominal_s: 40.0,
+            jitter_s,
+            stall_probability,
+            stall_s: 30.0,
+            history_len: 0,
+            seed,
+        }
+    }
+
+    #[test]
+    fn statistics_of_a_known_sample() {
+        // 101, 100, ..., 1: the job must not assume sorted input.
+        let samples: Vec<f32> = (1..=101_u16).rev().map(f32::from).collect();
+        let stats = compute_stats(samples);
+        assert_eq!((stats.samples, stats.mean), (101, 51.0));
+        // Sample variance of 1..=n is n (n + 1) / 12.
+        assert_eq!(stats.std_dev, (101.0_f64 * 102.0 / 12.0).sqrt());
+        assert_eq!((stats.p50, stats.p95, stats.p99), (51.0, 96.0, 100.0));
+    }
+
+    #[test]
+    fn history_is_reproducible_and_stalls_are_rare() {
+        let station = station(4.0, 0.01, 1);
+        let history = generate_history(&station, 10_000);
+        assert_eq!(history, generate_history(&station, 10_000));
+        // Jitter alone stays within 40 +/- 4 s; a stall adds 30 s.
+        let stalls = history.iter().filter(|&&t| t > 44.0).count();
+        assert!(history.iter().all(|t| (36.0..=74.0).contains(t)));
+        assert!((50..=150).contains(&stalls), "{stalls} stalls");
+    }
+
+    #[test]
+    fn line_waits_for_the_slowest_station() {
+        let fast = station(0.0, 0.0, 1);
+        let slow = Station {
+            nominal_s: 45.0,
+            ..station(0.0, 0.0, 2)
+        };
+        let stations = [
+            (Entity::PLACEHOLDER, fast, 40.0),
+            (Entity::PLACEHOLDER, slow, 45.0),
+        ];
+        let (line_cycle_s, parts_per_hour) = monte_carlo_line_cycle(&stations);
+        assert_eq!(line_cycle_s, 45.0);
+        assert_eq!(parts_per_hour, 80.0);
+    }
+}

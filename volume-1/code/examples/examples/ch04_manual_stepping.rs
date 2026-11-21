@@ -197,3 +197,56 @@ fn main() {
     }
     // ANCHOR_END: loop
 }
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    fn model() -> ConveyorModel {
+        ConveyorModel {
+            parts_on_belt: 0.0,
+            infeed_rate: 1.0,
+            outfeed_rate: 1.0,
+            step: 0,
+        }
+    }
+
+    #[test]
+    fn conveyor_conserves_parts() {
+        let mut model = model();
+        let (mut fed, mut delivered) = (0.0, 0.0);
+        for step in 1..=20 {
+            model.infeed_rate = if step % 3 == 0 { 0.5 } else { 1.2 };
+            fed += model.infeed_rate;
+            delivered += model.step();
+            assert!((fed - delivered - model.parts_on_belt).abs() < 1e-4);
+        }
+    }
+
+    #[test]
+    fn conveyor_slows_down_during_the_tool_change() {
+        let mut model = model();
+        let delivered: Vec<f32> = (1..=13).map(|_| model.step()).collect();
+        // Steps 6 to 11 deliver 0.3 parts, the others what arrives.
+        assert!(delivered[..5].iter().all(|&d| d == 1.0));
+        assert!(delivered[5..11].iter().all(|&d| d == 0.3));
+        assert!(model.parts_on_belt > 4.0);
+        assert_eq!(delivered[11], 1.0);
+    }
+
+    #[test]
+    fn controller_output_stays_within_limits() {
+        let command_for = |level: f32| {
+            let mut world = World::new();
+            world.spawn((BufferSensor { level }, InfeedCommand { rate: 0.0 }));
+            world.run_system_once(control_infeed).unwrap();
+            let mut commands = world.query::<&InfeedCommand>();
+            commands.single(&world).unwrap().rate
+        };
+        assert_eq!(command_for(TARGET_LEVEL), 1.0);
+        assert_eq!(command_for(0.0), 1.5); // short of parts: full infeed
+        assert_eq!(command_for(10.0), 0.0); // belt full: stop the press
+    }
+}

@@ -77,7 +77,7 @@ fn main() {
         .map(|(entity, name)| (entity, name.to_string()))
         .collect();
     let mut children = world.get_mut::<Children>(cell).unwrap();
-    children.sort_by_key(|entity| names[entity].clone());
+    children.sort_by_cached_key(|entity| names[entity].clone());
     println!("sorted by name:  {}", children_of(&world, cell));
     // ANCHOR_END: spawn_apis
 

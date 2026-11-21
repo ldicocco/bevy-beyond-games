@@ -127,6 +127,7 @@ impl LineStats {
 }
 
 impl Conveyor {
+    /// An empty conveyor that holds at most `capacity` parts.
     pub fn new(capacity: usize) -> Self {
         Self {
             capacity,
@@ -134,6 +135,7 @@ impl Conveyor {
         }
     }
 
+    /// No room for another part: the upstream station is blocked.
     pub fn is_full(&self) -> bool {
         self.parts.len() >= self.capacity
     }
@@ -152,6 +154,7 @@ pub enum LineSystems {
     Unload,
 }
 
+/// Adds the line model: its resource, messages, system sets and systems.
 pub struct LinePlugin;
 
 impl Plugin for LinePlugin {
@@ -374,7 +377,9 @@ pub fn work_in_progress(world: &mut World) -> u64 {
 pub struct LineDiagnosticsPlugin;
 
 impl LineDiagnosticsPlugin {
+    /// Parts that have left the line so far.
     pub const COMPLETED: DiagnosticPath = DiagnosticPath::const_new("line/completed");
+    /// Parts in stations or on conveyors (work in progress).
     pub const WIP: DiagnosticPath = DiagnosticPath::const_new("line/wip");
 }
 

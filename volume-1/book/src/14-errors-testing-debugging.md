@@ -700,17 +700,20 @@ test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
      Running tests/line_app.rs (target/debug/deps/line_app-348c6bd5318eb762)
 
-running 8 tests
+running 11 tests
 test misconfigured_line_fails_at_startup - should panic ... ok
+test stoppage_for_a_conveyor_is_an_error - should panic ... ok
+test mean_lead_time_is_unknown_until_a_part_finishes ... ok
 test single_station_completes_one_part_per_cycle ... ok
 test stoppage_message_takes_a_station_down ... ok
 test observer_is_told_when_the_conveyor_fills_up ... ok
+test downstream_station_starves_until_the_first_part_arrives ... ok
 test every_finished_part_is_announced_once_in_order ... ok
 test wip_diagnostic_matches_the_world ... ok
 test parts_are_conserved ... ok
 test throughput_is_limited_by_the_bottleneck ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.94s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
 
      Running tests/schedule_order.rs (target/debug/deps/schedule_order-2125c0bef616d757)
 
@@ -731,8 +734,10 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 Cargo builds and runs three test binaries: the unit tests in `src/lib.rs`, and one
 binary per file in `tests/`. Within a binary, tests run in parallel threads, each
 with its own `World` or `App`, which is why the ECS's lack of global state matters.
-The `should_panic` test passes without printing anything: the test harness captures
-the panic message. The schedule tests are the slowest because they run 89 complete
+Three of the app-level tests were not shown above; they check the oven's starved
+time, the first part's lead time and a stoppage sent to a conveyor. The
+`should_panic` tests pass without printing anything: the test harness captures
+the panic messages. The schedule tests are the slowest because they run 89 complete
 simulations. Each integration test file is a separate crate that
 sees only the public API of `sim_testing`, which is a useful check that the plugin
 is usable from the outside. The final "Doc-tests" section runs code blocks in doc

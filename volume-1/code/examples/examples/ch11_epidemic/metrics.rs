@@ -101,3 +101,39 @@ fn stop_when_finished(
     }
 }
 // ANCHOR_END: metrics_plugin
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn counts(
+        day: u32,
+        susceptible: u32,
+        infected: u32,
+        recovered: u32,
+    ) -> DailyCounts {
+        DailyCounts {
+            day,
+            susceptible,
+            infected,
+            recovered,
+        }
+    }
+
+    #[test]
+    fn summary_reports_the_first_peak_and_the_attack_rate() {
+        let series = TimeSeries(vec![
+            counts(0, 95, 5, 0),
+            counts(1, 80, 15, 5),
+            counts(2, 70, 15, 15), // as high as day 1, but later
+            counts(3, 60, 0, 40),
+        ]);
+        let expected = Summary {
+            days: 3,
+            peak_infected: 15,
+            peak_day: 1,
+            attack_rate: 0.4,
+        };
+        assert_eq!(series.summary(), expected);
+    }
+}

@@ -672,7 +672,8 @@ fn setup_3d(
 ) {
     commands.spawn((
         Camera3d::default(),
-        // Built-in orbit camera (needs DefaultPanOrbitCameraPlugins + MeshPickingPlugin).
+        // Built-in orbit camera (needs DefaultPanOrbitCameraPlugins and
+        // MeshPickingPlugin).
         PanOrbitCamera::default(),
         Transform::from_xyz(4.0, 3.0, 6.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));

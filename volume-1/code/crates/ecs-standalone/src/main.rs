@@ -233,8 +233,113 @@ fn main() {
         println!(
             "  {:<22} {idle:>6} {running:>8} {down:>5} {:>10.0} %",
             machine.name,
-            100.0 * running as f64 / total as f64
+            100.0 * f64::from(running) / f64::from(total)
         );
     }
 }
 // ANCHOR_END: main
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One machine, the schedule of `main`, and the same per-line chores.
+    struct Shop {
+        world: World,
+        schedule: Schedule,
+        lathe: Entity,
+    }
+
+    impl Shop {
+        fn new() -> Self {
+            let mut world = World::new();
+            world.init_resource::<Clock>();
+            world.init_resource::<Messages<ShopEvent>>();
+            let lathe = world
+                .spawn((
+                    Machine { name: "Lathe" },
+                    MachineState::Idle,
+                    StateMinutes::default(),
+                ))
+                .id();
+            let mut schedule = Schedule::default();
+            schedule.add_systems((account_time, apply_events, report_changes).chain());
+            Self {
+                world,
+                schedule,
+                lathe,
+            }
+        }
+
+        fn log(&mut self, minute: u32, kind: &str, argument: Option<&str>) {
+            self.world.resource_mut::<Clock>().minute = minute;
+            self.world.write_message(ShopEvent {
+                minute,
+                kind: kind.to_string(),
+                machine: "Lathe".to_string(),
+                argument: argument.map(str::to_string),
+            });
+            self.schedule.run(&mut self.world);
+            self.world.resource_mut::<Messages<ShopEvent>>().update();
+            self.world.clear_trackers();
+            self.world.resource_mut::<Clock>().previous = minute;
+        }
+
+        fn orders(&mut self) -> Vec<String> {
+            let mut orders = self.world.query::<&WorkOrder>();
+            orders.iter(&self.world).map(|o| o.id.clone()).collect()
+        }
+    }
+
+    #[test]
+    fn minutes_are_booked_to_the_state_before_each_event() {
+        let mut shop = Shop::new();
+        shop.log(5, "start", Some("WO-1"));
+        shop.log(30, "fault", Some("chuck-jam"));
+        shop.log(40, "fixed", None);
+        shop.log(55, "done", None);
+        shop.log(60, "end", None);
+        let minutes = shop.world.get::<StateMinutes>(shop.lathe).unwrap();
+        // Idle 0-5 and 55-60, running 5-30 and 40-55, down 30-40.
+        assert_eq!(minutes.0, [10, 40, 10]);
+    }
+
+    #[test]
+    fn work_orders_and_faults_follow_the_log() {
+        let mut shop = Shop::new();
+        shop.log(0, "start", Some("WO-1"));
+        assert_eq!(shop.orders(), ["WO-1"]);
+        let assigned = shop.world.get::<Assigned>(shop.lathe).unwrap();
+        assert_eq!(assigned.iter().count(), 1);
+
+        shop.log(10, "fault", Some("chuck-jam"));
+        let lathe = shop.world.entity(shop.lathe);
+        assert_eq!(lathe.get::<MachineState>(), Some(&MachineState::Down));
+        assert_eq!(lathe.get::<FaultReason>().unwrap().0, "chuck-jam");
+
+        shop.log(20, "fixed", None);
+        let lathe = shop.world.entity(shop.lathe);
+        assert_eq!(lathe.get::<MachineState>(), Some(&MachineState::Running));
+        assert!(!lathe.contains::<FaultReason>());
+
+        // Despawning the order also cleans up the relationship target.
+        shop.log(30, "done", None);
+        assert!(shop.orders().is_empty());
+        assert!(!shop.world.entity(shop.lathe).contains::<Assigned>());
+    }
+
+    #[test]
+    fn events_for_unknown_machines_are_ignored() {
+        let mut shop = Shop::new();
+        shop.world.write_message(ShopEvent {
+            minute: 0,
+            kind: "start".to_string(),
+            machine: "Drill".to_string(),
+            argument: Some("WO-9".to_string()),
+        });
+        shop.schedule.run(&mut shop.world);
+        assert!(shop.orders().is_empty());
+        let state = shop.world.get::<MachineState>(shop.lathe);
+        assert_eq!(state, Some(&MachineState::Idle));
+    }
+}

@@ -15,7 +15,7 @@
 //!
 //! Run with: `cargo run --example ch16_hot_config`
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use bevy::app::ScheduleRunnerPlugin;
@@ -280,7 +280,7 @@ fn run_script(
     }
 }
 
-fn edit_file(path: &PathBuf, replacements: &[(&str, &str)]) {
+fn edit_file(path: &Path, replacements: &[(&str, &str)]) {
     let mut text = std::fs::read_to_string(path).unwrap();
     for (from, to) in replacements {
         text = text.replace(from, to);
@@ -288,3 +288,48 @@ fn edit_file(path: &PathBuf, replacements: &[(&str, &str)]) {
     std::fs::write(path, text).unwrap();
 }
 // ANCHOR_END: script
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn original_text() -> String {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(ORIGINAL);
+        std::fs::read_to_string(path).unwrap()
+    }
+
+    fn replace(text: &str, from: &str, to: &str) -> String {
+        assert_eq!(
+            text.matches(from).count(),
+            1,
+            "{from:?} must occur exactly once"
+        );
+        text.replace(from, to)
+    }
+
+    #[test]
+    fn the_shipped_config_is_valid() {
+        let config: LineConfig = ron::from_str(&original_text()).unwrap();
+        assert!(!config.stations.is_empty());
+        let oven = config.stations.iter().find(|s| s.name == "oven").unwrap();
+        assert_eq!(oven.cycle_time_s, 3.5);
+        assert_eq!(config.alarm_temperature_c, 220.0);
+    }
+
+    #[test]
+    fn the_operator_edits_match_the_file() {
+        // The same replacements as `run_script`: first valid, then broken.
+        let text = original_text();
+        let text = replace(&text, "cycle_time_s: 3.5", "cycle_time_s: 2.5");
+        let text = replace(&text, "220.0", "235.0");
+        let edited: LineConfig = ron::from_str(&text).unwrap();
+        let oven = edited.stations.iter().find(|s| s.name == "oven").unwrap();
+        assert_eq!(
+            (oven.cycle_time_s, edited.alarm_temperature_c),
+            (2.5, 235.0)
+        );
+
+        let broken = replace(&text, "cycle_time_s: 2.5", "cycle_time_s: fast");
+        assert!(ron::from_str::<LineConfig>(&broken).is_err());
+    }
+}

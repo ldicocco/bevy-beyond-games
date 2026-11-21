@@ -433,3 +433,88 @@ fn parse_args() -> ServerOptions {
     }
     options
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The simulation part of `build_app`, without plugins, transport or timers.
+    fn line() -> World {
+        let mut world = World::new();
+        world.init_resource::<LineKpis>();
+        world.init_resource::<LineLayout>();
+        world.add_schedule(Schedule::new(LineTick));
+        world.schedule_scope(LineTick, |_, schedule| {
+            schedule.add_systems(tick_line);
+        });
+        world.run_system_cached(spawn_line).unwrap();
+        world
+    }
+
+    fn step(world: &mut World, ticks: u32) -> BrpResult {
+        world
+            .run_system_cached_with(line_step, Some(json!({ "ticks": ticks })))
+            .unwrap()
+    }
+
+    fn conveyors(world: &World) -> Vec<u32> {
+        let layout = world.resource::<LineLayout>().conveyors.clone();
+        layout
+            .iter()
+            .map(|&entity| world.get::<Conveyor>(entity).unwrap().parts)
+            .collect()
+    }
+
+    #[test]
+    fn the_first_part_needs_one_full_pass_through_the_line() {
+        let mut world = line();
+        // 4 + 6 + 5 ticks of work, plus one tick per hand-over (two conveyors
+        // and the finished-goods area).
+        step(&mut world, 17).unwrap();
+        assert_eq!(world.resource::<LineKpis>().finished_parts, 0);
+        step(&mut world, 1).unwrap();
+        assert_eq!(world.resource::<LineKpis>().finished_parts, 1);
+    }
+
+    #[test]
+    fn the_slowest_station_sets_the_pace() {
+        let mut world = line();
+        assert_eq!(step(&mut world, 6000).unwrap(), json!({ "tick": 6000 }));
+        // Welding needs 6 ticks per part: at most 1000 parts in 6000 ticks.
+        let finished = world.resource::<LineKpis>().finished_parts;
+        assert!((990..1000).contains(&finished), "{finished}");
+        // The conveyor in front of the bottleneck is full, the one after it
+        // nearly empty.
+        let parts = conveyors(&world);
+        assert_eq!(parts[0], 3, "{parts:?}");
+        assert!(parts[1] <= 1, "{parts:?}");
+
+        let status = world
+            .run_system_cached_with(line_status, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(status["bottleneck"], "Welding");
+        assert_eq!(status["stations"][1]["name"], "Welding");
+        assert_eq!(status["stations"][1]["utilization"], 1.0);
+    }
+
+    #[test]
+    fn every_tick_is_counted_exactly_once_per_station() {
+        let mut world = line();
+        step(&mut world, 1234).unwrap();
+        let mut counters = world.query::<&Counters>();
+        for c in counters.iter(&world) {
+            assert_eq!(c.working_ticks + c.blocked_ticks + c.starved_ticks, 1234);
+        }
+    }
+
+    #[test]
+    fn line_step_rejects_bad_params() {
+        let mut world = line();
+        let too_many = step(&mut world, 1_000_001).unwrap_err();
+        assert_eq!(too_many.code, error_codes::INVALID_PARAMS);
+        let missing = world.run_system_cached_with(line_step, None).unwrap();
+        assert_eq!(missing.unwrap_err().code, error_codes::INVALID_PARAMS);
+        assert_eq!(world.resource::<LineKpis>().tick, 0, "nothing ran");
+    }
+}

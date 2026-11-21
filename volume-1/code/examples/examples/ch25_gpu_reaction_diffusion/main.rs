@@ -49,6 +49,7 @@ const GRID: UVec2 = UVec2::new(384, 384);
 const WORKGROUP_SIZE: u32 = 8;
 /// Must be even, so the newest state always ends up in texture A.
 const STEPS_PER_FRAME: u32 = 16;
+const _: () = assert!(STEPS_PER_FRAME.is_multiple_of(2));
 const DISPLAY_SCALE: f32 = 1.75;
 const COLORMAP_NAMES: [&str; 4] = ["viridis", "inferno", "RdBu", "gray"];
 
@@ -136,7 +137,7 @@ struct StepCounter(Arc<AtomicU32>);
 impl SimulationParams {
     fn from_preset(preset: usize) -> Self {
         let (_, feed, kill) = PRESETS[preset];
-        SimulationParams {
+        Self {
             feed,
             kill,
             diffusion_a: 1.0,
@@ -317,4 +318,38 @@ fn show_status(
         stats.mean_b,
         100.0 * stats.covered,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn statistics_read_chemical_b_from_the_green_channel() {
+        let cells = (GRID.x * GRID.y) as usize;
+        // A quarter of the cells hold B = 0.5, the rest B = 0; A = 1 everywhere.
+        let data: Vec<u8> = (0..cells)
+            .flat_map(|cell| {
+                let b = if cell < cells / 4 { 0.5f32 } else { 0.0 };
+                [1.0f32, b, 0.0, 1.0].into_iter().flat_map(f32::to_le_bytes)
+            })
+            .collect();
+        let mut world = World::new();
+        world.init_resource::<Statistics>();
+        let entity = world.spawn_empty().observe(compute_statistics).id();
+        world.trigger(ReadbackComplete { entity, data });
+
+        let stats = world.resource::<Statistics>();
+        assert_eq!(stats.mean_b, 0.125);
+        assert_eq!(stats.covered, 0.25);
+        assert_eq!(stats.readbacks, 1);
+    }
+
+    #[test]
+    fn the_compute_plugin_builds_without_a_renderer() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, GrayScottComputePlugin));
+        app.update();
+        assert!(app.world().contains_resource::<StepCounter>());
+    }
 }

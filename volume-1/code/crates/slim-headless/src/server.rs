@@ -165,3 +165,53 @@ fn summarize_and_exit(
     );
     exit.write(AppExit::Success);
 }
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    #[test]
+    fn the_generator_is_deterministic_and_stays_in_range() {
+        let (mut a, mut b) = (Lcg(7), Lcg(7));
+        let values: Vec<f32> = (0..10_000).map(|_| a.next_signed()).collect();
+        let again: Vec<f32> = (0..10_000).map(|_| b.next_signed()).collect();
+        assert_eq!(values, again);
+        assert!(values.iter().all(|v| (-1.0..1.0).contains(v)));
+        let mean = values.iter().sum::<f32>() / values.len() as f32;
+        assert!(mean.abs() < 0.05, "mean was {mean}");
+    }
+
+    #[test]
+    fn out_of_range_readings_become_alarms() {
+        let mut app = App::new();
+        app.add_message::<OutOfRange>()
+            .init_resource::<Stats>()
+            .insert_resource(Lcg(1));
+        app.world_mut().spawn_batch([
+            Sensor { id: 0, value: 50.0 },
+            Sensor { id: 1, value: 95.0 },
+        ]);
+        let world = app.world_mut();
+        world.run_system_once(sample_sensors).unwrap();
+        world.run_system_once(count_alarms).unwrap();
+        let stats = world.resource::<Stats>();
+        // One step moves a reading by at most 2 plus the pull toward 50.
+        assert_eq!((stats.readings, stats.alarms), (2, 1));
+        assert_eq!(stats.worst.map(|(sensor, _)| sensor), Some(1));
+    }
+
+    #[test]
+    fn the_worst_reading_is_the_largest_deviation_either_way() {
+        let mut app = App::new();
+        app.add_message::<OutOfRange>().init_resource::<Stats>();
+        for (sensor, value) in [(3, 15.0), (4, 88.0), (5, 12.5), (6, 81.0)] {
+            app.world_mut().write_message(OutOfRange { sensor, value });
+        }
+        app.world_mut().run_system_once(count_alarms).unwrap();
+        let stats = app.world().resource::<Stats>();
+        assert_eq!(stats.alarms, 4);
+        assert_eq!(stats.worst, Some((4, 88.0)));
+    }
+}

@@ -14,19 +14,24 @@ use crate::sim::{PartSerials, sample_exponential};
 #[derive(Resource, Reflect, Debug, Clone)]
 #[reflect(Resource)]
 pub struct LineConfig {
+    /// Display name, also the `Name` of the line entity.
     pub name: String,
     /// Master seed; every station derives its own stream from it.
     pub seed: u64,
     /// Length of one simulation step, in simulated seconds.
     pub step_s: f64,
+    /// The stations in process order; a conveyor joins each pair of neighbors.
     pub stations: Vec<StationConfig>,
+    /// Parts each conveyor holds at most.
     pub conveyor_capacity: usize,
+    /// Simulated seconds a part takes to ride a conveyor from end to end.
     pub conveyor_transit_s: f32,
     /// Parts already waiting on each conveyor at time zero. A twin starts
     /// from the current state of the real plant, which is never empty.
     pub initial_parts_per_conveyor: usize,
 }
 
+/// The name and parameters of one station of a `LineConfig`.
 #[derive(Reflect, Debug, Clone)]
 pub struct StationConfig {
     pub name: String,
@@ -124,7 +129,7 @@ pub fn spawn_line(
             let load: VecDeque<Carried> = (0..config.initial_parts_per_conveyor)
                 .map(|_| Carried {
                     part: commands.spawn(serials.new_part(0.0)).id(),
-                    entered_at: -(config.conveyor_transit_s as f64),
+                    entered_at: -f64::from(config.conveyor_transit_s),
                 })
                 .collect();
             commands.spawn((

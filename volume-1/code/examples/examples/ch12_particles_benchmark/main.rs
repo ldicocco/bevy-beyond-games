@@ -144,3 +144,33 @@ fn main() {
     change_ticks::run();
     diagnostics::run();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn particle_bounces_off_the_floor() {
+        let mut position = Vec3::new(0.0, 0.01, 0.0);
+        let mut velocity = Vec3::new(0.0, -6.0, 0.0);
+        step(&mut position, &mut velocity);
+        assert!(position.y > 0.0, "{position}");
+        assert!(velocity.y > 0.0, "{velocity}");
+    }
+
+    #[test]
+    fn median_skips_the_warm_up_and_ignores_an_outlier() {
+        // Call 1 is the warm-up (1 s), call 2 an outlier (500 ms), then 1..=20 ms.
+        let mut calls = 0;
+        let ms = median_ms(|| {
+            calls += 1;
+            Duration::from_millis(match calls {
+                1 => 1000,
+                2 => 500,
+                n => n - 2,
+            })
+        });
+        assert_eq!(calls, SAMPLES as u64 + 1);
+        assert!((ms - 11.0).abs() < 1e-9, "{ms}");
+    }
+}

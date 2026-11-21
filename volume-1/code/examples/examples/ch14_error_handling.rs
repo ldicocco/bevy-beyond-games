@@ -304,3 +304,63 @@ fn finish(
         exit.write(AppExit::Success);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    /// The line of `spawn_line`, about to ingest the telemetry of `frame`.
+    fn world_at_frame(frame: usize) -> World {
+        let mut world = World::new();
+        world.insert_resource(Frame(frame));
+        world.run_system_once(spawn_line).unwrap();
+        world
+    }
+
+    fn value(world: &mut World, name: &str) -> f32 {
+        let mut sensors = world.query::<&Sensor>();
+        sensors.iter(world).find(|s| s.name == name).unwrap().value
+    }
+
+    #[test]
+    fn telemetry_updates_the_sensors() {
+        let mut world = world_at_frame(1);
+        let outcome: Result = world.run_system_once(ingest_telemetry).unwrap();
+        outcome.unwrap();
+        assert_eq!(value(&mut world, "press"), 81.5);
+        assert_eq!(value(&mut world, "oven"), 182.0);
+    }
+
+    #[test]
+    fn corrupted_value_is_a_warning_with_context() {
+        let mut world = world_at_frame(2);
+        let outcome: Result = world.run_system_once(ingest_telemetry).unwrap();
+        let error = outcome.unwrap_err();
+        assert_eq!(error.severity(), Severity::Warning);
+        let expected = r#"sensor `oven` sent "18x.5": invalid float literal"#;
+        assert_eq!(first_line(&error), expected);
+        // The line before the corrupted one was applied, the oven kept its value.
+        assert_eq!(value(&mut world, "press"), 82.0);
+        assert_eq!(value(&mut world, "oven"), 0.0);
+    }
+
+    #[test]
+    fn reading_above_the_limit_is_an_error() {
+        let mut world = world_at_frame(3);
+        let ingested: Result = world.run_system_once(ingest_telemetry).unwrap();
+        ingested.unwrap();
+        let checked: Result = world.run_system_once(check_limits).unwrap();
+        let error = checked.unwrap_err();
+        assert_eq!(error.severity(), Severity::Error);
+        assert_eq!(first_line(&error), "`oven` reads 241.0, limit is 220.0");
+    }
+
+    #[test]
+    fn panic_payloads_are_str_or_string() {
+        assert_eq!(payload_message(&"literal"), "literal");
+        assert_eq!(payload_message(&String::from("formatted")), "formatted");
+        assert_eq!(payload_message(&42), "<non-string payload>");
+    }
+}

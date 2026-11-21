@@ -140,7 +140,7 @@ To verify every program (this opens windows briefly for the windowed examples):
 
 ```sh
 python3 tools/run_examples.py --volume 1            # add --screens to refresh the screenshots
-python3 tools/run_examples.py --volume 1 --tests    # also run the crates' test suites
+python3 tools/run_examples.py --volume 1 --tests    # also run the test suites (crates and examples)
 ```
 
 ## License

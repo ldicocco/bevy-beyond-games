@@ -224,7 +224,7 @@ impl Conveyor {
     /// Removes and returns the front part if it has reached the end.
     pub fn pop_arrived(&mut self, now: f64) -> Option<Entity> {
         let front = self.load.front()?;
-        if now - front.entered_at >= self.transit_s as f64 {
+        if now - front.entered_at >= f64::from(self.transit_s) {
             self.load.pop_front().map(|carried| carried.part)
         } else {
             None
@@ -434,7 +434,7 @@ pub fn spawn_line(
             let load: VecDeque<Carried> = (0..config.initial_parts_per_conveyor)
                 .map(|_| Carried {
                     part: commands.spawn(serials.new_part(0.0)).id(),
-                    entered_at: -(config.conveyor_transit_s as f64),
+                    entered_at: -f64::from(config.conveyor_transit_s),
                 })
                 .collect();
             commands.spawn((
@@ -1040,7 +1040,7 @@ pub(crate) fn update_kpis(
     let hours = kpis.sim_seconds / 3600.0;
     let bottleneck_ideal_s = stations
         .iter()
-        .map(|params| params.ideal_cycle_s as f64)
+        .map(|params| f64::from(params.ideal_cycle_s))
         .fold(0.0, f64::max);
     kpis.throughput_per_hour = ratio(kpis.completed as f64, hours);
     kpis.avg_lead_time_min = ratio(kpis.lead_time_sum_s, kpis.completed as f64) / 60.0;
@@ -1092,11 +1092,11 @@ impl StationStats {
     pub fn oee(&self, ideal_cycle_s: f32) -> Oee {
         let planned = self.planned_s();
         let available = planned - self.down_s;
-        let processed = (self.good + self.scrapped) as f64;
+        let processed = f64::from(self.good + self.scrapped);
         Oee {
             availability: ratio(available, planned),
-            performance: ratio(processed * ideal_cycle_s as f64, available),
-            quality: ratio(self.good as f64, processed),
+            performance: ratio(processed * f64::from(ideal_cycle_s), available),
+            quality: ratio(f64::from(self.good), processed),
         }
     }
 }
@@ -1113,7 +1113,8 @@ time*, which a unit test checks against a hand calculation.
 
 The core's tests run with `cargo test -p twin-core`. Unit tests next to the code
 check the distributions (a log-normal sample has the requested mean and
-coefficient of variation), the conveyor FIFO and the OEE arithmetic.
+coefficient of variation), the conveyor FIFO, the OEE arithmetic, a breakdown
+and its repair, the alarm log and the speed control.
 Integration tests in `code/crates/twin-core/tests/line.rs` build a real app:
 
 ```rust
@@ -1255,33 +1256,39 @@ Here is a real run:
 ```text
 $ cargo test -p twin-core
 ...
-running 5 tests
-test kpi::tests::empty_stats_do_not_divide_by_zero ... ok
+running 10 tests
 test kpi::tests::oee_matches_hand_calculation ... ok
-test sim::tests::conveyor_releases_parts_in_order_after_transit ... ok
+test kpi::tests::empty_stats_do_not_divide_by_zero ... ok
+test sim::tests::serials_count_every_released_part ... ok
 test sim::tests::exponential_has_requested_mean ... ok
+test sim::tests::conveyor_releases_parts_in_order_after_transit ... ok
+test events::tests::the_alarm_log_keeps_the_newest_alarms_first ... ok
+test sim::tests::a_working_station_breaks_down_and_resumes_after_the_repair ... ok
 test sim::tests::lognormal_has_requested_mean_and_cv ... ok
+test control::tests::a_manual_clock_keeps_its_own_frame_limit ... ok
+test control::tests::speed_scales_the_virtual_clock_and_its_frame_limit ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
      Running tests/line.rs (...)
 
-running 8 tests
+running 9 tests
+test startup_builds_the_configured_line ... ok
 test a_paused_line_does_not_advance ... ok
 test history_has_one_row_per_hour ... ok
 test fast_forward_matches_the_frame_driven_clock ... ok
 test parts_are_conserved ... ok
 test same_seed_gives_identical_results ... ok
-test throughput_is_limited_by_the_bottleneck ... ok
 test failures_reach_observers_and_statistics ... ok
+test throughput_is_limited_by_the_bottleneck ... ok
 test littles_law_holds_in_the_long_run ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.89s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.39s
 ```
 
 The 200-hour Little's-law test alone simulates 1.44 million steps; in the
 course's dev profile (dependencies optimized, see Chapter 28) the whole suite
-takes about 16 seconds.
+takes about 17 seconds.
 
 ## Running headless
 

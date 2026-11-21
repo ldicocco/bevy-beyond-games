@@ -301,9 +301,9 @@ fn advance_rotor(
     let (Ok(a), Ok(b)) = (vectors.single(), planes.single()) else {
         return;
     };
-    let r = ga::rotate(a.0, b.0, rotor.angle_deg.to_radians());
+    let r = ga::rotate(a.0, b.0, rotor.angle_deg.to_radians()).as_dvec3();
     let t = time.elapsed_secs_f64();
-    history.0.push_back([t, r.x as f64, r.y as f64, r.z as f64]);
+    history.0.push_back([t, r.x, r.y, r.z]);
     while history.0.front().is_some_and(|s| s[0] < t - HISTORY_SECS) {
         history.0.pop_front();
     }

@@ -57,3 +57,38 @@ pub(crate) fn apply_speed(
     }
 }
 // ANCHOR_END: apply_speed
+
+#[cfg(test)]
+mod tests {
+    use bevy::state::app::StatesPlugin;
+
+    use super::*;
+    use crate::TwinCorePlugin;
+
+    fn app_at_speed(speed: f64, strategy: TimeUpdateStrategy) -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, StatesPlugin, TwinCorePlugin::default()))
+            .insert_resource(strategy)
+            .insert_resource(SimSpeed(speed));
+        app.finish();
+        app.cleanup();
+        app.update();
+        app
+    }
+
+    #[test]
+    fn speed_scales_the_virtual_clock_and_its_frame_limit() {
+        let app = app_at_speed(60.0, TimeUpdateStrategy::Automatic);
+        let time = app.world().resource::<Time<Virtual>>();
+        assert_eq!(time.relative_speed_f64(), 60.0);
+        assert_eq!(time.max_delta(), Duration::from_secs(15));
+    }
+
+    #[test]
+    fn a_manual_clock_keeps_its_own_frame_limit() {
+        let app = app_at_speed(60.0, TimeUpdateStrategy::FixedTimesteps(10));
+        let time = app.world().resource::<Time<Virtual>>();
+        assert_eq!(time.relative_speed_f64(), 60.0);
+        assert_eq!(time.max_delta(), Time::<Virtual>::default().max_delta());
+    }
+}

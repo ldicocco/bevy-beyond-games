@@ -134,7 +134,7 @@ impl ExportJob {
             Some(frames) => animation_frames(frames),
             None => mode_figures(),
         };
-        ExportJob {
+        Self {
             figures,
             out_dir,
             phase: Phase::WarmingUp(WARMUP_FRAMES),
@@ -339,3 +339,41 @@ fn remove_row_padding(
         .collect()
 }
 // ANCHOR_END: row_padding
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn row_padding_is_removed() {
+        // 3 RGBA pixels = 12 bytes per row, padded to 256 bytes in the buffer.
+        let (width, height) = (3, 2);
+        let padded = RenderDevice::align_copy_bytes_per_row(12);
+        assert_eq!(padded, 256);
+        let mut data = vec![0xEE; padded * height];
+        for (row, chunk) in data.chunks_mut(padded).enumerate() {
+            for (i, byte) in chunk[..12].iter_mut().enumerate() {
+                *byte = (row * 12 + i) as u8;
+            }
+        }
+        let pixels = remove_row_padding(&data, width, height as u32, 4);
+        assert_eq!(pixels, (0..24).collect::<Vec<u8>>());
+    }
+
+    #[test]
+    fn aligned_rows_are_copied_unchanged() {
+        // 64 RGBA pixels = 256 bytes: no padding at all.
+        let data: Vec<u8> = (0..=255).cycle().take(256 * 3).collect();
+        assert_eq!(remove_row_padding(&data, 64, 3, 4), data);
+    }
+
+    #[test]
+    fn exported_figures_have_the_expected_size() {
+        // The figures are 1200 px wide: 4800 bytes per row, padded to 4864.
+        let row_bytes = (WIDTH * 4) as usize;
+        let padded = RenderDevice::align_copy_bytes_per_row(row_bytes);
+        let data = vec![7; padded * HEIGHT as usize];
+        let pixels = remove_row_padding(&data, WIDTH, HEIGHT, 4);
+        assert_eq!(pixels.len(), row_bytes * HEIGHT as usize);
+    }
+}

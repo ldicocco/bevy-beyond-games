@@ -377,7 +377,7 @@ fn draw_scope(
             let (lo, hi) = target_range(&channel.buffer);
             labels.text_2d(
                 Vec2::new(PLOT_RIGHT + 20.0, center.y - 25.0),
-                &format!("range {:.1} .. {:.1}", lo, hi),
+                &format!("range {lo:.1} .. {hi:.1}"),
                 11.0,
                 Vec2::new(-0.5, 0.0),
                 TEXT_COLOR,
@@ -403,11 +403,7 @@ fn handle_keys(
 ) {
     if keys.just_pressed(KeyCode::Space) {
         // Pausing virtual time also stops FixedUpdate, i.e. the acquisition.
-        if virtual_time.is_paused() {
-            virtual_time.unpause();
-        } else {
-            virtual_time.pause();
-        }
+        virtual_time.toggle();
     }
     if keys.just_pressed(KeyCode::KeyG) {
         let (config, _) = config_store.config_mut::<GridGizmos>();
@@ -415,3 +411,83 @@ fn handle_keys(
     }
 }
 // ANCHOR_END: keys
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn buffer_with(capacity: usize, values: &[f32]) -> RingBuffer {
+        let mut buffer = RingBuffer::new(capacity);
+        for &value in values {
+            buffer.push(value);
+        }
+        buffer
+    }
+
+    #[test]
+    fn ring_buffer_starts_empty() {
+        let buffer = RingBuffer::new(4);
+        assert_eq!(buffer.iter().count(), 0);
+        assert_eq!(buffer.latest(), None);
+    }
+
+    #[test]
+    fn ring_buffer_keeps_order_before_it_is_full() {
+        let buffer = buffer_with(4, &[1.0, 2.0, 3.0]);
+        assert_eq!(buffer.iter().collect::<Vec<_>>(), [1.0, 2.0, 3.0]);
+        assert_eq!(buffer.latest(), Some(3.0));
+    }
+
+    #[test]
+    fn ring_buffer_overwrites_the_oldest_samples() {
+        let buffer = buffer_with(4, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+        assert_eq!(buffer.iter().collect::<Vec<_>>(), [3.0, 4.0, 5.0, 6.0]);
+        assert_eq!(buffer.latest(), Some(6.0));
+        assert_eq!(buffer.samples.len(), 4, "memory use stays constant");
+    }
+
+    #[test]
+    fn target_range_adds_a_ten_percent_margin() {
+        let (lo, hi) = target_range(&buffer_with(8, &[2.0, 12.0, 7.0]));
+        assert!((lo - 1.0).abs() < 1e-5, "{lo}");
+        assert!((hi - 13.0).abs() < 1e-5, "{hi}");
+    }
+
+    #[test]
+    fn target_range_of_a_flat_signal_is_not_empty() {
+        let (lo, hi) = target_range(&buffer_with(8, &[61.0; 5]));
+        assert!((hi - lo - 0.1).abs() < 1e-4, "{lo} .. {hi}");
+        assert!(lo < 61.0 && hi > 61.0);
+    }
+
+    #[test]
+    fn nice_step_picks_one_two_or_five_times_a_power_of_ten() {
+        let cases = [
+            (4.0, 1.0),     // raw 1.0
+            (7.2, 2.0),     // raw 1.8
+            (16.0, 5.0),    // raw 4.0
+            (32.0, 10.0),   // raw 8.0
+            (0.36, 0.1),    // raw 0.09
+            (2.4, 0.5),     // raw 0.6
+            (480.0, 100.0), // raw 120
+        ];
+        for (span, expected) in cases {
+            let step = nice_step(span, 4.0);
+            assert!(
+                (step - expected).abs() < expected * 1e-5,
+                "nice_step({span}, 4) = {step}, expected {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn prefilled_scope_holds_one_full_window() {
+        let scope = new_scope();
+        assert_eq!(scope.channels.len(), 3);
+        for channel in &scope.channels {
+            assert_eq!(channel.buffer.iter().count(), CAPACITY);
+            let (lo, hi) = channel.view;
+            assert!(channel.buffer.iter().all(|v| (lo..=hi).contains(&v)));
+        }
+    }
+}

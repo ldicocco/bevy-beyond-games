@@ -13,7 +13,7 @@ Usage:
     tools/run_examples.py --volume 1            # one volume
     tools/run_examples.py --volume 1 --only ch05   # names starting with ch05
     tools/run_examples.py --screens             # also refresh volume-N/book/images/screens/*.png
-    tools/run_examples.py --tests               # also run `cargo test` for the crates
+    tools/run_examples.py --tests               # also run `cargo test` for the crates and examples
 
 Honours CARGO_TARGET_DIR. Windowed programs briefly open a window.
 """
@@ -188,7 +188,7 @@ def main() -> int:
     ap.add_argument("--only", help="only programs whose name starts with this prefix")
     ap.add_argument("--package", action="append", help="only programs of this package (repeatable)")
     ap.add_argument("--screens", action="store_true", help="refresh volume-N/book/images/screens/*.png")
-    ap.add_argument("--tests", action="store_true", help="also run `cargo test` for the crates (with --package, those only)")
+    ap.add_argument("--tests", action="store_true", help="also run `cargo test` for the crates and the examples package (with --package, those only)")
     volumes.add_argument(ap, help="only this volume (default: every volume with a Cargo workspace)")
     a = ap.parse_args()
 
@@ -215,13 +215,17 @@ def main() -> int:
         for vol in vols:
             for workspace in vol.workspaces:
                 prepare(workspace)
-                for crate in crates(workspace):
-                    pkg = package_name(crate)
+                # The examples package's tests live in its example files, which a
+                # plain `cargo test` builds but does not run: `--examples` runs them.
+                examples_pkg = examples_package(vol) if workspace == vol.code else None
+                suites = [(examples_pkg, ["--examples"])] if examples_pkg else []
+                suites += [(package_name(crate), []) for crate in crates(workspace)]
+                for pkg, extra in suites:
                     if a.package and pkg not in a.package:
                         continue
                     t0 = time.time()
                     res = subprocess.run(["cargo", "test", "-q", "--manifest-path", str(workspace / "Cargo.toml"),
-                                          "-p", pkg], capture_output=True, text=True)
+                                          "-p", pkg, *extra], capture_output=True, text=True)
                     ok = res.returncode == 0
                     summary = [ln for ln in (res.stdout + res.stderr).splitlines() if ln.startswith("test result")]
                     print(f"{'PASS' if ok else 'FAIL'}  tests      {vol.number}:{pkg:<41} {time.time() - t0:6.1f}s  {' / '.join(summary)[:140]}")

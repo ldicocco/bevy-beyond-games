@@ -554,7 +554,7 @@ fn ron_round_trip(world: &mut World, press: Entity, registry: &TypeRegistry) {
         full.reflect_type_path(),
         full.try_as_reflect().is_some()
     );
-    let copy: Station = full.try_take().ok().expect("a complete document");
+    let copy: Station = full.try_take().expect("a complete document");
     println!(
         "  downcast to Station, cycle_time_s = {}",
         copy.cycle_time_s

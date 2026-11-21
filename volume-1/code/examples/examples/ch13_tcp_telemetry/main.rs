@@ -208,7 +208,7 @@ fn stop_after_quota(
         return;
     }
     let mut rows: Vec<_> = sensors.iter().collect();
-    rows.sort_by_key(|(name, _, _)| name.as_str().to_string());
+    rows.sort_by_key(|&(name, _, _)| name);
     println!("received {} readings; per-sensor summary:", totals.readings);
     println!(
         "{:<20} {:>4} {:>8} {:>5} {:>7} {:>7} {:>4} {:>4} {:>4}",
@@ -257,3 +257,40 @@ fn shutdown_network(world: &mut World) {
     );
 }
 // ANCHOR_END: shutdown
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn readings_are_aggregated_per_sensor() {
+        let mut app = App::new();
+        app.add_message::<ReadingReceived>()
+            .add_message::<MalformedLine>()
+            .init_resource::<TelemetryTotals>()
+            .add_systems(Update, aggregate_readings);
+        let sensor = Sensor {
+            unit: "degC".into(),
+            limit: 5.0,
+        };
+        let sensor = app.world_mut().spawn((sensor, SensorStats::default())).id();
+        // Reading 2 never arrives; one line could not be parsed.
+        for (seq, value) in [(0, 2.0), (1, 4.0), (3, 6.0), (4, 8.0)] {
+            let reading = ReadingReceived { sensor, seq, value };
+            app.world_mut().write_message(reading);
+        }
+        app.world_mut().write_message(MalformedLine { sensor });
+
+        app.update();
+
+        let s = app.world().get::<SensorStats>(sensor).unwrap();
+        assert_eq!((s.count, s.mean, s.min, s.max), (4, 5.0, 2.0, 8.0));
+        // Welford's sum of squared deviations: 9 + 1 + 1 + 9.
+        assert_eq!(s.m2, 20.0);
+        assert_eq!(
+            (s.over_limit, s.gaps, s.next_seq, s.malformed),
+            (2, 1, 5, 1)
+        );
+        assert_eq!(app.world().resource::<TelemetryTotals>().readings, 4);
+    }
+}

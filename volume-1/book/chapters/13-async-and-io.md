@@ -796,7 +796,7 @@ impl TelemetryServer {
                 }
             }
         });
-        let server = TelemetryServer {
+        let server = Self {
             stop,
             acceptor: Some(acceptor),
             readers,

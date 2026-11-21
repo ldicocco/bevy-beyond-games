@@ -315,12 +315,12 @@ fn print_tree(
         line += &format!(" ({} steps)", doc.steps.len());
     }
     if let Some(c) = conveyor {
-        let from = dump.get(c.from).map(|d| d.1.as_str()).unwrap_or("?");
-        let to = dump.get(c.to).map(|d| d.1.as_str()).unwrap_or("?");
+        let from = dump.get(c.from).map_or("?", |d| d.1.as_str());
+        let to = dump.get(c.to).map_or("?", |d| d.1.as_str());
         line += &format!(" Conveyor {from} -> {to}, {} m", c.length_m);
     }
     if let Some(m) = monitor {
-        let target = dump.get(m.target).map(|d| d.1.as_str()).unwrap_or("?");
+        let target = dump.get(m.target).map_or("?", |d| d.1.as_str());
         line += &format!(" Monitor watching {target}");
     }
     if let Some(s) = sensor {
@@ -332,5 +332,97 @@ fn print_tree(
     }
     for child in children.into_iter().flat_map(|c| c.iter()) {
         print_tree(child, depth + 1, dump, instructions);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Spawns the plant (without the `script` system) and runs one update.
+    fn spawned_plant() -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default(), ScenePlugin))
+            .init_asset::<WorkInstruction>()
+            .init_resource::<NextAssetTag>()
+            .add_systems(Startup, plant.spawn());
+        app.update();
+        app
+    }
+
+    fn entity_named(world: &mut World, name: &str) -> Entity {
+        world
+            .query::<(Entity, &Name)>()
+            .iter(world)
+            .find(|(_, n)| n.as_str() == name)
+            .map(|(entity, _)| entity)
+            .unwrap_or_else(|| panic!("no entity named {name}"))
+    }
+
+    #[test]
+    fn patches_override_only_the_fields_they_name() {
+        let mut app = spawned_plant();
+        let world = app.world_mut();
+        let station = |world: &mut World, name: &str| {
+            let entity = entity_named(world, name);
+            let s = world.get::<Station>(entity).unwrap();
+            (s.cycle_time_s, s.buffer_capacity)
+        };
+        assert_eq!(station(world, "Press"), (4.0, 4));
+        assert_eq!(station(world, "Oven"), (6.0, 4));
+        assert_eq!(station(world, "Packer"), (10.0, 8));
+        let oven = entity_named(world, "Oven");
+        assert!(matches!(
+            world.get::<Heating>(oven),
+            Some(Heating::Electric { kw }) if *kw == 12.5
+        ));
+    }
+
+    #[test]
+    fn every_station_gets_a_distinct_asset_tag() {
+        let mut app = spawned_plant();
+        let world = app.world_mut();
+        let mut tags: Vec<u32> = world
+            .query_filtered::<&AssetTag, With<Station>>()
+            .iter(world)
+            .map(|tag| tag.0)
+            .collect();
+        tags.sort_unstable();
+        assert_eq!(tags, [1, 2, 3]);
+        assert_eq!(world.resource::<NextAssetTag>().0, 3);
+    }
+
+    #[test]
+    fn workcell_props_set_the_sensors() {
+        let mut app = spawned_plant();
+        let world = app.world_mut();
+        let oven = entity_named(world, "Oven");
+        let sensors = world.get::<Sensors>(oven).unwrap().0.clone();
+        assert_eq!(sensors.len(), 2);
+        for sensor in sensors {
+            assert_eq!(world.get::<Sensor>(sensor).unwrap().alarm_above_c, 90.0);
+        }
+        let press = entity_named(world, "Press");
+        assert_eq!(world.get::<Sensors>(press).unwrap().0.len(), 1);
+        let packer = entity_named(world, "Packer");
+        assert!(world.get::<Sensors>(packer).is_none(), "not a workcell");
+    }
+
+    #[test]
+    fn entity_references_resolve_across_the_scene_list() {
+        let mut app = spawned_plant();
+        let world = app.world_mut();
+        let [press, oven, packer] =
+            ["Press", "Oven", "Packer"].map(|n| entity_named(world, n));
+        let belt_1 = entity_named(world, "Belt1");
+        let belt_2 = entity_named(world, "Belt2");
+        let monitor = entity_named(world, "OvenMonitor");
+        let ends = |world: &World, belt| {
+            let c = world.get::<Conveyor>(belt).unwrap();
+            (c.from, c.to, c.length_m)
+        };
+        assert_eq!(ends(world, belt_1), (press, oven, 4.5));
+        assert_eq!(ends(world, belt_2), (oven, packer, 2.0));
+        assert_eq!(world.get::<Monitor>(monitor).unwrap().target, oven);
     }
 }

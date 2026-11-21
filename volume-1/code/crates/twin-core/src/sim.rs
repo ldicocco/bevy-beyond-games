@@ -25,6 +25,7 @@ pub struct PartSerials {
 
 impl PartSerials {
     /// Returns the components of a new part released at `now`.
+    #[must_use = "the part is counted as released; spawn the returned components"]
     pub fn new_part(&mut self, now: f64) -> (Name, Part) {
         self.released += 1;
         let serial = self.released;
@@ -274,6 +275,7 @@ pub fn fast_forward(world: &mut World, duration: Duration) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy::ecs::system::RunSystemOnce;
     use chacha20::ChaCha8Rng;
     use rand::SeedableRng;
 
@@ -324,5 +326,61 @@ mod tests {
         assert_eq!(conveyor.pop_arrived(10.0), Some(a));
         assert_eq!(conveyor.pop_arrived(10.0), None);
         assert_eq!(conveyor.pop_arrived(14.0), Some(b));
+    }
+
+    #[test]
+    fn a_working_station_breaks_down_and_resumes_after_the_repair() {
+        let mut world = World::new();
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_millis(500));
+        world.insert_resource(time);
+        let station = world
+            .spawn((
+                StationParams {
+                    mean_cycle_s: 40.0,
+                    cycle_cv: 0.0,
+                    ideal_cycle_s: 36.0,
+                    mtbf_s: 3600.0,
+                    mttr_s: 60.0,
+                    scrap_rate: 0.0,
+                },
+                StationStatus::Working,
+                Reliability {
+                    until_failure_s: 0.3,
+                    repair_left_s: 0.0,
+                },
+                StationStats::default(),
+                StationRng(ChaCha8Rng::seed_from_u64(3)),
+            ))
+            .id();
+        let status = |world: &World| *world.get::<StationStatus>(station).unwrap();
+
+        // The failure clock runs out during the first 0.5 s step.
+        world.run_system_once(fail_and_repair).unwrap();
+        assert_eq!(status(&world), StationStatus::Down);
+        assert_eq!(world.get::<StationStats>(station).unwrap().failures, 1);
+        let repair_s = world.get::<Reliability>(station).unwrap().repair_left_s;
+        assert!(repair_s > 0.0);
+
+        // It stays down for exactly as many steps as the sampled repair needs.
+        let mut steps = 0;
+        while status(&world) == StationStatus::Down {
+            world.run_system_once(fail_and_repair).unwrap();
+            steps += 1;
+        }
+        assert_eq!(steps, (repair_s / 0.5).ceil() as u32);
+        assert_eq!(status(&world), StationStatus::Working);
+        assert!(world.get::<Reliability>(station).unwrap().until_failure_s > 0.0);
+    }
+
+    #[test]
+    fn serials_count_every_released_part() {
+        let mut serials = PartSerials::default();
+        let (_, first) = serials.new_part(0.0);
+        let (name, second) = serials.new_part(12.5);
+        assert_eq!((first.serial, second.serial), (1, 2));
+        assert_eq!(second.released_at, 12.5);
+        assert_eq!(name.as_str(), "Part 2");
+        assert_eq!(serials.released, 2);
     }
 }

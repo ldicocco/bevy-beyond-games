@@ -108,3 +108,62 @@ fn print_curve(csv: &str) -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use metrics::{DailyCounts, TimeSeries};
+
+    const POPULATION: u32 = 400;
+
+    /// A small epidemic, run to the end without the CSV output.
+    fn epidemic_curve(seed: u64) -> Vec<DailyCounts> {
+        let params = SimParams {
+            seed,
+            grid_width: 20,
+            grid_height: 20,
+            population: POPULATION,
+            initial_infected: 5,
+            infection_probability: 0.25,
+            mean_infectious_days: 8.0,
+            mobility: Mobility::RandomWalk,
+            max_days: 200,
+        };
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins).add_plugins((
+            ModelPlugin { params },
+            DynamicsPlugin,
+            MetricsPlugin,
+        ));
+        app.finish();
+        app.cleanup();
+        while app.should_exit().is_none() {
+            app.update();
+        }
+        app.world_mut()
+            .remove_resource::<TimeSeries>()
+            .expect("MetricsPlugin adds the time series")
+            .0
+    }
+
+    #[test]
+    fn same_seed_gives_the_same_curve_despite_par_iter_mut() {
+        let curve = epidemic_curve(7);
+        assert_eq!(curve, epidemic_curve(7));
+        assert_ne!(curve, epidemic_curve(8));
+    }
+
+    #[test]
+    fn agents_only_move_from_s_to_i_to_r() {
+        let curve = epidemic_curve(7);
+        for (day, counts) in curve.iter().enumerate() {
+            assert_eq!(counts.day as usize, day);
+            let total = counts.susceptible + counts.infected + counts.recovered;
+            assert_eq!(total, POPULATION, "{counts:?}");
+        }
+        for pair in curve.windows(2) {
+            assert!(pair[1].susceptible <= pair[0].susceptible, "{pair:?}");
+            assert!(pair[1].recovered >= pair[0].recovered, "{pair:?}");
+        }
+    }
+}

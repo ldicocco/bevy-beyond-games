@@ -528,7 +528,7 @@ them like any Rust data:
 fn report(clock: Res<SimClock>, rooms: Query<(&Name, &Temperature, Option<&Heater>)>) {
     // Query iteration order is an implementation detail: sort for a stable table.
     let mut rows: Vec<_> = rooms.iter().collect();
-    rows.sort_by_key(|(name, _, _)| name.as_str().to_owned());
+    rows.sort_by_key(|(name, _, _)| name.as_str());
 
     let mut line = format!("{:02}:{:02}  ", clock.minutes / 60, clock.minutes % 60);
     for (_name, temperature, heater) in rows {

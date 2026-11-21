@@ -76,7 +76,7 @@ impl FromWorld for ReorderPolicy {
             let batches_during_lead_time = lead_time.div_ceil(BATCH_EVERY_HOURS) as u32;
             spec.usage_per_batch * (batches_during_lead_time + 1)
         });
-        ReorderPolicy { reorder_point }
+        Self { reorder_point }
     }
 }
 
@@ -415,7 +415,8 @@ fn close_shift(mut shift: Local<u32>, world: &mut World) {
         .count();
     let stats = world.resource::<ProductionStats>();
     println!(
-        "[h{hour:02}] shift {} closed: {} batches, {} starved, archived orders: {delivered}",
+        "[h{hour:02}] shift {} closed: {} batches, {} starved, \
+         archived orders: {delivered}",
         *shift, stats.batches, stats.starved
     );
     // Archive (despawn) every delivered order in one call.
@@ -441,9 +442,117 @@ fn stop_after_two_shifts(
 ) {
     if hour_of(&time) >= SIMULATED_HOURS {
         println!(
-            "panel refreshes over {SIMULATED_HOURS} h: naive={}, set_if_neq={}, Local compare={}",
+            "panel refreshes over {SIMULATED_HOURS} h: naive={}, set_if_neq={}, \
+             Local compare={}",
             refreshes.naive, refreshes.set_if_neq, refreshes.local_compare
         );
         exit.write(AppExit::Success);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Adds the plant of `main`, its reorder policy and one bin per material
+    /// holding `stock`.
+    fn stock_warehouse(world: &mut World, stock: [u32; 3]) {
+        world.insert_resource(PlantConfig {
+            materials: [
+                spec(30, 40, 6, 160),
+                spec(900, 150, 3, 600),
+                spec(60, 10, 14, 30),
+            ],
+        });
+        world.init_resource::<ReorderPolicy>();
+        for (material, level) in MATERIALS.into_iter().zip(stock) {
+            world.spawn((Bin { material }, StockLevel(level)));
+        }
+    }
+
+    fn warehouse(stock: [u32; 3]) -> World {
+        let mut world = World::new();
+        stock_warehouse(&mut world, stock);
+        world
+    }
+
+    fn stock_of(world: &mut World, material: Material) -> u32 {
+        let mut bins = world.query::<(&Bin, &StockLevel)>();
+        let (_, level) = bins
+            .iter(world)
+            .find(|(bin, _)| bin.material == material)
+            .unwrap();
+        level.0
+    }
+
+    #[test]
+    fn reorder_point_covers_the_lead_time_plus_one_batch() {
+        let world = warehouse([0; 3]);
+        // Steel: 6 h lead time = 2 batches, plus one: 3 x 40.
+        // Bolts: 3 h = 1 batch, plus one: 2 x 150. Paint: 14 h = 4 + 1 batches.
+        assert_eq!(
+            world.resource::<ReorderPolicy>().reorder_point,
+            [120, 300, 50]
+        );
+    }
+
+    #[test]
+    fn delivery_books_goods_into_the_matching_bin() {
+        let mut world = warehouse([10, 20, 30]);
+        let order = world
+            .spawn(PurchaseOrder {
+                number: 1,
+                material: Material::Bolts,
+                quantity: 600,
+            })
+            .id();
+        ReceiveDelivery { order }.apply(&mut world).unwrap();
+        assert_eq!(stock_of(&mut world, Material::Steel), 10);
+        assert_eq!(stock_of(&mut world, Material::Bolts), 620);
+        assert_eq!(stock_of(&mut world, Material::Paint), 30);
+        assert!(world.entity(order).contains::<Delivered>());
+    }
+
+    #[test]
+    fn delivery_for_a_vanished_order_is_an_error() {
+        let mut world = warehouse([10, 20, 30]);
+        let order = world.spawn_empty().id();
+        world.despawn(order);
+        assert!(ReceiveDelivery { order }.apply(&mut world).is_err());
+        assert_eq!(stock_of(&mut world, Material::Bolts), 20);
+    }
+
+    #[test]
+    fn only_the_naive_panel_refreshes_when_nothing_changes() {
+        let mut app = App::new();
+        // Steel is below its reorder point and stays there.
+        stock_warehouse(app.world_mut(), [100, 900, 60]);
+        app.insert_resource(Time::<()>::default())
+            .init_resource::<LowStock>()
+            .init_resource::<NaiveLowStock>()
+            .init_resource::<PanelRefreshes>()
+            .add_systems(
+                Update,
+                (
+                    flag_low_stock,
+                    (naive_panel, set_if_neq_panel, local_compare_panel),
+                )
+                    .chain(),
+            );
+        for _ in 0..5 {
+            app.update();
+        }
+        let refreshes = app.world().resource::<PanelRefreshes>();
+        assert_eq!(refreshes.naive, 5);
+        assert_eq!(refreshes.set_if_neq, 1);
+        assert_eq!(refreshes.local_compare, 1);
+        assert_eq!(app.world().resource::<LowStock>().0, [Material::Steel]);
+    }
+
+    #[test]
+    fn hour_follows_the_virtual_clock() {
+        let mut time = Time::<()>::default();
+        time.advance_by(HOUR * 7 + HOUR / 2);
+        assert_eq!(hour_of(&time), 7);
     }
 }

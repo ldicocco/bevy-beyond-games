@@ -872,7 +872,7 @@ impl BrpClient {
         let config = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(10)))
             .build();
-        BrpClient {
+        Self {
             url,
             agent: config.into(),
         }

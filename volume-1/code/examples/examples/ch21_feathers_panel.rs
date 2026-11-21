@@ -432,3 +432,91 @@ fn draw_plot(params: Res<Params>, mut gizmos: Gizmos) {
     gizmos.linestrip_gradient_2d(points);
 }
 // ANCHOR_END: plot
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::{RunSystemOnce, SystemId};
+
+    use super::*;
+
+    const WIDGETS: [ParamWidget; 8] = [
+        ParamWidget::FreqX,
+        ParamWidget::FreqY,
+        ParamWidget::Phase,
+        ParamWidget::Amplitude,
+        ParamWidget::Damping,
+        ParamWidget::Animate,
+        ParamWidget::Grid,
+        ParamWidget::Color,
+    ];
+
+    /// A world with every widget and a registered `sync_widgets`, whose `Local`
+    /// (the last synced `Params`) persists between runs.
+    fn panel() -> (World, SystemId) {
+        let mut world = World::new();
+        world.init_resource::<Params>();
+        for widget in WIDGETS {
+            world.spawn(widget);
+        }
+        let system = world.register_system(sync_widgets);
+        (world, system)
+    }
+
+    /// Runs `sync_widgets` and returns the widgets that received a value, then
+    /// removes those values again so the next run starts clean.
+    fn sync(world: &mut World, system: SystemId) -> Vec<ParamWidget> {
+        world.run_system(system).unwrap();
+        let mut widgets = world.query::<(Entity, &ParamWidget)>();
+        let found: Vec<_> = widgets.iter(world).map(|(e, w)| (e, *w)).collect();
+        let mut synced = Vec::new();
+        for (entity, widget) in found {
+            let mut entity = world.entity_mut(entity);
+            let written = entity.take::<NumberInputValue>().is_some()
+                | entity.take::<SliderValue>().is_some()
+                | entity.take::<ColorInputValue>().is_some()
+                | entity.take::<Checked>().is_some();
+            if written {
+                synced.push(widget);
+            }
+        }
+        synced
+    }
+
+    #[test]
+    fn only_changed_fields_are_written_back() {
+        let (mut world, system) = panel();
+        // The first run writes every widget (both checkboxes start checked).
+        assert_eq!(sync(&mut world, system).len(), WIDGETS.len());
+        // Nothing changed: nothing is written.
+        assert!(sync(&mut world, system).is_empty());
+
+        world.resource_mut::<Params>().amplitude = 0.5;
+        // (`ParamWidget` is not `Debug`, hence `assert!` instead of `assert_eq!`.)
+        assert!(sync(&mut world, system) == [ParamWidget::Amplitude]);
+
+        // The phase only syncs when its displayed (rounded) value changes.
+        world.resource_mut::<Params>().phase = 0.152;
+        assert!(sync(&mut world, system).is_empty());
+        world.resource_mut::<Params>().phase = 0.16;
+        assert!(sync(&mut world, system) == [ParamWidget::Phase]);
+    }
+
+    #[test]
+    fn unchecking_removes_the_checked_marker() {
+        let mut world = World::new();
+        world.init_resource::<Params>();
+        let grid = world.spawn(ParamWidget::Grid).id();
+        world.run_system_once(sync_widgets).unwrap();
+        assert!(world.entity(grid).contains::<Checked>());
+        world.resource_mut::<Params>().grid = false;
+        world.run_system_once(sync_widgets).unwrap();
+        assert!(!world.entity(grid).contains::<Checked>());
+    }
+
+    #[test]
+    fn round2_rounds_to_hundredths() {
+        assert_eq!(round2(0.154), 0.15);
+        assert_eq!(round2(0.156), 0.16);
+        assert_eq!(round2(1.0), 1.0);
+    }
+}

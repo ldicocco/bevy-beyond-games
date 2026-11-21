@@ -120,7 +120,7 @@ impl TelemetryServer {
                 }
             }
         });
-        let server = TelemetryServer {
+        let server = Self {
             stop,
             acceptor: Some(acceptor),
             readers,
@@ -220,7 +220,7 @@ impl SensorFleet {
                 })
             })
             .collect();
-        SensorFleet(handles)
+        Self(handles)
     }
 
     /// Waits for all sensor threads; returns how many there were.
@@ -268,4 +268,35 @@ fn run_sensor(
         }
     }
     // Dropping the stream closes the connection; the reader thread sees EOF.
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wire_messages_are_tagged_json_objects() {
+        let reading = WireMessage::Reading { seq: 3, value: 1.5 };
+        let line = serde_json::to_string(&reading).unwrap();
+        assert_eq!(line, r#"{"type":"reading","seq":3,"value":1.5}"#);
+
+        let line = r#"{"type":"hello","sensor":"oven","unit":"degC","limit":183.0}"#;
+        let hello: WireMessage = serde_json::from_str(line).unwrap();
+        assert!(matches!(
+            hello,
+            WireMessage::Hello { sensor, unit, limit }
+                if sensor == "oven" && unit == "degC" && limit == 183.0
+        ));
+    }
+
+    #[test]
+    fn truncated_line_is_rejected() {
+        let reading = WireMessage::Reading {
+            seq: 17,
+            value: 2.25,
+        };
+        let line = serde_json::to_string(&reading).unwrap();
+        let truncated = &line[..line.len() / 2];
+        assert!(serde_json::from_str::<WireMessage>(truncated).is_err());
+    }
 }

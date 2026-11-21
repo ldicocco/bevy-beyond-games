@@ -584,7 +584,7 @@ fn pause_run(frame: Res<FrameCount>) {
 ```rust
 /// A deterministic stand-in for the detector signal.
 fn absorbance(frame: u32, i: u32) -> f64 {
-    1.0 + 0.05 * ((frame * 4 + i) as f64 * 0.7).sin()
+    1.0 + 0.05 * (f64::from(frame * 4 + i) * 0.7).sin()
 }
 
 fn acquire_survey(frame: Res<FrameCount>, mut data: ResMut<Measurements>) {
@@ -621,14 +621,13 @@ fn write_report(
     mut data: ResMut<Measurements>,
     mut next: ResMut<NextState<Instrument>>,
 ) {
-    let all: Vec<f64> = data.survey.iter().chain(&data.fine).copied().collect();
-    let mean = all.iter().sum::<f64>() / all.len() as f64;
+    let count = data.survey.len() + data.fine.len();
+    let mean = data.survey.iter().chain(&data.fine).sum::<f64>() / count as f64;
     log(
         &frame,
         "OnEnter(Report)",
         format!(
-            "{} spectra ({} survey, {} fine), mean {mean:.4}",
-            all.len(),
+            "{count} spectra ({} survey, {} fine), mean {mean:.4}",
             data.survey.len(),
             data.fine.len()
         ),

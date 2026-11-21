@@ -328,11 +328,7 @@ fn handle_keys(
 ) {
     if keys.just_pressed(KeyCode::Space) {
         // Pausing virtual time also stops FixedUpdate, i.e. the acquisition.
-        if virtual_time.is_paused() {
-            virtual_time.unpause();
-        } else {
-            virtual_time.pause();
-        }
+        virtual_time.toggle();
     }
     if keys.just_pressed(KeyCode::KeyG) {
         let (config, _) = config_store.config_mut::<GridGizmos>();

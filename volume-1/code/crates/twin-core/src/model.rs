@@ -143,7 +143,7 @@ impl Conveyor {
     /// Removes and returns the front part if it has reached the end.
     pub fn pop_arrived(&mut self, now: f64) -> Option<Entity> {
         let front = self.load.front()?;
-        if now - front.entered_at >= self.transit_s as f64 {
+        if now - front.entered_at >= f64::from(self.transit_s) {
             self.load.pop_front().map(|carried| carried.part)
         } else {
             None
@@ -179,12 +179,14 @@ pub struct Infeed(Entity);
 // ANCHOR_END: conveyor
 
 impl Outfeed {
+    /// The conveyor this station unloads onto.
     pub fn conveyor(&self) -> Entity {
         self.0
     }
 }
 
 impl Infeed {
+    /// The conveyor this station takes its parts from.
     pub fn conveyor(&self) -> Entity {
         self.0
     }

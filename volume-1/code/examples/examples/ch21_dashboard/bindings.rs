@@ -329,10 +329,10 @@ fn restyle_tabs(
 // ANCHOR: rem_size
 /// All text sizes are in rem: changing one resource rescales the whole UI's text.
 fn adjust_rem_size(keys: Res<ButtonInput<KeyCode>>, mut rem: ResMut<RemSize>) {
-    if keys.just_pressed(KeyCode::Equal) || keys.just_pressed(KeyCode::NumpadAdd) {
+    if keys.any_just_pressed([KeyCode::Equal, KeyCode::NumpadAdd]) {
         rem.0 = (rem.0 + 2.0).min(32.0);
     }
-    if keys.just_pressed(KeyCode::Minus) || keys.just_pressed(KeyCode::NumpadSubtract) {
+    if keys.any_just_pressed([KeyCode::Minus, KeyCode::NumpadSubtract]) {
         rem.0 = (rem.0 - 2.0).max(10.0);
     }
 }

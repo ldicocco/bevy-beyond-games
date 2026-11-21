@@ -154,7 +154,7 @@ fn advance_clock(mut clock: ResMut<SimClock>) {
 fn report(clock: Res<SimClock>, rooms: Query<(&Name, &Temperature, Option<&Heater>)>) {
     // Query iteration order is an implementation detail: sort for a stable table.
     let mut rows: Vec<_> = rooms.iter().collect();
-    rows.sort_by_key(|(name, _, _)| name.as_str().to_owned());
+    rows.sort_by_key(|(name, _, _)| name.as_str());
 
     let mut line = format!("{:02}:{:02}  ", clock.minutes / 60, clock.minutes % 60);
     for (_name, temperature, heater) in rows {
@@ -176,3 +176,56 @@ fn stop_after_one_hour(clock: Res<SimClock>, mut exit: MessageWriter<AppExit>) {
     }
 }
 // ANCHOR_END: stop
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    /// Spawns one heated room and runs the thermostat once.
+    fn heater_after_thermostat(celsius: f32, was_on: bool) -> bool {
+        let mut world = World::new();
+        let room = world
+            .spawn((
+                Temperature(celsius),
+                Heater {
+                    on: was_on,
+                    gain_per_minute: 0.5,
+                },
+            ))
+            .id();
+        world.run_system_once(thermostat).unwrap();
+        world.get::<Heater>(room).unwrap().on
+    }
+
+    #[test]
+    fn thermostat_switches_with_hysteresis() {
+        assert!(heater_after_thermostat(19.9, false));
+        assert!(!heater_after_thermostat(21.1, true));
+        // Inside the 20..21 band the heater keeps its previous state.
+        assert!(heater_after_thermostat(20.5, true));
+        assert!(!heater_after_thermostat(20.5, false));
+    }
+
+    #[test]
+    fn unheated_room_cools_toward_outdoor_without_overshooting() {
+        let mut world = World::new();
+        world.insert_resource(Outdoor { temperature: 4.0 });
+        let corridor = world
+            .spawn((
+                Temperature(15.0),
+                Insulation {
+                    loss_per_minute: 0.015,
+                },
+            ))
+            .id();
+        let mut previous = 15.0;
+        for _ in 0..100 {
+            world.run_system_once(heat_flow).unwrap();
+            let now = world.get::<Temperature>(corridor).unwrap().0;
+            assert!(now < previous && now > 4.0);
+            previous = now;
+        }
+    }
+}

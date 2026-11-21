@@ -226,6 +226,75 @@ fn diverging_color(value: f32) -> Color {
     let i = (t.floor() as usize).min(DIVERGING.len() - 2);
     let f = t - i as f32;
     let [a, b] = [DIVERGING[i], DIVERGING[i + 1]];
-    let mix = |k: usize| (a[k] as f32 + f * (b[k] as f32 - a[k] as f32)) / 255.0;
+    let mix = |k: usize| {
+        let (a, b) = (f32::from(a[k]), f32::from(b[k]));
+        (a + f * (b - a)) / 255.0
+    };
     Color::srgb(mix(0), mix(1), mix(2))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_figure_per_mode_with_numbered_files() {
+        let figures = mode_figures();
+        let names: Vec<_> = figures.iter().map(|f| f.file_name.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "figure_00.png",
+                "figure_01.png",
+                "figure_02.png",
+                "figure_03.png",
+                "figure_04.png",
+                "figure_05.png"
+            ]
+        );
+        assert_eq!(figures[0].subtitle, "f / f(1,1) = 1.000");
+        assert_eq!(figures[1].title, "Square membrane, mode (2, 1)");
+        assert_eq!(figures[1].subtitle, "f / f(1,1) = 1.581");
+        assert_eq!(figures[5].modes, [(1.0, (3, 3))]);
+    }
+
+    #[test]
+    fn animation_frames_cover_one_period() {
+        let frames = animation_frames(4);
+        assert_eq!(frames.len(), 4);
+        assert_eq!(frames[3].file_name, "frame_003.png");
+        assert_eq!(frames[2].subtitle, "t = 0.500 T(1,1)");
+        // At t = 0 both modes are at their full amplitude.
+        assert_eq!(frames[0].modes, [(0.6, (1, 1)), (0.4, (2, 1))]);
+        // Half a period later, mode (1,1) has flipped sign.
+        assert!((frames[2].modes[0].0 + 0.6).abs() < 1e-6);
+    }
+
+    #[test]
+    fn colormap_ends_and_center() {
+        let srgb = |value| diverging_color(value).to_srgba().to_u8_array_no_alpha();
+        assert_eq!(srgb(-1.0), DIVERGING[0]);
+        assert_eq!(srgb(0.0), DIVERGING[5]);
+        assert_eq!(srgb(1.0), DIVERGING[10]);
+        // Values outside [-1, 1] are clamped.
+        assert_eq!(srgb(-3.0), DIVERGING[0]);
+        assert_eq!(srgb(3.0), DIVERGING[10]);
+    }
+
+    #[test]
+    fn membrane_mesh_is_a_full_grid() {
+        let mesh = membrane_mesh(&[(1.0, (1, 1))]);
+        assert_eq!(mesh.count_vertices(), GRID * GRID);
+        let triangles = 2 * (GRID - 1) * (GRID - 1);
+        assert_eq!(mesh.indices().unwrap().len(), 3 * triangles);
+        // The edges are clamped (z = 0); the center of mode (1,1) is the peak.
+        let positions = mesh
+            .attribute(Mesh::ATTRIBUTE_POSITION)
+            .and_then(|p| p.as_float3())
+            .unwrap();
+        assert!(positions[0][1].abs() < 1e-6);
+        let center = positions[GRID * GRID / 2];
+        assert_eq!([center[0], center[2]], [0.0, 0.0]);
+        assert!((center[1] - 0.45).abs() < 1e-6);
+    }
 }

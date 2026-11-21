@@ -339,3 +339,51 @@ fn stop_when_done(
     }
 }
 // ANCHOR_END: stop_after
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `MinimalPlugins` plus `plugins`, built and ready for `app.update()`.
+    fn line_app<M>(plugins: impl bevy::app::Plugins<M>) -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, plugins));
+        app.finish();
+        app.cleanup();
+        app
+    }
+
+    #[test]
+    fn a_part_ships_after_passing_every_station() {
+        let mut app = line_app(ProductionLinePlugins.set(LayoutPlugin {
+            stations: vec![("A", 2), ("B", 3)],
+            release_every: 100, // a single part, released in the first update
+        }));
+        // A works on it in updates 0-2; B picks it up in update 3 and
+        // finishes it in update 6.
+        for _ in 0..6 {
+            app.update();
+        }
+        assert_eq!(app.world().resource::<Shipped>().0, 0);
+        app.update();
+        assert_eq!(app.world().resource::<Shipped>().0, 1);
+        assert_eq!(app.world().resource::<Utilization>().busy_ticks, [2, 3]);
+    }
+
+    #[test]
+    fn missing_the_target_exits_with_an_error() {
+        let mut app = line_app((
+            ProductionLinePlugins,
+            StopAfter {
+                ticks: 10,
+                min_shipped: 100,
+            },
+        ));
+        for _ in 0..9 {
+            app.update();
+            assert_eq!(app.should_exit(), None);
+        }
+        app.update();
+        assert_eq!(app.should_exit(), Some(AppExit::error()));
+    }
+}

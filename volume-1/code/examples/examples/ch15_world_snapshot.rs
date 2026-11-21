@@ -277,3 +277,74 @@ fn print_line(world: &mut World) {
         );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn station_by_name<'w>(world: &'w mut World, name: &str) -> (Entity, &'w Station) {
+        world
+            .query::<(Entity, &Name, &Station)>()
+            .iter(world)
+            .find(|(_, n, _)| n.as_str() == name)
+            .map(|(entity, _, station)| (entity, station))
+            .unwrap()
+    }
+
+    #[test]
+    fn simulate_counts_finished_cycles() {
+        let mut app = make_app();
+        spawn_line(app.world_mut());
+        for _ in 0..25 {
+            app.update();
+        }
+        let world = app.world_mut();
+        let (_, press) = station_by_name(world, "Press"); // 4 s cycle
+        assert_eq!((press.produced, press.progress_s), (6, 1.0));
+        let (_, oven) = station_by_name(world, "Oven"); // 6 s cycle
+        assert_eq!((oven.produced, oven.progress_s), (4, 1.0));
+        assert_eq!(oven.utilization, 4.0 * 6.0 / 25.0);
+    }
+
+    #[test]
+    fn snapshot_round_trip_restores_state_and_remaps_references() {
+        let mut app = make_app();
+        spawn_line(app.world_mut());
+        for _ in 0..25 {
+            app.update();
+        }
+        let ron_text = save_snapshot(app.world_mut());
+        assert!(
+            !ron_text.contains("LiveTelemetry"),
+            "denied component saved"
+        );
+        assert!(!ron_text.contains("utilization"), "skipped field saved");
+
+        let mut restored = make_app();
+        // Occupy some entity ids so that the saved ids cannot be reused as is.
+        restored
+            .world_mut()
+            .spawn_batch((0..8).map(|i| Name::new(format!("Other {i}"))));
+        load_snapshot(restored.world_mut(), &ron_text);
+        let world = restored.world_mut();
+
+        assert_eq!(world.resource::<ShiftClock>().elapsed_s, 25.0);
+        let (press, station) = station_by_name(world, "Press");
+        assert_eq!((station.produced, station.progress_s), (6, 1.0));
+        assert_eq!(
+            station.utilization, 0.0,
+            "not saved, so back to its default"
+        );
+        let (oven, _) = station_by_name(world, "Oven");
+        let belt = world
+            .query::<(&Name, &Conveyor)>()
+            .iter(world)
+            .find(|(name, _)| name.as_str() == "Belt 1")
+            .map(|(_, conveyor)| (conveyor.from, conveyor.to))
+            .unwrap();
+        assert_eq!(belt, (press, oven), "references point at the new entities");
+        let parent = world.get::<ChildOf>(press).unwrap().parent();
+        assert_eq!(world.get::<Name>(parent).unwrap().as_str(), "Line A");
+        assert!(world.query::<&LiveTelemetry>().iter(world).next().is_none());
+    }
+}

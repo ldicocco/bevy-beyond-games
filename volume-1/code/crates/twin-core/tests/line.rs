@@ -184,3 +184,32 @@ fn history_has_one_row_per_hour() {
     let good: u64 = history.hours.iter().map(|row| row.good_in_hour).sum();
     assert_eq!(good, kpis(&app).completed);
 }
+
+#[test]
+fn startup_builds_the_configured_line() {
+    let config = LineConfig::default();
+    let (station_count, initial_wip) =
+        (config.stations.len(), config.initial_parts_per_conveyor);
+    let mut app = test_app(config);
+    app.update(); // runs Startup: spawns the line
+    let world = app.world_mut();
+
+    let mut lines = world.query::<&LineStations>();
+    let stations: Vec<Entity> = lines.single(world).unwrap().iter().collect();
+    assert_eq!(stations.len(), station_count);
+    for (index, &entity) in stations.iter().enumerate() {
+        assert_eq!(world.get::<Station>(entity).unwrap().index, index);
+        // Raw material feeds the first station; the last one feeds nothing.
+        assert_eq!(world.get::<Infeed>(entity).is_some(), index > 0);
+        assert_eq!(
+            world.get::<Outfeed>(entity).is_some(),
+            index + 1 < station_count
+        );
+    }
+
+    let mut conveyors = world.query::<&Conveyor>();
+    let loads: Vec<usize> = conveyors.iter(world).map(|c| c.load.len()).collect();
+    assert_eq!(loads, vec![initial_wip; station_count - 1]);
+    let released = world.resource::<PartSerials>().released;
+    assert_eq!(released, (initial_wip * (station_count - 1)) as u64);
+}

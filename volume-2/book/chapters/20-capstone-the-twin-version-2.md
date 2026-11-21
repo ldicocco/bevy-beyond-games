@@ -48,10 +48,11 @@ fast. The new code is one binary, `twin2-compare`, and its module in `twin2-app`
 
 ## Where version 1 left off
 
-Volume 1's twin is three crates. `twin-core` is the model, 1,355 lines with its tests,
-running under `MinimalPlugins`. `twin-viz` draws it, in 933 lines: a 3D view, picking, a
-hand-built inspector and a KPI dashboard in Feathers and BSN. `twin-app` holds the
-binaries, `twin-app` with a window and `twin-headless` for batch runs and a BRP server.
+Volume 1's twin, at the tag `volume-1-twin`, is three crates. `twin-core` is the model,
+1,355 lines with its tests, running under `MinimalPlugins`. `twin-viz` draws it, in 933
+lines: a 3D view, picking, a hand-built inspector and a KPI dashboard in Feathers and
+BSN. `twin-app` holds the binaries, `twin-app` with a window and `twin-headless` for
+batch runs and a BRP server.
 
 The model is time-stepped: one tick is 0.5 s of simulated time, a chain of system sets
 in `FixedUpdate`. Stations have log-normal cycle times and exponential failures, each
@@ -63,14 +64,15 @@ them along a belt from the time they got on. The line is built in code, by
 Volume 1, Chapter 27 includes 40 anchored regions of this code, so version 2 could not
 simply edit it. It started from a copy, at the git tag `volume-1-twin`, in crates of its
 own, `twin2-*`, in this volume's workspace. No `twin2-*` crate depends on Volume 1's,
-and Volume 1's code has not changed since.
+and Volume 1's code has since changed only in style and tests, not in behaviour: its
+runs give the same results, and the line counts in this chapter are the tag's.
 
 ## The assembled twin
 
 Version 2 is twelve crates in the workspace and four in the firmware's, about 38,000
-lines with their tests where Volume 1's three crates had 2,656. The window's binary
-shows how they meet. After `DefaultPlugins` and, with `--physical`, the physical mode
-(Chapter 8), it adds the twin:
+lines with their tests where Volume 1's three crates had 2,656 at the tag. The window's
+binary shows how they meet. After `DefaultPlugins` and, with `--physical`, the physical
+mode (Chapter 8), it adds the twin:
 
 ```rust
 app.add_plugins((

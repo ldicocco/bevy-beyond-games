@@ -269,7 +269,7 @@ fn ron_round_trip(world: &mut World, press: Entity, registry: &TypeRegistry) {
         full.reflect_type_path(),
         full.try_as_reflect().is_some()
     );
-    let copy: Station = full.try_take().ok().expect("a complete document");
+    let copy: Station = full.try_take().expect("a complete document");
     println!(
         "  downcast to Station, cycle_time_s = {}",
         copy.cycle_time_s
@@ -316,3 +316,96 @@ fn ron_round_trip(world: &mut World, press: Entity, registry: &TypeRegistry) {
     );
 }
 // ANCHOR_END: round_trip
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn world_with_press() -> (App, Entity) {
+        let mut app = App::new();
+        let press = app
+            .world_mut()
+            .spawn((Name::new("Press 1"), Station::default()))
+            .id();
+        (app, press)
+    }
+
+    fn set(
+        app: &mut App,
+        component: &str,
+        path: &str,
+        value: &str,
+    ) -> Result<(), String> {
+        let registry = app.world().resource::<AppTypeRegistry>().clone();
+        set_field(
+            app.world_mut(),
+            &registry.read(),
+            "Press 1",
+            component,
+            path,
+            value,
+        )
+    }
+
+    #[test]
+    fn set_field_parses_the_value_as_the_field_type() {
+        let (mut app, press) = world_with_press();
+        set(&mut app, "Station", "calibration.gain", "1.02").unwrap();
+        set(
+            &mut app,
+            "Station",
+            "state",
+            "Running(parts_per_hour: 120.0)",
+        )
+        .unwrap();
+        let station = app.world().get::<Station>(press).unwrap();
+        assert_eq!(station.calibration.gain, 1.02);
+        assert!(matches!(
+            station.state,
+            StationState::Running { parts_per_hour } if parts_per_hour == 120.0
+        ));
+    }
+
+    #[test]
+    fn set_field_reports_what_went_wrong() {
+        let (mut app, press) = world_with_press();
+        let errors = [
+            set(&mut app, "Station", "calibration.gain", "\"high\""),
+            set(&mut app, "Station", "speed", "3.0"),
+            set(&mut app, "TemperatureSensor", "celsius", "3.0"),
+            set(&mut app, "Conveyor", "speed", "3.0"),
+        ];
+        assert!(errors.iter().all(Result::is_err), "{errors:?}");
+        assert_eq!(
+            errors[2],
+            Err("\"Press 1\" has no TemperatureSensor".into())
+        );
+        assert_eq!(
+            errors[3],
+            Err("Conveyor is not a registered component".into())
+        );
+        // A failed edit leaves the value alone.
+        let station = app.world().get::<Station>(press).unwrap();
+        assert_eq!(station.calibration.gain, 0.0);
+    }
+
+    #[test]
+    fn set_field_marks_the_component_as_changed() {
+        let (mut app, press) = world_with_press();
+        let before = app
+            .world()
+            .entity(press)
+            .get_ref::<Station>()
+            .unwrap()
+            .last_changed();
+        app.world_mut().increment_change_tick();
+        set(&mut app, "Station", "cycle_time_s", "11.0").unwrap();
+        let after = app
+            .world()
+            .entity(press)
+            .get_ref::<Station>()
+            .unwrap()
+            .last_changed();
+        assert!(after.is_newer_than(before, app.world().read_change_tick()));
+    }
+}

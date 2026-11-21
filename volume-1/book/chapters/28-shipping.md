@@ -794,7 +794,7 @@ fn main() {
         println!(
             "  {:<22} {idle:>6} {running:>8} {down:>5} {:>10.0} %",
             machine.name,
-            100.0 * running as f64 / total as f64
+            100.0 * f64::from(running) / f64::from(total)
         );
     }
 }

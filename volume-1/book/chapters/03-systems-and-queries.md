@@ -422,11 +422,11 @@ fn avoid_near_misses(
             continue;
         }
         let offset = pos_b.0 - pos_a.0;
+        let distance = offset.length();
         let closing = (cruise_b.0 - cruise_a.0).dot(offset) < 0.0;
-        if offset.length() < NEAR_MISS && closing {
+        if distance < NEAR_MISS && closing {
             cruise_a.0 = -cruise_a.0;
             cruise_b.0 = -cruise_b.0;
-            let distance = offset.length();
             println!(
                 "[t={:>4.1}s] near miss: {name_a} and {name_b} at {distance:.1} m, \
                  both reverse",
@@ -478,7 +478,7 @@ for tick in 1..=TICKS {
             }
         }
     }
-    if tick % REPORT_EVERY == 0 {
+    if tick.is_multiple_of(REPORT_EVERY) {
         world.run_system_once(report).unwrap();
     }
 }

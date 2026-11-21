@@ -207,7 +207,7 @@ Section 13. Chapter numbers below are the current ones, per volume.
 | 4 | Multi-user tools and the twin's `twin2-net` use **`bevy_replicon` with `bevy_replicon_renet2`** (netcode connect tokens carry the user's role), chosen by a trial in Volume 3, Chapter 15 (22 October); lightyear stays in the chapter as the comparison, quinnet as the alternative transport where TLS is required. |
 | 5 | Input actions use **`bevy_enhanced_input`**, chosen by a trial in Volume 3, Chapter 5 (16 October); `leafwing-input-manager` stays in the chapter as the comparison. |
 | 6 | The scope is **expanded**: every candidate chapter, plus the ones decisions 2 and 3 add. |
-| 7 | Volume 2's capstone builds **a new version of Volume 1's twin** that actively uses the ecosystem crates Volume 1 does not use, refactoring existing parts on the way. Volume 2 refers to Volume 1's twin; Volume 1's code stays unchanged. |
+| 7 | Volume 2's capstone builds **a new version of Volume 1's twin** that actively uses the ecosystem crates Volume 1 does not use, refactoring existing parts on the way. Volume 2 refers to Volume 1's twin; Volume 1's code stays unchanged. **Narrowed on 21 November** (the author's choice): Volume 1's code, the twin included, may change in style and tests, never in behaviour (every program's output and screenshot stays the same); Volume 2's figures for it (line counts) are those of the tag `volume-1-twin`. |
 | 8 | The cutoff for crates to reach 0.20 is **mid-January 2027**. |
 | 9 | Volume 2's code lives in **its own Cargo workspace**, in this repository (`volume-2/code/`), like Volume 3's (`volume-3/code/`). |
 | 11 | **Sensors and actuators**, simulated and real, are a main theme: a part of their own and a signal layer in the twin. |
@@ -2025,11 +2025,13 @@ Still open:
   and Bevy's own `signal_message_update_system` in `FixedPostUpdate` then runs on the
   multithreaded executor at every fixed step. In version 2 that was 43 % of a headless
   run's main thread, and switching all five fixed schedules made it more than twice as
-  fast. Volume 1's code stays as it is (decision 7); whether Chapter 27's text, or
-  Chapter 12's on performance, should mention it is the author's call.
-- **The twin's code (Chapter 27)** stays unchanged (decision 7). The version Volume 2's
-  twin starts from is tagged `volume-1-twin` (16 October; a local tag until the
-  repository is pushed).
+  fast. Volume 1's code was left as it is (decision 7). Since decision 7 was narrowed
+  (21 November), switching the other four schedules would be allowed, since it changes
+  speed, not results; whether to do it, and whether Chapter 27's text, or Chapter 12's
+  on performance, should mention it, is the author's call.
+- **The twin's code (Chapter 27)** changes only in style and tests, not in behaviour
+  (decision 7, narrowed on 21 November). The version Volume 2's twin starts from is
+  tagged `volume-1-twin` (16 October; a local tag until the repository is pushed).
 
 ## 13. Open decisions
 
@@ -2285,6 +2287,69 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   it as such.
 
 ## Appendix C. Refresh log
+
+### 21 November 2026: Volume 1's code reviewed for idiomatic Rust, and tests added
+
+The author asked for a review of all of Volume 1's code for idiomatic Rust, with tests
+where appropriate, the twin included (decision 7 narrowed: style and tests, never
+behaviour), and every program's output and screenshot unchanged.
+
+- **Method:** a baseline of all 54 programs' outputs and screenshots, taken twice to
+  learn the run-to-run noise (wall times, frame counts, log stamps, the load order in
+  `ch16_csv_dataset`, the screenshots of `ch18_scatter_2d` and `ch22_pick_3d`, and the
+  place of one line in `appendix_b_cheat_sheet`, which moves between unchanged runs);
+  clippy, default and pedantic; then five reviews in parallel over disjoint slices
+  (Chapters 1–9 and Appendix B; 10–14 with `ecs-standalone` and `sim-testing`; 15–20;
+  21, 22 and 24 with `egui-tools`; 25, 26, 28, `slim-headless` and the twin).
+- **Idioms applied** (most outside the anchors): `Self` in constructors and impls;
+  `f64::from`/`f32::from`/`u32::from` for lossless casts; method paths for closures
+  (`map_or("?", Name::as_str)`, `flat_map(LinesOut::iter)`, `map_or(0, Children::len)`);
+  `sort_by_key` without an allocation per comparison, `sort_by_cached_key` where the key
+  clones; `is_multiple_of`; `Time::toggle()` for pause/unpause (Chapters 19 and 20;
+  Chapter 9 lists it); `&Path` for `&PathBuf`; `try_take().expect` for
+  `.ok().expect`; a redundant `collect` removed (Chapter 10's `report`);
+  `any_just_pressed`; `clone_from`; format strings over 88 columns split with `\`
+  (same output); a compile-time check that Chapter 25's `STEPS_PER_FRAME` is even; doc
+  comments on `sim-testing`'s and `twin-core`'s public items; `#[must_use]` on
+  `PartSerials::new_part`. `twin-app`'s option parsing returns errors (`Args::parse`)
+  and exits with status 2 and a message instead of panicking; its report uses `?` over
+  `fmt::Result` instead of thirteen `let _ = writeln!`. Chapter 12's measured code and
+  Chapter 13's threads and channels are unchanged. The six over-precise literals of
+  Chapter 20's viridis table were shortened by one review and restored: the values are
+  the same `f32`s, and the printed table keeps its aligned, as-published digits.
+- **Printed listings changed** in Chapters 1, 3, 5, 7–10, 13–17, 19, 20, 23, 27, 28 and
+  Appendix B, by those tokens; no prose named them. Text changed: Chapter 14's test run
+  (11 app-level tests, a sentence on the three not shown); Chapter 27's test runs (10
+  unit and 9 integration tests, "about 17 seconds") and the list of what the unit tests
+  check. No crate, module, public type, system or resource was renamed, and no anchor
+  added or removed.
+- **Tests:** 30 tests before, 206 now, all passing: 147 in the example files, `twin-core`
+  19, `sim-testing` 20, `egui-tools` 6, `twin-viz` 4, `twin-app` 4, `ecs-standalone` 3,
+  `slim-headless` 3. They cover pure logic (controllers, ODEs and RK4, the heat step,
+  the colormaps, ring buffers and axis steps, spatial grids, statistics, CSV parsing,
+  the node editor's evaluation and cycles, geometric algebra, the wire format) and, with
+  `World`/`App` and `run_system_once`, systems (alarms, power-grid faults and restoration,
+  states, change detection, scene loading and snapshots, BRP methods, the twin's
+  breakdowns, alarm log and speed control). All sit after the last anchor, so no listing
+  grew. Example tests run only with `cargo test --examples`: `run_examples.py --tests`
+  now runs that for Volume 1's examples package, and so does CI.
+- **Volume 2:** Chapter 20 now says that the line counts of Volume 1's twin (1,355, 933,
+  2,656) are the tag's, and that Volume 1's code has since changed only in style and
+  tests, not in behaviour (it now has 1,523, 993 and 466 lines).
+- **Checks:** all 54 programs captured again and compared with both baselines: every
+  text output identical but for the known timing lines (the twin's 478 good parts, 18
+  scrapped, 15 failures unchanged), every screenshot pixel-identical or equal to one of
+  the baselines; `cargo test` for all eight packages; clippy 30 warnings before, 22 after
+  (the remaining ones `type_complexity` and `too_many_arguments` on systems), none in the
+  new test code (`--examples -- --test`); `cargo fmt --check`; `build_book.py check`
+  (74 files) and `all` for Volumes 1 and 2.
+- **For the author:** `sim-testing`'s first part has a lead time one fixed step short of
+  the sum of its cycle times (4.984 s for 5 s), because `started_at` is read after that
+  step's clock has advanced; the new test allows one step. Possible further changes the
+  reviews left because they would lengthen printed listings: `#[must_use]` on
+  `egui-tools`' `ga` functions, a `Bivector::from_dual` for Chapter 23's normalize
+  button, a shared pause helper in `twin-viz`, `write!` for `+= &format!`. The executor
+  switch of Section 12 is now allowed by decision 7.
 
 ### 21 November 2026: readiness checked
 
