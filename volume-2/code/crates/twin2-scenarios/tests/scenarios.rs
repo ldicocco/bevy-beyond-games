@@ -11,6 +11,7 @@ use bevy::time::TimeUpdateStrategy;
 use moonshine_save::prelude::*;
 use twin2_core::prelude::*;
 use twin2_scenarios::prelude::*;
+use twin2_scenarios::scenario::Document;
 
 /// Fixed steps per `app.update()`: 7200 x 0.5 s = one simulated hour.
 const STEPS_PER_UPDATE: u32 = 7200;
@@ -516,3 +517,31 @@ fn rules_and_rule_versions_are_saved() {
     assert_eq!(drill.service, "every_hours(2)");
 }
 // ANCHOR_END: rules_tests
+
+#[test]
+fn files_this_program_can_no_longer_upgrade_are_refused_too() {
+    let committed = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/scenarios/line1-format1.scn.ron");
+    let text = std::fs::read_to_string(committed).unwrap();
+
+    let ancient = temp_file("format-0");
+    std::fs::write(&ancient, text.replace("format: 1,", "format: 0,")).unwrap();
+    assert_eq!(refused(&ancient), ScenarioError::TooOld { found: 0 });
+
+    // A format 1 file that lost a piece of the line's state on the way.
+    let mut document: Document = ron::from_str(&text).unwrap();
+    document.resources.remove("twin::AlarmLog");
+    let damaged = temp_file("format-1-damaged");
+    std::fs::write(&damaged, ron::to_string(&document).unwrap()).unwrap();
+    assert_eq!(
+        refused(&damaged),
+        ScenarioError::Migration {
+            to: 2,
+            problem: "a format 1 file without `twin::AlarmLog`".to_string(),
+        }
+    );
+
+    let notes = temp_file("notes");
+    std::fs::write(&notes, "shift notes: the saw was slow").unwrap();
+    assert!(matches!(refused(&notes), ScenarioError::Unreadable(_)));
+}

@@ -171,3 +171,58 @@ fn lognormal_cycle_times_have_the_requested_mean_and_cv() {
     assert_eq!(distribution.sample(&mut again), samples[0]);
     let _: f64 = again.random();
 }
+
+#[test]
+fn threads_change_nothing_but_the_speed() {
+    let multithreaded = RunOptions {
+        multithreaded: true,
+        ..short_run(None)
+    };
+    for seeding in [Seeding::KeyedOnNames, Seeding::ForkInLineOrder] {
+        assert_eq!(
+            run_line(setup(5, seeding), &multithreaded),
+            run_line(setup(5, seeding), &short_run(None)),
+            "{seeding:?}"
+        );
+    }
+}
+
+#[test]
+fn replications_come_back_in_the_order_of_their_setups() {
+    let setups: Vec<LineSetup> = (1..=6)
+        .map(|run_seed| setup(run_seed, Seeding::KeyedOnNames))
+        .collect();
+    let one_by_one: Vec<RunResult> = setups
+        .iter()
+        .map(|setup| run_line(setup.clone(), &short_run(None)))
+        .collect();
+    assert_eq!(run_replications(&setups, &short_run(None)), one_by_one);
+}
+
+#[test]
+fn the_warm_up_is_left_out_of_the_result() {
+    let run = |warmup_hours, hours| {
+        let options = RunOptions {
+            warmup_hours,
+            hours,
+            ..short_run(None)
+        };
+        run_line(setup(3, Seeding::KeyedOnNames), &options)
+    };
+    let (first_hour, two_hours, second_hour) = (run(0, 1), run(0, 2), run(1, 1));
+    assert_eq!(second_hour.hours, 1.0);
+    assert_eq!(
+        second_hour.completed,
+        two_hours.completed - first_hour.completed
+    );
+    for ((first, both), second) in first_hour
+        .stations
+        .iter()
+        .zip(&two_hours.stations)
+        .zip(&second_hour.stations)
+    {
+        assert_eq!(second.name, both.name);
+        assert_eq!(second.cycles, both.cycles - first.cycles);
+        assert_eq!(second.failures, both.failures - first.failures);
+    }
+}

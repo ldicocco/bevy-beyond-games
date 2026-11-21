@@ -24,18 +24,22 @@ pub struct RobotKeys {
 }
 
 impl RobotKeys {
+    /// The keys of the robot under `root`, such as `lab/arm1`.
     pub fn new(root: impl Into<String>) -> Self {
         Self { root: root.into() }
     }
 
+    /// Where the robot publishes its state.
     pub fn state(&self) -> String {
         format!("{}/state", self.root)
     }
 
+    /// Where the robot answers commands.
     pub fn command(&self) -> String {
         format!("{}/command", self.root)
     }
 
+    /// The robot's liveliness token.
     pub fn alive(&self) -> String {
         format!("{}/alive", self.root)
     }
@@ -56,11 +60,6 @@ pub fn free_endpoint() -> std::io::Result<String> {
 /// happens to share a LAN with.
 pub fn listening_peer(endpoint: &str) -> zenoh::Config {
     let mut config = zenoh::Config::default();
-    let set = |config: &mut zenoh::Config, key: &str, value: &str| {
-        config
-            .insert_json5(key, value)
-            .unwrap_or_else(|e| panic!("{key}: {e}"));
-    };
     set(&mut config, "mode", r#""peer""#);
     set(
         &mut config,
@@ -76,11 +75,6 @@ pub fn listening_peer(endpoint: &str) -> zenoh::Config {
 /// robot's session ends, and its liveliness token with it.
 pub fn connecting_peer(endpoint: &str) -> zenoh::Config {
     let mut config = zenoh::Config::default();
-    let set = |config: &mut zenoh::Config, key: &str, value: &str| {
-        config
-            .insert_json5(key, value)
-            .unwrap_or_else(|e| panic!("{key}: {e}"));
-    };
     set(&mut config, "mode", r#""peer""#);
     set(
         &mut config,
@@ -98,11 +92,6 @@ pub fn connecting_peer(endpoint: &str) -> zenoh::Config {
 /// the wrong mode for a link straight to a robot.
 pub fn client_of(endpoint: &str) -> zenoh::Config {
     let mut config = zenoh::Config::default();
-    let set = |config: &mut zenoh::Config, key: &str, value: &str| {
-        config
-            .insert_json5(key, value)
-            .unwrap_or_else(|e| panic!("{key}: {e}"));
-    };
     set(&mut config, "mode", r#""client""#);
     set(
         &mut config,
@@ -111,6 +100,13 @@ pub fn client_of(endpoint: &str) -> zenoh::Config {
     );
     set(&mut config, "scouting/multicast/enabled", "false");
     config
+}
+
+/// Sets one entry of a Zenoh configuration, as JSON5.
+fn set(config: &mut zenoh::Config, key: &str, value: &str) {
+    config
+        .insert_json5(key, value)
+        .unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 // ANCHOR_END: robot_config
 
@@ -124,7 +120,7 @@ pub struct Robot {
 impl Robot {
     /// Starts the controller on a thread of its own, with a Zenoh peer
     /// listening on `endpoint`, and returns once the robot is on the network.
-    pub fn start(endpoint: &str, keys: RobotKeys) -> Result<Robot, zenoh::Error> {
+    pub fn start(endpoint: &str, keys: RobotKeys) -> Result<Self, zenoh::Error> {
         let publishing = Arc::new(AtomicBool::new(true));
         let (stop, stopped) = tokio::sync::oneshot::channel();
         let (ready, is_ready) = std::sync::mpsc::channel();
@@ -144,7 +140,7 @@ impl Robot {
             })
             .expect("the robot's thread");
         is_ready.recv().map_err(|_| "the robot's thread ended")??;
-        Ok(Robot {
+        Ok(Self {
             publishing,
             stop: Some(stop),
             thread: Some(thread),

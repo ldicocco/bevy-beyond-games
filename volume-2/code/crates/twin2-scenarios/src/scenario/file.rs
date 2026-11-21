@@ -91,30 +91,30 @@ pub enum ScenarioError {
 impl fmt::Display for ScenarioError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ScenarioError::NoLine => write!(f, "there is no line to save"),
-            ScenarioError::Write(error) => write!(f, "cannot write the file: {error}"),
-            ScenarioError::Read(error) => write!(f, "cannot read the file: {error}"),
-            ScenarioError::Unreadable(error) => write!(f, "not a world file: {error}"),
-            ScenarioError::NoHeader => {
+            Self::NoLine => write!(f, "there is no line to save"),
+            Self::Write(error) => write!(f, "cannot write the file: {error}"),
+            Self::Read(error) => write!(f, "cannot read the file: {error}"),
+            Self::Unreadable(error) => write!(f, "not a world file: {error}"),
+            Self::NoHeader => {
                 write!(f, "a world file, but not a scenario: no header")
             }
-            ScenarioError::Newer { found } => write!(
+            Self::Newer { found } => write!(
                 f,
                 "saved by a newer program (format {found}); \
                  this one reads formats {OLDEST_FORMAT} to {FORMAT}"
             ),
-            ScenarioError::TooOld { found } => write!(
+            Self::TooOld { found } => write!(
                 f,
                 "format {found} is no longer supported; \
                  this program reads formats {OLDEST_FORMAT} to {FORMAT}"
             ),
-            ScenarioError::Configuration { saved, current } => {
+            Self::Configuration { saved, current } => {
                 write!(f, "saved for another line: {saved}, not {current}")
             }
-            ScenarioError::Migration { to, problem } => {
+            Self::Migration { to, problem } => {
                 write!(f, "cannot upgrade to format {to}: {problem}")
             }
-            ScenarioError::State(error) => write!(f, "the state does not fit: {error}"),
+            Self::State(error) => write!(f, "the state does not fit: {error}"),
         }
     }
 }
@@ -180,6 +180,7 @@ pub struct DocumentEntity {
 const HEADER: &str = "twin::ScenarioInfo";
 
 impl Document {
+    /// The scenario's header, as this program reads it.
     pub fn header(&self) -> Result<ScenarioInfo, ScenarioError> {
         let raw = self.resources.get(HEADER).ok_or(ScenarioError::NoHeader)?;
         raw.into_rust()
@@ -341,10 +342,10 @@ fn loaded_config(world: &mut World) -> LineConfig {
         }
     }
     let mut conveyors = world.query::<(&Conveyor, &ToStation)>();
-    let mut belts = Vec::new();
-    for (conveyor, to) in conveyors.iter(world) {
-        belts.push((to.0, conveyor.capacity, conveyor.transit_s));
-    }
+    let belts: Vec<_> = conveyors
+        .iter(world)
+        .map(|(conveyor, to)| (to.0, conveyor.capacity, conveyor.transit_s))
+        .collect();
     for (to, capacity, transit_s) in belts {
         // The conveyor into station i is conveyor i - 1.
         let Some(index) = world.get::<Station>(to).map(|s| s.index) else {
@@ -361,3 +362,89 @@ fn loaded_config(world: &mut World) -> LineConfig {
     config
 }
 // ANCHOR_END: load
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn format_1_document() -> Document {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/scenarios/line1-format1.scn.ron");
+        ron::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn the_structure_hash_ignores_what_the_core_patches() {
+        let line1 = LineConfig::default();
+        let hash = structure_hash(&line1);
+        // Chapter 3 prints it, and every scenario of line 1 carries it.
+        assert!(hash.starts_with("e6bd0ab1"), "{hash}");
+        let mut patched = line1.clone();
+        patched.name = "renamed".to_string();
+        patched.seed += 1;
+        patched.stations[1].position.x += 1.0;
+        patched.conveyors[0].capacity += 1;
+        patched.conveyors[0].transit_s *= 2.0;
+        assert_eq!(structure_hash(&patched), hash);
+    }
+
+    #[test]
+    fn the_structure_hash_follows_the_stations_belts_and_step() {
+        let line1 = LineConfig::default();
+        let hash = structure_hash(&line1);
+        let changed = |change: fn(&mut LineConfig)| {
+            let mut config = line1.clone();
+            change(&mut config);
+            structure_hash(&config)
+        };
+        assert_ne!(changed(|c| c.stations[0].name.push('2')), hash);
+        assert_ne!(changed(|c| c.stations.swap(1, 2)), hash);
+        assert_ne!(changed(|c| c.conveyors.truncate(3)), hash);
+        assert_ne!(changed(|c| c.step_s = 0.25), hash);
+    }
+
+    #[test]
+    fn the_migration_moves_the_line_state_onto_the_line() {
+        let mut document = format_1_document();
+        let moved = [
+            "twin::LineKpis",
+            "twin::KpiHistory",
+            "twin::AlarmLog",
+            "twin::PartSerials",
+        ];
+        let before: Vec<String> = moved
+            .iter()
+            .map(|path| document.resources[*path].get_ron().to_string())
+            .collect();
+        line_state_onto_the_line(&mut document).unwrap();
+        // Only the header is left among the resources.
+        let left: Vec<&str> = document.resources.keys().map(String::as_str).collect();
+        assert_eq!(left, [HEADER]);
+        let line = document
+            .entities
+            .values()
+            .find(|entity| entity.components.contains_key("twin::ProductionLine"))
+            .unwrap();
+        for (path, value) in moved.iter().zip(before) {
+            assert_eq!(line.components[*path].get_ron(), value, "{path}");
+        }
+    }
+
+    #[test]
+    fn a_format_1_file_that_lacks_a_piece_cannot_be_upgraded() {
+        let mut document = format_1_document();
+        document.resources.remove("twin::PartSerials");
+        assert_eq!(
+            line_state_onto_the_line(&mut document),
+            Err("a format 1 file without `twin::PartSerials`".to_string())
+        );
+        let mut document = format_1_document();
+        for entity in document.entities.values_mut() {
+            entity.components.remove("twin::ProductionLine");
+        }
+        assert_eq!(
+            line_state_onto_the_line(&mut document),
+            Err("the file has no line entity".to_string())
+        );
+    }
+}

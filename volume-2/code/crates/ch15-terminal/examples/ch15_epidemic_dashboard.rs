@@ -228,7 +228,7 @@ struct Args {
 
 impl Args {
     fn from_env() -> Self {
-        let mut args = Args {
+        let mut args = Self {
             mobility: Mobility::RandomWalk,
             seed: 42,
             speed: DEFAULT_SPEED,

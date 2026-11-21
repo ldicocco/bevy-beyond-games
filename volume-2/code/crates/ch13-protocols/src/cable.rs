@@ -53,10 +53,12 @@ impl Cable {
         self.addr
     }
 
+    /// Connects, stalls or cuts the cable.
     pub fn set(&self, state: CableState) {
         self.state.send_replace(state);
     }
 
+    /// What the cable lets through now.
     pub fn state(&self) -> CableState {
         *self.state.borrow()
     }

@@ -116,3 +116,64 @@ pub fn discrete_positions<'a>(
         })
 }
 // ANCHOR_END: discrete_positions
+
+#[cfg(test)]
+mod tests {
+    use std::collections::VecDeque;
+
+    use super::*;
+
+    fn placement(x: f32) -> Placement {
+        Placement {
+            floor: Vec3::new(x, 0.0, 0.0),
+            size: Vec3::new(2.0, 1.8, 2.0),
+        }
+    }
+
+    #[test]
+    fn a_belt_runs_from_edge_to_edge_on_its_top_surface() {
+        let path = belt_path(&placement(0.0), &placement(7.0));
+        assert_eq!(path.start, Vec3::new(1.0, BELT_TOP_M, 0.0));
+        assert_eq!(path.end, Vec3::new(6.0, BELT_TOP_M, 0.0));
+        assert_eq!(path.length(), 5.0);
+        assert_eq!(path.direction(), Vec3::X);
+        assert_eq!(path.at(2.0), Vec3::new(3.0, BELT_TOP_M, 0.0));
+        // A belt of no length still has a direction.
+        let none = BeltPath {
+            start: Vec3::ZERO,
+            end: Vec3::ZERO,
+        };
+        assert_eq!(none.direction(), Vec3::X);
+    }
+
+    #[test]
+    fn discrete_parts_slide_along_and_queue_at_the_end() {
+        let mut world = World::new();
+        let [a, b, c] = [(); 3].map(|_| world.spawn_empty().id());
+        let carried = |part, entered_at| Carried {
+            part,
+            entered_at,
+            arrived_at: None,
+        };
+        let conveyor = Conveyor {
+            capacity: 4,
+            transit_s: 10.0,
+            load: VecDeque::from([carried(a, 0.0), carried(b, 0.0), carried(c, 15.0)]),
+            entry_blocked: false,
+        };
+        let path = BeltPath {
+            start: Vec3::ZERO,
+            end: Vec3::new(9.0, 0.0, 0.0),
+        };
+        let part = Vec3::new(1.0, 0.4, 1.0);
+        let at: Vec<(Entity, Vec3)> =
+            discrete_positions(&conveyor, path, part, 20.0).collect();
+        let lift = Vec3::Y * 0.2;
+        // The first part at the end of its travel (8 m from half a part in),
+        // the second one slot (a quarter of the travel) behind it, the third
+        // halfway.
+        assert_eq!(at[0], (a, Vec3::new(8.5, 0.0, 0.0) + lift));
+        assert_eq!(at[1], (b, Vec3::new(6.5, 0.0, 0.0) + lift));
+        assert_eq!(at[2], (c, Vec3::new(4.5, 0.0, 0.0) + lift));
+    }
+}

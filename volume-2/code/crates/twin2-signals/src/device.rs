@@ -404,6 +404,41 @@ mod tests {
     }
 
     #[test]
+    fn raw_values_scale_both_ways() {
+        let signal = |value, scale, offset| Signal {
+            tag: "cell.oven_temp".into(),
+            kind: SignalKind::Sensor,
+            value,
+            unit: String::new(),
+            address: String::new(),
+            scale,
+            offset,
+            period_s: None,
+            timeout_s: None,
+            deadband: 0.0,
+            low: None,
+            high: None,
+        };
+        // Tenths of a degree, from -50 degC.
+        let oven = signal(ValueKind::Number, 0.1, -50.0);
+        let celsius = engineering(&oven, Value::Number(2300.0));
+        assert_eq!(celsius, Some(Value::Number(2300.0 * 0.1 - 50.0)));
+        assert_eq!(raw(&oven, Value::Number(180.0)), Value::Number(2300.0));
+        assert_eq!(engineering(&oven, Value::Bool(true)), None);
+        // A bit read as a register.
+        let barrier = signal(ValueKind::Bool, 1.0, 0.0);
+        assert_eq!(
+            engineering(&barrier, Value::Number(4.0)),
+            Some(Value::Bool(true))
+        );
+        assert_eq!(
+            engineering(&barrier, Value::Number(0.0)),
+            Some(Value::Bool(false))
+        );
+        assert_eq!(raw(&barrier, Value::Bool(true)), Value::Bool(true));
+    }
+
+    #[test]
     fn an_earlier_device_time_keeps_the_offset() {
         let mut clock = DeviceClock::default();
         assert_eq!(clock.map(10.0, 100.1), 100.1);

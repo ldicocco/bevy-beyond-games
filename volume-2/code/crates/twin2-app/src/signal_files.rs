@@ -38,9 +38,9 @@ impl RecordingFormat {
             Some("csv") => Ok(Self::Csv),
             Some("mcap") => Ok(Self::Mcap),
             other => Err(format!(
-                "{}: recordings are `.csv` or `.mcap` files, not `{}`",
+                "{}: recordings are `.csv` or `.mcap` files, not {}",
                 path.display(),
-                other.map_or("without an extension".to_string(), |e| format!(".{e}"))
+                other.map_or("a file with no extension".into(), |e| format!("`.{e}`"))
             )),
         }
     }
@@ -216,13 +216,14 @@ fn mcap_replay(path: &Path) -> Result<Replay, RecordingError> {
             continue;
         }
         let selection = Selection::all().tags(sensors.iter().cloned());
-        let link = match links.contains(&source.name) {
-            true => Some(LinkReplay::from_recording(
+        let link = if links.contains(&source.name) {
+            Some(LinkReplay::from_recording(
                 &recording,
                 &source.name,
                 &selection,
-            )?),
-            false => None,
+            )?)
+        } else {
+            None
         };
         let index = replay.pending.len();
         replay
@@ -418,3 +419,33 @@ pub fn finish_signal_files(world: &mut World) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 // ANCHOR_END: finish_signal_files
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_extension_chooses_the_format() {
+        let format = |path: &str| RecordingFormat::of(Path::new(path));
+        assert_eq!(format("run.csv"), Ok(RecordingFormat::Csv));
+        assert_eq!(format("dir/run.mcap"), Ok(RecordingFormat::Mcap));
+        assert_eq!(
+            format("run.json"),
+            Err("run.json: recordings are `.csv` or `.mcap` files, not `.json`".into())
+        );
+        assert_eq!(
+            format("run"),
+            Err("run: recordings are `.csv` or `.mcap` files, not a file with no extension"
+                .into())
+        );
+    }
+
+    #[test]
+    fn one_file_is_not_both_replayed_and_recorded() {
+        let mut app = App::new();
+        let path = Path::new("same.csv");
+        let error = add_signal_files(&mut app, Some(path), Some(path)).unwrap_err();
+        assert_eq!(error, "same.csv: cannot replay and record one file");
+        assert_eq!(add_signal_files(&mut app, None, None), Ok(()));
+    }
+}

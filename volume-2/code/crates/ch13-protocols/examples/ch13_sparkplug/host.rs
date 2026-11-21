@@ -247,3 +247,121 @@ impl Driver for SparkplugSource {
     }
     // ANCHOR_END: run
 }
+
+#[cfg(test)]
+mod tests {
+    use ch13_protocols::monitor::cell_tag_map;
+    use sparkplug_rs::payload::Metric;
+
+    use super::*;
+
+    /// A host that follows the oven and the entry barrier, as `spawn_host`
+    /// sets it up.
+    fn host() -> SparkplugSource {
+        let map = cell_tag_map();
+        let tags = ["cell.oven_temp", "cell.entry_barrier"];
+        let signals = map
+            .signals
+            .iter()
+            .filter(|s| tags.contains(&s.tag.as_str()));
+        SparkplugSource::new("127.0.0.1:1883".parse().unwrap(), signals)
+    }
+
+    fn message(seq: u64, metrics: Vec<Metric>) -> Payload {
+        decode(&payload(Some(seq), metrics, 0)).unwrap()
+    }
+
+    /// The node's birth: bdSeq, the rebirth control and both metrics.
+    fn birth(bd_seq: u64, oven_c: f64) -> Payload {
+        let metrics = vec![
+            metric(Some(BD_SEQ), None, MetricValue::LongValue(bd_seq), 1_000),
+            metric(Some(REBIRTH), None, MetricValue::BooleanValue(false), 1_000),
+            metric(
+                Some("cell/oven_temp"),
+                Some(1),
+                MetricValue::DoubleValue(oven_c),
+                1_000,
+            ),
+            metric(
+                Some("cell/entry_barrier"),
+                Some(2),
+                MetricValue::BooleanValue(true),
+                1_000,
+            ),
+        ];
+        message(0, metrics)
+    }
+
+    /// Data: the oven's temperature by its alias, stamped `ms`.
+    fn oven(seq: u64, celsius: f64, ms: u64) -> Payload {
+        let value = MetricValue::DoubleValue(celsius);
+        message(seq, vec![metric(None, Some(1), value, ms)])
+    }
+
+    fn value(address: &str, raw: Value, ms: u64) -> DeviceUpdate {
+        DeviceUpdate::Value {
+            address: address.to_string(),
+            raw,
+            device_time_s: Some(ms as f64 / 1000.0),
+            quality: Quality::Good,
+        }
+    }
+
+    #[test]
+    fn a_birth_declares_the_session_and_every_value() {
+        let mut host = host();
+        let updates = host.birth(&birth(7, 20.0));
+        assert_eq!(host.bd_seq, Some(7));
+        assert_eq!(host.next_seq, 1);
+        assert_eq!(
+            updates,
+            [
+                value("ir:2:f32", Value::Number(20.0), 1_000),
+                value("di:0", Value::Bool(true), 1_000),
+            ]
+        );
+    }
+
+    #[test]
+    fn data_is_named_by_the_aliases_of_the_birth() {
+        let mut host = host();
+        host.birth(&birth(0, 20.0));
+        let updates = host.data(&oven(1, 21.5, 1_250)).unwrap();
+        assert_eq!(updates, [value("ir:2:f32", Value::Number(21.5), 1_250)]);
+        // An alias the birth did not declare, a type the host does not read.
+        let unknown = metric(None, Some(9), MetricValue::DoubleValue(1.0), 0);
+        let long = metric(None, Some(1), MetricValue::LongValue(5), 0);
+        assert_eq!(
+            host.data(&message(2, vec![unknown, long])),
+            Some(Vec::new())
+        );
+        assert_eq!(host.next_seq, 3);
+    }
+
+    #[test]
+    fn a_gap_in_the_sequence_asks_for_a_birth_and_data_waits_for_it() {
+        let mut host = host();
+        host.birth(&birth(0, 20.0));
+        assert!(host.data(&oven(1, 21.5, 0)).is_some());
+        // Message 2 was lost.
+        assert_eq!(host.data(&oven(3, 24.5, 0)), None);
+        host.rebirth_requested = true;
+        assert_eq!(host.data(&oven(4, 26.0, 0)), Some(Vec::new()));
+        // The new birth starts the count again.
+        let updates = host.birth(&birth(0, 26.0));
+        assert!(!host.rebirth_requested);
+        assert_eq!(updates.len(), 2);
+        assert_eq!(host.data(&oven(1, 27.5, 0)).map(|u| u.len()), Some(1));
+    }
+
+    #[test]
+    fn sequence_numbers_wrap_after_255() {
+        let mut host = host();
+        host.birth(&birth(0, 20.0));
+        host.next_seq = 255;
+        assert!(host.data(&oven(255, 21.5, 0)).is_some());
+        assert_eq!(host.next_seq, 0);
+        assert!(host.data(&oven(0, 23.0, 0)).is_some());
+        assert_eq!(host.next_seq, 1);
+    }
+}

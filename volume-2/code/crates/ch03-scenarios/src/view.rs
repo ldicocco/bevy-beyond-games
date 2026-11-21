@@ -30,9 +30,9 @@ pub enum Lamp {
 impl Lamp {
     pub fn for_status(status: StationStatus) -> Self {
         match status {
-            StationStatus::Working => Lamp::Green,
-            StationStatus::Starved | StationStatus::Blocked => Lamp::Yellow,
-            StationStatus::Down => Lamp::Red,
+            StationStatus::Working => Self::Green,
+            StationStatus::Starved | StationStatus::Blocked => Self::Yellow,
+            StationStatus::Down => Self::Red,
         }
     }
 }
@@ -72,5 +72,34 @@ pub struct LineViewPlugin;
 impl Plugin for LineViewPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Update, (build_stack_lights, update_stack_lights).chain());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::line::{build_app, demo_setup, run_until, spawn_line};
+
+    #[test]
+    fn every_station_has_one_light_that_follows_its_status() {
+        let mut app = build_app(demo_setup());
+        spawn_line(app.world_mut());
+        for hour in 1..=3 {
+            run_until(&mut app, f64::from(hour));
+            let world = app.world_mut();
+            let mut lights = world.query::<&StackLight>();
+            let mut lit: Vec<(Entity, Lamp)> = lights
+                .iter(world)
+                .map(|light| (light.station, light.lamp))
+                .collect();
+            lit.sort_by_key(|(station, _)| *station);
+            let mut stations = world.query::<(Entity, &StationStatus)>();
+            let mut expected: Vec<(Entity, Lamp)> = stations
+                .iter(world)
+                .map(|(station, status)| (station, Lamp::for_status(*status)))
+                .collect();
+            expected.sort_by_key(|(station, _)| *station);
+            assert_eq!(lit, expected, "after {hour} h");
+        }
     }
 }

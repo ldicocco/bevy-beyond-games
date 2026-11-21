@@ -105,20 +105,26 @@ struct Stats {
 
 /// Count, sum and sum of squares, for a mean and a standard deviation.
 #[derive(Default, Clone, Debug)]
-struct Moments(f64, f64, f64);
+struct Moments {
+    count: f64,
+    sum: f64,
+    sum_of_squares: f64,
+}
 
 impl Moments {
     fn add(&mut self, x: f64) {
-        self.0 += 1.0;
-        self.1 += x;
-        self.2 += x * x;
+        self.count += 1.0;
+        self.sum += x;
+        self.sum_of_squares += x * x;
     }
     fn mean(&self) -> f64 {
-        self.1 / self.0.max(1.0)
+        self.sum / self.count.max(1.0)
     }
     fn sd(&self) -> f64 {
         let mean = self.mean();
-        (self.2 / self.0.max(1.0) - mean * mean).max(0.0).sqrt()
+        (self.sum_of_squares / self.count.max(1.0) - mean * mean)
+            .max(0.0)
+            .sqrt()
     }
 }
 
@@ -333,11 +339,12 @@ fn main() {
             .map(|_| {
                 scope.spawn(|| {
                     let mut done = Vec::new();
-                    while let Some(&(speed, rate)) =
-                        jobs.get(next_job.fetch_add(1, Ordering::Relaxed))
-                    {
-                        let index = jobs.iter().position(|j| *j == (speed, rate));
-                        done.push((index.expect("a job"), run(speed, rate)));
+                    loop {
+                        let index = next_job.fetch_add(1, Ordering::Relaxed);
+                        let Some(&(speed, rate)) = jobs.get(index) else {
+                            break;
+                        };
+                        done.push((index, run(speed, rate)));
                     }
                     done
                 })
@@ -359,7 +366,7 @@ fn main() {
     );
     let hours = RUN.as_secs_f64() / 3600.0;
     for (&(speed, rate), stats) in jobs.iter().zip(&results) {
-        let stopped = stats.travel.0 + f64::from(stats.queued);
+        let stopped = stats.travel.count + f64::from(stats.queued);
         println!(
             "{:5.3}  {:4.0}  {:5.0}  {:6.2}  {:6.3}  {:6.0}  {:6.0}  {:4.0}  {:5.1}  {:4}  {:5.1}  {:4.0}",
             speed,

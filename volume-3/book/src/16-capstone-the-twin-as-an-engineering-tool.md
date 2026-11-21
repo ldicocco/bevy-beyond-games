@@ -52,8 +52,8 @@ costs, and what the new interface costs per frame.
 
 ## Where Volume 2 left off
 
-Volume 2's twin is twelve crates and its ESP32 firmware, about 38,000 lines with their
-tests (Volume 2, Chapter 20). The model runs in a discrete and a physical mode; the
+Volume 2's twin, at the release this volume builds on (`volume-2-twin-0.1.0`), is
+twelve crates and its ESP32 firmware, about 38,000 lines with their tests. The model runs in a discrete and a physical mode; the
 signal layer stands between the plant and everything outside it; the line comes from
 TOML files and saves itself as scenarios; and its binaries offer a window, a headless
 batch run, a terminal dashboard and a server for BRP, OPC UA, Modbus and MQTT. Version

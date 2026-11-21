@@ -76,6 +76,7 @@ pub struct CellSignals {
 }
 
 impl CellSignals {
+    /// The six signals, sensors first, in the tag map's order.
     pub fn all(&self) -> [Entity; 6] {
         [
             self.entry_barrier,
@@ -346,3 +347,264 @@ fn watch_oven_limit(crossed: On<LimitCrossed>, mut alarm: ResMut<OverTemperature
     }
 }
 // ANCHOR_END: control
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::time::TimeUpdateStrategy;
+
+    use super::*;
+
+    const ON: Option<Value> = Some(Value::Bool(true));
+    const OFF: Option<Value> = Some(Value::Bool(false));
+
+    /// Signals by role, on fresh entities of `world`.
+    fn signals(world: &mut World) -> CellSignals {
+        let mut spawn = || world.spawn_empty().id();
+        CellSignals {
+            cell: spawn(),
+            simulation: spawn(),
+            entry_barrier: spawn(),
+            exit_barrier: spawn(),
+            belt_encoder: spawn(),
+            oven_temp: spawn(),
+            belt_drive: spawn(),
+            heater: spawn(),
+        }
+    }
+
+    fn commanded(world: &World, actuator: Entity) -> Option<Value> {
+        world.get::<ActuatorCommand>(actuator)?.value
+    }
+
+    /// One pass of the controller: the heater's and the belt's commands,
+    /// for an oven reading, the heater's last command and the alarm.
+    fn control(
+        oven_c: f64,
+        quality: Quality,
+        heating: Option<bool>,
+        over_temperature: bool,
+    ) -> (Option<Value>, Option<Value>) {
+        let mut world = World::new();
+        let signals = signals(&mut world);
+        let mut heater = ActuatorCommand::default();
+        if let Some(on) = heating {
+            heater.set(Value::Bool(on));
+        }
+        world.entity_mut(signals.heater).insert(heater);
+        world
+            .entity_mut(signals.belt_drive)
+            .insert(ActuatorCommand::default());
+        world.entity_mut(signals.oven_temp).insert(Reading {
+            value: Value::Number(oven_c),
+            at_s: 0.0,
+            arrived_s: 0.0,
+            quality,
+        });
+        world.insert_resource(signals);
+        world.insert_resource(OverTemperature(over_temperature));
+        let controlled: Result = world.run_system_once(control_cell).unwrap();
+        controlled.unwrap();
+        (
+            commanded(&world, signals.heater),
+            commanded(&world, signals.belt_drive),
+        )
+    }
+
+    #[test]
+    fn the_thermostat_switches_with_hysteresis() {
+        let good = Quality::Good;
+        assert_eq!(control(170.0, good, Some(false), false).0, ON);
+        assert_eq!(control(190.0, good, Some(true), false).0, OFF);
+        // Inside the band the heater keeps its state; with no command yet,
+        // that is off.
+        assert_eq!(control(180.0, good, Some(true), false).0, ON);
+        assert_eq!(control(180.0, good, Some(false), false).0, OFF);
+        assert_eq!(control(180.0, good, None, false).0, OFF);
+        assert_eq!(
+            control(170.0, good, None, false).1,
+            Some(Value::Number(BELT_SPEED))
+        );
+    }
+
+    #[test]
+    fn an_untrusted_reading_or_the_alarm_turns_the_heater_off() {
+        let stale = Quality::Uncertain(Cause::Stale);
+        assert_eq!(control(170.0, stale, Some(true), false).0, OFF);
+        let lost = Quality::Bad(Cause::LinkLost);
+        assert_eq!(control(170.0, lost, Some(true), false).0, OFF);
+        // Over its limit, the oven gets no heat and the belt stops.
+        let (heater, belt) = control(170.0, Quality::Good, Some(true), true);
+        assert_eq!((heater, belt), (OFF, Some(Value::Number(0.0))));
+    }
+
+    /// A world for `plant_step`: the plant, the actuators that reached it,
+    /// and one step of time.
+    fn plant_world(plant: CellPlant, drive: f64, heater: bool) -> (World, CellSignals) {
+        let mut world = World::new();
+        let signals = signals(&mut world);
+        let parts = PartsRng(stream_rng(RUN_SEED, "Cell", "parts"));
+        world.entity_mut(signals.cell).insert((plant, parts));
+        for entity in signals.all() {
+            world
+                .entity_mut(entity)
+                .insert(TrueValue(Value::Bool(false)));
+        }
+        world
+            .entity_mut(signals.belt_drive)
+            .insert(Actuation(Value::Number(drive)));
+        world
+            .entity_mut(signals.heater)
+            .insert(Actuation(Value::Bool(heater)));
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_secs_f64(STEP_S));
+        world.insert_resource(time);
+        world.insert_resource(signals);
+        (world, signals)
+    }
+
+    fn idle_plant() -> CellPlant {
+        CellPlant {
+            belt_speed: 0.0,
+            belt_travel_m: 0.0,
+            parts: Vec::new(),
+            // No new part during a test.
+            until_next_part_s: 1e9,
+            oven_c: AMBIENT_C,
+            contactor_closed: false,
+            welded: false,
+            parts_done: 0,
+        }
+    }
+
+    fn step(world: &mut World, signals: &CellSignals, steps: usize) -> CellPlant {
+        for _ in 0..steps {
+            let stepped: Result = world.run_system_once(plant_step).unwrap();
+            stepped.unwrap();
+        }
+        world.get::<CellPlant>(signals.cell).unwrap().clone()
+    }
+
+    fn truth(world: &World, entity: Entity) -> Value {
+        world.get::<TrueValue>(entity).unwrap().0
+    }
+
+    #[test]
+    fn the_drive_ramps_to_its_speed_and_the_encoder_counts_travel() {
+        let (mut world, signals) = plant_world(idle_plant(), BELT_SPEED, false);
+        let plant = step(&mut world, &signals, 1);
+        let ramp = BELT_ACCELERATION * STEP_S;
+        assert!((plant.belt_speed - ramp).abs() < 1e-12);
+        // 0.4 m/s^2 takes 1.25 s (25 steps) to reach 0.5 m/s.
+        let plant = step(&mut world, &signals, 29);
+        assert!((plant.belt_speed - BELT_SPEED).abs() < 1e-9);
+        let Value::Number(counts) = truth(&world, signals.belt_encoder) else {
+            panic!("the encoder counts");
+        };
+        assert!((counts - plant.belt_travel_m * COUNTS_PER_M).abs() < 1e-9);
+        assert_eq!(
+            truth(&world, signals.belt_drive),
+            Value::Number(plant.belt_speed)
+        );
+    }
+
+    #[test]
+    fn a_welded_contactor_heats_whatever_the_command() {
+        let welded = CellPlant {
+            welded: true,
+            ..idle_plant()
+        };
+        let (mut world, signals) = plant_world(welded, 0.0, false);
+        let plant = step(&mut world, &signals, 20);
+        assert!(plant.contactor_closed);
+        assert!(plant.oven_c > AMBIENT_C);
+        assert_eq!(truth(&world, signals.heater), Value::Bool(true));
+
+        let (mut world, signals) = plant_world(idle_plant(), 0.0, false);
+        let plant = step(&mut world, &signals, 20);
+        assert!(!plant.contactor_closed);
+        assert_eq!(plant.oven_c, AMBIENT_C);
+    }
+
+    #[test]
+    fn barriers_see_parts_and_parts_leave_at_the_end() {
+        let plant = CellPlant {
+            // One part covering the entry barrier, one just past the end.
+            parts: vec![ENTRY_BARRIER_M + 0.1, BELT_LENGTH_M + PART_LENGTH_M],
+            ..idle_plant()
+        };
+        let (mut world, signals) = plant_world(plant, 0.0, false);
+        let plant = step(&mut world, &signals, 1);
+        assert_eq!(plant.parts, [ENTRY_BARRIER_M + 0.1]);
+        assert_eq!(plant.parts_done, 1);
+        assert_eq!(truth(&world, signals.entry_barrier), Value::Bool(true));
+        assert_eq!(truth(&world, signals.exit_barrier), Value::Bool(false));
+    }
+
+    /// The whole cell, from its tag map file, with the simulation.
+    fn cell_app() -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default(), TagMapPlugin))
+            .add_plugins((SignalsPlugin::default(), SimulationSourcePlugin, CellPlugin))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(
+                Duration::from_secs_f64(STEP_S),
+            ));
+        app.finish();
+        app.cleanup();
+        // The clock waits for the tag map to load.
+        for _ in 0..1_000_000 {
+            if app.world().contains_resource::<CellSignals>() {
+                return app;
+            }
+            app.update();
+        }
+        panic!("the tag map did not load");
+    }
+
+    fn run_for(app: &mut App, seconds: f64) {
+        for _ in 0..(seconds / STEP_S).round() as usize {
+            app.update();
+        }
+    }
+
+    #[test]
+    fn the_cell_holds_its_oven_and_alarms_when_the_contactor_welds() {
+        let mut app = cell_app();
+        run_for(&mut app, 40.0);
+        let signals = *app.world().resource::<CellSignals>();
+        let oven = *app.world().get::<Reading>(signals.oven_temp).unwrap();
+        let Value::Number(oven_c) = oven.value else {
+            panic!("the oven reads a number");
+        };
+        assert!(oven.quality.is_good());
+        assert!((172.0..188.0).contains(&oven_c), "{oven_c}");
+        assert!(
+            app.world()
+                .get::<CellPlant>(signals.cell)
+                .unwrap()
+                .parts_done
+                > 0
+        );
+        assert_eq!(
+            *app.world().resource::<OverTemperature>(),
+            OverTemperature(false)
+        );
+
+        // The heater cannot switch off: the oven crosses its high limit,
+        // and the controller stops the belt.
+        app.world_mut()
+            .get_mut::<CellPlant>(signals.cell)
+            .unwrap()
+            .welded = true;
+        run_for(&mut app, 15.0);
+        let world = app.world();
+        assert_eq!(*world.resource::<OverTemperature>(), OverTemperature(true));
+        assert_eq!(commanded(world, signals.heater), OFF);
+        assert_eq!(
+            commanded(world, signals.belt_drive),
+            Some(Value::Number(0.0))
+        );
+    }
+}

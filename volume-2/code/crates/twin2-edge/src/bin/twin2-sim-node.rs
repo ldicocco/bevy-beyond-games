@@ -12,6 +12,7 @@
 //! Options: `--name NAME` (default `line1-mill`), `--seed N`, `--for SECONDS`
 //! (stop by itself; otherwise Ctrl+C or SIGTERM).
 
+use std::process::ExitCode;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -19,7 +20,7 @@ use std::time::{Duration, Instant};
 use twin2_protocols::Topics;
 use twin2_protocols::node::sim::{SimLink, SimNodeConfig, SimStationNode};
 
-fn main() -> std::process::ExitCode {
+fn main() -> ExitCode {
     let (mut name, mut broker, mut seed, mut run_for) =
         ("line1-mill".to_string(), None, 14, None);
     let mut args = std::env::args().skip(1);
@@ -41,7 +42,7 @@ fn main() -> std::process::ExitCode {
     }
     let Some(broker) = broker else {
         eprintln!("twin2-sim-node needs --broker HOST:PORT");
-        return std::process::ExitCode::FAILURE;
+        return ExitCode::FAILURE;
     };
     let (host, port) = broker.rsplit_once(':').expect("--broker: HOST:PORT");
     let link = SimLink::Mqtt {
@@ -77,5 +78,5 @@ fn main() -> std::process::ExitCode {
     // last will, as for a board that loses power.
     drop(node);
     println!("{name}: stopped");
-    std::process::ExitCode::SUCCESS
+    ExitCode::SUCCESS
 }

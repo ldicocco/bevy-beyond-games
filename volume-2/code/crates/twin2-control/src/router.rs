@@ -6,13 +6,12 @@ use bevy::prelude::*;
 use bevy_mod_scripting::core::script::ScriptContexts;
 use bevy_mod_scripting::lua::LuaScriptingPlugin;
 use bevy_mod_scripting::rune::RuneScriptingPlugin;
-use bevy_mod_scripting::script::ScriptAttachment;
 use iyes_progress::prelude::Progress;
 use twin2_core::prelude::*;
 
 use crate::builtin;
 use crate::host::{
-    RuleFile, RuleLanguage, RuleLog, ScriptQuestion, call_rule, load_rule,
+    RuleFile, RuleLog, ScriptQuestion, call_rule, has_loaded_context, load_rule,
 };
 
 // ANCHOR: external
@@ -239,18 +238,8 @@ fn settled(
     lua: &ScriptContexts<LuaScriptingPlugin>,
     rune: &ScriptContexts<RuneScriptingPlugin>,
 ) -> bool {
-    let attachment = ScriptAttachment::StaticScript(rule.handle.clone());
-    let loaded = match rule.language {
-        RuleLanguage::Lua => lua
-            .read()
-            .get_context(&attachment)
-            .is_some_and(|context| context.as_loaded().is_some()),
-        RuleLanguage::Rune => rune
-            .read()
-            .get_context(&attachment)
-            .is_some_and(|context| context.as_loaded().is_some()),
-    };
-    loaded || rule.versions.last().is_some_and(|v| v.refused.is_some())
+    has_loaded_context(rule, lua, rune)
+        || rule.versions.last().is_some_and(|v| v.refused.is_some())
 }
 
 // ANCHOR: record_versions
@@ -311,3 +300,29 @@ pub(crate) fn record_rule_versions(
     }
 }
 // ANCHOR_END: record_versions
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_rule_files_of_a_configuration_are_listed_once_in_order() {
+        let mut config = LineConfig::default();
+        let rules = [
+            ("rules/edd.rn", "run_to_failure"),
+            ("spt", "rules/service.lua"),
+            ("rules/edd.rn", "rules/service.lua"),
+            ("external", "every_hours(4)"),
+            // An unknown name is the checks' business, not a file to load.
+            ("rules/notes.txt", "rules/edd.rn"),
+        ];
+        for (station, (dispatch, service)) in config.stations.iter_mut().zip(rules) {
+            station.rules = StationRules {
+                dispatch: dispatch.to_string(),
+                service: service.to_string(),
+            };
+        }
+        assert_eq!(rule_files(&config), ["rules/edd.rn", "rules/service.lua"]);
+        assert!(rule_files(&LineConfig::default()).is_empty());
+    }
+}

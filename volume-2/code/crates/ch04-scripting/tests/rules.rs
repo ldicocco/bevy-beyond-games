@@ -7,8 +7,9 @@ use bevy_mod_scripting::asset::ScriptAsset;
 use ch04_scripting::batch::batch_app;
 use ch04_scripting::control::{
     Controller, Dispatch, DispatchDecision, WaitingPart, ask, earliest_due_date,
-    first_in_first_out,
+    first_in_first_out, run_to_failure,
 };
+use ch04_scripting::fleet::{FleetResult, FleetSetup, run_fleet};
 use ch04_scripting::host::{Rule, RuleLog, register_rule, wait_for_rules};
 use ch04_scripting::shop::{ShopSetup, run_shop};
 
@@ -200,4 +201,45 @@ fn a_rune_reload_replaces_the_functions() {
     let (_, failed, message) = failures(&app);
     assert_eq!(failed, 1);
     assert!(message.unwrap().contains("returned nothing"));
+}
+
+#[test]
+fn a_rule_that_fails_on_every_call_runs_like_its_fallback() {
+    let setup = |rule| FleetSetup {
+        run_seed: 1,
+        machines: 3,
+        rule,
+        days: 60,
+    };
+    let builtin = run_fleet(&setup(Rule::Builtin("run to failure", run_to_failure)));
+    let typo = run_fleet(&setup(Rule::Script("rules/vibration_typo.rn".to_string())));
+    assert_eq!(builtin.rule_failures, 0);
+    assert_eq!(typo.rule_failures, typo.questions);
+    let first = typo.first_failure.clone().expect("a failure");
+    assert!(first.contains("vibraton_mm_s"), "{first}");
+    // Every call was answered by the fallback: the same fleet, the same year.
+    assert_eq!(
+        FleetResult {
+            rule_failures: 0,
+            first_failure: None,
+            ..typo
+        },
+        builtin
+    );
+}
+
+#[test]
+fn a_rule_that_reads_the_sensor_services_before_failures() {
+    let setup = |rule| FleetSetup {
+        run_seed: 2,
+        machines: 3,
+        rule,
+        days: 120,
+    };
+    let builtin = run_fleet(&setup(Rule::Builtin("run to failure", run_to_failure)));
+    let vibration = run_fleet(&setup(Rule::Script("rules/vibration.rn".to_string())));
+    assert_eq!(builtin.services, 0);
+    assert!(vibration.services > 0);
+    assert!(vibration.failures < builtin.failures);
+    assert_eq!(vibration.rule_failures, 0);
 }

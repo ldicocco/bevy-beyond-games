@@ -170,6 +170,7 @@ impl<W: Write + Seek> RecordingWriter<W> {
     }
     // ANCHOR_END: write_sample
 
+    /// Writes a quality change on the quality channel.
     pub fn write_quality(
         &mut self,
         event: &QualityEvent,
@@ -179,6 +180,7 @@ impl<W: Write + Seek> RecordingWriter<W> {
         Ok(())
     }
 
+    /// Writes a command's change of state on the commands channel.
     pub fn write_command(
         &mut self,
         event: &CommandEvent,
@@ -188,6 +190,7 @@ impl<W: Write + Seek> RecordingWriter<W> {
         Ok(())
     }
 
+    /// Writes a link's change of state on the links channel.
     pub fn write_link(&mut self, event: &LinkEvent) -> Result<(), RecordingError> {
         self.write(self.links, event.at_s, event.at_s, event)?;
         self.counts.events += 1;
@@ -251,6 +254,7 @@ impl<W: Write + Seek> RecordingWriter<W> {
         Ok(self.counts)
     }
 
+    /// What has been written so far (chunks are counted at the end).
     pub fn counts(&self) -> WriterCounts {
         self.counts
     }

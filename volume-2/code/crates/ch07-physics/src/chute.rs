@@ -16,6 +16,8 @@ use bevy::prelude::*;
 pub const CHUTE_ANGLE: f32 = 25.0 * PI / 180.0;
 /// The top edge of the chute, where parts leave the upper belt.
 pub const CHUTE_TOP: Vec3 = Vec3::new(-0.75, 1.40, 0.0);
+/// Length of the chute's sheet, along its slope, and its width between the
+/// guards, in meters.
 pub const CHUTE_LENGTH: f32 = 1.6;
 pub const CHUTE_WIDTH: f32 = 0.30;
 /// Sheet metal: one centimeter.
@@ -82,15 +84,19 @@ pub struct ChuteStats {
 }
 
 impl ChuteStats {
+    /// Mean time on the chute, release to bottom edge, in seconds.
     pub fn mean_chute_time_s(&self) -> f64 {
-        self.chute_time_sum_s / self.left_chute.max(1) as f64
+        self.chute_time_sum_s / f64::from(self.left_chute.max(1))
     }
+    /// Mean transit time, release to rest, in seconds.
     pub fn mean_transit_s(&self) -> f64 {
-        self.transit_sum_s / self.taken_off.max(1) as f64
+        self.transit_sum_s / f64::from(self.taken_off.max(1))
     }
+    /// Mean position along the line where parts came to rest, in meters.
     pub fn mean_rest_x(&self) -> f64 {
-        self.rest_x_sum / self.taken_off.max(1) as f64
+        self.rest_x_sum / f64::from(self.taken_off.max(1))
     }
+    /// Mean over all steps of the deepest overlap in that step, in meters.
     pub fn mean_step_penetration(&self) -> f64 {
         self.penetration_sum / self.steps.max(1) as f64
     }
@@ -109,6 +115,8 @@ pub enum ChuteSystems {
 }
 // ANCHOR_END: systems_sets
 
+/// The chute's scene, its feeder, its take-off and its measurements. Needs
+/// Avian's `PhysicsPlugins`.
 pub struct ChutePlugin;
 
 // ANCHOR: plugin
@@ -368,3 +376,86 @@ fn measure_contacts(collisions: Collisions, mut stats: ResMut<ChuteStats>) {
     stats.steps += 1;
 }
 // ANCHOR_END: measure_contacts
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::time::TimeUpdateStrategy;
+
+    use super::*;
+    use crate::headless_physics_app;
+
+    #[test]
+    fn the_chute_ends_its_length_down_the_slope_above_the_table() {
+        let bottom = chute_bottom();
+        let drop = CHUTE_TOP - bottom;
+        assert!((drop.length() - CHUTE_LENGTH).abs() < 1e-6);
+        assert!((drop.y / CHUTE_LENGTH - CHUTE_ANGLE.sin()).abs() < 1e-6);
+        assert!(bottom.x > CHUTE_TOP.x && bottom.z == 0.0);
+        assert!(bottom.y > TABLE_TOP);
+    }
+
+    #[test]
+    fn means_divide_by_what_was_counted_and_start_at_zero() {
+        let empty = ChuteStats::default();
+        assert_eq!(empty.mean_chute_time_s(), 0.0);
+        assert_eq!(empty.mean_transit_s(), 0.0);
+        assert_eq!(empty.mean_rest_x(), 0.0);
+        assert_eq!(empty.mean_step_penetration(), 0.0);
+        let stats = ChuteStats {
+            left_chute: 4,
+            chute_time_sum_s: 6.0,
+            taken_off: 2,
+            transit_sum_s: 5.0,
+            rest_x_sum: 1.5,
+            steps: 8,
+            penetration_sum: 0.002,
+            ..default()
+        };
+        assert_eq!(stats.mean_chute_time_s(), 1.5);
+        assert_eq!(stats.mean_transit_s(), 2.5);
+        assert_eq!(stats.mean_rest_x(), 0.75);
+        assert_eq!(stats.mean_step_penetration(), 0.00025);
+    }
+
+    #[test]
+    fn a_slab_is_placed_by_the_center_of_its_top_face() {
+        let mut world = World::new();
+        let tilt = Quat::from_rotation_z(-CHUTE_ANGLE);
+        let (size, top) = (Vec3::new(1.6, 0.01, 0.3), Vec3::new(1.0, 2.0, 3.0));
+        let slab = static_slab("chute", size, top, tilt, 0.25, Look::Sheet);
+        let slab = world.spawn(slab).id();
+        let transform = world.get::<Transform>(slab).unwrap();
+        let top_face = transform.transform_point(Vec3::Y * size.y / 2.0);
+        assert!(top_face.distance(top) < 1e-6, "{top_face}");
+        assert_eq!(transform.rotation, tilt);
+    }
+
+    #[test]
+    fn parts_slide_down_and_come_to_rest_on_the_table() {
+        let mut app = headless_physics_app();
+        app.add_plugins(ChutePlugin)
+            // Half a second per update, at the default 64 Hz.
+            .insert_resource(TimeUpdateStrategy::FixedTimesteps(32))
+            .insert_resource(Time::<Virtual>::from_max_delta(Duration::from_secs(1)));
+        app.finish();
+        app.cleanup();
+        for _ in 0..19 {
+            app.update();
+        }
+        let stats = app.world().resource::<ChuteStats>();
+        let fixed = app.world().resource::<Time<Fixed>>();
+        let steps = fixed.elapsed_secs_f64() / fixed.timestep().as_secs_f64();
+        // Measured once after every physics step.
+        assert_eq!(stats.steps, steps.round() as u64);
+        // Released at 0, 2, 4, 6 and 8 s; none fell off the line.
+        assert_eq!(stats.released, 5);
+        assert_eq!(stats.lost, 0);
+        assert!(stats.left_chute >= 4 && stats.taken_off >= 2, "{stats:?}");
+        assert!((1.4..1.6).contains(&stats.mean_chute_time_s()), "{stats:?}");
+        let table = f64::from(chute_bottom().x)..f64::from(chute_bottom().x) + 1.5;
+        assert!(table.contains(&stats.mean_rest_x()), "{stats:?}");
+        assert!(stats.max_penetration < 0.002, "{stats:?}");
+    }
+}

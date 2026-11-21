@@ -453,6 +453,38 @@ mod tests {
     }
 
     #[test]
+    fn clients_write_only_the_actuators_they_are_allowed() {
+        use SignalKind::*;
+        let some = Writes::tags(["cell.heater"]);
+        assert!(some.allows("cell.heater", Actuator));
+        assert!(!some.allows("cell.fan", Actuator));
+        assert!(!Writes::AllActuators.allows("cell.oven_temp", Sensor));
+        assert!(!Writes::default().allows("cell.heater", Actuator));
+    }
+
+    #[test]
+    fn a_snapshot_dates_its_points_from_its_epoch() {
+        let epoch = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000);
+        let layout = Arc::new(Layout {
+            version: 1,
+            signals: Vec::new(),
+        });
+        let snapshot = Snapshot {
+            layout,
+            points: Vec::new(),
+            now_s: 0.0,
+            step: 1,
+            epoch,
+        };
+        assert_eq!(
+            snapshot.wall_clock(2.5),
+            epoch + Duration::from_millis(2_500)
+        );
+        // A signal without a value yet (at -infinity) is dated at the epoch.
+        assert_eq!(snapshot.wall_clock(f64::NEG_INFINITY), epoch);
+    }
+
+    #[test]
     fn a_value_of_one_step_is_served_at_once_and_for_the_hold() {
         // Off for half a second, on for one step, off again.
         let mut truth = vec![false; 32];

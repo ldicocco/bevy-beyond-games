@@ -525,7 +525,7 @@ pub fn call_script(
     };
     result.map_err(|error| match error.downcast_ref::<ScriptError>() {
         Some(error) => short_message(error),
-        None => error.to_string(),
+        None => error.to_string().trim_end().to_owned(),
     })
 }
 ```

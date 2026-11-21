@@ -15,6 +15,7 @@ use twin2_signals::tags::parse_tag_rows;
 /// The cell's tag map, the same file the machine loads.
 pub const CELL_TAGS: &str = include_str!("../assets/cell.tags.csv");
 
+/// The cell's signals, from `CELL_TAGS`.
 pub fn cell_tag_map() -> TagMap {
     let rows = parse_tag_rows(CELL_TAGS).expect("cell.tags.csv parses");
     TagMap::new(&rows).expect("cell.tags.csv passes the checks")

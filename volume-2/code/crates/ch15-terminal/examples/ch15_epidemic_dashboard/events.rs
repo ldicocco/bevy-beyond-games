@@ -123,3 +123,26 @@ pub fn log_milestones(
     }
 }
 // ANCHOR_END: milestones
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    #[test]
+    fn the_events_pane_keeps_the_latest_lines() {
+        let (sender, receiver) = crossbeam_channel::unbounded();
+        let mut world = World::new();
+        world.insert_resource(LogInbox(receiver));
+        world.init_resource::<LogLines>();
+        for n in 0..60 {
+            sender.send((Level::INFO, format!("line {n}"))).unwrap();
+        }
+        world.run_system_once(collect_log_lines).unwrap();
+        let lines = &world.resource::<LogLines>().0;
+        assert_eq!(lines.len(), KEPT_LINES);
+        assert_eq!(lines.front().unwrap().1, "line 10");
+        assert_eq!(lines.back().unwrap().1, "line 59");
+    }
+}

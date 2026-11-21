@@ -74,6 +74,9 @@ struct Feeder {
 #[derive(Resource, Debug)]
 pub struct Feeding(pub bool);
 
+/// The robot cell between its belts, with a feeder and a packer. Needs
+/// `headless_app`'s plugins (or the same in a window), `SignalsPlugin` and
+/// `SimulationSourcePlugin`.
 pub struct ScaraCellPlugin;
 
 impl Plugin for ScaraCellPlugin {
@@ -167,9 +170,8 @@ fn spawn_scene(mut commands: Commands) {
             south,
         ),
     ];
-    let mut ids = Vec::new();
-    for (spot, size, center, yaw) in spots {
-        let id = commands
+    let [_, pick_barrier, place_barrier, _] = spots.map(|(spot, size, center, yaw)| {
+        commands
             .spawn((
                 Name::new(format!("{spot:?}")),
                 spot,
@@ -179,9 +181,8 @@ fn spawn_scene(mut commands: Commands) {
                 },
                 barrier(size, center, Quat::from_rotation_y(yaw)),
             ))
-            .id();
-        ids.push(id);
-    }
+            .id()
+    });
 
     commands
         .spawn((
@@ -207,8 +208,8 @@ fn spawn_scene(mut commands: Commands) {
         arm: cell_arm(Vec3::ZERO, facing(), part_top),
         pick: Vec3::new(pick_x, part_top, 0.0),
         place: Vec3::new(0.0, part_top, REACH),
-        pick_barrier: ids[1],
-        place_barrier: ids[2],
+        pick_barrier,
+        place_barrier,
     };
     let (cell, _) = spawn_cell(&mut commands, &spec, source, RUN_SEED);
     commands.insert_resource(ScaraCell(cell));
@@ -286,5 +287,40 @@ fn pack_parts(
                 Ok(_) => {}
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::time::TimeUpdateStrategy;
+    use twin2_physics::cell::{Sequence, Step};
+
+    use super::*;
+    use crate::headless_app;
+
+    #[test]
+    fn the_cell_moves_parts_from_the_infeed_to_the_packer() {
+        let mut app = headless_app();
+        app.add_plugins((
+            SignalsPlugin::default(),
+            SimulationSourcePlugin,
+            ScaraCellPlugin,
+        ))
+        .insert_resource(TimeUpdateStrategy::FixedTimesteps(64))
+        .insert_resource(Time::<Virtual>::from_max_delta(Duration::from_secs(2)));
+        app.finish();
+        app.cleanup();
+        for _ in 0..30 {
+            app.update();
+        }
+        let cell = app.world().resource::<ScaraCell>().0;
+        let sequence = app.world().get::<Sequence>(cell).unwrap();
+        assert_ne!(sequence.step, Step::Fault, "{sequence:?}");
+        assert!(sequence.placed > 0, "{sequence:?}");
+        let stats = app.world().resource::<SceneStats>();
+        assert!(stats.packed > 0 && stats.fallen == 0, "{stats:?}");
+        assert!(stats.packed <= sequence.placed && sequence.placed <= stats.released);
     }
 }

@@ -14,6 +14,8 @@ use bevy::picking::pointer::{
 use bevy::prelude::*;
 use bevy_egui::input::EguiWantsInput;
 
+/// The 3D camera, a pan-orbit camera, with the mouse mapping of this
+/// module and mesh picking.
 pub struct TwinCameraPlugin;
 
 impl Plugin for TwinCameraPlugin {

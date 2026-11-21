@@ -640,4 +640,70 @@ mod tests {
         conveyor.entry_blocked = false;
         assert!(conveyor.has_room());
     }
+
+    #[test]
+    fn gamma_matches_known_values() {
+        // Gamma(1) = Gamma(2) = 1, Gamma(1.5) = sqrt(pi) / 2, and below 0.5
+        // the reflection formula: Gamma(0.5) = sqrt(pi).
+        let sqrt_pi = std::f64::consts::PI.sqrt();
+        for (x, expected) in [
+            (1.0, 1.0),
+            (2.0, 1.0),
+            (1.5, sqrt_pi / 2.0),
+            (0.25, 3.625_609_908_221_908),
+        ] {
+            assert!(
+                (gamma(x) - expected).abs() < 1e-12,
+                "gamma({x}) = {}",
+                gamma(x)
+            );
+        }
+        assert!((gamma(0.5) - sqrt_pi).abs() < 1e-12);
+    }
+
+    #[test]
+    fn no_variation_gives_the_mean_and_draws_nothing() {
+        let (mut a, b) = (
+            stream_rng(5, "test", "cycle_time"),
+            stream_rng(5, "test", "cycle_time"),
+        );
+        assert_eq!(sample_lognormal(&mut a, 40.0, 0.0), 40.0);
+        assert_eq!(a, b, "the stream did not move");
+    }
+
+    #[test]
+    fn a_station_takes_any_part_that_has_arrived() {
+        let mut world = World::new();
+        let [a, b, c] = [(); 3].map(|_| world.spawn_empty().id());
+        let mut conveyor = Conveyor {
+            capacity: 3,
+            transit_s: 10.0,
+            load: Default::default(),
+            entry_blocked: false,
+        };
+        conveyor.put_on(a, 0.0);
+        conveyor.put_on(b, 1.0);
+        conveyor.put_on(c, 2.0);
+        conveyor.arrive_after_transit(11.0);
+        assert!(conveyor.take(b), "the second part, ahead of the first");
+        assert!(!conveyor.take(b), "only once");
+        let left: Vec<Entity> =
+            conveyor.load.iter().map(|carried| carried.part).collect();
+        assert_eq!(left, [a, c]);
+        assert_eq!(conveyor.pop_arrived(), Some(a));
+        assert_eq!(conveyor.pop_arrived(), None, "c is still on its way");
+    }
+
+    #[test]
+    fn serial_numbers_count_up_from_one() {
+        let mut serials = PartSerials::default();
+        let (name, part) = serials.new_part(12.5);
+        assert_eq!(
+            (name.as_str(), part.serial, part.released_at),
+            ("Part 1", 1, 12.5)
+        );
+        assert_eq!(part.due_at, None);
+        assert_eq!(serials.new_part(13.0).1.serial, 2);
+        assert_eq!(serials.released, 2);
+    }
 }

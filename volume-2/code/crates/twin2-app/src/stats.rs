@@ -154,4 +154,59 @@ mod tests {
         assert_eq!(difference.mean, 1.0);
         assert!((difference.df - 58.0).abs() < 1e-9);
     }
+
+    #[test]
+    fn the_normal_quantile_is_symmetric() {
+        assert!(normal_quantile(0.5).abs() < 5e-4);
+        assert!((normal_quantile(0.025) + normal_quantile(0.975)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_half_width_is_a_t_quantile_of_standard_errors() {
+        let estimate = Estimate {
+            n: 30,
+            mean: 50.0,
+            sd: 3.0,
+        };
+        assert!((estimate.se() - 3.0 / 30f64.sqrt()).abs() < 1e-12);
+        let expected = 2.045230 * estimate.se();
+        assert!((estimate.half_width(0.95) - expected).abs() < 1e-3);
+    }
+
+    #[test]
+    fn paired_differences_keep_their_own_spread() {
+        let differences = Estimate::of(&[0.5, -0.5, 1.5, -1.5, 0.0]);
+        let paired = Difference::paired(&differences);
+        assert_eq!((paired.mean, paired.df), (0.0, 4.0));
+        assert_eq!(paired.se, differences.se());
+        let (low, high) = paired.interval(0.95);
+        assert!(low < 0.0 && high > 0.0);
+        assert!((low + high).abs() < 1e-12);
+    }
+
+    #[test]
+    fn equivalence_needs_the_whole_interval_inside_the_margin() {
+        let difference = Difference {
+            mean: 0.1,
+            se: 0.1,
+            df: 1000.0,
+        };
+        // The 90 % interval is about 0.1 +/- 0.165.
+        assert!(difference.equivalent(0.3, 0.05));
+        assert!(!difference.equivalent(0.2, 0.05));
+    }
+
+    #[test]
+    fn more_spread_or_a_tighter_margin_needs_more_replications() {
+        // 2 (z_0.95 + z_0.9)^2 = 17.1 for a margin of one standard deviation.
+        assert_eq!(replications_needed(1.0, 1.0, 0.05, 0.8), 18);
+        assert!(replications_needed(2.0, 1.0, 0.05, 0.8) > 60);
+        assert!(replications_needed(1.0, 0.5, 0.05, 0.8) > 60);
+    }
+
+    #[test]
+    #[should_panic(expected = "at least two replications")]
+    fn one_replication_is_no_estimate() {
+        Estimate::of(&[1.0]);
+    }
 }

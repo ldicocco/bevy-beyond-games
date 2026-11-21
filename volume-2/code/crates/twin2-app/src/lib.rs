@@ -12,6 +12,7 @@
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use std::time::{Duration, Instant};
 
 use bevy::prelude::*;
@@ -99,8 +100,21 @@ pub struct Args {
 }
 
 impl Args {
+    /// Reads the options from the command line. Invalid options end the
+    /// program with a message and exit status 2.
     pub fn from_env(default_speed: f64) -> Self {
-        let mut args = Args {
+        Self::parse(std::env::args().skip(1), default_speed).unwrap_or_else(|error| {
+            eprintln!("error: {error}");
+            std::process::exit(2)
+        })
+    }
+
+    /// Parses `--name value` pairs and the switches.
+    fn parse(
+        args: impl IntoIterator<Item = String>,
+        default_speed: f64,
+    ) -> Result<Self, String> {
+        let mut parsed = Self {
             plant: "line1".to_string(),
             seed: None,
             hours: 8.0,
@@ -126,85 +140,85 @@ impl Args {
             view: "belt".to_string(),
             obstacle_at_min: None,
         };
-        let mut it = std::env::args().skip(1);
-        while let Some(flag) = it.next() {
-            // Switches, without a value.
-            match flag.as_str() {
-                "--serve" => {
-                    args.serve = true;
-                    continue;
-                }
-                "--report" => {
-                    args.report = true;
-                    continue;
-                }
-                "--print-register-map" => {
-                    args.print_register_map = true;
-                    continue;
-                }
-                "--shadow" => {
-                    args.shadow = true;
-                    continue;
-                }
-                "--physical" => {
-                    args.physical = true;
-                    continue;
-                }
-                _ => {}
+        let mut args = args.into_iter();
+        while let Some(flag) = args.next() {
+            if let Some(switch) = parsed.switch(&flag) {
+                *switch = true;
+                continue;
             }
-            let value = it.next().unwrap_or_else(|| panic!("{flag} needs a value"));
+            let value = args.next().ok_or_else(|| format!("{flag} needs a value"))?;
             match flag.as_str() {
-                "--plant" => args.plant = value,
-                "--seed" => args.seed = Some(parse(&flag, &value)),
-                "--hours" => args.hours = parse(&flag, &value),
-                "--speed" => args.speed = parse(&flag, &value),
-                "--warmup-hours" => args.warmup_hours = parse(&flag, &value),
-                "--csv" => args.csv = PathBuf::from(&value),
-                "--scenario" => args.scenario = Some(PathBuf::from(&value)),
-                "--save" => args.save = Some(PathBuf::from(&value)),
-                "--branches" => args.branches = parse(&flag, &value),
-                "--record-signals" => args.record_signals = Some(PathBuf::from(&value)),
-                "--replay-signals" => args.replay_signals = Some(PathBuf::from(&value)),
-                "--inspect" => args.inspect = Some(value),
-                "--view" => args.view = value,
-                "--obstacle-at" => args.obstacle_at_min = Some(parse(&flag, &value)),
-                "--opcua" => args.protocols.opcua = Some(parse(&flag, &value)),
-                "--modbus" => args.protocols.modbus = Some(parse(&flag, &value)),
-                "--modbus-watchdog" => {
-                    args.protocols.modbus_watchdog_s = Some(parse(&flag, &value));
+                "--plant" => parsed.plant = value,
+                "--seed" => parsed.seed = Some(parse_value(&flag, &value)?),
+                "--hours" => parsed.hours = parse_value(&flag, &value)?,
+                "--speed" => parsed.speed = parse_value(&flag, &value)?,
+                "--warmup-hours" => parsed.warmup_hours = parse_value(&flag, &value)?,
+                "--csv" => parsed.csv = PathBuf::from(value),
+                "--scenario" => parsed.scenario = Some(PathBuf::from(value)),
+                "--save" => parsed.save = Some(PathBuf::from(value)),
+                "--branches" => parsed.branches = parse_value(&flag, &value)?,
+                "--record-signals" => {
+                    parsed.record_signals = Some(PathBuf::from(value))
                 }
-                "--hold" => args.protocols.hold_s = Some(parse(&flag, &value)),
+                "--replay-signals" => {
+                    parsed.replay_signals = Some(PathBuf::from(value))
+                }
+                "--inspect" => parsed.inspect = Some(value),
+                "--view" => parsed.view = value,
+                "--obstacle-at" => {
+                    parsed.obstacle_at_min = Some(parse_value(&flag, &value)?);
+                }
+                "--opcua" => parsed.protocols.opcua = Some(parse_value(&flag, &value)?),
+                "--modbus" => {
+                    parsed.protocols.modbus = Some(parse_value(&flag, &value)?)
+                }
+                "--modbus-watchdog" => {
+                    parsed.protocols.modbus_watchdog_s =
+                        Some(parse_value(&flag, &value)?);
+                }
+                "--hold" => parsed.protocols.hold_s = Some(parse_value(&flag, &value)?),
                 "--watchdog-hold" => {
                     let tags = value.split(',').map(|t| t.trim().to_string());
-                    args.protocols.watchdog_hold = tags.collect();
+                    parsed.protocols.watchdog_hold = tags.collect();
                 }
-                "--mqtt" => args.protocols.mqtt = Some(value),
-                "--mqtt-root" => args.protocols.mqtt_root = value,
+                "--mqtt" => parsed.protocols.mqtt = Some(value),
+                "--mqtt-root" => parsed.protocols.mqtt_root = value,
                 "--mqtt-qos" => {
-                    args.protocols.mqtt_qos = parse(&flag, &value);
-                    assert!(args.protocols.mqtt_qos <= 2, "--mqtt-qos: 0, 1 or 2");
+                    parsed.protocols.mqtt_qos = parse_value(&flag, &value)?;
+                    if parsed.protocols.mqtt_qos > 2 {
+                        return Err("--mqtt-qos: 0, 1 or 2".to_string());
+                    }
                 }
-                "--cell-node" => {
-                    args.cell_node =
-                        Some(value.parse().unwrap_or_else(|e: String| panic!("{e}")));
-                }
-                "--node" => args
-                    .nodes
-                    .push(value.parse().unwrap_or_else(|e: String| panic!("{e}"))),
+                "--cell-node" => parsed.cell_node = Some(value.parse()?),
+                "--node" => parsed.nodes.push(value.parse()?),
                 "--frames" => {
-                    args.frames =
-                        value.split(',').map(|h| parse(&flag, h.trim())).collect();
+                    let hours = value.split(',').map(|h| parse_value(&flag, h.trim()));
+                    parsed.frames = hours.collect::<Result<_, _>>()?;
                 }
                 "--size" => {
                     let (cols, rows) = value
                         .split_once('x')
-                        .unwrap_or_else(|| panic!("{flag} needs COLSxROWS"));
-                    args.size = (parse(&flag, cols), parse(&flag, rows));
+                        .ok_or_else(|| format!("{flag} needs COLSxROWS"))?;
+                    parsed.size =
+                        (parse_value(&flag, cols)?, parse_value(&flag, rows)?);
                 }
-                _ => panic!("unknown option {flag}"),
+                _ => return Err(format!("unknown option {flag}")),
             }
         }
-        args
+        Ok(parsed)
+    }
+
+    /// The field a switch (an option without a value) turns on, if `flag`
+    /// is one.
+    fn switch(&mut self, flag: &str) -> Option<&mut bool> {
+        match flag {
+            "--serve" => Some(&mut self.serve),
+            "--report" => Some(&mut self.report),
+            "--print-register-map" => Some(&mut self.print_register_map),
+            "--shadow" => Some(&mut self.shadow),
+            "--physical" => Some(&mut self.physical),
+            _ => None,
+        }
     }
 
     /// Loads the chosen plant from its files (Volume 2, Chapter 1).
@@ -374,10 +388,10 @@ pub fn exit_on_failure(errors: Res<LoadErrors>, mut exit: MessageWriter<AppExit>
     exit.write(AppExit::error());
 }
 
-fn parse<T: std::str::FromStr>(flag: &str, value: &str) -> T {
+fn parse_value<T: FromStr>(flag: &str, value: &str) -> Result<T, String> {
     value
         .parse()
-        .unwrap_or_else(|_| panic!("invalid value for {flag}: {value}"))
+        .map_err(|_| format!("invalid value for {flag}: {value}"))
 }
 
 // ANCHOR: tote_report
@@ -574,4 +588,171 @@ pub fn history_csv(history: &KpiHistory) -> String {
         );
     }
     csv
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    use super::*;
+    use crate::in_the_loop::CellNodeLink;
+    use crate::nodes::NodeLink;
+
+    fn parse(command_line: &str) -> Result<Args, String> {
+        Args::parse(command_line.split_whitespace().map(String::from), 60.0)
+    }
+
+    #[test]
+    fn without_options_the_defaults_apply() {
+        let args = parse("").unwrap();
+        assert_eq!(args.plant, "line1");
+        assert_eq!((args.seed, args.hours, args.speed), (None, 8.0, 60.0));
+        assert_eq!(
+            (args.warmup_hours, args.size, args.branches),
+            (2.0, (88, 24), 0)
+        );
+        assert_eq!(args.csv, PathBuf::from("twin2_kpis.csv"));
+        assert_eq!(args.view, "belt");
+        assert!(!(args.serve || args.report || args.shadow || args.physical));
+        assert!(!args.print_register_map && !args.protocols.any());
+        assert!(args.frames.is_empty() && args.nodes.is_empty());
+        assert_eq!(args.protocols.mqtt_root, "twin");
+    }
+
+    #[test]
+    fn switches_take_no_value_and_options_take_one() {
+        let args = parse(
+            "--serve --plant line1-plc --seed 7 --report --hours 0.5 --shadow \
+             --physical --view cell --obstacle-at 12 --print-register-map",
+        )
+        .unwrap();
+        assert!(args.serve && args.report && args.shadow && args.physical);
+        assert!(args.print_register_map);
+        assert_eq!(args.plant, "line1-plc");
+        assert_eq!((args.seed, args.hours), (Some(7), 0.5));
+        assert_eq!(args.view, "cell");
+        assert_eq!(args.obstacle_at_min, Some(12.0));
+        let scenarios = args.scenarios();
+        assert_eq!(
+            (scenarios.plant.as_str(), scenarios.seed),
+            ("line1-plc", Some(7))
+        );
+    }
+
+    #[test]
+    fn files_frames_and_sizes_are_parsed() {
+        let args = parse(
+            "--csv k.csv --scenario a.scn.ron --save b.scn.ron --branches 4 \
+             --record-signals r.mcap --replay-signals p.csv --frames 1,2.5,8 \
+             --size 120x40 --inspect Mill --warmup-hours 0 --speed 1",
+        )
+        .unwrap();
+        assert_eq!(args.csv, PathBuf::from("k.csv"));
+        assert_eq!(args.scenario, Some(PathBuf::from("a.scn.ron")));
+        assert_eq!(args.save, Some(PathBuf::from("b.scn.ron")));
+        assert_eq!(args.branches, 4);
+        assert_eq!(args.record_signals, Some(PathBuf::from("r.mcap")));
+        assert_eq!(args.replay_signals, Some(PathBuf::from("p.csv")));
+        assert_eq!(args.frames, [1.0, 2.5, 8.0]);
+        assert_eq!(args.size, (120, 40));
+        assert_eq!(args.inspect.as_deref(), Some("Mill"));
+        assert_eq!((args.warmup_hours, args.speed), (0.0, 1.0));
+    }
+
+    #[test]
+    fn protocol_and_node_options_are_parsed() {
+        let args = parse(
+            "--opcua 127.0.0.1:4840 --modbus 0.0.0.0:5020 --modbus-watchdog 2 \
+             --hold 0.5 --watchdog-hold cell.arm,cell.quill --mqtt broker:1883 \
+             --mqtt-root plant --mqtt-qos 1 --node mill@sim --node saw@usb \
+             --cell-node pty:/tmp/cell",
+        )
+        .unwrap();
+        let protocols = &args.protocols;
+        assert!(protocols.any());
+        assert_eq!(protocols.opcua, Some("127.0.0.1:4840".parse().unwrap()));
+        assert_eq!(protocols.modbus, Some("0.0.0.0:5020".parse().unwrap()));
+        assert_eq!(
+            (protocols.modbus_watchdog_s, protocols.hold_s),
+            (Some(2.0), Some(0.5))
+        );
+        let hold: HashSet<String> = ["cell.arm", "cell.quill"].map(String::from).into();
+        assert_eq!(protocols.watchdog_hold, hold);
+        assert_eq!(protocols.mqtt.as_deref(), Some("broker:1883"));
+        assert_eq!(
+            (protocols.mqtt_root.as_str(), protocols.mqtt_qos),
+            ("plant", 1)
+        );
+        let links: Vec<_> = args
+            .nodes
+            .iter()
+            .map(|n| (n.name.as_str(), &n.link))
+            .collect();
+        assert_eq!(links, [("mill", &NodeLink::Sim), ("saw", &NodeLink::Usb)]);
+        assert_eq!(args.cell_node, Some(CellNodeLink::Pty("/tmp/cell".into())));
+    }
+
+    #[test]
+    fn invalid_options_are_reported() {
+        let error = |command_line: &str| parse(command_line).unwrap_err();
+        assert_eq!(error("--seed"), "--seed needs a value");
+        assert_eq!(error("--hours eight"), "invalid value for --hours: eight");
+        assert_eq!(error("--fast 1"), "unknown option --fast");
+        assert_eq!(error("--mqtt-qos 3"), "--mqtt-qos: 0, 1 or 2");
+        assert_eq!(error("--size 80"), "--size needs COLSxROWS");
+        assert_eq!(error("--size 80xmany"), "invalid value for --size: many");
+        assert_eq!(error("--frames 1,x"), "invalid value for --frames: x");
+        assert_eq!(
+            error("--opcua localhost"),
+            "invalid value for --opcua: localhost"
+        );
+        assert!(error("--node mill").starts_with("--node mill: NAME@serial:PATH"));
+        assert!(error("--cell-node wifi").starts_with("--cell-node wifi: serial:PATH"));
+    }
+
+    #[test]
+    fn summary_gives_mean_sample_deviation_and_range() {
+        let (mean, sd, min, max) = summary(&[2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]);
+        assert_eq!((mean, min, max), (5.0, 2.0, 9.0));
+        assert!((sd - (32.0f64 / 7.0).sqrt()).abs() < 1e-12);
+        // One value: no spread, rather than a division by zero.
+        assert_eq!(summary(&[3.5]), (3.5, 0.0, 3.5, 3.5));
+    }
+
+    #[test]
+    fn history_csv_has_a_header_and_one_line_per_hour() {
+        let history = KpiHistory {
+            hours: vec![HourlyKpis {
+                hour: 1,
+                good_in_hour: 52,
+                scrapped_in_hour: 2,
+                wip: 12,
+                throughput_per_hour: 52.0,
+                avg_lead_time_min: 13.456,
+                line_oee: 0.61234,
+            }],
+        };
+        assert_eq!(
+            history_csv(&history),
+            "hour,good_in_hour,scrapped_in_hour,wip,throughput_per_hour,\
+             avg_lead_time_min,line_oee\n1,52,2,12,52.00,13.46,0.6123\n"
+        );
+    }
+
+    #[test]
+    fn a_scenario_is_described_in_one_line() {
+        let info = ScenarioInfo {
+            format: 2,
+            name: "before lunch".to_string(),
+            note: String::new(),
+            line: "Line 1".to_string(),
+            structure: "abc".to_string(),
+            run: 3,
+            run_time_s: 5400.0,
+        };
+        assert_eq!(
+            describe_scenario(Path::new("s.scn.ron"), &info),
+            "Scenario s.scn.ron: \"before lunch\", run 3 at 1.5 h, format 2"
+        );
+    }
 }

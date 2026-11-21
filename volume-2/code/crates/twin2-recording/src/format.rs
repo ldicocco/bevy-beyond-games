@@ -514,4 +514,88 @@ mod tests {
         let csv = String::from_utf8(tag_map_csv(&again).unwrap()).unwrap();
         assert_eq!(twin2_signals::tags::parse_tag_rows(&csv).unwrap(), rows);
     }
+
+    #[test]
+    fn every_command_and_link_state_survives_its_text() {
+        let failures = [
+            Failure::Rejected,
+            Failure::Disconnected,
+            Failure::ReadOnly,
+            Failure::Replay,
+        ];
+        let states = [
+            CommandState::Idle,
+            CommandState::Pending,
+            CommandState::Sent,
+            CommandState::Acknowledged,
+            CommandState::Confirmed,
+            CommandState::TimedOut,
+        ]
+        .into_iter()
+        .chain(failures.map(CommandState::Failed));
+        for state in states {
+            assert_eq!(State(state).to_string().parse::<State>(), Ok(State(state)));
+        }
+        for state in [
+            LinkState::Connecting,
+            LinkState::Connected,
+            LinkState::Reconnecting,
+            LinkState::Lost,
+        ] {
+            assert_eq!(Link(state).to_string().parse::<Link>(), Ok(Link(state)));
+        }
+        assert!("done".parse::<State>().is_err());
+        assert!("connected".parse::<Link>().is_err());
+    }
+
+    #[test]
+    fn a_command_without_a_value_is_null() {
+        let event = CommandEvent {
+            tag: "oven.heater".into(),
+            value: None,
+            seq: 3,
+            from: State(CommandState::Sent),
+            to: State(CommandState::Failed(Failure::Disconnected)),
+            at_s: 2.5,
+        };
+        let json = serde_json::to_string(&event).unwrap();
+        assert_eq!(
+            json,
+            r#"{"tag":"oven.heater","value":null,"seq":3,"from":"sent","to":"failed (Disconnected)","at_s":2.5}"#
+        );
+        assert_eq!(serde_json::from_str::<CommandEvent>(&json).unwrap(), event);
+        let unknown = json.replace("sent", "posted");
+        assert!(serde_json::from_str::<CommandEvent>(&unknown).is_err());
+    }
+
+    #[test]
+    fn a_signal_channel_survives_its_metadata() {
+        for (kind, value, unit) in [
+            (SignalKind::Sensor, ValueKind::Number, "degC"),
+            (SignalKind::Actuator, ValueKind::Bool, "bool"),
+        ] {
+            let channel = SignalChannel {
+                tag: "cell.oven_temp".into(),
+                kind,
+                value,
+                unit: unit.into(),
+                address: "ir:1".into(),
+                source: "oven-io".into(),
+                source_kind: "device".into(),
+            };
+            assert_eq!(channel.topic(), "/signals/cell/oven_temp");
+            let metadata = channel.metadata();
+            assert_eq!(SignalChannel::from_metadata(&metadata), Some(channel));
+        }
+        // An event channel's metadata is empty: no signal.
+        assert_eq!(SignalChannel::from_metadata(&BTreeMap::new()), None);
+    }
+
+    #[test]
+    fn times_are_whole_nanoseconds_from_zero_on() {
+        assert_eq!(to_nanos(1.5), 1_500_000_000);
+        assert_eq!(to_nanos(0.1 + 0.2), 300_000_000);
+        assert_eq!(to_nanos(-3.0), 0);
+        assert_eq!(to_seconds(2_250_000_000), 2.25);
+    }
 }

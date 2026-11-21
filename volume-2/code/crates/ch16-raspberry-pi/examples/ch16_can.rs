@@ -67,7 +67,7 @@ mod bus {
 
     impl Args {
         pub fn from_env() -> Self {
-            let mut args = Args {
+            let mut args = Self {
                 interface: "can0".into(),
                 tags: None,
                 simulate_drive: false,
@@ -137,11 +137,10 @@ mod bus {
             }
         }
         let socket = open(&args.interface, &tags)?;
-        let ids: Vec<String> = tags
+        let mut listed: Vec<String> = tags
             .iter()
             .map(|t| format!("{:#x}", t.address.id))
             .collect();
-        let mut listed = ids.clone();
         listed.dedup();
         println!("{}: listening for {}", args.interface, listed.join(", "));
         let drive = args

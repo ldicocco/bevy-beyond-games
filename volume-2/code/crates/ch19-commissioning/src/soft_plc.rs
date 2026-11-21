@@ -64,6 +64,7 @@ pub struct SoftPlc {
 }
 
 impl SoftPlc {
+    /// Starts the PLC against the twin's Modbus server at `twin`.
     pub fn start(twin: SocketAddr, timing: PlcTiming) -> Self {
         let shared = Arc::new(Shared::default());
         let plc = shared.clone();
@@ -80,6 +81,7 @@ impl SoftPlc {
         }
     }
 
+    /// The program's state, as the PLC last saw it.
     pub fn state(&self) -> PlcState {
         lock(&self.shared.state).clone()
     }

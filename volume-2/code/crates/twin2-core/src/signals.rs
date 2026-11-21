@@ -378,23 +378,18 @@ fn sync_signals(
         let rows = station_signals(tag_map.as_deref(), station.index, name, infeed);
         let mut ids = SignalIds::default();
         for signal in rows {
-            let suffix = signal
-                .tag
-                .rsplit('.')
-                .next()
-                .unwrap_or_default()
-                .to_string();
+            let suffix = signal.tag.rsplit('.').next().unwrap_or_default();
             let mount = match (suffix.starts_with("infeed_"), infeed) {
                 (true, Some(conveyor)) => conveyor,
                 _ => entity,
             };
             let id = spawn_signal(&mut commands, &signal, mount, sources.simulation);
-            let process = ProcessValue::for_suffix(&suffix);
+            let process = ProcessValue::for_suffix(suffix);
             let initial =
                 process.map_or(signal.value.zero(), |p| Value::Number(p.initial()));
             let imperfect =
                 process.map_or(Imperfections::IDEAL, ProcessValue::imperfections);
-            let modeled = process.is_some() || ids.place(&suffix, id);
+            let modeled = process.is_some() || ids.place(suffix, id);
             if modeled {
                 let sim = simulated(config.seed, &signal.tag, initial, imperfect);
                 commands.entity(id).insert(sim);
@@ -524,8 +519,8 @@ fn despawn_signals(
         station.service,
     ];
     let infeed = infeed
-        .map(|i| vec![i.arrived, i.full, i.count])
-        .unwrap_or_default();
+        .into_iter()
+        .flat_map(|i| [i.arrived, i.full, i.count]);
     for entity in standard
         .into_iter()
         .chain(station.others.iter().copied())
@@ -681,8 +676,10 @@ fn builtin_program(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use bevy::ecs::system::RunSystemOnce;
     use twin2_signals::tags::parse_tag_rows;
+
+    use super::*;
 
     const HEADER: &str = "tag,station,kind,unit,address,scale,offset,period_s,timeout_s,deadband,low,high\n";
 
@@ -714,5 +711,103 @@ mod tests {
         .unwrap();
         let problems = twin_tag_map(&LineConfig::default(), &rows).unwrap_err();
         assert_eq!(problems.0.len(), 3, "{problems}");
+    }
+
+    #[test]
+    fn tags_are_named_and_addressed_in_blocks_per_station() {
+        assert_eq!(station_prefix(" Final Wash "), "final_wash");
+        let rows = standard_rows(2, "Drill", true);
+        let row = |suffix: &str| {
+            let tag = format!("drill.{suffix}");
+            let row = rows.iter().find(|r| r.tag == tag).unwrap();
+            (row.address.as_str(), row.kind, row.timeout_s)
+        };
+        assert_eq!(
+            row(suffix::PART_PRESENT),
+            ("di:16", SignalKind::Sensor, None)
+        );
+        assert_eq!(
+            row(suffix::INFEED_FULL),
+            ("di:22", SignalKind::Sensor, None)
+        );
+        assert_eq!(row(suffix::GOOD_COUNT).0, "ir:8:u32");
+        assert_eq!(row(suffix::INFEED_COUNT).0, "ir:10");
+        assert_eq!(
+            row(suffix::LOAD),
+            ("coil:4", SignalKind::Actuator, Some(5.0))
+        );
+        assert_eq!(row(suffix::SERVICE).0, "coil:5");
+        assert!(rows.iter().all(|r| r.station == "Drill"));
+        // The first station has no infeed, and no infeed signals.
+        assert_eq!((rows.len(), standard_rows(0, "Saw", false).len()), (11, 8));
+    }
+
+    #[test]
+    fn external_stations_decide_by_their_actuators() {
+        let mut world = World::new();
+        let actuator =
+            |world: &mut World, on: bool| world.spawn(Actuation(Value::Bool(on))).id();
+        let (load, service) = (actuator(&mut world, true), actuator(&mut world, false));
+        let other = world.spawn_empty().id();
+        let station = world
+            .spawn(StationSignals {
+                part_present: other,
+                busy: other,
+                blocked: other,
+                fault: other,
+                maintenance: other,
+                good_count: other,
+                load,
+                service,
+                others: Vec::new(),
+            })
+            .id();
+        let part = |serial| WaitingPart {
+            serial,
+            released_s: 0.0,
+            arrived_s: 10.0,
+            due_s: f64::INFINITY,
+            work_s: 40.0,
+        };
+        let dispatch = |station, waiting| Dispatch {
+            station,
+            station_name: "Mill".to_string(),
+            now_s: 20.0,
+            waiting,
+        };
+        let mut ask_dispatch = |question| {
+            world
+                .run_system_once_with(dispatch_over_signals, question)
+                .unwrap()
+        };
+        // `load` on: the part that arrived first; nothing waiting: wait.
+        let decision = ask_dispatch(dispatch(station, vec![part(7), part(3)]));
+        assert_eq!(decision, DispatchDecision::Take(7));
+        assert_eq!(
+            ask_dispatch(dispatch(station, Vec::new())),
+            DispatchDecision::Wait
+        );
+        // A station without signals waits.
+        assert_eq!(
+            ask_dispatch(dispatch(other, vec![part(1)])),
+            DispatchDecision::Wait
+        );
+        let service_question = Service {
+            station,
+            station_name: "Mill".to_string(),
+            now_s: 3600.0,
+            hours_since_service: 1.0,
+            service_min: 30.0,
+        };
+        let decide = |world: &mut World| {
+            world
+                .run_system_once_with(service_over_signals, service_question.clone())
+                .unwrap()
+        };
+        assert_eq!(decide(&mut world), ServiceDecision::Continue);
+        world
+            .entity_mut(service)
+            .insert(Actuation(Value::Bool(true)));
+        assert_eq!(decide(&mut world), ServiceDecision::Service);
     }
 }

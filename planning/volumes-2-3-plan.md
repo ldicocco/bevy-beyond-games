@@ -2288,6 +2288,81 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 21 November 2026: Volume 2's code reviewed for idiomatic Rust, and tests added
+
+The same review as Volume 1's (the entry below), asked for by the author right after it:
+idiomatic Rust and tests, every program's output and screenshot unchanged.
+
+- **Scope:** the 32 crates of `volume-2/code`. The firmware (`code/firmware/`) was left
+  out: it builds only with Espressif's pinned toolchain, and its committed images feed
+  Chapters 14's and 19's emulated outputs. Library crates kept their public APIs (other
+  crates and the text use them); Volume 3's exported release `volume-2-twin-0.1.0`,
+  which Volume 3 and *decisions-in-the-loop* build on, is untouched.
+- **Method:** two baselines of all 85 programs (the second run's black screenshots, from
+  a sleeping display, were taken again; the capture now keeps the display awake with
+  `caffeinate -d -u`), then eight reviews in parallel over disjoint slices (Chapters
+  1–4, 5–9, 10–13, 14–17, 18–19 with `twin2-core`, `-messages` and `-edge`; physics,
+  scenarios and control; protocols, I/O and signals; app, view and recording).
+- **Idioms applied** (most outside the anchors): `Self`; `f64::from` for lossless casts;
+  `if`/`else` for `match` on a `bool` (Chapters 9, 17, 13's `twin2-app`); one function
+  for three copies of a closure (Chapter 18's `robot_config`); `chunk_by` runs instead of
+  index loops in the signal plots (Chapter 6's `plot`, Chapter 14's panel, `twin2-viz`);
+  `VecDeque::pop_front_if` (Chapter 17's reader); the `entry` API (Chapter 17's
+  `spawn_replay`); `Default` derives; `Display` instead of helper functions; `&str` for
+  `&String`; a derived `Clone` for a hand-written one; duplicated helpers merged
+  (`has_loaded_context`, `place_name`, `station_name`, `hour_rows`, `strip_prefixes`);
+  named fields for tuple structs; doc comments on undocumented public items.
+  `twin2-app` and `twin2-headless` report a bad option with a message and status 2
+  instead of panicking, like Volume 1's twin. Measured code (Chapter 4's rule cost,
+  Chapter 7's clocks, Chapter 10's comparisons, Chapter 12's fleet, Chapter 16's bench,
+  Chapter 19's soft PLC) is unchanged.
+- **Bugs found and fixed** (none reaches a program's output): a boxed replay reader
+  (`Box<dyn ReplayReader>`) did not forward `failure`, so `twin2-app --replay-signals`
+  never said why a damaged recording stopped early, as Chapter 17 says it does;
+  `CanAddress::parse` accepted anything after the byte order (`can:0x181:0:u8:be:junk`;
+  Chapter 16's listing keeps its length); the message for a recording file without an
+  extension put "without an extension" in backticks; a Rune rule's budget message
+  reached the rule log with a trailing newline (`BevyError`'s `Display`), in
+  `twin2-control` and Chapter 4's host (one printed line). Each has a test.
+- **Text changed:** Chapter 5's test run (9 tests) and its sentence; Chapter 20's table
+  of lines (every twin crate recounted the way the chapter counts, the firmware rows
+  unchanged), "41,897 lines and 326 tests" (was 38,376 and 186; the counts had been left
+  for the revision after the cutoff on 18 November) and "about 42,000"; Volume 3, Chapter
+  16 now ties its "about 38,000 lines" to the release `volume-2-twin-0.1.0` it builds on.
+  Printed listings changed, by the idioms above, in Chapters 1, 3–6, 9, 13 and 16–18.
+- **Tests:** `#[test]` functions in the crates went from 289 to 586, the twin's from 186
+  to 326; `cargo test` runs 591, all passing (9 ignored, as before), in the 35 packages
+  of the workspace's metadata (with the firmware's logic crates). `twin2-viz`, `ch07`, `ch08` and `ch09` had none. They cover
+  parsers and their refusals, migrations, the structure hash, statistics, the rule hosts'
+  budgets and sandboxes, the built-in rules, the sorter's and SCARA cell's state machines,
+  kinematics and trapezoid profiles, A* routing, reservations and deadlocks, the signal
+  layer (quantization, freezing, faults, deadbands, replay), Modbus and OPC UA mappings,
+  the wire format shared with the firmware, MCAP write and read, CDR attachments, the
+  TCP cable proxy, option parsing, and the committed node image booting in esp32sim
+  (skipped without the ROM). Tests in example files run under plain `cargo test`:
+  `test = true` for Chapter 5's two and Chapter 6's one example (as Chapter 15 already
+  did), and a `tests/sparkplug.rs` that includes Chapter 13's example modules.
+- **Checks:** all 85 programs captured again and compared with both baselines: every
+  simulated number identical (the remaining differences are wall times, cost columns,
+  real-time logs and the `.rrd` size of `ch17_rerun`, which varies between unchanged
+  runs by about 1 KiB); every screenshot within the baselines' variation
+  (`ch06_signal_panel` differed once, then twice matched pixel for pixel). `cargo test`
+  for all 35 packages (`ch14-esp32` in release); clippy per package, 13 warnings, all
+  `type_complexity` and `too_many_arguments` on systems; `cargo fmt --check`;
+  `build_book.py check` (74 files) and `all` for Volumes 2 and 3. Chapter 16's Linux-only
+  code was checked by cross-compiling it for `aarch64-unknown-linux-gnu`.
+- **For the author:** `ch19_soft_plc`'s 100 ms row without a hold is not reproducible
+  (it finished in one baseline, stopped at 24.5 s in the other and at 8.9 s in a third
+  run), while Chapter 19 prints "stopped at 54.2 s"; the chapter's argument rests on the
+  rows with a hold. `twin2_messages::topics::parse` relies on reserved names never being
+  node or point names (as its docs require). Cargo reports `bevy_asset_loader` (ch01),
+  `sparkplug-rs` and `twin2-app` (ch13) and `ros2-client` (ch18) as unused library
+  dependencies, used only by examples: moving them to dev-dependencies would change
+  printed manifests. Printed lines over 88 columns remain inside `select!` bodies in
+  `twin2-protocols` (rustfmt does not format them). `let _ = writeln!` in `twin2-app`'s
+  reports and the panicking option parsers of `twin2-calibrate` and `twin2-compare` were
+  left.
+
 ### 21 November 2026: Volume 1's code reviewed for idiomatic Rust, and tests added
 
 The author asked for a review of all of Volume 1's code for idiomatic Rust, with tests

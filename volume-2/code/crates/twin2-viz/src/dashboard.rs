@@ -380,3 +380,22 @@ pub(crate) fn hms(seconds: f64) -> String {
     let s = seconds.max(0.0) as u64;
     format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn simulated_seconds_read_as_hours_minutes_and_seconds() {
+        assert_eq!(hms(0.0), "00:00:00");
+        assert_eq!(hms(3725.9), "01:02:05");
+        assert_eq!(hms(30.0 * 3600.0), "30:00:00");
+        assert_eq!(hms(-5.0), "00:00:00");
+    }
+
+    #[test]
+    fn the_pause_button_toggles_the_run_state() {
+        assert_eq!(toggled(RunState::Running), RunState::Paused);
+        assert_eq!(toggled(RunState::Paused), RunState::Running);
+    }
+}

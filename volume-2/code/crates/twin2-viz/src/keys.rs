@@ -8,6 +8,8 @@ use twin2_core::prelude::*;
 use crate::dashboard::toggled;
 use crate::selection::SelectedStation;
 
+/// Space pauses, S saves and L loads a scenario, Escape deselects; an
+/// application that maps its own input leaves this plugin out.
 pub struct TwinKeysPlugin;
 
 impl Plugin for TwinKeysPlugin {

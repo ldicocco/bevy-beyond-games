@@ -163,27 +163,27 @@ pub enum ScenarioError {
 impl fmt::Display for ScenarioError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ScenarioError::Unreadable(error) => write!(f, "not a world file: {error}"),
-            ScenarioError::NoHeader => {
+            Self::Unreadable(error) => write!(f, "not a world file: {error}"),
+            Self::NoHeader => {
                 write!(f, "a world file, but not a scenario: no header")
             }
-            ScenarioError::Newer { found } => write!(
+            Self::Newer { found } => write!(
                 f,
                 "saved by a newer program (format {found}); \
                  this one reads formats {OLDEST_FORMAT} to {FORMAT}"
             ),
-            ScenarioError::TooOld { found } => write!(
+            Self::TooOld { found } => write!(
                 f,
                 "format {found} is no longer supported; \
                  this program reads formats {OLDEST_FORMAT} to {FORMAT}"
             ),
-            ScenarioError::Configuration { saved, current } => {
+            Self::Configuration { saved, current } => {
                 write!(f, "saved under configuration {saved}, not {current}")
             }
-            ScenarioError::Migration { to, problem } => {
+            Self::Migration { to, problem } => {
                 write!(f, "cannot upgrade to format {to}: {problem}")
             }
-            ScenarioError::State(error) => write!(f, "the state does not fit: {error}"),
+            Self::State(error) => write!(f, "the state does not fit: {error}"),
         }
     }
 }
@@ -265,3 +265,137 @@ pub fn load_scenario(
     Ok(info)
 }
 // ANCHOR_END: load
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::line::{build_app, demo_setup};
+
+    fn fixture_text(format: u32) -> String {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("assets/scenarios/demo-line-format{format}.scn.ron"));
+        std::fs::read_to_string(path).unwrap()
+    }
+
+    fn document(text: &str) -> Document {
+        ron::from_str(text).unwrap()
+    }
+
+    /// The `line::LineCounters` of the line entity, as a RON value.
+    fn counters_on_the_line(document: &Document) -> ron::Value {
+        let line = document
+            .entities
+            .values()
+            .find(|entity| entity.components.contains_key("line::Line"))
+            .unwrap();
+        line.components["line::LineCounters"].into_rust().unwrap()
+    }
+
+    /// Writes `text` into a scratch file and reads it as a scenario.
+    fn read_text(name: &str, text: &str) -> Result<ScenarioInfo, ScenarioError> {
+        let dir = std::env::temp_dir().join("ch03_scenarios_unit_tests");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(format!("{name}.scn.ron"));
+        std::fs::write(&path, text).unwrap();
+        let app = build_app(demo_setup());
+        read_scenario(app.world(), &path).map(|(info, _)| info)
+    }
+
+    #[test]
+    fn the_committed_files_belong_to_the_demo_configuration() {
+        // The hash has a fixed definition: if it changed, every committed
+        // scenario would be refused as one of another configuration.
+        assert_eq!(config_hash(&demo_setup()), "077d4e6511e526e4");
+        let mut other = demo_setup();
+        other.run_seed += 1;
+        assert_ne!(config_hash(&other), config_hash(&demo_setup()));
+    }
+
+    #[test]
+    fn the_migration_moves_the_counters_onto_the_line() {
+        let mut old = document(&fixture_text(1));
+        let saved: ron::Value =
+            old.resources["line::LineCounters"].into_rust().unwrap();
+        MIGRATIONS[0](&mut old).unwrap();
+        assert!(!old.resources.contains_key("line::LineCounters"));
+        assert_eq!(counters_on_the_line(&old), saved);
+        // The file of format 2 was saved from the same run: same counters.
+        assert_eq!(counters_on_the_line(&document(&fixture_text(2))), saved);
+    }
+
+    #[test]
+    fn a_migration_says_what_it_misses() {
+        let mut empty = document("(resources: {}, entities: {})");
+        assert_eq!(
+            counters_onto_the_line(&mut empty),
+            Err("no `line::LineCounters` resource".to_string())
+        );
+        let mut no_line = document(&fixture_text(1));
+        no_line
+            .entities
+            .retain(|_, entity| !entity.components.contains_key("line::Line"));
+        assert_eq!(
+            counters_onto_the_line(&mut no_line),
+            Err("no entity with `line::Line`".to_string())
+        );
+    }
+
+    #[test]
+    fn files_that_are_not_scenarios_are_refused() {
+        let error = read_text("not-ron", "line: [1, 2").unwrap_err();
+        assert!(matches!(error, ScenarioError::Unreadable(_)), "{error}");
+        let missing = Path::new("no/such/file.scn.ron");
+        let app = build_app(demo_setup());
+        let error = read_scenario(app.world(), missing).map(|_| ()).unwrap_err();
+        assert!(matches!(error, ScenarioError::Unreadable(_)), "{error}");
+        let error =
+            read_text("no-header", "(resources: {}, entities: {})").unwrap_err();
+        assert_eq!(error, ScenarioError::NoHeader);
+        let broken_header = fixture_text(FORMAT).replace("saved_at_s:", "saved_at:");
+        let error = read_text("broken-header", &broken_header).unwrap_err();
+        assert!(matches!(error, ScenarioError::Unreadable(_)), "{error}");
+    }
+
+    #[test]
+    fn formats_older_than_the_oldest_are_refused() {
+        let text = fixture_text(1).replace("format: 1,", "format: 0,");
+        let error = read_text("format-0", &text).unwrap_err();
+        assert_eq!(error, ScenarioError::TooOld { found: 0 });
+        assert_eq!(
+            error.to_string(),
+            "format 0 is no longer supported; this program reads formats 1 to 2"
+        );
+    }
+
+    #[test]
+    fn a_failed_migration_names_the_format_it_was_going_to() {
+        let text = fixture_text(1);
+        let start = text.find("    \"line::LineCounters\"").unwrap();
+        let end = start + text[start..].find("),\n").unwrap() + 3;
+        let without_counters = format!("{}{}", &text[..start], &text[end..]);
+        let error = read_text("format-1-no-counters", &without_counters).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "cannot upgrade to format 2: no `line::LineCounters` resource"
+        );
+    }
+
+    #[test]
+    fn an_upgraded_header_keeps_what_the_file_said() {
+        let info = read_text("format-1", &fixture_text(1)).unwrap();
+        assert_eq!(info.format, 1);
+        assert_eq!(info.config_hash, "077d4e6511e526e4");
+        assert_eq!(info.saved_at_s, 7200.0);
+    }
+
+    #[test]
+    fn a_configuration_is_named_with_the_first_digits_of_its_hash() {
+        let text = fixture_text(FORMAT).replace("077d4e6511e526e4", "0123456789abcdef");
+        let error = read_text("other-hash", &text).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "saved under configuration `demo line` (01234567), not `demo line` \
+             (077d4e65)"
+        );
+    }
+}

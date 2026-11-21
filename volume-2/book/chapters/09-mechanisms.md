@@ -719,12 +719,11 @@ fn control_sorter(
         Sort::Fault => operator.reset.then(|| {
             operator.reset = false;
             pusher.set(Value::Bool(false));
-            match is(signals.at_stop, false) {
-                true => {
-                    stop.set(Value::Bool(true));
-                    Sort::Raise
-                }
-                false => Sort::Return,
+            if is(signals.at_stop, false) {
+                stop.set(Value::Bool(true));
+                Sort::Raise
+            } else {
+                Sort::Return
             }
         }),
     };
@@ -1130,17 +1129,18 @@ pub fn move_to(&mut self, to: [f32; 2]) {
             acceleration = acceleration.min(self.acceleration[axis] / distance);
         }
     }
-    let profile = match speed.is_finite() {
-        true => Trapezoid {
+    let profile = if speed.is_finite() {
+        Trapezoid {
             distance: 1.0,
             speed,
             acceleration,
-        },
-        false => Trapezoid {
+        }
+    } else {
+        Trapezoid {
             distance: 0.0,
             speed: 1.0,
             acceleration: 1.0,
-        },
+        }
     };
     self.path = Some(ScaraPath {
         from,
@@ -1584,8 +1584,8 @@ let spec = CellSpec {
     arm: cell_arm(Vec3::ZERO, facing(), part_top),
     pick: Vec3::new(pick_x, part_top, 0.0),
     place: Vec3::new(0.0, part_top, REACH),
-    pick_barrier: ids[1],
-    place_barrier: ids[2],
+    pick_barrier,
+    place_barrier,
 };
 let (cell, _) = spawn_cell(&mut commands, &spec, source, RUN_SEED);
 commands.insert_resource(ScaraCell(cell));

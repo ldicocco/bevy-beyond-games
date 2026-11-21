@@ -527,17 +527,18 @@ impl Scara {
                 acceleration = acceleration.min(self.acceleration[axis] / distance);
             }
         }
-        let profile = match speed.is_finite() {
-            true => Trapezoid {
+        let profile = if speed.is_finite() {
+            Trapezoid {
                 distance: 1.0,
                 speed,
                 acceleration,
-            },
-            false => Trapezoid {
+            }
+        } else {
+            Trapezoid {
                 distance: 0.0,
                 speed: 1.0,
                 acceleration: 1.0,
-            },
+            }
         };
         self.path = Some(ScaraPath {
             from,

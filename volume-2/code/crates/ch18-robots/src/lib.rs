@@ -30,6 +30,7 @@ use twin2_signals::tags::parse_tag_rows;
 /// The arm's tag map: its addresses are key expressions.
 pub const ARM_TAGS: &str = include_str!("../assets/arm.tags.csv");
 
+/// The arm's tag map, parsed and checked.
 pub fn arm_tag_map() -> TagMap {
     let rows = parse_tag_rows(ARM_TAGS).expect("arm.tags.csv parses");
     TagMap::new(&rows).expect("arm.tags.csv passes the checks")

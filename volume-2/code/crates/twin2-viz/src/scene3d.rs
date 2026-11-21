@@ -392,3 +392,59 @@ pub(crate) fn place_parts(
     }
 }
 // ANCHOR_END: place_parts
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_status_has_the_material_of_its_color() {
+        let mut world = World::new();
+        world.init_resource::<Assets<StandardMaterial>>();
+        world.init_resource::<Assets<Mesh>>();
+        let assets = VizAssets::from_world(&mut world);
+        let materials = world.resource::<Assets<StandardMaterial>>();
+        for status in [
+            StationStatus::Starved,
+            StationStatus::Working,
+            StationStatus::Blocked,
+            StationStatus::Down,
+            StationStatus::Maintenance,
+        ] {
+            let material = materials.get(&assets.status_material(status)).unwrap();
+            assert_eq!(material.base_color, status_color(status), "{status:?}");
+        }
+        // Without a `PartLook`, parts are half-meter cubes.
+        assert_eq!(*world.resource::<PartLook>(), PartLook::default());
+    }
+
+    #[test]
+    fn a_box_stands_on_the_floor_at_its_stations_size() {
+        let size = Vec3::new(2.6, 1.8, 2.0);
+        let transform = box_transform(size);
+        assert_eq!(transform.translation, Vec3::new(0.0, 0.9, 0.0));
+        assert_eq!(transform.scale, size);
+    }
+
+    #[test]
+    fn a_belt_spans_its_path_between_two_stations() {
+        let size = Vec3::new(2.6, 1.8, 2.6);
+        let from = Placement {
+            floor: Vec3::new(-7.0, 0.0, 0.0),
+            size,
+        };
+        let to = Placement {
+            floor: Vec3::new(0.0, 0.0, 3.0),
+            size,
+        };
+        let path = belt_path(&from, &to);
+        let transform = belt_transform(&from, &to);
+        // The mesh's ends, half a meter either side of its center along
+        // its local `z`, land on the path's ends, just below the surface.
+        let below = Vec3::Y * BELT_THICKNESS / 2.0;
+        let ends =
+            [Vec3::Z * 0.5, Vec3::NEG_Z * 0.5].map(|z| transform.transform_point(z));
+        assert!(ends[0].distance(path.start - below) < 1e-4, "{ends:?}");
+        assert!(ends[1].distance(path.end - below) < 1e-4, "{ends:?}");
+    }
+}

@@ -113,20 +113,20 @@ impl Moment {
     /// Whether the cell is at this moment.
     pub fn now(self, cell: &CellState) -> bool {
         match self {
-            Moment::AtPick => {
+            Self::AtPick => {
                 cell.arm == position::PICK
                     && cell.part_at_pick
                     && cell.quill
                     && !cell.quill_down
                     && !cell.vacuum_valve
             }
-            Moment::Lifting => {
+            Self::Lifting => {
                 cell.arm == position::PICK
                     && cell.vacuum
                     && !cell.quill
                     && !cell.quill_up
             }
-            Moment::Swinging => {
+            Self::Swinging => {
                 cell.arm == position::PLACE
                     && cell.arm_at == position::MOVING
                     && cell.vacuum
@@ -479,3 +479,118 @@ fn judge(case: FaultCase, seen: Seen, recovered_after_s: Option<f64>) -> Verdict
     }
 }
 // ANCHOR_END: judge
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn seen(stopped_after_s: Option<f64>, swung: bool, lost: u32) -> Seen {
+        Seen {
+            stopped_after_s,
+            swung,
+            lost,
+        }
+    }
+
+    #[test]
+    fn a_controller_that_must_stop_passes_only_if_it_stops_and_recovers() {
+        let [cup, down, ..] = SUITE;
+        let verdict = judge(cup, seen(Some(0.5), false, 0), Some(3.3));
+        assert!(verdict.passed);
+        assert_eq!(verdict.case, "the cup is torn");
+        assert_eq!(
+            verdict.detail,
+            "stood still from 0.5 s after the fault; gripped again 3.3 s after the reset"
+        );
+        let stuck = judge(down, seen(Some(0.5), false, 0), None);
+        assert!(!stuck.passed, "{stuck}");
+        assert_eq!(
+            stuck.detail,
+            "stood still from 0.5 s after the fault; did not grip again"
+        );
+        let ran_on = judge(down, seen(None, false, 0), Some(1.0));
+        assert!(!ran_on.passed);
+        assert!(ran_on.detail.starts_with("it did not stop;"));
+    }
+
+    #[test]
+    fn a_lost_part_fails_every_case() {
+        for case in SUITE {
+            let verdict = judge(case, seen(Some(1.0), false, 2), Some(1.0));
+            assert!(!verdict.passed, "{verdict}");
+            assert!(verdict.detail.starts_with("it lost 2 part(s);"));
+        }
+    }
+
+    #[test]
+    fn a_controller_that_must_wait_may_not_swing() {
+        let place = SUITE[3];
+        assert_eq!(place.expect, Expect::Waits);
+        let waited = judge(place, seen(Some(1.0), false, 0), Some(0.5));
+        assert!(waited.passed);
+        assert_eq!(
+            waited.detail,
+            "held its part and went on by itself; gripped again 0.5 s after the spot cleared"
+        );
+        assert!(!judge(place, seen(Some(1.0), false, 0), None).passed);
+        let swung = judge(place, seen(None, true, 0), Some(0.5));
+        assert!(!swung.passed);
+        assert_eq!(swung.detail, "it swung to an occupied spot");
+        // Nothing falls: whatever the controller did.
+        assert!(judge(SUITE[4], seen(None, true, 0), None).passed);
+    }
+
+    #[test]
+    fn a_verdict_shows_in_two_lines() {
+        let verdict = Verdict {
+            case: "the cup is torn",
+            passed: false,
+            detail: "it did not stop".to_string(),
+        };
+        assert_eq!(
+            verdict.to_string(),
+            format!("{:<34} FAIL\n    it did not stop", "the cup is torn")
+        );
+    }
+
+    #[test]
+    fn moments_are_read_from_the_cells_io() {
+        let at_pick = CellState {
+            arm: position::PICK,
+            part_at_pick: true,
+            quill: true,
+            ..default()
+        };
+        assert!(Moment::AtPick.now(&at_pick));
+        // Once the quill is down, or the vacuum valve opens, it is too late.
+        assert!(!Moment::AtPick.now(&CellState {
+            quill_down: true,
+            ..at_pick
+        }));
+        assert!(!Moment::AtPick.now(&CellState {
+            vacuum_valve: true,
+            ..at_pick
+        }));
+        let lifting = CellState {
+            arm: position::PICK,
+            vacuum: true,
+            ..default()
+        };
+        assert!(Moment::Lifting.now(&lifting));
+        assert!(!Moment::Lifting.now(&CellState {
+            quill_up: true,
+            ..lifting
+        }));
+        let swinging = CellState {
+            arm: position::PLACE,
+            arm_at: position::MOVING,
+            vacuum: true,
+            ..default()
+        };
+        assert!(Moment::Swinging.now(&swinging));
+        assert!(!Moment::Swinging.now(&CellState {
+            arm_at: position::PLACE,
+            ..swinging
+        }));
+    }
+}

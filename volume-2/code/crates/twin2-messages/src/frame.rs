@@ -49,6 +49,7 @@ pub struct Deframer<T> {
 }
 
 impl<T: DeserializeOwned> Deframer<T> {
+    /// A deframer with nothing accumulated.
     pub const fn new() -> Self {
         Self {
             accumulator: CobsAccumulator::new(),

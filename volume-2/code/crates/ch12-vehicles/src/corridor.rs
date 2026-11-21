@@ -141,12 +141,14 @@ pub fn run(policy: ReservePolicy) -> Outcome {
 #[derive(Component)]
 struct Goal(Entity);
 
+/// The entity's name, or the entity itself if it has none.
 pub fn name_of(world: &World, entity: Entity) -> String {
     world
         .get::<Name>(entity)
         .map_or_else(|| format!("{entity}"), |name| name.to_string())
 }
 
+/// A zone of the traffic rules, by the names of its nodes.
 pub fn zone_name(world: &World, zone: Zone) -> String {
     match zone {
         Zone::Node(node) => format!("node {}", name_of(world, node)),

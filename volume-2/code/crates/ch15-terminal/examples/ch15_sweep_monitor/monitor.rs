@@ -385,3 +385,85 @@ fn print_frame(
     }
 }
 // ANCHOR_END: print_frames
+
+#[cfg(test)]
+mod tests {
+    use ch15_terminal::epidemic::volume_1_params;
+
+    use super::*;
+
+    fn summary(days: u32) -> Summary {
+        Summary {
+            days,
+            peak_infected: 400,
+            peak_day: 80,
+            attack_rate: 0.5,
+        }
+    }
+
+    #[test]
+    fn progress_messages_move_the_rows() {
+        let (sender, inbox) = crossbeam_channel::unbounded();
+        let params = volume_1_params(Mobility::RandomWalk, 0.25, 1);
+        let mut app = App::new();
+        app.add_plugins(MonitorPlugin {
+            jobs: vec![params; 2],
+            workers: 1,
+            inbox,
+            cancel: Arc::default(),
+        });
+        for message in [
+            Progress::Started { job: 0, worker: 3 },
+            Progress::Day {
+                job: 0,
+                day: 1,
+                infected: 25,
+            },
+            Progress::Day {
+                job: 0,
+                day: 2,
+                infected: 30,
+            },
+        ] {
+            sender.send(message).unwrap();
+        }
+        app.update();
+        let sweep = app.world().resource::<Sweep>();
+        assert!(sweep.runs[0].status == Status::Running { worker: 3, day: 2 });
+        assert_eq!(sweep.runs[0].infected, [25, 30]);
+        assert!(sweep.runs[1].status == Status::Queued);
+        assert_eq!((sweep.finished(), sweep.took), (0, None));
+
+        for message in [
+            Progress::Finished {
+                job: 0,
+                summary: summary(2),
+            },
+            Progress::Started { job: 1, worker: 0 },
+            Progress::Finished {
+                job: 1,
+                summary: summary(0),
+            },
+        ] {
+            sender.send(message).unwrap();
+        }
+        app.update();
+        let sweep = app.world().resource::<Sweep>();
+        assert_eq!(sweep.finished(), 2);
+        assert_eq!(sweep.runs[0].summary, Some(summary(2)));
+        assert!(sweep.took.is_some(), "the time of the whole sweep");
+    }
+
+    #[test]
+    fn a_sparkline_scales_to_its_own_peak() {
+        let bars = symbols::bar::NINE_LEVELS;
+        let expected = [bars.empty, bars.one_quarter, bars.half, bars.full].concat();
+        assert_eq!(sparkline(&[0, 2, 4, 8], 1), expected);
+        // Two days per character: the larger of the two.
+        assert_eq!(
+            sparkline(&[0, 2, 4, 8], 2),
+            [bars.one_quarter, bars.full].concat()
+        );
+        assert_eq!(sparkline(&[], 1), "");
+    }
+}

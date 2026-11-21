@@ -231,4 +231,67 @@ mod tests {
         let handled = gateway.handle("plant/bench-2/temp", &bytes, 1002.0);
         assert!(handled.publish.is_empty());
     }
+
+    fn hello(uptime_us: u64, protocol: u16) -> Vec<u8> {
+        let node = ch14_node_logic::Node::new("bench-1", ch14_node_logic::LIMITS);
+        let mut message = node.hello(uptime_us);
+        if let NodeMessage::Hello(hello) = &mut message {
+            hello.protocol = protocol;
+        }
+        postcard::to_stdvec(&message).unwrap()
+    }
+
+    #[test]
+    fn only_a_shorter_uptime_means_a_new_clock() {
+        let mut gateway =
+            Gateway::new(TagMap::parse(crate::BENCH_TAGS).unwrap(), "plant");
+        let mut note = |topic: &str, payload: &[u8], arrived_s: f64| {
+            let handled = gateway.handle(topic, payload, arrived_s);
+            (handled.note, handled.publish)
+        };
+        let protocol = twin2_messages::PROTOCOL;
+        let (first, publish) = note("plant/bench-1/hello", &hello(10, protocol), 999.0);
+        assert_eq!(first.as_deref(), Some("bench-1: protocol 1, 6 points"));
+        assert!(publish.is_empty());
+        let temp = reading(2, WireValue::Int(21_500), 2_000_000);
+        note("plant/bench-1/temp", &temp, 1000.01);
+        // A reconnect: the node's Hello again, with a longer uptime.
+        let (again, _) =
+            note("plant/bench-1/hello", &hello(3_000_000, protocol), 1001.0);
+        assert_eq!(again, None);
+        // A reset: a shorter uptime. The next reading, 2.5 s after the new
+        // boot, is dated by a new offset, not by the old one.
+        let (reset, _) = note("plant/bench-1/hello", &hello(500_000, protocol), 2000.0);
+        assert_eq!(
+            reset.as_deref(),
+            Some("bench-1 restarted: its clock is learned again")
+        );
+        let temp = reading(2, WireValue::Int(21_500), 2_500_000);
+        let (_, publish) = note("plant/bench-1/temp", &temp, 2002.0);
+        assert_eq!(
+            String::from_utf8(publish[0].payload.clone()).unwrap(),
+            r#"{"value":21.5,"time":2002000,"quality":"good"}"#
+        );
+    }
+
+    #[test]
+    fn statuses_and_strangers_are_noted() {
+        let mut gateway =
+            Gateway::new(TagMap::parse(crate::BENCH_TAGS).unwrap(), "plant");
+        let online = gateway.handle("plant/status/bench-1", b"online", 1.0);
+        assert_eq!(online.note.as_deref(), Some("bench-1 is online"));
+        let newer = hello(10, twin2_messages::PROTOCOL + 1);
+        let refused = gateway.handle("plant/bench-1/hello", &newer, 2.0);
+        assert_eq!(
+            refused.note.as_deref(),
+            Some("bench-1 speaks protocol 2: ignored")
+        );
+        // Gone before it published anything: nothing to mark bad.
+        let gone = gateway.handle("plant/status/bench-1", b"offline", 3.0);
+        assert!(gone.publish.is_empty());
+        assert_eq!(
+            gone.note.as_deref(),
+            Some("bench-1 is offline: 0 values marked bad")
+        );
+    }
 }

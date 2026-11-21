@@ -197,23 +197,11 @@ fn print_edges(edge: On<Edge>, signals: Query<&Signal>, mut seen: Local<Vec<Enti
 /// Limits crossed, in both directions, with the time the value was true.
 fn print_limits(crossed: On<LimitCrossed>, time: Res<Time>, signals: Query<&Signal>) {
     let tag = signals.get(crossed.entity).map_or("?", |s| s.tag.as_str());
-    let (limit, beyond) = match crossed.limit {
-        Limit::High => (
-            "high",
-            if crossed.beyond {
-                "above"
-            } else {
-                "back below"
-            },
-        ),
-        Limit::Low => (
-            "low",
-            if crossed.beyond {
-                "below"
-            } else {
-                "back above"
-            },
-        ),
+    let (limit, beyond) = match (crossed.limit, crossed.beyond) {
+        (Limit::High, true) => ("high", "above"),
+        (Limit::High, false) => ("high", "back below"),
+        (Limit::Low, true) => ("low", "below"),
+        (Limit::Low, false) => ("low", "back above"),
     };
     println!(
         "{:6.2}  {tag}: {beyond} its {limit} limit ({:.1} at {:.2} s)",

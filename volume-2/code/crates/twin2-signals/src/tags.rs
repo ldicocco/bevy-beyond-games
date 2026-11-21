@@ -75,7 +75,7 @@ pub struct TagMap {
 impl TagMap {
     /// Checks the rows and turns them into signals. Reports every problem,
     /// with the line of the file as a spreadsheet shows it (header = 1).
-    pub fn new(rows: &[TagRow]) -> Result<TagMap, Problems> {
+    pub fn new(rows: &[TagRow]) -> Result<Self, Problems> {
         let mut problems = Vec::new();
         let mut tags = HashSet::new();
         let mut addresses = HashSet::new();
@@ -121,7 +121,7 @@ impl TagMap {
         }
         let signals = rows.iter().map(Signal::from).collect();
         let stations = rows.iter().map(|row| row.station.clone()).collect();
-        Ok(TagMap { signals, stations })
+        Ok(Self { signals, stations })
     }
 }
 // ANCHOR_END: check
@@ -245,5 +245,31 @@ mod tests {
                     b,S,actuator,degC,di:0,,,0,,,90,80\n";
         let problems = TagMap::new(&parse_tag_rows(text).unwrap()).unwrap_err();
         assert_eq!(problems.0.len(), 5, "{problems}");
+        assert_eq!(problems.0[1], "line 3 (`b`): address `di:0` used twice");
+    }
+
+    #[test]
+    fn a_row_on_unknown_equipment_spawns_nothing() {
+        let text = "tag,station,kind,unit,address\n\
+                    saw.part_present,Saw,sensor,bool,di:0\n\
+                    mill.spindle_temp,Mill,sensor,degC,ir:100\n";
+        let map = TagMap::new(&parse_tag_rows(text).unwrap()).unwrap();
+        let mut world = World::new();
+        let saw = world.spawn(Name::new("Saw")).id();
+        let source = world.spawn_empty().id();
+        let equipment = |name: &str| (name == "Saw").then_some(saw);
+
+        let problems =
+            spawn_signals(&mut world.commands(), &map, equipment, source).unwrap_err();
+        assert_eq!(problems.0, ["`mill.spindle_temp`: unknown station `Mill`"]);
+        world.flush();
+        assert_eq!(world.query::<&Signal>().iter(&world).count(), 0);
+
+        let every = |_: &str| Some(saw);
+        let spawned =
+            spawn_signals(&mut world.commands(), &map, every, source).unwrap();
+        world.flush();
+        let signals: Vec<_> = spawned.iter().map(|&e| world.get::<FedBy>(e)).collect();
+        assert_eq!(signals, [Some(&FedBy(source)), Some(&FedBy(source))]);
     }
 }

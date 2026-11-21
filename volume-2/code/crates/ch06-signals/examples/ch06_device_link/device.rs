@@ -200,3 +200,45 @@ async fn send(
     text.push('\n');
     writer.write_all(text.as_bytes()).await
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn raw_values_are_untagged() {
+        // A bit is a JSON bool, a register a JSON number, with or without
+        // a fraction.
+        let write: ToDevice = serde_json::from_str(
+            r#"{"type":"write","seq":3,"address":"coil:0","raw":true}"#,
+        )
+        .unwrap();
+        let ToDevice::Write { seq, raw, .. } = write else {
+            panic!("a write: {write:?}");
+        };
+        assert_eq!((seq, raw), (3, Raw::Bit(true)));
+        let value: FromDevice = serde_json::from_str(
+            r#"{"type":"value","address":"ir:1","raw":1823,"uptime_ms":100}"#,
+        )
+        .unwrap();
+        let FromDevice::Value { raw, .. } = value else {
+            panic!("a value: {value:?}");
+        };
+        assert_eq!(raw, Raw::Register(1823.0));
+        let ack = serde_json::to_string(&FromDevice::Ack { seq: 3, ok: true }).unwrap();
+        assert_eq!(ack, r#"{"type":"ack","seq":3,"ok":true}"#);
+    }
+
+    #[test]
+    fn the_oven_settles_toward_the_heater_state() {
+        let mut oven = Oven {
+            temp_c: 20.0,
+            heater: true,
+        };
+        (0..200).for_each(|_| oven.step());
+        assert!((oven.temp_c - 250.0).abs() < 0.1, "{}", oven.temp_c);
+        oven.heater = false;
+        (0..200).for_each(|_| oven.step());
+        assert!((oven.temp_c - 20.0).abs() < 0.1, "{}", oven.temp_c);
+    }
+}

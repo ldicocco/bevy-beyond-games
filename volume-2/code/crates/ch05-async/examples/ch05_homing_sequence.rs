@@ -256,9 +256,9 @@ fn report(
     time: Res<Time>,
     mut count: Local<usize>,
     mut exit: MessageWriter<AppExit>,
-) {
+) -> Result {
     for HomingFinished { axis, outcome } in finished.read() {
-        let (name, carriage, encoder, state_machine) = axes.get(*axis).unwrap();
+        let (name, carriage, encoder, state_machine) = axes.get(*axis)?;
         let method = if state_machine {
             "state machine"
         } else {
@@ -285,6 +285,7 @@ fn report(
         println!("all axes done after {elapsed:.2} s of simulated time");
         exit.write(AppExit::Success);
     }
+    Ok(())
 }
 
 // ANCHOR: main

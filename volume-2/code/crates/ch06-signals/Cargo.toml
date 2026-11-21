@@ -28,5 +28,12 @@ tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
+# The simulated device keeps its tests in the example; `test = true` makes
+# `cargo test` run them.
+[[example]]
+name = "ch06_device_link"
+path = "examples/ch06_device_link.rs"
+test = true
+
 [features]
 screenshots = ["bevy/bevy_ci_testing"]

@@ -110,10 +110,11 @@ fn signal_panel(
         ui.label(format!("{name}: {} signals (G hides)", entities.len()));
         table(ui, &entities, &rows, &names, clock.now_s);
         ui.separator();
-        let switches = [signals.busy, signals.blocked, signals.fault]
+        let switches: Vec<Entity> = [signals.busy, signals.blocked, signals.fault]
             .into_iter()
-            .chain(infeed.map(|i| i.arrived));
-        plot(ui, "states", switches.collect(), &rows, clock.now_s, 80.0);
+            .chain(infeed.map(|i| i.arrived))
+            .collect();
+        plot(ui, "states", &switches, &rows, clock.now_s, 80.0);
         let numbers: Vec<Entity> = signals
             .others
             .iter()
@@ -121,7 +122,7 @@ fn signal_panel(
             .filter(|&e| rows.get(e).is_ok_and(|r| r.0.value == ValueKind::Number))
             .collect();
         for entity in numbers {
-            plot(ui, "process", vec![entity], &rows, clock.now_s, 55.0);
+            plot(ui, "process", &[entity], &rows, clock.now_s, 55.0);
         }
     });
     Ok(())
@@ -244,7 +245,7 @@ fn quality_color(quality: Quality) -> egui::Color32 {
 fn plot(
     ui: &mut egui::Ui,
     id: &str,
-    entities: Vec<Entity>,
+    entities: &[Entity],
     rows: &Query<Row>,
     now: f64,
     height: f32,
@@ -264,7 +265,7 @@ fn plot(
         .include_x(now - PLOT_S)
         .include_x(now)
         .show(ui, |plot| {
-            for (i, entity) in entities.into_iter().enumerate() {
+            for (i, &entity) in entities.iter().enumerate() {
                 if let Ok((signal, _, history, ..)) = rows.get(entity) {
                     let lift = if signal.value == ValueKind::Bool {
                         1.5 * i as f64
@@ -302,32 +303,30 @@ fn plot_history(
         point.at_s = point.at_s.max(from);
     }
     let steps = signal.value == ValueKind::Bool;
-    let mut start = 0;
-    while start < points.len() {
-        let level = points[start].quality.level();
-        let mut end = start;
-        while end + 1 < points.len() && points[end + 1].quality.level() == level {
-            end += 1;
-        }
-        let until = points.get(end + 1).map_or(now, |p| p.at_s);
-        if let Quality::Bad(_) = points[start].quality {
-            let range = points[start].at_s..=until;
+    // Runs of points of the same quality level.
+    let mut runs = points
+        .chunk_by(|a, b| a.quality.level() == b.quality.level())
+        .peekable();
+    while let Some(run) = runs.next() {
+        let (first, last) = (run[0], run[run.len() - 1]);
+        let until = runs.peek().map_or(now, |next| next[0].at_s);
+        if let Quality::Bad(_) = first.quality {
+            let range = first.at_s..=until;
             plot.span(Span::new("bad", range).fill(BAD.gamma_multiply(0.25)));
         } else {
             let mut xy: Vec<[f64; 2]> = Vec::new();
-            for point in &points[start..=end] {
+            for point in run {
                 if steps && let Some(&[_, y]) = xy.last() {
                     xy.push([point.at_s, y]);
                 }
                 xy.push([point.at_s, point.value + lift]);
             }
-            xy.push([until, points[end].value + lift]);
+            xy.push([until, last.value + lift]);
             let line = Line::new(signal.tag.as_str(), PlotPoints::from(xy));
-            plot.line(match points[start].quality {
+            plot.line(match first.quality {
                 Quality::Good => line.color(color),
                 _ => line.color(UNCERTAIN).style(LineStyle::dashed_loose()),
             });
         }
-        start = end + 1;
     }
 }

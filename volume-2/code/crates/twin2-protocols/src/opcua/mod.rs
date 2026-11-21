@@ -139,5 +139,33 @@ mod tests {
         ] {
             assert_eq!(super::quality(status_code(quality)), quality);
         }
+        // Codes the twin does not produce: the device is the cause.
+        let other = super::quality(StatusCode::BadOutOfRange);
+        assert_eq!(other, Quality::Bad(Cause::Device));
+    }
+
+    #[test]
+    fn writes_take_the_data_type_of_their_node() {
+        assert_eq!(value(&Variant::UInt16(7)), Some(Value::Number(7.0)));
+        assert_eq!(value(&Variant::from("seven")), None);
+        let float = Variant::Float(0.0);
+        assert_eq!(
+            variant_like(Value::Number(0.5), Some(&float)),
+            Variant::Float(0.5)
+        );
+        let int = Variant::Int16(0);
+        let rounded = variant_like(Value::Number(-2.6), Some(&int));
+        assert_eq!(rounded, Variant::Int16(-3));
+        let unknown = variant_like(Value::Number(2.6), None);
+        assert_eq!(unknown, Variant::Double(2.6));
+        let on = variant_like(Value::Bool(true), Some(&int));
+        assert_eq!(on, Variant::Boolean(true));
+    }
+
+    #[test]
+    fn date_times_keep_their_microseconds() {
+        let time = crate::system_time(1_760_531_234.512_345);
+        let seconds = unix_seconds(&date_time(time));
+        assert!((seconds - 1_760_531_234.512_345).abs() < 1e-6, "{seconds}");
     }
 }

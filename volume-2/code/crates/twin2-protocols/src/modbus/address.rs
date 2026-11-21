@@ -269,4 +269,26 @@ mod tests {
         let float = "ir:2:f32".parse::<ModbusAddress>().unwrap();
         assert_eq!(float.encode(182.25), vec![0x4336, 0x4000]);
     }
+
+    #[test]
+    fn integers_round_and_saturate() {
+        let at = |text: &str| text.parse::<ModbusAddress>().unwrap();
+        assert_eq!(at("ir:0").encode(2.5), vec![3]);
+        assert_eq!(at("ir:0").encode(-4.0), vec![0]);
+        assert_eq!(at("ir:0").encode(1e6), vec![u16::MAX]);
+        assert_eq!(at("ir:0:i16").encode(-40_000.0), vec![0x8000]);
+        assert_eq!(at("ir:0:u32:cdab").encode(65_536.0), vec![0, 1]);
+        assert_eq!(at("di:0").encode(0.2), vec![1]);
+        assert_eq!(at("ir:0:i16").decode(&[0xffff]), -1.0);
+    }
+
+    #[test]
+    fn other_protocols_addresses_are_not_modbus() {
+        assert!(is_modbus("hr:10:f32"));
+        assert!(!is_modbus("hr"));
+        assert!(!is_modbus("line1-mill/parts"));
+        assert!(!is_modbus("di/0"));
+        let refused = "hr:x".parse::<ModbusAddress>().unwrap_err();
+        assert_eq!(refused, "`hr:x`: no register number (0 to 65535)");
+    }
 }

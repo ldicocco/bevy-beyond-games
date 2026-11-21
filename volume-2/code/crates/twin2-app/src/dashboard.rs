@@ -501,3 +501,14 @@ fn wall_clock_interval(period: Duration) -> impl FnMut() -> bool + Clone {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_buffer_becomes_lines_without_trailing_spaces() {
+        let buffer = Buffer::with_lines([" Line 1  ", "         ", "  x · y  "]);
+        assert_eq!(buffer_to_text(&buffer), " Line 1\n\n  x · y\n");
+    }
+}

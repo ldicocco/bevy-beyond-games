@@ -394,7 +394,7 @@ fn show_panel(
     vehicles: Query<(&Name, &Task, &WaitingFor, &FieldState)>,
 ) {
     let elapsed = time.elapsed_secs();
-    let hours = elapsed as f64 / 3600.0;
+    let hours = f64::from(elapsed) / 3600.0;
     let waits = &jobs.tote_waits_s;
     let name =
         |entity: Entity| names.get(entity).map_or("?".to_string(), |n| n.to_string());
@@ -411,7 +411,7 @@ fn show_panel(
             jobs.waiting.len(),
             jobs.delivered,
             if hours > 0.0 {
-                jobs.delivered as f64 / hours
+                f64::from(jobs.delivered) / hours
             } else {
                 0.0
             }

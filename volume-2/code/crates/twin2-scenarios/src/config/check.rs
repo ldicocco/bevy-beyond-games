@@ -367,7 +367,7 @@ fn check_layout(stations: &[&str], layout: &LayoutFile, problems: &mut Problems)
             problems.push(format!("layout: station `{station}` has no position"));
         }
     }
-    let mut placed: Vec<(&String, FloorPosition)> = Vec::new();
+    let mut placed: Vec<(&str, FloorPosition)> = Vec::new();
     for (name, position) in &layout.stations {
         if !stations.contains(&name.as_str()) {
             problems.push(format!("layout: position for unknown station `{name}`"));
@@ -381,7 +381,7 @@ fn check_layout(stations: &[&str], layout: &LayoutFile, problems: &mut Problems)
                     .push(format!("layout: stations `{other}` and `{name}` overlap"));
             }
         }
-        placed.push((name, *position));
+        placed.push((name.as_str(), *position));
     }
 }
 
@@ -403,5 +403,257 @@ fn check_tags(stations: &[&str], tags: &[TagRow], problems: &mut Problems) {
                 tag.address
             ));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::files::{CellFile, ConveyorFile, SignalKind, VehiclesFile};
+    use super::*;
+
+    /// A line of three stations, written out of process order, with its
+    /// conveyors also out of order.
+    const LINE: &str = r#"
+        name = "test line"
+        seed = 7
+        conveyors = [
+            { from = "B", to = "C", capacity = 2, transit_s = 5.0 },
+            { from = "A", to = "B", capacity = 3, transit_s = 10.0 },
+        ]
+        [[stations]]
+        name = "C"
+        mean_cycle_s = 30.0
+        cycle_cv = 0.1
+        mtbf_h = 2.0
+        mttr_min = 5.0
+        [[stations]]
+        name = "A"
+        mean_cycle_s = 20.0
+        cycle_cv = 0.1
+        mtbf_h = 2.0
+        mttr_min = 5.0
+        dispatch = "edd"
+        [[stations]]
+        name = "B"
+        mean_cycle_s = 25.0
+        cycle_cv = 0.1
+        mtbf_h = 2.0
+        mttr_min = 5.0
+    "#;
+
+    const LAYOUT: &str = r#"
+        station_size_m = [2.0, 1.5, 2.0]
+        [stations]
+        A = { x = 0.0, z = 0.0 }
+        B = { x = 4.0, z = 0.0 }
+        C = { x = 8.0, z = 0.0 }
+    "#;
+
+    fn files() -> (LineFile, LayoutFile) {
+        (
+            toml::from_str(LINE).unwrap(),
+            toml::from_str(LAYOUT).unwrap(),
+        )
+    }
+
+    fn problems(line: &LineFile, layout: &LayoutFile, tags: &[TagRow]) -> Vec<String> {
+        check_plant(line, layout, tags).unwrap_err().0
+    }
+
+    fn conveyor(from: &str, to: &str) -> ConveyorFile {
+        ConveyorFile {
+            from: from.to_string(),
+            to: to.to_string(),
+            capacity: 1,
+            transit_s: 1.0,
+        }
+    }
+
+    #[test]
+    fn the_stations_come_in_process_order_with_their_conveyors() {
+        let (line, layout) = files();
+        let plant = check_plant(&line, &layout, &[]).unwrap();
+        let names: Vec<&str> = plant
+            .line
+            .stations
+            .iter()
+            .map(|s| s.name.as_str())
+            .collect();
+        assert_eq!(names, ["A", "B", "C"]);
+        // The conveyor into station i is conveyor i - 1.
+        let capacities: Vec<usize> =
+            plant.line.conveyors.iter().map(|c| c.capacity).collect();
+        assert_eq!(capacities, [3, 2]);
+        assert_eq!(plant.line.stations[1].position, Vec2::new(4.0, 0.0));
+        assert_eq!(plant.line.stations[0].rules.dispatch, "edd");
+        assert_eq!(plant.line.stations[1].rules.dispatch, "fifo");
+        assert_eq!(plant.line.stations[1].rules.service, "run_to_failure");
+        assert_eq!(plant.line.step_s, 0.5);
+    }
+
+    #[test]
+    fn every_problem_of_the_line_is_reported_at_once() {
+        let (mut line, layout) = files();
+        line.step_s = f64::NAN;
+        line.stations[0].cycle_cv = -0.1;
+        line.stations[1].scrap_rate = 1.0;
+        line.stations[1].dispatch = Some("lifo".to_string());
+        line.stations[2].mtbf_h = 0.0;
+        line.stations[2].wear_shape = Some(0.0);
+        line.conveyors[0].capacity = 0;
+        line.conveyors.push(conveyor("C", "D"));
+        assert_eq!(
+            problems(&line, &layout, &[]),
+            [
+                "line: step_s must be positive, found NaN",
+                "line: station `C`: cycle_cv must not be negative",
+                "line: station `A`: scrap_rate must be in [0, 1)",
+                "line: station `A`: dispatch: unknown rule `lifo`: expected one of \
+                 fifo, spt, edd, mdd, a rule file (`.rn` or `.lua`) or `external`",
+                "line: station `B`: mtbf_h must be positive, found 0",
+                "line: station `B`: wear_shape must be positive, found 0",
+                "line: conveyor 1 (B -> C): capacity must be at least 1",
+                "line: conveyor 3 (C -> D): unknown station `D`",
+            ]
+        );
+    }
+
+    #[test]
+    fn conveyors_must_make_one_line() {
+        let (mut line, layout) = files();
+        line.conveyors.push(conveyor("A", "C"));
+        assert_eq!(
+            problems(&line, &layout, &[]),
+            [
+                "line: station `A` has two outgoing conveyors",
+                "line: station `C` has two incoming conveyors",
+            ]
+        );
+        // A circle has no first station.
+        line.conveyors =
+            vec![conveyor("A", "B"), conveyor("B", "C"), conveyor("C", "A")];
+        assert_eq!(
+            problems(&line, &layout, &[]),
+            [
+                "line: the conveyors do not form one line (stations without an \
+                 incoming conveyor: none)"
+            ]
+        );
+        // Two lines have two.
+        line.conveyors = vec![conveyor("A", "B")];
+        assert_eq!(
+            problems(&line, &layout, &[]),
+            [
+                "line: the conveyors do not form one line (stations without an \
+                 incoming conveyor: C, A)"
+            ]
+        );
+        // A line and a circle beside it: the circle is not on the line.
+        line.stations.push(StationFile {
+            name: "D".to_string(),
+            ..line.stations[0].clone()
+        });
+        line.conveyors =
+            vec![conveyor("A", "B"), conveyor("C", "D"), conveyor("D", "C")];
+        let mut layout = layout;
+        layout
+            .stations
+            .insert("D".to_string(), FloorPosition { x: 12.0, z: 0.0 });
+        assert_eq!(
+            problems(&line, &layout, &[]),
+            ["line: not connected to the line: C, D"]
+        );
+    }
+
+    #[test]
+    fn the_layout_places_every_station_once_without_overlaps() {
+        let (line, mut layout) = files();
+        layout.station_size_m[1] = 0.0;
+        layout.stations.remove("C");
+        layout
+            .stations
+            .insert("B".to_string(), FloorPosition { x: 1.0, z: 1.9 });
+        layout
+            .stations
+            .insert("X".to_string(), FloorPosition { x: 20.0, z: 0.0 });
+        assert_eq!(
+            problems(&line, &layout, &[]),
+            [
+                "layout: station_size_m must be positive in all three directions",
+                "layout: station `C` has no position",
+                "layout: stations `A` and `B` overlap",
+                "layout: position for unknown station `X`",
+            ]
+        );
+    }
+
+    #[test]
+    fn tags_are_unique_by_name_and_address_and_name_known_stations() {
+        let (line, layout) = files();
+        let row = |tag: &str, station: &str, address: &str| TagRow {
+            tag: tag.to_string(),
+            station: station.to_string(),
+            kind: SignalKind::Sensor,
+            unit: "degC".to_string(),
+            address: address.to_string(),
+            scale: None,
+            offset: None,
+            period_s: None,
+            timeout_s: None,
+            deadband: None,
+            low: None,
+            high: None,
+        };
+        let tags = [
+            row("a.temp", "A", "ir:100"),
+            row("a.temp", "A", "ir:101"),
+            row("z.temp", "Z", "ir:100"),
+        ];
+        assert_eq!(
+            problems(&line, &layout, &tags),
+            [
+                "tags: line 3 (`a.temp`): tag already defined on line 2",
+                "tags: line 4 (`z.temp`): unknown station `Z`",
+                "tags: line 4 (`z.temp`): address `ir:100` is already used by `a.temp`",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_optional_tables_are_checked_too() {
+        let (mut line, layout) = files();
+        line.signal_program = Some("plc".to_string());
+        line.cell_control = Some("remote".to_string());
+        line.cell = Some(CellFile {
+            transit_s: 4.0,
+            cycle_s: 0.0,
+            cycle_cv: 0.1,
+            buffer: 2,
+        });
+        line.vehicles = Some(VehiclesFile {
+            fleet: 4,
+            tote_capacity: 8,
+            dock_places: 2,
+            distance_m: 20.0,
+            transfer_s: 15.0,
+            pickup_s: 30.0,
+            round_trip_s: 90.0,
+        });
+        let found = problems(&line, &layout, &[]);
+        assert_eq!(found.len(), 4, "{found:?}");
+        assert!(found[0].starts_with("line: unknown signal_program `plc`"));
+        assert!(found[1].starts_with("line: unknown cell_control `remote`"));
+        assert!(found[2].starts_with("cell: "));
+        assert!(found[3].starts_with("vehicles: fleet from 1 to 3"));
+        // Within their bounds, they reach the configuration.
+        line.signal_program = Some("builtin".to_string());
+        line.cell_control = None;
+        line.cell.as_mut().unwrap().cycle_s = 12.0;
+        line.vehicles.as_mut().unwrap().fleet = 3;
+        let plant = check_plant(&line, &layout, &[]).unwrap();
+        assert_eq!(plant.line.signal_program, SignalProgram::Builtin);
+        assert_eq!(plant.line.cell_control, CellControl::Twin);
+        assert_eq!(plant.line.cell.map(|cell| cell.cycle_s), Some(12.0));
+        assert_eq!(plant.line.vehicles.map(|v| v.fleet), Some(3));
     }
 }

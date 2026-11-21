@@ -18,3 +18,19 @@ pub fn system_time(unix_s: f64) -> SystemTime {
         SystemTime::UNIX_EPOCH - Duration::from_secs_f64(-unix_s)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn times_before_the_epoch_are_negative() {
+        let before = SystemTime::UNIX_EPOCH - Duration::from_millis(1_500);
+        assert_eq!(unix_seconds(before), -1.5);
+        assert_eq!(system_time(-1.5), before);
+        assert_eq!(
+            system_time(unix_seconds(SystemTime::UNIX_EPOCH)),
+            SystemTime::UNIX_EPOCH
+        );
+    }
+}

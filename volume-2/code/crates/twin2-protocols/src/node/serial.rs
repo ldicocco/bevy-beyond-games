@@ -77,7 +77,7 @@ pub fn find_esp32() -> Result<String, DriverError> {
 
 /// Encodes one message as a frame and writes it. No flush: on a serial port,
 /// flushing waits until the bytes have left (`tcdrain`) and blocks a thread.
-async fn send(
+pub(super) async fn send(
     port: &mut SerialStream,
     message: &HostMessage,
 ) -> Result<(), DriverError> {

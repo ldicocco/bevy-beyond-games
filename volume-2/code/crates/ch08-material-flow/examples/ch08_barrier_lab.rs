@@ -263,16 +263,20 @@ fn report(
     let name = |e: Entity| names.get(e).map_or(format!("{e} (gone)"), Name::to_string);
     let (b1, b1_inside, b1_state) = *b1;
     let (b2, b2_state) = *b2;
+    // The other collider of a pair that involves B2.
+    let other_than_b2 = |a: Entity, b: Entity| match (a == b2, b == b2) {
+        (true, _) => Some(b),
+        (_, true) => Some(a),
+        _ => None,
+    };
     let mut b1_events = Vec::new();
     for event in started.read() {
         tally.messages += 1;
         if event.collider1 == b1 || event.collider2 == b1 {
             b1_events.push("Start");
         }
-        if event.collider1 == b2 {
-            println!("{now:6.2}  B2 message: Start {}", name(event.collider2));
-        } else if event.collider2 == b2 {
-            println!("{now:6.2}  B2 message: Start {}", name(event.collider1));
+        if let Some(other) = other_than_b2(event.collider1, event.collider2) {
+            println!("{now:6.2}  B2 message: Start {}", name(other));
         }
     }
     for event in ended.read() {
@@ -280,14 +284,7 @@ fn report(
         if event.collider1 == b1 || event.collider2 == b1 {
             b1_events.push("End");
         }
-        let other = if event.collider1 == b2 {
-            Some(event.collider2)
-        } else if event.collider2 == b2 {
-            Some(event.collider1)
-        } else {
-            None
-        };
-        if let Some(other) = other {
+        if let Some(other) = other_than_b2(event.collider1, event.collider2) {
             println!("{now:6.2}  B2 message: End {}", name(other));
         }
     }

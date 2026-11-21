@@ -107,6 +107,7 @@ pub struct StationStreams {
 }
 
 impl StationStreams {
+    /// The streams of the station named `station` in the run `run_seed`.
     pub fn new(run_seed: u64, station: &str) -> Self {
         let stream = |purpose| stream_rng(run_seed, station, purpose);
         Self {

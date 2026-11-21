@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
 use twin2_app::dashboard::{
-    DashboardAction, DashboardRun, TwinDashboardPlugin, render_frame,
+    DashboardAction, DashboardRun, Pane, TwinDashboardPlugin, line_paused, render_frame,
 };
 use twin2_core::prelude::*;
 
@@ -144,4 +144,62 @@ fn stop_writes_app_exit() {
     let mut app = batch_app(2.0);
     act(&mut app, DashboardAction::Stop);
     assert_eq!(app.should_exit(), Some(AppExit::Success));
+}
+
+#[test]
+fn tab_switches_the_lower_pane() {
+    let mut app = batch_app(2.0);
+    let frame = render_frame(app.world_mut(), 88, 24);
+    assert!(frame.contains("Good parts per hour"), "{frame}");
+    assert!(frame.contains("Tab failures"), "{frame}");
+    act(&mut app, DashboardAction::TogglePane);
+    assert_eq!(*app.world().resource::<Pane>(), Pane::Failures);
+    let frame = render_frame(app.world_mut(), 88, 24);
+    assert!(frame.contains("Recent failures and repairs"), "{frame}");
+    assert!(frame.contains("Tab throughput"), "{frame}");
+}
+
+#[test]
+fn a_batch_update_gets_a_chunk_of_fixed_steps() {
+    let mut app = batch_app(2.0);
+    app.update();
+    // Five minutes of half-second steps.
+    let strategy = app.world().resource::<TimeUpdateStrategy>();
+    assert!(matches!(strategy, TimeUpdateStrategy::FixedTimesteps(600)));
+}
+
+/// A live twin's dashboard does not pace the clock: here, ten steps per
+/// update, and no key for the next hour.
+#[test]
+fn a_live_twin_has_no_next_hour() {
+    let mut app = App::new();
+    app.add_plugins((
+        MinimalPlugins,
+        StatesPlugin,
+        TwinCorePlugin {
+            config: Some(LineConfig::default()),
+            ..default()
+        },
+        TwinDashboardPlugin {
+            target_s: None,
+            chunk_s: None,
+            terminal: false,
+        },
+    ))
+    .insert_resource(TimeUpdateStrategy::FixedTimesteps(10));
+    app.finish();
+    app.cleanup();
+    app.update();
+    act(&mut app, DashboardAction::TogglePause);
+    assert!(line_paused(app.world_mut()));
+    let paused_at = sim_s(&app);
+    act(&mut app, DashboardAction::NextHour);
+    for _ in 0..5 {
+        app.update();
+    }
+    assert!(line_paused(app.world_mut()));
+    assert_eq!(sim_s(&app), paused_at);
+    let frame = render_frame(app.world_mut(), 88, 24);
+    assert!(frame.contains("h simulated"), "{frame}");
+    assert!(frame.contains("PAUSED"), "{frame}");
 }

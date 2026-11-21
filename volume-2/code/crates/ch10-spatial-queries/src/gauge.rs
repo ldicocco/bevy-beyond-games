@@ -13,6 +13,7 @@
 //! profile. Then it names the part.
 
 use std::collections::VecDeque;
+use std::fmt;
 
 use avian3d::prelude::*;
 use bevy::prelude::*;
@@ -84,6 +85,7 @@ pub struct GaugeSignals {
 }
 
 impl GaugeSignals {
+    /// The three signals, in the order of the fields.
     pub fn all(&self) -> [Entity; 3] {
         [self.curtain, self.distance, self.width]
     }
@@ -108,6 +110,7 @@ pub enum Verdict {
 }
 
 impl Verdict {
+    /// Whether the verdict names what the part really was.
     pub fn agrees_with(self, truth: Truth) -> bool {
         matches!(
             (self, truth),
@@ -116,6 +119,30 @@ impl Verdict {
                 | (Verdict::PumpBody, Truth::Upright(PartKind::PumpBody))
                 | (Verdict::HousingOnItsSide, Truth::OnItsSide)
         )
+    }
+}
+
+impl fmt::Display for Verdict {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            Verdict::Cover => "cover",
+            Verdict::Housing => "housing",
+            Verdict::HousingOnItsSide => "housing on its side",
+            Verdict::PumpBody => "pump body",
+            Verdict::Unknown => "unknown",
+        })
+    }
+}
+
+impl fmt::Display for Truth {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            Truth::Upright(PartKind::Cover) => "cover",
+            Truth::Upright(PartKind::Housing) => "housing",
+            Truth::Upright(PartKind::PumpBody) => "pump body",
+            Truth::Upright(PartKind::Oversized) => "oversized",
+            Truth::OnItsSide => "housing on its side",
+        })
     }
 }
 
@@ -504,5 +531,118 @@ fn take_off(mut commands: Commands, parts: Query<(Entity, &Position), With<Truth
         if position.x > TAKE_OFF_X || position.y < BELT_TOP - 0.2 {
             commands.entity(entity).despawn();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The highest beam a part of `height_m` blocks, counted from 1.
+    fn highest_beam(height_m: f32) -> u32 {
+        (1..=BEAMS)
+            .filter(|&k| FIRST_BEAM_M + PITCH_M * ((k - 1) as f32) < height_m)
+            .max()
+            .unwrap_or(0)
+    }
+
+    #[test]
+    fn every_kind_is_named_from_its_nominal_height_and_length() {
+        let upright = |kind: PartKind| {
+            let size = kind.size();
+            classify(highest_beam(size.y), f64::from(size.x) * 1000.0)
+        };
+        assert_eq!(upright(PartKind::Cover), Verdict::Cover);
+        assert_eq!(upright(PartKind::Housing), Verdict::Housing);
+        assert_eq!(upright(PartKind::PumpBody), Verdict::PumpBody);
+        assert_eq!(upright(PartKind::Oversized), Verdict::Unknown);
+        // On its side, a housing is as tall as it was wide; its length stays.
+        let housing = PartKind::Housing.size();
+        let on_its_side =
+            classify(highest_beam(housing.z), f64::from(housing.x) * 1000.0);
+        assert_eq!(on_its_side, Verdict::HousingOnItsSide);
+    }
+
+    #[test]
+    fn short_parts_of_a_cover_or_a_side_height_are_unknown() {
+        assert_eq!(classify(3, 100.0), Verdict::Unknown);
+        assert_eq!(classify(10, 100.0), Verdict::Unknown);
+        assert_eq!(classify(0, 300.0), Verdict::Unknown);
+    }
+
+    #[test]
+    fn a_verdict_agrees_only_with_its_own_truth() {
+        let truths = [
+            Truth::Upright(PartKind::Cover),
+            Truth::Upright(PartKind::Housing),
+            Truth::Upright(PartKind::PumpBody),
+            Truth::Upright(PartKind::Oversized),
+            Truth::OnItsSide,
+        ];
+        for verdict in [
+            Verdict::Cover,
+            Verdict::Housing,
+            Verdict::HousingOnItsSide,
+            Verdict::PumpBody,
+            Verdict::Unknown,
+        ] {
+            let agree: Vec<_> =
+                truths.iter().filter(|t| verdict.agrees_with(**t)).collect();
+            let expected = usize::from(verdict != Verdict::Unknown);
+            assert_eq!(agree.len(), expected, "{verdict:?}: {agree:?}");
+            // And it is shown with the same words as the truth it names.
+            for truth in agree {
+                assert_eq!(verdict.to_string(), truth.to_string());
+            }
+        }
+    }
+
+    /// The gate's profiler, mounted as `spawn_gauge` mounts it, with every
+    /// beam's range to a box `width` wide and `height` tall in the middle
+    /// of the belt, or to the belt beside it.
+    fn profile_of(width: f32, height: f32) -> Scanner {
+        let mut profiler = Scanner::new(
+            Vec3::new(GATE_X, BELT_TOP + PROFILER_MOUNT_M, 0.0),
+            Dir3::NEG_Y,
+            Dir3::X,
+            (-PROFILER_HALF_ANGLE, PROFILER_HALF_ANGLE),
+            PROFILER_BEAMS,
+            0.6,
+            SpatialQueryFilter::default(),
+        );
+        for beam in 0..profiler.rays {
+            let direction = profiler.direction(beam);
+            let down_to = |y: f32| (profiler.origin.y - y) / -direction.y;
+            let on_top = down_to(BELT_TOP + height);
+            let z = profiler.origin.z + direction.z * on_top;
+            let range = if z.abs() <= width / 2.0 {
+                on_top
+            } else {
+                down_to(BELT_TOP)
+            };
+            profiler.ranges[beam as usize] = Some(range);
+        }
+        profiler
+    }
+
+    #[test]
+    fn the_profile_is_as_fine_as_its_beams_are_dense() {
+        let mm = |profiler: &Scanner| (profile_width(profiler) * 1000.0).round();
+        // The chapter's widths: a cover's top is farther from the profiler
+        // than a housing's, and its beams are farther apart there.
+        let [cover, housing, pump_body] =
+            [PartKind::Cover, PartKind::Housing, PartKind::PumpBody].map(|kind| {
+                let size = kind.size();
+                mm(&profile_of(size.z, size.y))
+            });
+        assert_eq!((cover, housing, pump_body), (84.0, 99.0, 89.0));
+    }
+
+    #[test]
+    fn an_empty_belt_has_no_width() {
+        assert_eq!(profile_width(&profile_of(0.0, 0.0)), 0.0);
+        let mut nothing = profile_of(0.0, 0.0);
+        nothing.ranges.fill(None);
+        assert_eq!(profile_width(&nothing), 0.0);
     }
 }

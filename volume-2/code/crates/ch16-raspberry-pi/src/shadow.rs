@@ -152,6 +152,52 @@ mod tests {
     }
 
     #[test]
+    fn the_model_follows_the_first_order_law() {
+        let mut model = PlateModel::nominal();
+        model.relay(true, 0.0); // before any measurement: no prediction yet
+        assert_eq!(model.measured(22.0, 1.0), None);
+        assert_eq!(model.predicted(), Some(22.0));
+        // One time constant later: 1 - 1/e of the way to the heated plate.
+        let expected = 50.0 - 28.0 * (-1.0f64).exp();
+        let residual = model.measured(expected, 9.0).unwrap();
+        assert!(residual.abs() < 1e-9, "{residual}");
+        // Off again: back toward the ambient temperature.
+        model.relay(false, 9.0);
+        let residual = model.measured(22.0, 1000.0).unwrap();
+        assert!(residual.abs() < 1e-9, "{residual}");
+        // A reading from the past does not move the model back.
+        assert!(model.measured(22.0, 500.0).unwrap().abs() < 1e-9);
+    }
+
+    #[test]
+    fn drift_needs_three_in_a_row_both_ways() {
+        let mut drift = Drift::default();
+        let changes: Vec<Option<bool>> =
+            [4.0, 4.0, 2.0, 4.0, -4.0, 4.0, 2.0, 1.0, 0.5, 1.0]
+                .into_iter()
+                .map(|residual| drift.update(residual))
+                .collect();
+        // A residual between half the bound and the bound counts for
+        // neither side, and breaks no run.
+        assert_eq!(
+            changes,
+            [
+                None,
+                None,
+                None,
+                Some(true),
+                None,
+                None,
+                None,
+                None,
+                None,
+                Some(false)
+            ]
+        );
+        assert!(!drift.raised);
+    }
+
+    #[test]
     fn a_runaway_raises_drift_before_the_interlock() {
         let (_, raised_at) = run(Some(8.0));
         // The node's interlock trips at 60 degC, about 12.5 s into this run.

@@ -252,3 +252,67 @@ fn the_line_records_its_rule_versions() {
     assert_ne!(versions.entries[0].hash, 0);
     assert!(versions.entries[0].refused.is_none());
 }
+
+/// The mill's rule log after a quarter of an hour on the rule file `path`.
+fn mill_on(path: &str) -> (RuleFile, (u64, u64, u64, u64, u32, u32)) {
+    let mut config = LineConfig::default();
+    config.stations[1].rules.dispatch = path.to_string();
+    let mut app = twin(config, true);
+    run_hours(&mut app, 0.25);
+    let rule = app.world().resource::<RuleLog>().get(path).unwrap().clone();
+    (rule, outcome(&mut app))
+}
+
+#[test]
+fn rules_get_neither_the_clock_nor_dice_nor_endless_time() {
+    let fifo = run(LineConfig::default(), true, 0.25);
+    for (path, failure) in [
+        (
+            "rules/forever.lua",
+            "the rule used up its budget of a million instructions",
+        ),
+        (
+            "rules/forever.rn",
+            "the rule used up its budget of a million instructions",
+        ),
+        (
+            "rules/escape.lua",
+            "line 3: attempt to index a nil value (global 'os')",
+        ),
+        (
+            "rules/dice.lua",
+            "line 3: attempt to call a nil value (field 'random')",
+        ),
+    ] {
+        let (rule, outcome) = mill_on(path);
+        assert!(rule.calls > 0, "{path}");
+        assert_eq!(rule.failures, rule.calls, "{path}");
+        assert_eq!(rule.first_failure.as_deref(), Some(failure), "{path}");
+        // Every decision fell back to FIFO.
+        assert_eq!(outcome, fifo, "{path}");
+    }
+}
+
+#[test]
+fn answers_that_are_no_decision_fall_back() {
+    for (path, failure) in [
+        (
+            "rules/stranger.lua",
+            "returned Integer(-1), expected the serial number of a waiting part",
+        ),
+        (
+            "rules/silent.rn",
+            "returned nothing, expected the serial number of a waiting part",
+        ),
+        // The message of Chapter 4's alarm.
+        (
+            "rules/broken.rn",
+            "line 3: Missing index by static string slot `0` (`parts[0].priority`)",
+        ),
+    ] {
+        let (rule, _) = mill_on(path);
+        assert!(rule.calls > 0, "{path}");
+        assert_eq!(rule.failures, rule.calls, "{path}");
+        assert_eq!(rule.first_failure.as_deref(), Some(failure), "{path}");
+    }
+}

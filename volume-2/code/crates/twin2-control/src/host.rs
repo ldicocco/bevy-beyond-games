@@ -195,6 +195,7 @@ pub enum RuleLanguage {
 }
 
 impl RuleLanguage {
+    /// `.lua` or `.rn`; `None` for any other file.
     pub fn of(path: &str) -> Option<Self> {
         match path.rsplit_once('.')?.1 {
             "lua" => Some(Self::Lua),
@@ -210,6 +211,7 @@ pub struct RuleLog {
     pub rules: Vec<RuleFile>,
 }
 
+/// One rule file: where it is, its versions, and how its calls went.
 #[derive(Clone, Debug)]
 pub struct RuleFile {
     pub path: String,
@@ -223,10 +225,12 @@ pub struct RuleFile {
 }
 
 impl RuleLog {
+    /// The rule file at the asset path `path`, if it was ever loaded.
     pub fn get(&self, path: &str) -> Option<&RuleFile> {
         self.rules.iter().find(|rule| rule.path == path)
     }
 
+    /// Its index in `rules`.
     pub fn index_of(&self, path: &str) -> Option<usize> {
         self.rules.iter().position(|rule| rule.path == path)
     }
@@ -292,7 +296,7 @@ pub fn call_rule<Q: ScriptQuestion>(
     };
     let value = result.map_err(|error| match error.downcast_ref::<ScriptError>() {
         Some(error) => short_message(error),
-        None => error.to_string(),
+        None => error.to_string().trim_end().to_owned(),
     })?;
     question.answer(value)
 }
@@ -339,13 +343,12 @@ fn rune_message(reason: &str) -> Option<String> {
         .find_map(|line| line.trim_start().strip_prefix("┌─ "))?;
     let mut fields = place.rsplit(':');
     let (_column, line) = (fields.next()?, fields.next()?);
-    let message = reason.lines().find_map(|mut text| {
+    let mut message = reason.lines().find_map(|mut text| {
         while let Some(rest) = text.strip_prefix("External error: ") {
             text = rest;
         }
         text.strip_prefix("error: ")
     })?;
-    let mut message = message;
     for prefix in ["Panicked: ", "External error: "] {
         while let Some(rest) = message.strip_prefix(prefix) {
             message = rest;
@@ -370,15 +373,22 @@ pub fn content_hash(bytes: &[u8]) -> u64 {
 
 /// Whether the rule file has a context that can answer calls.
 pub fn rule_is_loaded(world: &World, rule: &RuleFile) -> bool {
+    has_loaded_context(rule, world.resource(), world.resource())
+}
+
+/// `rule_is_loaded` for a system, which holds the two languages' contexts.
+pub(crate) fn has_loaded_context(
+    rule: &RuleFile,
+    lua: &ScriptContexts<LuaScriptingPlugin>,
+    rune: &ScriptContexts<RuneScriptingPlugin>,
+) -> bool {
     let attachment = ScriptAttachment::StaticScript(rule.handle.clone());
     match rule.language {
-        RuleLanguage::Lua => world
-            .resource::<ScriptContexts<LuaScriptingPlugin>>()
+        RuleLanguage::Lua => lua
             .read()
             .get_context(&attachment)
             .is_some_and(|context| context.as_loaded().is_some()),
-        RuleLanguage::Rune => world
-            .resource::<ScriptContexts<RuneScriptingPlugin>>()
+        RuleLanguage::Rune => rune
             .read()
             .get_context(&attachment)
             .is_some_and(|context| context.as_loaded().is_some()),
@@ -464,5 +474,120 @@ pub(crate) fn note_refusal(
         if let Some(version) = rule.versions.last_mut() {
             version.refused.get_or_insert_with(|| reason.clone());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dispatch(serials: &[u64]) -> Dispatch {
+        Dispatch {
+            station: Entity::PLACEHOLDER,
+            station_name: "Drill".to_string(),
+            now_s: 60.0,
+            waiting: serials
+                .iter()
+                .map(|&serial| WaitingPart {
+                    serial,
+                    released_s: 0.0,
+                    arrived_s: 30.0,
+                    due_s: f64::INFINITY,
+                    work_s: 25.0,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn the_extension_names_the_language() {
+        assert_eq!(RuleLanguage::of("rules/edd.lua"), Some(RuleLanguage::Lua));
+        assert_eq!(
+            RuleLanguage::of("rules/v1.2/fifo.rn"),
+            Some(RuleLanguage::Rune)
+        );
+        assert_eq!(RuleLanguage::of("rules/fifo.rs"), None);
+        assert_eq!(RuleLanguage::of("fifo"), None);
+    }
+
+    #[test]
+    fn content_hash_is_fnv_1a() {
+        // The published test vectors of 64-bit FNV-1a.
+        assert_eq!(content_hash(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(content_hash(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(content_hash(b"foobar"), 0x8594_4171_f739_67e8);
+    }
+
+    #[test]
+    fn a_dispatch_rule_gets_the_waiting_parts_as_maps() {
+        let arguments = dispatch(&[3, 5]).arguments();
+        let [ScriptValue::Float(now), ScriptValue::List(parts)] = arguments.as_slice()
+        else {
+            panic!("expected (now, parts), got {arguments:?}");
+        };
+        assert_eq!(*now, 60.0);
+        assert_eq!(parts.len(), 2);
+        let ScriptValue::Map(part) = &parts[1] else {
+            panic!("a part is a map: {:?}", parts[1]);
+        };
+        let mut keys: Vec<&str> = part.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(
+            keys,
+            ["arrived_s", "due_s", "released_s", "serial", "work_s"]
+        );
+        assert!(matches!(part["serial"], ScriptValue::Integer(5)));
+        assert!(matches!(part["due_s"], ScriptValue::Float(due) if due.is_infinite()));
+    }
+
+    #[test]
+    fn only_a_waiting_part_or_wait_is_a_dispatch_answer() {
+        let question = dispatch(&[3, 5]);
+        assert_eq!(
+            question.answer(ScriptValue::Integer(5)),
+            Ok(DispatchDecision::Take(5))
+        );
+        assert_eq!(
+            question.answer(ScriptValue::String("wait".into())),
+            Ok(DispatchDecision::Wait)
+        );
+        assert_eq!(
+            question.answer(ScriptValue::Integer(4)),
+            Err(
+                "returned Integer(4), expected the serial number of a waiting part"
+                    .into()
+            )
+        );
+        assert_eq!(
+            question.answer(ScriptValue::Unit),
+            Err(
+                "returned nothing, expected the serial number of a waiting part".into()
+            )
+        );
+    }
+
+    #[test]
+    fn a_service_rule_answers_true_or_false() {
+        let question = Service {
+            station: Entity::PLACEHOLDER,
+            station_name: "Mill".to_string(),
+            now_s: 0.0,
+            hours_since_service: 3.0,
+            service_min: 30.0,
+        };
+        let arguments = question.arguments();
+        let [ScriptValue::Map(facts)] = arguments.as_slice() else {
+            panic!("expected one map of facts");
+        };
+        assert!(matches!(&facts["name"], ScriptValue::String(name) if name == "Mill"));
+        assert_eq!(
+            question.answer(ScriptValue::Bool(true)),
+            Ok(ServiceDecision::Service)
+        );
+        assert_eq!(
+            question.answer(ScriptValue::Bool(false)),
+            Ok(ServiceDecision::Continue)
+        );
+        assert!(question.answer(ScriptValue::Integer(1)).is_err());
     }
 }

@@ -32,7 +32,7 @@ impl DeviceClock {
 
     /// Forgets the offset, as after a node's `Hello`.
     pub fn reset(&mut self) {
-        *self = DeviceClock::default();
+        *self = Self::default();
     }
 
     /// Local time minus device time, once learned.

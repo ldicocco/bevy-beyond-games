@@ -13,17 +13,16 @@
 //!           `--out FILE` writes the plant's line file with the `[cell]`
 //!           table to FILE
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
-use std::collections::HashMap;
 use twin2_app::{add_physics, load_plant, summary};
 use twin2_control::prelude::*;
 use twin2_core::prelude::*;
-
 use twin2_physics::avian3d::prelude::CollidingEntities;
 use twin2_physics::cell::{PickPlaceCell, Sequence, Step, position};
 use twin2_physics::robot_cell::Finished;

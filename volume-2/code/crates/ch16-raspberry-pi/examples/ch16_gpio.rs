@@ -77,7 +77,7 @@ mod pi {
 
     impl Args {
         pub fn from_env() -> Self {
-            let mut args = Args {
+            let mut args = Self {
                 list: false,
                 barrier: "GPIO17".into(),
                 lamp: "GPIO27".into(),

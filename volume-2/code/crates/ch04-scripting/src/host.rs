@@ -307,18 +307,10 @@ impl RuleLog {
 // ANCHOR: rule
 /// Which rule answers a question: one compiled into the program, or a rule
 /// file.
+#[derive(Clone)]
 pub enum Rule<Q: Question> {
     Builtin(&'static str, fn(In<Q>) -> Q::Answer),
     Script(String),
-}
-
-impl<Q: Question> Clone for Rule<Q> {
-    fn clone(&self) -> Self {
-        match self {
-            Self::Builtin(name, rule) => Self::Builtin(name, *rule),
-            Self::Script(path) => Self::Script(path.clone()),
-        }
-    }
 }
 
 impl<Q: Question> Rule<Q> {
@@ -454,7 +446,7 @@ pub fn call_script(
     };
     result.map_err(|error| match error.downcast_ref::<ScriptError>() {
         Some(error) => short_message(error),
-        None => error.to_string(),
+        None => error.to_string().trim_end().to_owned(),
     })
 }
 // ANCHOR_END: call_script
@@ -476,16 +468,16 @@ fn out_of_budget(error: BevyError) -> BevyError {
 /// number after the Rust line is the line in the script. Rune describes an
 /// error over several lines, with the script's text.
 pub fn short_message(error: &ScriptError) -> String {
-    let reason = WithTypeInfo::new(&error.reason).to_string();
-    if let Some(message) = rune_message(&reason) {
+    short_reason(&WithTypeInfo::new(&error.reason).to_string())
+}
+
+/// `short_message` on the text of the error.
+fn short_reason(reason: &str) -> String {
+    if let Some(message) = rune_message(reason) {
         return message;
     }
-    let mut text = reason.lines().next().unwrap_or_default();
-    for prefix in ["External error: ", "runtime error: "] {
-        while let Some(rest) = text.strip_prefix(prefix) {
-            text = rest;
-        }
-    }
+    let first_line = reason.lines().next().unwrap_or_default();
+    let text = strip_prefixes(first_line, &["External error: ", "runtime error: "]);
     if let Some((_, after)) = text.split_once(".rs:")
         && let Some((_rust_line, rest)) = after.split_once(':')
         && let Some((script_line, message)) = rest.split_once(':')
@@ -504,18 +496,10 @@ fn rune_message(reason: &str) -> Option<String> {
         .find_map(|line| line.trim_start().strip_prefix("┌─ "))?;
     let mut fields = place.rsplit(':');
     let (_column, line) = (fields.next()?, fields.next()?);
-    let message = reason.lines().find_map(|mut text| {
-        while let Some(rest) = text.strip_prefix("External error: ") {
-            text = rest;
-        }
-        text.strip_prefix("error: ")
+    let message = reason.lines().find_map(|text| {
+        strip_prefixes(text, &["External error: "]).strip_prefix("error: ")
     })?;
-    let mut message = message;
-    for prefix in ["Panicked: ", "External error: "] {
-        while let Some(rest) = message.strip_prefix(prefix) {
-            message = rest;
-        }
-    }
+    let message = strip_prefixes(message, &["Panicked: ", "External error: "]);
     let code = reason.lines().find_map(|text| {
         let (number, code) = text.split_once('│')?;
         (number.trim() == line).then(|| code.trim())
@@ -524,6 +508,17 @@ fn rune_message(reason: &str) -> Option<String> {
         Some(code) => format!("line {line}: {message} (`{code}`)"),
         None => format!("line {line}: {message}"),
     })
+}
+
+/// `text` without the wrappers that error types put around a message: each
+/// prefix in turn, as often as it repeats.
+fn strip_prefixes<'a>(mut text: &'a str, prefixes: &[&str]) -> &'a str {
+    for prefix in prefixes {
+        while let Some(rest) = text.strip_prefix(prefix) {
+            text = rest;
+        }
+    }
+    text
 }
 
 // ANCHOR: track_versions
@@ -648,3 +643,155 @@ pub fn wait_for_rules(app: &mut App) {
     }
 }
 // ANCHOR_END: wait_for_rules
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::control::WaitingPart;
+
+    // Errors as `bevy_mod_scripting` 0.24 words them, from `tests/broken.lua`,
+    // `tests/clock.lua` and `tests/broken.rn`.
+    const LUA_SYNTAX: &str = "External error: External error: syntax error: \
+        ...f8c6b5b557f/bevy_mod_scripting_lua-0.24.0/src/lib.rs:191:4: 'end' \
+        expected (to close 'function' at line 2) near <eof>";
+    const LUA_RUNTIME: &str = "External error: External error: runtime error: \
+        ...f8c6b5b557f/bevy_mod_scripting_lua-0.24.0/src/lib.rs:191:3: attempt \
+        to index a nil value (global 'os')\nstack traceback:\n\t[C]: in \
+        metamethod 'index'";
+    const RUNE_COMPILE: &str = "External error: External error: failed to \
+        compile the script:\nerror: Expected expression but got eof\n  \
+        ┌─ tests/broken.rn:3:20\n  │\n3 │     parts[0].serial\n  │          \
+        ^ Expected expression but got eof\n\n";
+
+    #[test]
+    fn lua_errors_name_the_line_of_the_script_not_of_rust() {
+        assert_eq!(
+            short_reason(LUA_SYNTAX),
+            "line 4: 'end' expected (to close 'function' at line 2) near <eof>"
+        );
+        assert_eq!(
+            short_reason(LUA_RUNTIME),
+            "line 3: attempt to index a nil value (global 'os')"
+        );
+    }
+
+    #[test]
+    fn a_rune_diagnostic_becomes_one_line_with_its_code() {
+        assert_eq!(
+            short_reason(RUNE_COMPILE),
+            "line 3: Expected expression but got eof (`parts[0].serial`)"
+        );
+        assert_eq!(rune_message(LUA_SYNTAX), None);
+    }
+
+    #[test]
+    fn other_errors_keep_their_first_line_without_wrappers() {
+        let budget = "External error: External error: runtime error: the rule used \
+            up its budget of a million instructions";
+        assert_eq!(
+            short_reason(budget),
+            "the rule used up its budget of a million instructions"
+        );
+        assert_eq!(
+            short_reason("No context found for script\nmore"),
+            "No context found for script"
+        );
+        assert_eq!(strip_prefixes("a: a: b: a: c", &["a: ", "b: "]), "a: c");
+    }
+
+    #[test]
+    fn the_language_comes_from_the_extension() {
+        assert_eq!(RuleLanguage::of("rules/edd.lua"), Some(RuleLanguage::Lua));
+        assert_eq!(RuleLanguage::of("rules/edd.rn"), Some(RuleLanguage::Rune));
+        assert_eq!(RuleLanguage::of("rules/edd.rhai"), None);
+        assert_eq!(RuleLanguage::of("edd"), None);
+    }
+
+    #[test]
+    fn the_content_hash_is_fnv_1a() {
+        assert_eq!(content_hash(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(content_hash(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_ne!(content_hash(b"ab"), content_hash(b"ba"));
+    }
+
+    fn dispatch() -> Dispatch {
+        Dispatch {
+            station: "CMM".to_string(),
+            now_s: 600.0,
+            waiting: vec![WaitingPart {
+                serial: 7,
+                kind: "cover",
+                arrived_s: 100.0,
+                due_s: 4000.0,
+                work_s: 180.0,
+            }],
+        }
+    }
+
+    #[test]
+    fn a_dispatching_rule_gets_the_time_and_the_parts() {
+        let arguments = dispatch().arguments();
+        assert_eq!(arguments.len(), 2);
+        assert_eq!(arguments[0], ScriptValue::Float(600.0));
+        let ScriptValue::List(parts) = &arguments[1] else {
+            panic!("the parts are a list");
+        };
+        let ScriptValue::Map(part) = &parts[0] else {
+            panic!("a part is a map");
+        };
+        assert_eq!(parts.len(), 1);
+        assert_eq!(part.len(), 5);
+        assert_eq!(part["serial"], ScriptValue::Integer(7));
+        assert_eq!(part["kind"], ScriptValue::String("cover".into()));
+        assert_eq!(part["work_s"], ScriptValue::Float(180.0));
+    }
+
+    #[test]
+    fn only_a_waiting_serial_or_wait_is_a_dispatching_decision() {
+        let question = dispatch();
+        assert_eq!(
+            question.answer(ScriptValue::Integer(7)),
+            Ok(DispatchDecision::Take(7))
+        );
+        assert_eq!(
+            question.answer(ScriptValue::String("wait".into())),
+            Ok(DispatchDecision::Wait)
+        );
+        let refused = |value| question.answer(value).unwrap_err();
+        assert_eq!(
+            refused(ScriptValue::Integer(8)),
+            "returned Integer(8), expected the serial number of a waiting part"
+        );
+        assert_eq!(
+            refused(ScriptValue::Unit),
+            "returned nothing, expected the serial number of a waiting part"
+        );
+    }
+
+    #[test]
+    fn only_a_boolean_is_a_service_decision() {
+        let question = Service {
+            machine: "CNC 01".to_string(),
+            now_s: 3600.0,
+            hours_since_service: 1.0,
+            vibration_mm_s: 2.0,
+        };
+        let [ScriptValue::Map(facts)] = &question.arguments()[..] else {
+            panic!("service(machine)");
+        };
+        assert_eq!(facts["name"], ScriptValue::String("CNC 01".into()));
+        assert_eq!(facts.len(), 4);
+        assert_eq!(
+            question.answer(ScriptValue::Bool(true)),
+            Ok(ServiceDecision::Service)
+        );
+        assert_eq!(
+            question.answer(ScriptValue::Bool(false)),
+            Ok(ServiceDecision::Continue)
+        );
+        assert_eq!(
+            question.answer(ScriptValue::Float(1.5)),
+            Err("returned Float(1.5), expected true or false".to_string())
+        );
+    }
+}

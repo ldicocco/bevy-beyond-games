@@ -1240,7 +1240,7 @@ fn receive(
             }
             _ => {}
         }
-        noted.write_batch(notes.0);
+        noted.write_batch(notes.lines);
     }
 }
 ```
@@ -1697,9 +1697,9 @@ pub enum CanType {
 impl CanType {
     fn len(self) -> usize {
         match self {
-            CanType::U8 | CanType::I8 | CanType::Bit(_) => 1,
-            CanType::U16 | CanType::I16 => 2,
-            CanType::U32 | CanType::I32 => 4,
+            Self::U8 | Self::I8 | Self::Bit(_) => 1,
+            Self::U16 | Self::I16 => 2,
+            Self::U32 | Self::I32 => 4,
         }
     }
 }
@@ -1730,10 +1730,10 @@ impl CanAddress {
                 _ => return Err(bad()),
             },
         };
-        let big_endian = match parts.next() {
-            None => false,
-            Some("be") => true,
-            Some(_) => return Err(bad()),
+        let big_endian = match (parts.next(), parts.next()) {
+            (None, _) => false,
+            (Some("be"), None) => true,
+            _ => return Err(bad()),
         };
         if id > 0x1FFF_FFFF || byte + kind.len() > 8 {
             return Err(bad());

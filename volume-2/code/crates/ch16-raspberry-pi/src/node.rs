@@ -97,4 +97,52 @@ mod tests {
         let json = br#"{"value":21.5,"time":1,"quality":"good"}"#;
         assert_eq!(decode("plant/bench/temp", json), NodeEvent::Other);
     }
+
+    #[test]
+    fn a_hello_is_checked_for_its_protocol() {
+        let NodeMessage::Hello(mut hello) =
+            ch14_node_logic::Node::new("bench-1", ch14_node_logic::LIMITS).hello(250)
+        else {
+            panic!("not a Hello");
+        };
+        let bytes = postcard::to_stdvec(&NodeMessage::Hello(hello.clone())).unwrap();
+        assert_eq!(
+            decode("plant/bench-1/hello", &bytes),
+            NodeEvent::Hello {
+                node: "bench-1".into(),
+                hello: hello.clone()
+            }
+        );
+        hello.protocol = PROTOCOL + 1;
+        let bytes = postcard::to_stdvec(&NodeMessage::Hello(hello)).unwrap();
+        assert_eq!(
+            decode("plant/bench-1/hello", &bytes),
+            NodeEvent::WrongProtocol {
+                node: "bench-1".into(),
+                protocol: PROTOCOL + 1
+            }
+        );
+        assert_eq!(
+            decode("plant/status/bench-1", b"online"),
+            NodeEvent::Status {
+                node: "bench-1".into(),
+                online: true
+            }
+        );
+    }
+
+    #[test]
+    fn a_reading_counts_only_on_a_point_s_topic() {
+        let reading = Reading {
+            point: Point(4),
+            value: Value::Bool(true),
+            at_us: 5,
+            quality: Quality::Good,
+        };
+        let bytes = postcard::to_stdvec(&NodeMessage::Reading(reading)).unwrap();
+        assert_eq!(decode("plant/bench-1/hello", &bytes), NodeEvent::Other);
+        // The application's own topics are not a node's publications.
+        assert_eq!(decode("plant/bench-1/relay/set", &bytes), NodeEvent::Other);
+        assert_eq!(decode("elsewhere", &bytes), NodeEvent::Other);
+    }
 }

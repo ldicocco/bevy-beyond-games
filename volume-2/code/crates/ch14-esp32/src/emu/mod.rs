@@ -31,8 +31,10 @@ use self::board::BenchBoard;
 use crate::serial::FindPort;
 use crate::sim::{Air, Bench};
 
-/// The bench node's pins, as `ch14-node/src/board.rs` wires them.
+/// The bench node's pins, as `ch14-node/src/board.rs` wires them: the light
+/// barrier's input...
 pub const BARRIER_GPIO: u8 = 4;
+/// ...and the heater relay's output.
 pub const RELAY_GPIO: u8 = 10;
 
 /// The S3's clock in the emulator: 240 MHz, cycles per microsecond.
@@ -242,6 +244,8 @@ pub struct EmuNode {
 }
 
 impl EmuNode {
+    /// Reads the image, checks that the ROM can be found, and starts the
+    /// node's thread; returns once its port exists, or after two seconds.
     pub fn start(config: EmuConfig) -> Result<Self, String> {
         let image = std::fs::read(&config.image)
             .map_err(|e| format!("{}: {e}", config.image.display()))?;
@@ -417,5 +421,24 @@ mod tests {
     #[test]
     fn colors_are_stripped() {
         assert_eq!(strip_ansi("\u{1b}[32mINFO - up\u{1b}[0m"), "INFO - up");
+    }
+
+    #[test]
+    fn only_complete_lines_are_taken() {
+        let mut log = b"ESP-ROM:esp32s3\r\n\r\n".to_vec();
+        log.extend(b"\x1b[32mINFO - boot\x1b[0m\nINFO - ha");
+        assert_eq!(log_lines(&mut log), ["ESP-ROM:esp32s3", "INFO - boot"]);
+        // The unfinished line waits for the rest of it.
+        assert_eq!(log, b"INFO - ha");
+        log.extend(b"lf\n");
+        assert_eq!(log_lines(&mut log), ["INFO - half"]);
+        assert!(log.is_empty());
+    }
+
+    #[test]
+    fn the_firmware_s_lines_have_a_level() {
+        assert!(from_firmware("WARN - sensor: no answer"));
+        assert!(!from_firmware("ESP-ROM:esp32s3-20210327"));
+        assert!(!from_firmware("I (31) boot: ESP-IDF v5.1"));
     }
 }

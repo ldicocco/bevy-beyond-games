@@ -39,7 +39,7 @@ impl TagMap {
     /// Parses a tag map; addresses must be unique.
     pub fn parse(csv_text: &str) -> Result<Self, String> {
         let mut reader = csv::Reader::from_reader(csv_text.as_bytes());
-        let mut map = TagMap::default();
+        let mut map = Self::default();
         for row in reader.deserialize::<TagRow>() {
             let row = row.map_err(|e| e.to_string())?;
             let index = map.rows.len();
@@ -51,10 +51,12 @@ impl TagMap {
         Ok(map)
     }
 
+    /// The row of the signal at `address`, such as `bench-1/temp`.
     pub fn by_address(&self, address: &str) -> Option<&TagRow> {
         self.by_address.get(address).map(|&i| &self.rows[i])
     }
 
+    /// Every row, in the file's order.
     pub fn rows(&self) -> &[TagRow] {
         &self.rows
     }
@@ -83,5 +85,20 @@ mod tests {
         let text =
             "tag,station,kind,unit,address\na,S,sensor,bool,n/x\nb,S,sensor,bool,n/x\n";
         assert!(TagMap::parse(text).unwrap_err().contains("twice"));
+    }
+
+    #[test]
+    fn scale_and_offset_are_optional() {
+        let text = "tag,unit,address,scale,offset\n\
+                    a,degC,n/a,0.1,-40\n\
+                    b,bool,n/b,,\n";
+        let map = TagMap::parse(text).unwrap();
+        assert!(
+            (map.by_address("n/a").unwrap().engineering(650.0) - 25.0).abs() < 1e-9
+        );
+        assert_eq!(map.by_address("n/b").unwrap().engineering(1.0), 1.0);
+        assert_eq!(map.by_address("n/c"), None);
+        // A row without one of the five columns is an error, not a guess.
+        assert!(TagMap::parse("tag,unit\na,bool\n").is_err());
     }
 }

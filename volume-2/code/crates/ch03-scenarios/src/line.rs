@@ -914,3 +914,114 @@ pub fn branch_streams_only(world: &mut World, branch_seed: u64) {
         (*c, *q, *f, *r) = station_streams(branch_seed, name);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn conveyor(capacity: usize, entered: &[f64]) -> Conveyor {
+        Conveyor {
+            capacity,
+            transit_s: 20.0,
+            load: entered
+                .iter()
+                .enumerate()
+                .map(|(i, &entered_at_s)| Carried {
+                    part: Entity::from_raw_u32(i as u32 + 1).unwrap(),
+                    entered_at_s,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn a_conveyor_delivers_in_order_once_the_transit_time_has_passed() {
+        let mut belt = conveyor(3, &[0.0, 5.0]);
+        assert!(belt.has_room());
+        assert_eq!(belt.pop_arrived(19.5), None);
+        let first = belt.load[0].part;
+        assert_eq!(belt.pop_arrived(20.0), Some(first));
+        // The second part got on 5 s later, and arrives 5 s later.
+        assert_eq!(belt.pop_arrived(20.0), None);
+        let second = belt.load[0].part;
+        assert_eq!(belt.pop_arrived(25.0), Some(second));
+        assert!(belt.load.is_empty());
+        assert_eq!(belt.pop_arrived(100.0), None);
+    }
+
+    #[test]
+    fn a_full_conveyor_has_no_room() {
+        assert!(!conveyor(2, &[0.0, 1.0]).has_room());
+        assert!(conveyor(3, &[0.0, 1.0]).has_room());
+    }
+
+    #[test]
+    fn simulated_times_print_as_hours_minutes_seconds() {
+        assert_eq!(hms(0.0), "0:00:00");
+        assert_eq!(hms(7200.0), "2:00:00");
+        assert_eq!(hms(3725.4), "1:02:05");
+        assert_eq!(hms(59.5), "0:01:00");
+        assert_eq!(hms(90_000.0), "25:00:00");
+    }
+
+    #[test]
+    fn a_new_line_has_its_stations_in_order_and_conveyors_between_them() {
+        let mut app = build_app(demo_setup());
+        let world = app.world_mut();
+        let line = spawn_line(world);
+        assert_eq!(line_entity(world), Some(line));
+        assert_eq!(check_references(world), Vec::<String>::new());
+        let start = snapshot(world);
+        let names: Vec<&str> = start.stations.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["Saw", "Mill", "Drill"]);
+        assert_eq!(start.conveyors, [Vec::new(), Vec::new()]);
+        assert_eq!(start.clock.now_s, 0.0);
+        assert_eq!(start.run_state, RunState::Running);
+        // Every station drew its first time to failure from its own stream.
+        let (_, _, mut failure, _) = station_streams(7, "Mill");
+        let mtbf_s = 1.5 * 3600.0;
+        assert_eq!(
+            start.stations[1].reliability.until_failure_s,
+            sample_exponential(&mut failure, mtbf_s)
+        );
+        assert_eq!(start.stations[1].streams.2, failure.0);
+    }
+
+    #[test]
+    fn a_paused_line_keeps_its_state() {
+        let mut app = build_app(demo_setup());
+        spawn_line(app.world_mut());
+        run_until(&mut app, 1.0);
+        set_run_state(app.world_mut(), RunState::Paused);
+        let before = snapshot(app.world_mut());
+        for _ in 0..3 {
+            app.update();
+        }
+        assert_eq!(snapshot(app.world_mut()), before);
+    }
+
+    #[test]
+    #[should_panic(expected = "the line does not run")]
+    fn running_a_paused_line_until_later_fails_instead_of_waiting_forever() {
+        let mut app = build_app(demo_setup());
+        spawn_line(app.world_mut());
+        set_run_state(app.world_mut(), RunState::Paused);
+        run_until(&mut app, 1.0);
+    }
+
+    #[test]
+    fn branching_without_redrawing_keeps_the_drawn_futures() {
+        let mut app = build_app(demo_setup());
+        spawn_line(app.world_mut());
+        run_until(&mut app, 1.0);
+        let before = snapshot(app.world_mut());
+        branch_streams_only(app.world_mut(), 99);
+        let after = snapshot(app.world_mut());
+        for (old, new) in before.stations.iter().zip(&after.stations) {
+            assert_eq!(new.reliability, old.reliability);
+            assert_ne!(new.streams, old.streams);
+            let (c, q, f, r) = station_streams(99, &new.name);
+            assert_eq!(new.streams, (c.0, q.0, f.0, r.0));
+        }
+    }
+}

@@ -125,6 +125,7 @@ pub struct Hello {
 }
 // ANCHOR_END: node_message
 
+/// One point of a node, as its [`Hello`] declares it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct PointInfo {
     pub name: PointName,

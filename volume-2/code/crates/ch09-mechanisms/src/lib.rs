@@ -25,8 +25,11 @@ pub mod sorter;
 pub const PART_SIZE: Vec3 = Vec3::new(0.12, 0.08, 0.10);
 /// The housing weighs 1.2 kg (data sheet).
 pub const PART_MASS: f32 = 1.2;
+/// The housing on rubber belting.
 pub const PART_FRICTION: f32 = 0.5;
+/// Belting: rubber, rough enough to carry parts up a slight incline.
 pub const BELT_FRICTION: f32 = 0.6;
+/// Guides and stops: polished steel, so parts slide along them.
 pub const STEEL_FRICTION: f32 = 0.15;
 /// The belts' top surface, as in the twin.
 pub const BELT_TOP: f32 = 0.66;

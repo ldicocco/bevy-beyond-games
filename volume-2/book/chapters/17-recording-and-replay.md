@@ -987,10 +987,8 @@ pub struct McapReader {
 
 impl ReplayReader for McapReader {
     fn next_until(&mut self, until_s: f64) -> Option<RecordedSample> {
-        if let Some(first) = self.state.front() {
-            return (first.arrived_s <= until_s)
-                .then(|| self.state.pop_front())
-                .flatten();
+        if !self.state.is_empty() {
+            return self.state.pop_front_if(|first| first.arrived_s <= until_s);
         }
         if self.next.is_none() {
             self.next = self.read_next();
@@ -1165,10 +1163,9 @@ pub fn spawn_replay(
     // The equipment the signals are mounted on, by name.
     let mut equipment = HashMap::new();
     for station in &map.stations {
-        if !equipment.contains_key(station) {
-            let entity = world.spawn(Name::new(station.clone())).id();
-            equipment.insert(station.clone(), entity);
-        }
+        equipment
+            .entry(station.clone())
+            .or_insert_with(|| world.spawn(Name::new(station.clone())).id());
     }
     let mut commands = world.commands();
     let signals = spawn_signals(
@@ -1866,9 +1863,9 @@ impl RecordingFormat {
             Some("csv") => Ok(Self::Csv),
             Some("mcap") => Ok(Self::Mcap),
             other => Err(format!(
-                "{}: recordings are `.csv` or `.mcap` files, not `{}`",
+                "{}: recordings are `.csv` or `.mcap` files, not {}",
                 path.display(),
-                other.map_or("without an extension".to_string(), |e| format!(".{e}"))
+                other.map_or("a file with no extension".into(), |e| format!("`.{e}`"))
             )),
         }
     }
@@ -1972,13 +1969,14 @@ fn mcap_replay(path: &Path) -> Result<Replay, RecordingError> {
             continue;
         }
         let selection = Selection::all().tags(sensors.iter().cloned());
-        let link = match links.contains(&source.name) {
-            true => Some(LinkReplay::from_recording(
+        let link = if links.contains(&source.name) {
+            Some(LinkReplay::from_recording(
                 &recording,
                 &source.name,
                 &selection,
-            )?),
-            false => None,
+            )?)
+        } else {
+            None
         };
         let index = replay.pending.len();
         replay
@@ -2095,11 +2093,10 @@ fn counted(&mut self, count: f64, at_s: f64) -> Option<f64> {
     if count == before {
         return None;
     }
-    let worked = match self.busy_measured {
-        true => {
-            self.worked_s + self.busy_since.map_or(0.0, |s| (at_s - s).max(0.0))
-        }
-        false => at_s - self.last_part_s.unwrap_or(at_s),
+    let worked = if self.busy_measured {
+        self.worked_s + self.busy_since.map_or(0.0, |s| (at_s - s).max(0.0))
+    } else {
+        at_s - self.last_part_s.unwrap_or(at_s)
     };
     let seen_from_start = self.last_part_s.is_some();
     self.worked_s = 0.0;

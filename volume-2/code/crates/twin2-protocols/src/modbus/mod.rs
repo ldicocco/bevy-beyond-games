@@ -369,6 +369,83 @@ mod tests {
         assert_eq!(problems.len(), 2, "{problems:?}");
     }
 
+    fn snapshot(layout: Layout, values: &[Value]) -> Snapshot {
+        let points = values
+            .iter()
+            .map(|&value| crate::image::Point {
+                value,
+                at_s: 0.0,
+                quality: Quality::Good,
+                command: None,
+            })
+            .collect();
+        Snapshot {
+            layout: std::sync::Arc::new(layout),
+            points,
+            now_s: 0.0,
+            step: 1,
+            epoch: std::time::SystemTime::UNIX_EPOCH,
+        }
+    }
+
+    #[test]
+    fn reads_are_checked_and_gaps_read_as_zero() {
+        use SignalKind::*;
+        use ValueKind::*;
+        let rows = [
+            ("count", Sensor, Number, "ir:0:u32", 1.0),
+            ("temp", Sensor, Number, "ir:4:i16", 0.1),
+            ("barrier", Sensor, Bool, "di:1", 1.0),
+        ];
+        let map = RegisterMap::new(&layout(&rows), &Writes::None).unwrap();
+        let values = [
+            Value::Number(70_000.0),
+            Value::Number(-1.5),
+            Value::Bool(true),
+        ];
+        let snapshot = snapshot(layout(&rows), &values);
+        // 70 000 is 0x0001_1170; register 2 and 3 are a gap; -15 is 0xfff1.
+        let words = map.read_words(Table::InputRegister, 0, 5, &snapshot);
+        assert_eq!(words, Ok(vec![0x0001, 0x1170, 0, 0, 0xfff1]));
+        let bits = map.read_bits(Table::DiscreteInput, 0, 2, &snapshot);
+        assert_eq!(bits, Ok(vec![false, true]));
+        // Past the last register, nothing at all, or more than a request carries.
+        let past = map.read_words(Table::InputRegister, 3, 3, &snapshot);
+        assert_eq!(past, Err(ExceptionCode::IllegalDataAddress));
+        let none = map.read_words(Table::InputRegister, 0, 0, &snapshot);
+        assert_eq!(none, Err(ExceptionCode::IllegalDataValue));
+        let many = map.read_bits(Table::DiscreteInput, 0, MAX_BITS + 1, &snapshot);
+        assert_eq!(many, Err(ExceptionCode::IllegalDataValue));
+        assert_eq!(map.extent(Table::Coil), 0);
+    }
+
+    #[test]
+    fn a_write_covers_whole_writable_points_or_nothing() {
+        use SignalKind::*;
+        use ValueKind::*;
+        let rows = [
+            ("setpoint", Actuator, Number, "hr:0:f32", 1.0),
+            ("speed", Actuator, Number, "hr:2", 1.0),
+            ("limit", Actuator, Number, "hr:3", 1.0),
+            ("heater", Actuator, Bool, "coil:0", 1.0),
+            ("fan", Actuator, Bool, "coil:1", 1.0),
+        ];
+        let writes = Writes::tags(["setpoint", "speed", "heater"]);
+        let map = RegisterMap::new(&layout(&rows), &writes).unwrap();
+        let both = map.write_words(0, &[0x4336, 0x4000, 12]).unwrap();
+        let expected = [("setpoint", 182.25), ("speed", 12.0)]
+            .map(|(tag, x)| (tag.to_string(), Value::Number(x)));
+        assert_eq!(both, expected);
+        // Half of the float, a register no one may write, a coil likewise.
+        let refused = Err(ExceptionCode::IllegalDataAddress);
+        assert_eq!(map.write_words(1, &[0x4000]), refused);
+        assert_eq!(map.write_words(0, &[0x4336]), refused);
+        assert_eq!(map.write_words(2, &[12, 13]), refused);
+        assert_eq!(map.write_bits(0, &[true, true]), refused);
+        let heater = map.write_bits(0, &[true]).unwrap();
+        assert_eq!(heater, [("heater".to_string(), Value::Bool(true))]);
+    }
+
     #[test]
     fn other_protocols_are_left_out_and_the_map_describes_itself() {
         use SignalKind::*;

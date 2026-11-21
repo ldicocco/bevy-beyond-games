@@ -72,14 +72,17 @@ pub fn heartbeat(app: &str) -> Topic {
     topic(&["heartbeat", app])
 }
 
+/// Where the node publishes its `Hello`, retained.
 pub fn hello(node: &str) -> Topic {
     topic(&[node, "hello"])
 }
 
+/// Where the node acknowledges the application's writes.
 pub fn ack(node: &str) -> Topic {
     topic(&[node, "ack"])
 }
 
+/// Where the application asks the node for its `Hello` and values.
 pub fn describe(node: &str) -> Topic {
     topic(&[node, "describe"])
 }

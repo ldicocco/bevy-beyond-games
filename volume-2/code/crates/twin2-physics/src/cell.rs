@@ -239,15 +239,7 @@ pub fn spawn_cell(
             taught: [home, pick, place],
             goal: None,
         },
-        Sequence {
-            step: Step::WaitPart,
-            since_s: 0.0,
-            fault: None,
-            picked: 0,
-            placed: 0,
-            cycle_s: None,
-            last_pick_s: None,
-        },
+        Sequence::default(),
     ));
     (cell, bodies)
 }

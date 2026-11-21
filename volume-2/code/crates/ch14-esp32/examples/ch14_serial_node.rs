@@ -51,13 +51,13 @@ impl Port {
     /// Whether this program can press the node's reset button: on a board
     /// it is someone's finger.
     fn has_reset_button(&self) -> bool {
-        matches!(self, Port::Simulated(_) | Port::Emulated(_))
+        matches!(self, Self::Simulated(_) | Self::Emulated(_))
     }
 
     fn press_reset(&self) {
         match self {
-            Port::Simulated(node) => node.restart(),
-            Port::Emulated(node) => node.restart(),
+            Self::Simulated(node) => node.restart(),
+            Self::Emulated(node) => node.restart(),
             _ => {}
         }
     }

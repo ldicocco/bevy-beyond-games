@@ -233,7 +233,7 @@ pub fn report(world: &mut World, hours: f64) {
         "  totes {:>4}  delivered {:>4} ({:>5.1} per hour)  wait for a vehicle: mean {:>5.1} s, worst {:>5.1} s",
         totes,
         jobs.delivered,
-        jobs.delivered as f64 / hours,
+        f64::from(jobs.delivered) / hours,
         mean,
         worst
     );

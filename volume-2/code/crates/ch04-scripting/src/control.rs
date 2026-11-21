@@ -135,3 +135,70 @@ pub fn ask<Q: Question>(
         .expect("a controller is a registered system with the right input and output")
 }
 // ANCHOR_END: ask
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Parts 1 to 3 in arrival order; `work` and `due` per part.
+    fn question(work: [f64; 3], due: [f64; 3]) -> Dispatch {
+        Dispatch {
+            station: "CMM".to_string(),
+            now_s: 0.0,
+            waiting: (0..3)
+                .map(|i| WaitingPart {
+                    serial: i as u64 + 1,
+                    kind: "cover",
+                    arrived_s: i as f64,
+                    due_s: due[i],
+                    work_s: work[i],
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn with_nothing_waiting_every_rule_waits() {
+        let empty = Dispatch {
+            waiting: Vec::new(),
+            ..question([0.0; 3], [0.0; 3])
+        };
+        for rule in [
+            first_in_first_out,
+            shortest_processing_time,
+            earliest_due_date,
+        ] {
+            assert_eq!(rule(In(empty.clone())), DispatchDecision::Wait);
+        }
+    }
+
+    #[test]
+    fn each_rule_takes_its_part() {
+        let parts = question([600.0, 180.0, 400.0], [900.0, 700.0, 500.0]);
+        let take = |rule: fn(In<Dispatch>) -> DispatchDecision| rule(In(parts.clone()));
+        assert_eq!(take(first_in_first_out), DispatchDecision::Take(1));
+        assert_eq!(take(shortest_processing_time), DispatchDecision::Take(2));
+        assert_eq!(take(earliest_due_date), DispatchDecision::Take(3));
+    }
+
+    #[test]
+    fn ties_go_to_the_part_that_arrived_first() {
+        let parts = question([600.0, 180.0, 180.0], [900.0, 500.0, 500.0]);
+        assert_eq!(
+            shortest_processing_time(In(parts.clone())),
+            DispatchDecision::Take(2)
+        );
+        assert_eq!(earliest_due_date(In(parts)), DispatchDecision::Take(2));
+    }
+
+    #[test]
+    fn ask_runs_the_registered_controller() {
+        let mut world = World::new();
+        let controller: Controller<Dispatch> = world.register_system(earliest_due_date);
+        let parts = question([1.0; 3], [3.0, 2.0, 1.0]);
+        assert_eq!(
+            ask(&mut world, controller, parts),
+            DispatchDecision::Take(3)
+        );
+    }
+}

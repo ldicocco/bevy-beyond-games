@@ -135,9 +135,9 @@ pub enum Lamp {
 impl Lamp {
     pub fn for_status(status: StationStatus) -> Self {
         match status {
-            StationStatus::Working => Lamp::Green,
-            StationStatus::Starved | StationStatus::Blocked => Lamp::Yellow,
-            StationStatus::Down => Lamp::Red,
+            StationStatus::Working => Self::Green,
+            StationStatus::Starved | StationStatus::Blocked => Self::Yellow,
+            StationStatus::Down => Self::Red,
         }
     }
 }

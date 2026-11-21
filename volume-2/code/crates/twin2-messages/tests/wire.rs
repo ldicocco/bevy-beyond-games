@@ -135,3 +135,92 @@ fn hello_names_its_points() {
     assert_eq!(hello.point_name(Point(7)), Some("abcdefghijkl"));
     assert_eq!(hello.point_name(Point(8)), None);
 }
+
+/// Every kind of message, of both directions, comes out of a frame as it
+/// went in.
+#[test]
+fn every_message_round_trips_through_a_frame() {
+    fn round_trip<T>(messages: &[T])
+    where
+        T: serde::Serialize
+            + serde::de::DeserializeOwned
+            + PartialEq
+            + core::fmt::Debug,
+    {
+        let mut deframer = Deframer::<T>::new();
+        let mut decoded = Vec::new();
+        for message in messages {
+            let mut buf = [0u8; MAX_FRAME];
+            let frame = encode(message, &mut buf).unwrap();
+            deframer.feed(frame, |result| decoded.push(result.unwrap()));
+        }
+        assert_eq!(decoded, messages);
+    }
+    let NodeMessage::Hello(hello) = largest_hello() else {
+        unreachable!()
+    };
+    round_trip(&[
+        NodeMessage::Hello(hello),
+        NodeMessage::Reading(Reading {
+            point: Point(1),
+            value: Value::Bool(true),
+            at_us: 42,
+            quality: Quality::Uncertain,
+        }),
+        NodeMessage::Ack {
+            seq: 3,
+            refused: None,
+        },
+        NodeMessage::Ack {
+            seq: 4,
+            refused: Some(Refusal::Interlocked),
+        },
+    ]);
+    round_trip(&[
+        HostMessage::Describe,
+        HostMessage::Heartbeat { seq: u64::MAX },
+        HostMessage::Write {
+            seq: 5,
+            point: Point(0),
+            value: Value::Int(-1),
+        },
+    ]);
+}
+
+/// Zeros between frames are empty frames, as a peer that resynchronizes
+/// sends them: they are skipped, neither a message nor an error.
+#[test]
+fn empty_frames_are_skipped() {
+    let mut stream = vec![0, 0, 0];
+    let mut buf = [0u8; MAX_FRAME];
+    let beat = HostMessage::Heartbeat { seq: 1 };
+    stream.extend_from_slice(encode(&beat, &mut buf).unwrap());
+    stream.extend_from_slice(&[0, 0]);
+    let mut results = Vec::new();
+    Deframer::<HostMessage>::default().feed(&stream, |r| results.push(r));
+    assert_eq!(results, [Ok(beat)]);
+}
+
+/// The longest names a node and a point may have make a topic that fits
+/// in a `Topic`, whole: none of them is cut short.
+#[test]
+fn the_longest_names_fit_in_a_topic() {
+    let node = "n".repeat(NodeName::new().capacity());
+    let point = "p".repeat(PointName::new().capacity());
+    let topic = topics::set(&node, &point);
+    assert_eq!(topic.as_str(), format!("plant/{node}/{point}/set"));
+    assert_eq!(
+        topics::parse(&topic),
+        Some((node.as_str(), topics::Kind::Set(&point)))
+    );
+}
+
+#[test]
+fn subscription_filters_cover_one_node() {
+    assert_eq!(topics::all("bench-1").as_str(), "plant/bench-1/#");
+    assert_eq!(topics::all_sets("bench-1").as_str(), "plant/bench-1/+/set");
+    // A topic with too few levels is none of this layout's.
+    assert_eq!(topics::parse("plant"), None);
+    assert_eq!(topics::parse("plant/status"), None);
+    assert_eq!(topics::parse("plant/status/n/x"), None);
+}

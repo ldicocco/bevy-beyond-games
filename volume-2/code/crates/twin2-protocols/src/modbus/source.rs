@@ -399,4 +399,17 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn a_request_carries_at_most_125_registers() {
+        let points: Vec<Point> = (0..130)
+            .map(|number| {
+                let address = format!("hr:{number}");
+                let modbus = address.parse().unwrap();
+                Point { address, modbus }
+            })
+            .collect();
+        let counts: Vec<u16> = plan(&points).iter().map(|b| b.count).collect();
+        assert_eq!(counts, [125, 5]);
+    }
 }

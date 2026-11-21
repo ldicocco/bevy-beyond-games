@@ -36,6 +36,7 @@ pub enum ValueKind {
 // ANCHOR_END: value
 
 impl Value {
+    /// Whether the value is binary or a number.
     pub fn kind(&self) -> ValueKind {
         match self {
             Value::Bool(_) => ValueKind::Bool,
@@ -43,6 +44,7 @@ impl Value {
         }
     }
 
+    /// The binary value, or `None` for a number.
     pub fn as_bool(&self) -> Option<bool> {
         match *self {
             Value::Bool(b) => Some(b),
@@ -50,6 +52,7 @@ impl Value {
         }
     }
 
+    /// The number, or `None` for a binary value.
     pub fn as_number(&self) -> Option<f64> {
         match *self {
             Value::Number(x) => Some(x),
@@ -141,10 +144,12 @@ impl Quality {
         }
     }
 
+    /// Whether the reading can be fully trusted.
     pub fn is_good(&self) -> bool {
         *self == Quality::Good
     }
 
+    /// Whether the reading must not be used, whatever the cause.
     pub fn is_bad(&self) -> bool {
         matches!(self, Quality::Bad(_))
     }
@@ -253,6 +258,7 @@ pub struct Signal {
 // ANCHOR_END: signal
 
 impl Signal {
+    /// Whether the signal accepts commands.
     pub fn is_actuator(&self) -> bool {
         self.kind == SignalKind::Actuator
     }
@@ -354,6 +360,7 @@ pub struct History {
     pub points: VecDeque<HistoryPoint>,
 }
 
+/// One point of a [`History`]: when, the value as a number, and its quality.
 #[derive(Reflect, Clone, Copy, Debug, PartialEq)]
 pub struct HistoryPoint {
     pub at_s: f64,
@@ -539,6 +546,35 @@ mod tests {
         ] {
             assert_eq!(quality.to_string().parse::<Quality>(), Ok(quality));
         }
+    }
+
+    #[test]
+    fn values_round_trip_through_text() {
+        for value in [
+            Value::Bool(true),
+            Value::Number(0.1 + 0.2),
+            Value::Number(-3.0),
+        ] {
+            assert_eq!(value.to_string().parse::<Value>(), Ok(value));
+        }
+        assert_eq!(format!("{:.2}", Value::Number(1.0 / 3.0)), "0.33");
+        assert!("on".parse::<Value>().is_err());
+        assert!("bad (gone)".parse::<Quality>().is_err());
+    }
+
+    #[test]
+    fn the_history_forgets_points_older_than_it_keeps() {
+        let mut history = History::default();
+        for at_s in [0.0, 1.0, 2.0, 3.5] {
+            let point = HistoryPoint {
+                at_s,
+                value: at_s,
+                quality: Quality::Good,
+            };
+            history.push(point, 2.0);
+        }
+        let kept: Vec<f64> = history.points.iter().map(|p| p.at_s).collect();
+        assert_eq!(kept, [2.0, 3.5]);
     }
 
     #[test]

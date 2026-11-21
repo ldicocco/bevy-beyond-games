@@ -116,7 +116,9 @@ pub fn trim(
     };
     let header = RecordingHeader {
         info,
-        tag_rows: (recording.tag_rows().iter())
+        tag_rows: recording
+            .tag_rows()
+            .iter()
             .filter(|row| wanted(&row.tag))
             .cloned()
             .collect(),

@@ -21,6 +21,7 @@
 //! commands in `SignalSystems::Control`, as any controller's.
 
 use std::collections::{BTreeMap, HashSet};
+use std::fmt::Write as _;
 use std::net::SocketAddr;
 use std::time::{Duration, SystemTime};
 
@@ -99,7 +100,7 @@ pub struct TwinEndpoints {
 
 /// Servers bound at start-up, spawned once the plant is loaded (their
 /// writes depend on the line file).
-#[derive(Resource)]
+#[derive(Resource, Default)]
 struct PendingServers {
     opcua: Option<OpcUaServer>,
     modbus: Option<ModbusServer>,
@@ -136,11 +137,7 @@ pub fn add_protocols(
     }
     let image = app.world().resource::<ProcessImage>();
     let mut endpoints = TwinEndpoints::default();
-    let mut pending = PendingServers {
-        opcua: None,
-        modbus: None,
-        mqtt: None,
-    };
+    let mut pending = PendingServers::default();
     if let Some(addr) = options.opcua {
         let server = OpcUaServer::bind(addr, image.subscribe())
             .map_err(|e| format!("--opcua {addr}: {e}"))?;
@@ -164,15 +161,14 @@ pub fn add_protocols(
             .and_then(|(host, port)| Some((host, port.parse::<u16>().ok()?)))
             .ok_or_else(|| format!("--mqtt {broker}: expected HOST:PORT"))?;
         let topics = Topics::new(options.mqtt_root.clone());
-        let options_qos = options.mqtt_qos;
         endpoints.mqtt = Some((broker.clone(), topics.status(node)));
-        let options = MqttOptions::new(node, host, port);
-        let qos = match options_qos {
+        let qos = match options.mqtt_qos {
             0 => QoS::AtMostOnce,
             1 => QoS::AtLeastOnce,
             _ => QoS::ExactlyOnce,
         };
-        let publisher = MqttPublisher::new(options, topics, image.subscribe());
+        let client = MqttOptions::new(node, host, port);
+        let publisher = MqttPublisher::new(client, topics, image.subscribe());
         pending.mqtt = Some(publisher.qos(qos));
     }
     app.insert_resource(endpoints)
@@ -343,13 +339,10 @@ pub fn describe_register_map(world: &World, plant: &str) -> Result<String, Strin
     if writable.is_empty() {
         out.push_str("Read only: no station is `external`\n");
     } else {
-        out.push_str(&format!("Clients may write: {}\n", writable.join(", ")));
+        let _ = writeln!(out, "Clients may write: {}", writable.join(", "));
     }
     if !registers.unmapped.is_empty() {
-        out.push_str(&format!(
-            "Not on Modbus: {}\n",
-            registers.unmapped.join(", ")
-        ));
+        let _ = writeln!(out, "Not on Modbus: {}", registers.unmapped.join(", "));
     }
     out.push('\n');
     out.push_str(&registers.describe());
@@ -398,4 +391,83 @@ pub fn protocols_report(world: &World) -> Vec<String> {
         }
     }
     lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn external(dispatch: &str, service: &str) -> StationConfig {
+        let mut station = StationConfig::new("Drill", 45.0, 0.2, 3.0, 5.0, 0.005);
+        station.rules.dispatch = dispatch.to_string();
+        station.rules.service = service.to_string();
+        station
+    }
+
+    #[test]
+    fn any_protocol_needs_an_address() {
+        let mut options = ProtocolOptions {
+            hold_s: Some(1.0),
+            modbus_watchdog_s: Some(2.0),
+            ..default()
+        };
+        assert!(!options.any());
+        options.mqtt = Some("localhost:1883".into());
+        assert!(options.any());
+    }
+
+    #[test]
+    fn writes_follow_the_rules_and_the_cell() {
+        let mut config = LineConfig::default();
+        assert_eq!(twin_writes(&config), Writes::None);
+        config.stations[2] = external(" external ", "fifo");
+        config.stations[3] = external("fifo", "external");
+        config.stations[3].name = "Wash Bay".to_string();
+        assert_eq!(
+            twin_writes(&config),
+            Writes::tags(["drill.load", "wash_bay.service"])
+        );
+        // The twin's own program drives the stations' signals: only the
+        // cell is left to a client.
+        config.signal_program = SignalProgram::Builtin;
+        assert_eq!(twin_writes(&config), Writes::None);
+        config.cell_control = CellControl::External;
+        assert_eq!(
+            twin_writes(&config),
+            Writes::tags(["cell.arm", "cell.quill", "cell.vacuum_valve"])
+        );
+    }
+
+    #[test]
+    fn the_report_lines_say_where_the_twin_serves_and_who_wrote() {
+        let mut world = World::new();
+        assert!(serving(&world).is_empty());
+        assert!(protocols_report(&world).is_empty());
+        world.insert_resource(TwinEndpoints {
+            opcua: Some("opc.tcp://127.0.0.1:4840/".into()),
+            modbus: Some("127.0.0.1:5020".parse().unwrap()),
+            mqtt: Some(("broker:1883".into(), "twin/line1/status".into())),
+        });
+        assert_eq!(
+            serving(&world),
+            [
+                "Serving OPC UA at opc.tcp://127.0.0.1:4840/",
+                "Serving Modbus TCP at 127.0.0.1:5020",
+                "Publishing over MQTT through broker:1883, status twin/line1/status",
+            ]
+        );
+        world.init_resource::<ServedLog>();
+        assert_eq!(protocols_report(&world), ["Client writes: none"]);
+        let mut log = world.resource_mut::<ServedLog>();
+        log.writes.insert("saw.load".into(), 3);
+        log.writes.insert("drill.load".into(), 12);
+        log.watchdog_trips = 1;
+        assert_eq!(
+            protocols_report(&world),
+            [
+                "Client writes: drill.load 12, saw.load 3",
+                "Watchdog trips: 1"
+            ]
+        );
+    }
 }

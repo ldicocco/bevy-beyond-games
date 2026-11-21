@@ -39,10 +39,9 @@ pub fn spawn_replay(
     // The equipment the signals are mounted on, by name.
     let mut equipment = HashMap::new();
     for station in &map.stations {
-        if !equipment.contains_key(station) {
-            let entity = world.spawn(Name::new(station.clone())).id();
-            equipment.insert(station.clone(), entity);
-        }
+        equipment
+            .entry(station.clone())
+            .or_insert_with(|| world.spawn(Name::new(station.clone())).id());
     }
     let mut commands = world.commands();
     let signals = spawn_signals(

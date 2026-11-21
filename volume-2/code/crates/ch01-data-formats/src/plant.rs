@@ -66,7 +66,7 @@ pub struct LineConfig {
 }
 
 impl LineConfig {
-    pub fn check(file: &LineFile) -> Result<LineConfig, Problems> {
+    pub fn check(file: &LineFile) -> Result<Self, Problems> {
         let mut problems = Problems::default();
         if file.stations.is_empty() {
             problems.push("a line needs at least one station");
@@ -103,7 +103,7 @@ impl LineConfig {
         } else {
             Vec::new()
         };
-        problems.into_result(|| LineConfig {
+        problems.into_result(|| Self {
             name: file.name.clone(),
             seed: file.seed,
             initial_parts_per_conveyor: file.initial_parts_per_conveyor,
@@ -226,7 +226,7 @@ impl PlantConfig {
         line: &LineFile,
         layout: &LayoutFile,
         tags: &[TagRow],
-    ) -> Result<PlantConfig, Problems> {
+    ) -> Result<Self, Problems> {
         let mut problems = Problems::default();
         let line = LineConfig::check(line).unwrap_or_else(|errors| {
             problems.absorb("line", errors);
@@ -234,7 +234,7 @@ impl PlantConfig {
         });
         problems.absorb("layout", check_layout(&line, layout));
         problems.absorb("tags", check_tags(&line, tags));
-        problems.into_result(|| PlantConfig {
+        problems.into_result(|| Self {
             positions: line
                 .stations
                 .iter()
@@ -251,8 +251,8 @@ impl PlantConfig {
 impl LineConfig {
     /// The stations of a line that failed its checks, in file order, so the
     /// other files can still be checked against its names.
-    fn check_names_only(file: &LineFile) -> LineConfig {
-        LineConfig {
+    fn check_names_only(file: &LineFile) -> Self {
+        Self {
             name: file.name.clone(),
             seed: file.seed,
             initial_parts_per_conveyor: file.initial_parts_per_conveyor,

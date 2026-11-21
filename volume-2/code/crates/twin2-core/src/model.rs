@@ -372,12 +372,14 @@ pub struct Infeed(Entity);
 // ANCHOR_END: conveyor
 
 impl Outfeed {
+    /// The conveyor the station unloads onto.
     pub fn conveyor(&self) -> Entity {
         self.0
     }
 }
 
 impl Infeed {
+    /// The conveyor the station takes its parts from.
     pub fn conveyor(&self) -> Entity {
         self.0
     }

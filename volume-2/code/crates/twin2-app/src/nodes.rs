@@ -20,6 +20,7 @@
 //! The links only read: nodes measure, and the twin's commands stay with
 //! its simulation.
 
+use std::fmt;
 use std::str::FromStr;
 
 use bevy::prelude::*;
@@ -39,6 +40,7 @@ pub struct NodeOption {
     pub link: NodeLink,
 }
 
+/// How the twin reaches a node (the `LINK` of `--node NAME@LINK`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum NodeLink {
     Serial(String),
@@ -203,14 +205,15 @@ fn follow_nodes(
 }
 // ANCHOR_END: follow_nodes
 
-impl NodeLink {
-    fn describe(&self) -> String {
+/// How the twin reaches a node, in words, for the lines printed at start.
+impl fmt::Display for NodeLink {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            NodeLink::Serial(path) => format!("serial port {path}"),
-            NodeLink::Usb => "the first ESP32 on USB".to_string(),
-            NodeLink::Pty(path) => format!("pseudo-terminal {path}"),
-            NodeLink::Mqtt { host, port } => format!("MQTT through {host}:{port}"),
-            NodeLink::Sim => "simulated here, on a pseudo-terminal".to_string(),
+            NodeLink::Serial(path) => write!(f, "serial port {path}"),
+            NodeLink::Usb => f.write_str("the first ESP32 on USB"),
+            NodeLink::Pty(path) => write!(f, "pseudo-terminal {path}"),
+            NodeLink::Mqtt { host, port } => write!(f, "MQTT through {host}:{port}"),
+            NodeLink::Sim => f.write_str("simulated here, on a pseudo-terminal"),
         }
     }
 }
@@ -222,7 +225,7 @@ pub fn describe_nodes(world: &World) -> Vec<String> {
     };
     let node_lines = nodes.nodes.iter().map(|node| {
         let option = &node.option;
-        format!("Node {}: {}", option.name, option.link.describe())
+        format!("Node {}: {}", option.name, option.link)
     });
     node_lines.collect()
 }
@@ -278,5 +281,47 @@ mod tests {
         assert!(parse("sim").is_err());
         assert!(parse("m@mqtt:host").is_err());
         assert!(parse("a/b@sim").is_err());
+        assert_eq!(
+            parse("m@pty:/dev/ttys004"),
+            Ok(NodeLink::Pty("/dev/ttys004".into()))
+        );
+        assert!(parse("@sim").is_err());
+        assert!(parse("m@mqtt:host:port").is_err());
+        assert!(parse("m@wifi").is_err());
+    }
+
+    #[test]
+    fn links_are_described_in_words() {
+        let mqtt = NodeLink::Mqtt {
+            host: "broker".into(),
+            port: 1883,
+        };
+        assert_eq!(mqtt.to_string(), "MQTT through broker:1883");
+        assert_eq!(NodeLink::Usb.to_string(), "the first ESP32 on USB");
+        assert_eq!(
+            NodeLink::Serial("/dev/ttyACM0".into()).to_string(),
+            "serial port /dev/ttyACM0"
+        );
+    }
+
+    #[test]
+    fn without_nodes_nothing_is_added() {
+        let mut app = App::new();
+        assert_eq!(add_nodes(&mut app, &[], 60.0, "line1"), Ok(()));
+        assert!(!app.world().contains_resource::<TwinNodes>());
+        assert!(describe_nodes(app.world()).is_empty());
+        assert!(nodes_report(app.world_mut()).is_empty());
+    }
+
+    #[test]
+    fn real_nodes_need_the_wall_clock() {
+        let mut app = App::new();
+        let usb: NodeOption = "mill@usb".parse().unwrap();
+        let error = add_nodes(&mut app, &[usb], 60.0, "line1").unwrap_err();
+        assert!(
+            error.starts_with("a node runs on the wall clock"),
+            "{error}"
+        );
+        assert!(!app.world().contains_resource::<TwinNodes>());
     }
 }

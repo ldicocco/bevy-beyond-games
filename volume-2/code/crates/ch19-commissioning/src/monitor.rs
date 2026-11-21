@@ -39,7 +39,7 @@ pub struct CellState {
 
 impl CellState {
     /// The cell's state in `world`, if it has a cell.
-    pub fn of(world: &mut World) -> Option<CellState> {
+    pub fn of(world: &mut World) -> Option<Self> {
         let mut cells = world.query::<&PickPlaceCell>();
         let signals = cells.iter(world).next()?.signals;
         let reading = |world: &World, entity| {
@@ -54,7 +54,7 @@ impl CellState {
         };
         let bit = |value: Value| value.as_bool().unwrap_or(false);
         let number = |value: Value| value.as_number().unwrap_or(f64::NAN);
-        Some(CellState {
+        Some(Self {
             part_at_pick: bit(reading(world, signals.part_at_pick)),
             place_occupied: bit(reading(world, signals.place_occupied)),
             quill_up: bit(reading(world, signals.quill_up)),
@@ -70,7 +70,9 @@ impl CellState {
     }
 }
 
-fn place_name(at: f64) -> &'static str {
+/// The name of an arm position (`twin2_physics::cell::position`): `pick`,
+/// `place`, ..., or `?`.
+pub fn place_name(at: f64) -> &'static str {
     match at {
         x if x == position::HOME => "home",
         x if x == position::PICK => "pick",
@@ -206,4 +208,56 @@ pub fn cell_line(log: &CellLog, from_s: f64, now_s: f64) -> String {
         "{now_s:6.1} s: {grips:3} grips, {:3} packed, {cycle}",
         log.packed
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cycles_are_the_times_between_grips_since_a_moment() {
+        let log = CellLog {
+            grips_s: vec![1.0, 6.0, 10.5, 15.0, 21.0],
+            packed: 3,
+            ..default()
+        };
+        assert_eq!(log.cycles_s(0.0), [5.0, 4.5, 4.5, 6.0]);
+        assert_eq!(log.cycles_s(10.0), [4.5, 6.0]);
+        assert!(log.cycles_s(20.0).is_empty());
+        assert_eq!(
+            cell_line(&log, 10.0, 30.0),
+            "  30.0 s:   3 grips,   3 packed, cycle 5.25 s (4.50 to 6.00)"
+        );
+        assert_eq!(
+            cell_line(&log, 20.0, 30.0),
+            "  30.0 s:   1 grips,   3 packed, no cycle yet"
+        );
+    }
+
+    #[test]
+    fn a_cell_state_reads_as_a_sentence() {
+        let state = CellState {
+            part_at_pick: true,
+            vacuum: true,
+            arm: position::PLACE,
+            arm_at: position::MOVING,
+            vacuum_valve: true,
+            shoulder: 45.0,
+            elbow: -90.0,
+            ..default()
+        };
+        assert_eq!(
+            state.to_string(),
+            "arm sent to place, at moving (45.0, -90.0 deg); quill valve off, vacuum \
+             valve on; switches: part at pick, vacuum"
+        );
+        let idle = CellState {
+            arm_at: 7.0,
+            ..default()
+        };
+        assert!(idle.to_string().contains("at ? "));
+        assert!(idle.to_string().ends_with("switches: none"));
+        assert_eq!(place_name(position::HOME), "home");
+        assert_eq!(place_name(position::PICK), "pick");
+    }
 }

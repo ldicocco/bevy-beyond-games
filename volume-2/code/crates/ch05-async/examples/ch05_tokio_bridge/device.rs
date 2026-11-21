@@ -80,13 +80,14 @@ impl Oven {
         self.seq += 1;
         Reading {
             seq: self.seq,
-            uptime_ms: self.seq as u64 * PERIOD.as_millis() as u64,
+            uptime_ms: u64::from(self.seq) * PERIOD.as_millis() as u64,
             temp_c: self.temp_c,
             setpoint_c: self.setpoint_c,
         }
     }
 }
 
+/// The running device: its address, and the thread it runs on.
 pub struct Device {
     pub addr: SocketAddr,
     thread: JoinHandle<u32>,
@@ -197,4 +198,38 @@ async fn send(
     let mut text = serde_json::to_string(line).expect("serialize");
     text.push('\n');
     writer.write_all(text.as_bytes()).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn messages_are_externally_tagged_json_lines() {
+        let mut oven = Oven::cold();
+        oven.setpoint_c = 185.0;
+        let text = serde_json::to_string(&FromDevice::Reading(oven.step())).unwrap();
+        assert!(
+            text.starts_with(r#"{"reading":{"seq":1,"uptime_ms":50,"#),
+            "{text}"
+        );
+        let command: SetSetpoint =
+            serde_json::from_str(r#"{"setpoint_c":185.0}"#).unwrap();
+        assert_eq!(command.setpoint_c, 185.0);
+    }
+
+    #[test]
+    fn the_oven_approaches_its_setpoint_without_overshoot() {
+        let mut oven = Oven::cold();
+        oven.setpoint_c = 185.0;
+        let readings: Vec<Reading> = (0..40).map(|_| oven.step()).collect();
+        assert!(readings.windows(2).all(|w| w[0].temp_c < w[1].temp_c));
+        let last = readings.last().unwrap();
+        assert!(
+            last.temp_c <= 185.0 && last.temp_c > 184.0,
+            "{}",
+            last.temp_c
+        );
+        assert_eq!(last.uptime_ms, 40 * 50);
+    }
 }

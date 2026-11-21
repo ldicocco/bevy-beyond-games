@@ -166,3 +166,90 @@ impl NodeIo for SimIo {
     }
 }
 // ANCHOR_END: sim_io
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_barrier_bounces_at_both_edges() {
+        let bench = Bench::new(14);
+        let (start, end) = bench.part;
+        assert!(!bench.barrier(start - 0.001));
+        // In the first millisecond after an edge the level is the new one,
+        // in the second the old one, and so on for six milliseconds.
+        assert!(bench.barrier(start + 0.0005));
+        assert!(!bench.barrier(start + 0.0015));
+        assert!(bench.barrier(start + 0.0065));
+        assert!(!bench.barrier(end + 0.0005));
+        assert!(bench.barrier(end + 0.0015));
+        assert!(!bench.barrier(end + 0.0065));
+    }
+
+    /// Every part the belt brings in 60 s, stepped by the millisecond.
+    fn parts(seed: u64) -> Vec<(f64, f64)> {
+        let mut bench = Bench::new(seed);
+        let mut parts = vec![bench.part];
+        for step in 1..=60_000 {
+            bench.step(f64::from(step) * 0.001, 0.001);
+            if parts.last() != Some(&bench.part) {
+                parts.push(bench.part);
+            }
+        }
+        parts
+    }
+
+    #[test]
+    fn parts_come_one_after_another() {
+        let seen = parts(14);
+        assert!(seen.len() > 10, "{} parts in 60 s", seen.len());
+        for pair in seen.windows(2) {
+            let ((_, end), (next, next_end)) = (pair[0], pair[1]);
+            assert!(next >= end + 0.5, "{pair:?}");
+            assert!((next_end - next - PART_S).abs() < 1e-9);
+        }
+        // The same seed, the same parts.
+        assert_eq!(seen, parts(14));
+    }
+
+    #[test]
+    fn the_plate_follows_the_relay() {
+        let mut bench = Bench::new(1);
+        bench.relay = true;
+        for step in 1..=60_000 {
+            bench.step(f64::from(step) * 0.001, 0.001);
+        }
+        assert!((bench.plate_c - HEATED_C).abs() < 0.05, "{}", bench.plate_c);
+        bench.runaway = true;
+        for step in 60_001..=120_000 {
+            bench.step(f64::from(step) * 0.001, 0.001);
+        }
+        assert!(bench.plate_c > 85.0, "{}", bench.plate_c);
+        assert!(bench.humidity_percent() < 5.0);
+    }
+
+    #[test]
+    fn the_sensor_measures_once_a_second() {
+        let mut io = SimIo::new(14);
+        io.advance(999_000);
+        assert_eq!(io.climate(), None);
+        io.advance(1_000_000);
+        let climate = io.climate().expect("a measurement").expect("good");
+        assert!((climate.milli_celsius - 22_000).abs() <= 2);
+        assert!((climate.milli_percent - 45_000).abs() <= 2);
+        assert_eq!(io.climate(), None, "taken once");
+        io.set_sensor_connected(false);
+        io.advance(2_000_000);
+        assert_eq!(io.climate(), Some(Err(SensorFault)));
+    }
+
+    #[test]
+    fn a_restart_sets_the_node_s_clock_back() {
+        let mut io = SimIo::new(14);
+        io.advance(3_000_000);
+        assert_eq!(io.now_us(), 3_000_000);
+        io.restart_clock();
+        io.advance(3_500_000);
+        assert_eq!(io.now_us(), 500_000);
+    }
+}

@@ -243,4 +243,27 @@ mod tests {
         assert!(RuleRef::service("every_hours(0)").is_err());
         assert!(RuleRef::dispatch("lifo").is_err());
     }
+
+    #[test]
+    fn rule_names_are_trimmed_and_hours_must_be_positive_numbers() {
+        assert_eq!(
+            RuleRef::dispatch("  spt "),
+            Ok(RuleRef::Builtin("spt".into()))
+        );
+        assert_eq!(
+            RuleRef::service(" rules/wear.lua"),
+            Ok(RuleRef::Script("rules/wear.lua".into()))
+        );
+        assert_eq!(every_hours("every_hours( 2.5 )"), Some(2.5));
+        for name in [
+            "every_hours(-1)",
+            "every_hours(abc)",
+            "every_hours()",
+            "every_hours(3",
+        ] {
+            assert_eq!(every_hours(name), None, "{name}");
+        }
+        let refused = RuleRef::service("weekly").unwrap_err();
+        assert!(refused.contains("`weekly`") && refused.contains("every_hours(N)"));
+    }
 }

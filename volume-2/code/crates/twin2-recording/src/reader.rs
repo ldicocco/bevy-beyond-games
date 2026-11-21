@@ -174,6 +174,7 @@ impl McapRecording {
     }
     // ANCHOR_END: open
 
+    /// The file the recording was opened from.
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -193,6 +194,7 @@ impl McapRecording {
         self.end.as_ref()?.get("dropped")?.parse().ok()
     }
 
+    /// The rows of the tag map stored in the recording, as written.
     pub fn tag_rows(&self) -> &[TagRow] {
         &self.tag_rows
     }
@@ -202,10 +204,12 @@ impl McapRecording {
         TagMap::new(&self.tag_rows)
     }
 
+    /// The recorded signals, in tag order.
     pub fn signals(&self) -> &[RecordedSignal] {
         &self.signals
     }
 
+    /// The recorded signal with this tag, if there is one.
     pub fn signal(&self, tag: &str) -> Option<&RecordedSignal> {
         self.signals.iter().find(|s| s.channel.tag == tag)
     }
@@ -231,11 +235,12 @@ impl McapRecording {
     }
     // ANCHOR_END: sources
 
-    /// Messages in the file, and its first and last log times.
+    /// Messages in the file.
     pub fn message_count(&self) -> u64 {
         self.summary.stats.as_ref().map_or(0, |s| s.message_count)
     }
 
+    /// The log time of the first message, in seconds (0 for an empty file).
     pub fn start_s(&self) -> f64 {
         to_seconds(
             self.summary
@@ -245,6 +250,7 @@ impl McapRecording {
         )
     }
 
+    /// The log time of the last message, in seconds.
     pub fn end_s(&self) -> f64 {
         to_seconds(
             self.summary
@@ -259,7 +265,7 @@ impl McapRecording {
         self.summary.chunk_indexes.len()
     }
 
-    /// Bytes of the chunks (compressed), and of the message indexes.
+    /// Bytes of the chunks (compressed).
     pub fn chunk_bytes(&self) -> u64 {
         self.summary
             .chunk_indexes
@@ -268,8 +274,11 @@ impl McapRecording {
             .sum()
     }
 
+    /// Bytes of the message indexes.
     pub fn index_bytes(&self) -> u64 {
-        (self.summary.chunk_indexes.iter())
+        self.summary
+            .chunk_indexes
+            .iter()
             .map(|c| c.message_index_length)
             .sum()
     }
@@ -515,10 +524,8 @@ pub struct McapReader {
 
 impl ReplayReader for McapReader {
     fn next_until(&mut self, until_s: f64) -> Option<RecordedSample> {
-        if let Some(first) = self.state.front() {
-            return (first.arrived_s <= until_s)
-                .then(|| self.state.pop_front())
-                .flatten();
+        if !self.state.is_empty() {
+            return self.state.pop_front_if(|first| first.arrived_s <= until_s);
         }
         if self.next.is_none() {
             self.next = self.read_next();

@@ -104,3 +104,62 @@ pub fn take_snapshot(server: Res<StateServer>, signals: Query<(&Signal, &Reading
     server.latest.send_replace(Arc::new(snapshot));
 }
 // ANCHOR_END: take_snapshot
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    /// The snapshot holds the signals under the prefix that have a value,
+    /// sorted by key, with numbers to three decimals.
+    #[test]
+    fn a_snapshot_has_one_answer_per_signal_with_a_value() {
+        let (latest, snapshots) = watch::channel(Snapshot::default());
+        let mut world = World::new();
+        world.insert_resource(StateServer {
+            root: "twin/arm1".to_string(),
+            prefix: "arm1.".to_string(),
+            latest,
+        });
+        let signal = |tag: &str| {
+            let signals = crate::arm_tag_map().signals;
+            signals.into_iter().find(|s| s.tag == tag).unwrap()
+        };
+        let reading = |value, quality| Reading {
+            value,
+            at_s: 1.0,
+            arrived_s: 1.0,
+            quality,
+        };
+        let stale = Quality::Uncertain(Cause::Stale);
+        world.spawn((
+            signal("arm1.shoulder"),
+            reading(Value::Number(1.234_56), Quality::Good),
+        ));
+        world.spawn((signal("arm1.gripping"), reading(Value::Bool(true), stale)));
+        // No value yet.
+        world.spawn((signal("arm1.elbow"), Reading::none(ValueKind::Number)));
+        // Another robot's signal, under another prefix.
+        let quill = Signal {
+            tag: "arm2.quill".to_string(),
+            ..signal("arm1.quill")
+        };
+        world.spawn((quill, reading(Value::Number(0.1), Quality::Good)));
+        world.run_system_once(take_snapshot).unwrap();
+
+        let snapshot = snapshots.borrow().clone();
+        let keys: Vec<&str> = snapshot.iter().map(|(key, _)| key.as_str()).collect();
+        assert_eq!(keys, ["twin/arm1/gripping", "twin/arm1/shoulder"]);
+        let answer = |i: usize| -> serde_json::Value {
+            serde_json::from_str(&snapshot[i].1).unwrap()
+        };
+        let shoulder = answer(1);
+        assert_eq!(shoulder["value"], json!(1.235));
+        assert_eq!(shoulder["unit"], json!("rad"));
+        assert_eq!(shoulder["quality"], json!(Quality::Good.to_string()));
+        let gripping = answer(0);
+        assert_eq!(gripping["value"], json!(true));
+        assert_eq!(gripping["quality"], json!(stale.to_string()));
+    }
+}

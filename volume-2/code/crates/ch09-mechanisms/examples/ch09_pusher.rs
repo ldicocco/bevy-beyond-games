@@ -88,12 +88,11 @@ fn spawn_view(mut commands: Commands) {
 /// Every new box gets a mesh of its size; parts glide between steps.
 fn decorate(
     mut commands: Commands,
-    slabs: Query<(Entity, &Slab, Has<RigidBody>), Added<Slab>>,
-    dynamic: Query<&RigidBody>,
+    slabs: Query<(Entity, &Slab, Option<&RigidBody>), Added<Slab>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    for (entity, slab, _) in &slabs {
+    for (entity, slab, body) in &slabs {
         let color: Color = match slab.look {
             Look::Frame => tailwind::SLATE_500.into(),
             Look::Belt => tailwind::SLATE_700.into(),
@@ -118,7 +117,7 @@ fn decorate(
                 ..default()
             })),
         ));
-        if dynamic.get(entity).is_ok_and(|body| body.is_dynamic()) {
+        if body.is_some_and(RigidBody::is_dynamic) {
             entity_commands.insert(TransformInterpolation);
         }
     }

@@ -39,9 +39,9 @@ pub enum CanType {
 impl CanType {
     fn len(self) -> usize {
         match self {
-            CanType::U8 | CanType::I8 | CanType::Bit(_) => 1,
-            CanType::U16 | CanType::I16 => 2,
-            CanType::U32 | CanType::I32 => 4,
+            Self::U8 | Self::I8 | Self::Bit(_) => 1,
+            Self::U16 | Self::I16 => 2,
+            Self::U32 | Self::I32 => 4,
         }
     }
 }
@@ -72,10 +72,10 @@ impl CanAddress {
                 _ => return Err(bad()),
             },
         };
-        let big_endian = match parts.next() {
-            None => false,
-            Some("be") => true,
-            Some(_) => return Err(bad()),
+        let big_endian = match (parts.next(), parts.next()) {
+            (None, _) => false,
+            (Some("be"), None) => true,
+            _ => return Err(bad()),
         };
         if id > 0x1FFF_FFFF || byte + kind.len() > 8 {
             return Err(bad());
@@ -131,6 +131,43 @@ mod tests {
             "can:0x181:0:f32",
             "co:1:0:u8",
             "can:x:0:u8",
+        ] {
+            assert!(CanAddress::parse(wrong).is_err(), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn every_type_decodes_with_its_sign_and_order() {
+        let data = [0xff, 0xfe, 0x00, 0x00, 0x00, 0x80, 0x12, 0x34];
+        let decode = |address: &str| CanAddress::parse(address).unwrap().decode(&data);
+        assert_eq!(decode("can:1:0:u8"), Some(255.0));
+        assert_eq!(decode("can:1:0:i8"), Some(-1.0));
+        assert_eq!(decode("can:1:0:i16"), Some(-257.0));
+        assert_eq!(decode("can:1:2:u32"), Some(f64::from(0x8000_0000u32)));
+        assert_eq!(decode("can:1:2:i32"), Some(f64::from(i32::MIN)));
+        assert_eq!(decode("can:1:6:u16:be"), Some(f64::from(0x1234u16)));
+        assert_eq!(decode("can:1:4:i32:be"), Some(f64::from(0x0080_1234)));
+        assert_eq!(decode("can:1:1:bit0"), Some(0.0));
+        assert_eq!(decode("can:1:1:bit7"), Some(1.0));
+    }
+
+    #[test]
+    fn identifiers_and_positions_must_fit() {
+        // Extended (29-bit) identifiers are addresses too.
+        assert_eq!(
+            CanAddress::parse("can:0x1FFFFFFF:4:u32").unwrap().id,
+            0x1FFF_FFFF
+        );
+        for wrong in [
+            "can:0x20000000:0:u8",
+            "can:1:8:u8",
+            "can:1:4:u32:le",
+            "can:1:0:bit8",
+            "can:1:0",
+            "can::0:u8",
+            // Nothing may follow the byte order.
+            "can:0x181:0:u8:be:junk",
+            "can:1:0:u8:be:",
         ] {
             assert!(CanAddress::parse(wrong).is_err(), "{wrong}");
         }

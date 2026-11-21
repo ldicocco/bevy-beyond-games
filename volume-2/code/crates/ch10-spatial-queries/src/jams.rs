@@ -96,6 +96,7 @@ pub struct EyeLogic {
     raised: bool,
 }
 
+/// The feeder: how many parts it released, and when the next one is due.
 #[derive(Resource)]
 pub struct JamFeeder {
     pub on: bool,
@@ -112,6 +113,8 @@ pub struct Operator {
     pub clear: bool,
 }
 
+/// The jam cell's systems. Requires `SensingPlugin`, `SignalsPlugin` and
+/// `SimulationSourcePlugin`.
 pub struct JamCellPlugin;
 
 impl Plugin for JamCellPlugin {

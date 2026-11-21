@@ -2709,11 +2709,7 @@ pub fn add_protocols(
     }
     let image = app.world().resource::<ProcessImage>();
     let mut endpoints = TwinEndpoints::default();
-    let mut pending = PendingServers {
-        opcua: None,
-        modbus: None,
-        mqtt: None,
-    };
+    let mut pending = PendingServers::default();
     if let Some(addr) = options.opcua {
         let server = OpcUaServer::bind(addr, image.subscribe())
             .map_err(|e| format!("--opcua {addr}: {e}"))?;
@@ -2737,15 +2733,14 @@ pub fn add_protocols(
             .and_then(|(host, port)| Some((host, port.parse::<u16>().ok()?)))
             .ok_or_else(|| format!("--mqtt {broker}: expected HOST:PORT"))?;
         let topics = Topics::new(options.mqtt_root.clone());
-        let options_qos = options.mqtt_qos;
         endpoints.mqtt = Some((broker.clone(), topics.status(node)));
-        let options = MqttOptions::new(node, host, port);
-        let qos = match options_qos {
+        let qos = match options.mqtt_qos {
             0 => QoS::AtMostOnce,
             1 => QoS::AtLeastOnce,
             _ => QoS::ExactlyOnce,
         };
-        let publisher = MqttPublisher::new(options, topics, image.subscribe());
+        let client = MqttOptions::new(node, host, port);
+        let publisher = MqttPublisher::new(client, topics, image.subscribe());
         pending.mqtt = Some(publisher.qos(qos));
     }
     app.insert_resource(endpoints)

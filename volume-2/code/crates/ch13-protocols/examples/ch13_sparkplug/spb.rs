@@ -78,3 +78,42 @@ pub fn now_ms() -> u64 {
         .unwrap_or_default();
     since.as_millis() as u64
 }
+
+#[cfg(test)]
+mod tests {
+    use sparkplug_rs::NodeMessageType::{NBIRTH, NCMD, NDATA, NDEATH};
+
+    use super::*;
+
+    #[test]
+    fn node_topics_name_the_group_the_kind_and_the_node() {
+        assert_eq!(topic(NBIRTH), "spBv1.0/Line1/NBIRTH/cell");
+        for message in [NBIRTH, NDEATH, NDATA, NCMD] {
+            assert_eq!(kind(&topic(message.clone())), Some(message));
+        }
+        // Not a node message: plain MQTT, and a device's message.
+        assert_eq!(kind("plant/cell/oven_temp"), None);
+        assert_eq!(kind("spBv1.0/Line1/DDATA/cell/oven"), None);
+    }
+
+    #[test]
+    fn a_payload_decodes_to_what_was_encoded() {
+        let metrics = vec![
+            metric(Some(BD_SEQ), None, MetricValue::LongValue(3), 1_000),
+            metric(None, Some(1), MetricValue::DoubleValue(21.5), 1_250),
+        ];
+        let decoded = decode(&payload(Some(42), metrics, 1_500)).unwrap();
+        assert_eq!((decoded.seq(), decoded.timestamp()), (42, 1_500));
+        let [bd_seq, oven] = &decoded.metrics[..] else {
+            panic!("two metrics");
+        };
+        assert_eq!((bd_seq.name(), bd_seq.long_value()), (BD_SEQ, 3));
+        assert_eq!(bd_seq.datatype(), DataType::Int64 as u32);
+        assert!(!oven.has_name());
+        assert_eq!((oven.alias(), oven.timestamp()), (1, 1_250));
+        assert_eq!(oven.double_value(), 21.5);
+        assert_eq!(oven.datatype(), DataType::Double as u32);
+        // A command without a sequence number has none.
+        assert!(!decode(&payload(None, Vec::new(), 0)).unwrap().has_seq());
+    }
+}

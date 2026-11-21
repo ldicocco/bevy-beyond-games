@@ -148,6 +148,15 @@ mod tests {
     }
 
     #[test]
+    fn the_driver_reads_the_serial_number() {
+        let air = Air::default();
+        air.connected.set(true);
+        let mut sensor: Sht4x<_, NoWait> = Sht4x::new(SimSht40::new(air));
+        let serial = sensor.serial_number(&mut NoWait).unwrap();
+        assert_eq!(serial, SimSht40::SERIAL_NUMBER);
+    }
+
+    #[test]
     fn crc_matches_the_datasheet_example() {
         // Sensirion's example: 0xBEEF has the CRC 0x92.
         assert_eq!(crc8(&[0xbe, 0xef]), 0x92);

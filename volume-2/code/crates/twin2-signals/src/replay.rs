@@ -123,6 +123,10 @@ impl ReplayReader for Box<dyn ReplayReader> {
     fn is_finished(&self) -> bool {
         (**self).is_finished()
     }
+
+    fn failure(&self) -> Option<&str> {
+        (**self).failure()
+    }
 }
 
 /// Plays a [`Recording`] held in memory.
@@ -343,5 +347,62 @@ mod tests {
         let mut file = Vec::new();
         recording.write_csv(&mut file).unwrap();
         assert_eq!(Recording::read_csv(file.as_slice()), Ok(recording));
+    }
+
+    #[test]
+    fn a_damaged_file_says_where() {
+        let text = "tag,at_s,arrived_s,value,quality\n\
+                    cell.oven_temp,12.0,12.5,182.3,so-so\n";
+        let error = Recording::read_csv(text.as_bytes()).unwrap_err();
+        assert_eq!(error, "not a quality: `so-so`");
+    }
+
+    #[test]
+    fn the_reader_hands_out_samples_as_their_arrival_comes() {
+        let sample = |arrived_s| RecordedSample {
+            tag: "cell.exit_barrier".into(),
+            value: Value::Bool(true),
+            at_s: arrived_s,
+            arrived_s,
+            quality: Quality::Good,
+        };
+        let recording = Recording {
+            samples: vec![sample(1.0), sample(2.0), sample(2.0), sample(3.0)],
+        };
+        assert_eq!(recording.between(2.0, 3.0).samples.len(), 2);
+        assert_eq!(recording.start_s(), Some(1.0));
+
+        let mut reader = recording.reader();
+        let until = |reader: &mut RecordingReader, t| {
+            std::iter::from_fn(|| reader.next_until(t)).count()
+        };
+        assert_eq!(until(&mut reader, 0.5), 0);
+        assert_eq!(until(&mut reader, 2.0), 3);
+        assert!(!reader.is_finished());
+        assert_eq!(until(&mut reader, 10.0), 1);
+        assert!(reader.is_finished());
+    }
+
+    /// A reader that stopped early, as a damaged file does.
+    struct Damaged;
+
+    impl ReplayReader for Damaged {
+        fn next_until(&mut self, _until_s: f64) -> Option<RecordedSample> {
+            None
+        }
+        fn is_finished(&self) -> bool {
+            true
+        }
+        fn failure(&self) -> Option<&str> {
+            Some("damaged at byte 42")
+        }
+    }
+
+    #[test]
+    fn a_boxed_reader_still_says_why_it_stopped() {
+        // Readers chosen at run time, by a file's format, arrive boxed.
+        let boxed: Box<dyn ReplayReader> = Box::new(Damaged);
+        let source = ReplaySource::new(boxed, 0.0, 0.0);
+        assert_eq!(source.failure(), Some("damaged at byte 42"));
     }
 }

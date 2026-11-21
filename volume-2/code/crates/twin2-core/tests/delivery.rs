@@ -42,6 +42,31 @@ fn a_dock_fills_totes_and_stops_when_every_place_is_full() {
     );
 }
 
+/// With one place at the dock, the full tote stays where it was filled:
+/// nothing can be packed until a vehicle takes it. A vehicle that finds no
+/// full tote takes nothing.
+#[test]
+fn a_dock_with_one_place_waits_for_every_tote() {
+    let params = VehiclesConfig {
+        dock_places: 1,
+        ..vehicles(150.0)
+    };
+    let mut dock = ToteDock::default();
+    dock.take(&params, 5.0);
+    assert_eq!((dock.taken, dock.waited_s), (0, 0.0));
+    for _ in 0..4 {
+        dock.pack(&params, 10.0);
+    }
+    assert_eq!(
+        (dock.filling, dock.full.len(), dock.ready(), dock.totes),
+        (4, 0, 1, 1)
+    );
+    assert!(!dock.has_room(&params));
+    dock.take(&params, 25.0);
+    assert_eq!((dock.taken, dock.waited_s, dock.filling), (1, 15.0, 0));
+    assert_eq!((dock.ready(), dock.has_room(&params)), (0, true));
+}
+
 fn run_hour(vehicles: Option<VehiclesConfig>) -> (LineKpis, Option<ToteDock>) {
     let core = TwinCorePlugin {
         config: Some(LineConfig {

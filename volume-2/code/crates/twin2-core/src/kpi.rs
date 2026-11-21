@@ -21,6 +21,7 @@ pub struct Oee {
 }
 
 impl Oee {
+    /// The product of the three factors.
     pub fn overall(&self) -> f64 {
         self.availability * self.performance * self.quality
     }
@@ -37,14 +38,15 @@ impl StationStats {
         ratio(self.working_s, self.planned_s())
     }
 
+    /// The station's OEE, for its design cycle time `ideal_cycle_s`.
     pub fn oee(&self, ideal_cycle_s: f32) -> Oee {
         let planned = self.planned_s();
         let available = planned - self.down_s;
-        let processed = (self.good + self.scrapped) as f64;
+        let processed = f64::from(self.good + self.scrapped);
         Oee {
             availability: ratio(available, planned),
-            performance: ratio(processed * ideal_cycle_s as f64, available),
-            quality: ratio(self.good as f64, processed),
+            performance: ratio(processed * f64::from(ideal_cycle_s), available),
+            quality: ratio(f64::from(self.good), processed),
         }
     }
 }
@@ -158,7 +160,7 @@ pub(crate) fn update_kpis(
     let hours = kpis.sim_seconds / 3600.0;
     let bottleneck_ideal_s = stations
         .iter()
-        .map(|params| params.ideal_cycle_s as f64)
+        .map(|params| f64::from(params.ideal_cycle_s))
         .fold(0.0, f64::max);
     kpis.throughput_per_hour = ratio(kpis.completed as f64, hours);
     kpis.avg_lead_time_min = ratio(kpis.lead_time_sum_s, kpis.completed as f64) / 60.0;

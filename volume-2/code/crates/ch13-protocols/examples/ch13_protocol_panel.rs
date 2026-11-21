@@ -283,10 +283,9 @@ fn panel(
                     .clicked()
                 {
                     network.tour = false;
-                    let network = &mut network;
                     switch(
                         &mut commands,
-                        network,
+                        &mut network,
                         &signals,
                         &index,
                         &mut actuators,

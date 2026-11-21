@@ -92,3 +92,33 @@ pub fn handle_keys(
     }
 }
 // ANCHOR_END: handle_keys
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fractions_of_a_day_carry_over() {
+        let mut pace = Pace::new(20.0);
+        // 1/32 s at 20 days/s is 5/8 of a day: whole days come in most
+        // updates, and no fraction is lost.
+        let days: Vec<u32> = (0..10).map(|_| pace.days_due(1.0 / 32.0)).collect();
+        assert_eq!(days, [0, 1, 0, 1, 1, 0, 1, 1, 0, 1]);
+    }
+
+    #[test]
+    fn a_stall_counts_a_quarter_second_at_most() {
+        let mut pace = Pace::new(20.0);
+        assert_eq!(pace.days_due(30.0), 5);
+    }
+
+    #[test]
+    fn paused_only_the_requested_steps_run() {
+        let mut pace = Pace::new(20.0);
+        pace.paused = true;
+        assert_eq!(pace.days_due(1.0), 0);
+        pace.steps = 2;
+        assert_eq!(pace.days_due(1.0), 2);
+        assert_eq!(pace.days_due(1.0), 0, "steps are used up");
+    }
+}

@@ -141,11 +141,6 @@ switch it off and name their endpoints:
 /// happens to share a LAN with.
 pub fn listening_peer(endpoint: &str) -> zenoh::Config {
     let mut config = zenoh::Config::default();
-    let set = |config: &mut zenoh::Config, key: &str, value: &str| {
-        config
-            .insert_json5(key, value)
-            .unwrap_or_else(|e| panic!("{key}: {e}"));
-    };
     set(&mut config, "mode", r#""peer""#);
     set(
         &mut config,
@@ -161,11 +156,6 @@ pub fn listening_peer(endpoint: &str) -> zenoh::Config {
 /// robot's session ends, and its liveliness token with it.
 pub fn connecting_peer(endpoint: &str) -> zenoh::Config {
     let mut config = zenoh::Config::default();
-    let set = |config: &mut zenoh::Config, key: &str, value: &str| {
-        config
-            .insert_json5(key, value)
-            .unwrap_or_else(|e| panic!("{key}: {e}"));
-    };
     set(&mut config, "mode", r#""peer""#);
     set(
         &mut config,
@@ -183,11 +173,6 @@ pub fn connecting_peer(endpoint: &str) -> zenoh::Config {
 /// the wrong mode for a link straight to a robot.
 pub fn client_of(endpoint: &str) -> zenoh::Config {
     let mut config = zenoh::Config::default();
-    let set = |config: &mut zenoh::Config, key: &str, value: &str| {
-        config
-            .insert_json5(key, value)
-            .unwrap_or_else(|e| panic!("{key}: {e}"));
-    };
     set(&mut config, "mode", r#""client""#);
     set(
         &mut config,
@@ -196,6 +181,13 @@ pub fn client_of(endpoint: &str) -> zenoh::Config {
     );
     set(&mut config, "scouting/multicast/enabled", "false");
     config
+}
+
+/// Sets one entry of a Zenoh configuration, as JSON5.
+fn set(config: &mut zenoh::Config, key: &str, value: &str) {
+    config
+        .insert_json5(key, value)
+        .unwrap_or_else(|e| panic!("{key}: {e}"));
 }
 ```
 
@@ -1341,13 +1333,13 @@ impl Attachment {
         bytes
     }
 
-    pub fn from_bytes(bytes: &[u8]) -> Option<Attachment> {
+    pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
         let (seq, rest) = bytes.split_first_chunk::<8>()?;
         let (time_ns, rest) = rest.split_first_chunk::<8>()?;
         let (&16, rest) = rest.split_first()? else {
             return None;
         };
-        Some(Attachment {
+        Some(Self {
             seq: i64::from_le_bytes(*seq),
             time_ns: i64::from_le_bytes(*time_ns),
             gid: *rest.first_chunk::<16>()?,

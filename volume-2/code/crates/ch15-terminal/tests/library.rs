@@ -5,8 +5,13 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use ch15_terminal::epidemic::{EpidemicPlugin, Mobility, OneDayPerUpdate, TimeSeries};
-use ch15_terminal::{epidemic::volume_1_params, wall_clock_interval};
+use ch15_terminal::epidemic::model::{Position, SpatialGrid};
+use ch15_terminal::epidemic::{
+    DailyCounts, EpidemicPlugin, Mobility, OneDayPerUpdate, TimeSeries,
+};
+use ch15_terminal::{buffer_to_text, epidemic::volume_1_params, wall_clock_interval};
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
 
 /// Volume 1, Chapter 11 printed these numbers for seed 42; moving the day
 /// into `SimDay` must not change a single one of them.
@@ -52,4 +57,55 @@ fn wall_clock_interval_fires_first_and_then_waits() {
     let mut due = wall_clock_interval(Duration::from_secs(60));
     assert!(due());
     assert!(!due());
+}
+
+#[test]
+fn buffer_text_skips_the_cells_wide_characters_cover() {
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 8, 2));
+    buffer.set_string(0, 0, "day 7", ratatui::style::Style::new());
+    buffer.set_string(0, 1, "日本 ok", ratatui::style::Style::new());
+    assert_eq!(buffer_to_text(&buffer), "day 7\n日本 ok\n");
+}
+
+fn day(day: u32, susceptible: u32, infected: u32) -> DailyCounts {
+    DailyCounts {
+        day,
+        susceptible,
+        infected,
+        recovered: 100 - susceptible - infected,
+    }
+}
+
+#[test]
+fn the_summary_names_the_first_day_of_the_peak() {
+    let series = TimeSeries(vec![
+        day(0, 98, 2),
+        day(1, 90, 9),
+        day(2, 80, 9),
+        day(3, 75, 4),
+    ]);
+    let summary = series.summary();
+    assert_eq!(
+        (summary.days, summary.peak_infected, summary.peak_day),
+        (3, 9, 1)
+    );
+    assert!((summary.attack_rate - 0.25).abs() < 1e-12);
+    assert!(!series.is_over(730));
+    assert!(series.is_over(3), "the day limit");
+    assert!(
+        TimeSeries(vec![day(4, 75, 0)]).is_over(730),
+        "nobody infected"
+    );
+}
+
+#[test]
+fn the_grid_is_a_torus() {
+    let mut grid = SpatialGrid::new(100, 50);
+    assert_eq!(grid.wrap(-1, 50), Position { x: 99, y: 0 });
+    assert_eq!(grid.wrap(205, -101), Position { x: 5, y: 49 });
+    grid.add_infectious(Position { x: 99, y: 0 });
+    grid.add_infectious(grid.wrap(-1, 50));
+    assert_eq!(grid.infectious_at(Position { x: 99, y: 0 }), 2);
+    grid.clear();
+    assert_eq!(grid.infectious_at(Position { x: 99, y: 0 }), 0);
 }

@@ -21,7 +21,7 @@ pub struct Cable {
 
 impl Cable {
     /// Starts a proxy on `listen` that forwards to `target`.
-    pub fn start(listen: SocketAddr, target: SocketAddr) -> std::io::Result<Cable> {
+    pub fn start(listen: SocketAddr, target: SocketAddr) -> std::io::Result<Self> {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()?;
@@ -40,7 +40,7 @@ impl Cable {
                         }
                     });
                 })?;
-        Ok(Cable {
+        Ok(Self {
             addr,
             cut,
             shutdown: Some(shutdown),

@@ -30,3 +30,10 @@ rand = { workspace = true }
 name = "ch15_epidemic_dashboard"
 path = "examples/ch15_epidemic_dashboard.rs"
 test = true
+
+# The sweep's tests (the monitor's rows, the SIR equations) live in the
+# example too.
+[[example]]
+name = "ch15_sweep_monitor"
+path = "examples/ch15_sweep_monitor.rs"
+test = true

@@ -9,6 +9,8 @@ use twin2_core::prelude::*;
 use crate::selection::SelectedStation;
 use crate::{dashboard, inspector};
 
+/// The KPI dashboard with its run controls, the station inspector and the
+/// station labels, in Feathers.
 pub struct TwinPanelsPlugin;
 
 impl Plugin for TwinPanelsPlugin {

@@ -126,15 +126,17 @@ pub struct McapRecorder {
 }
 
 impl McapRecorder {
+    /// The file being written.
     pub fn path(&self) -> &Path {
         &self.path
     }
 
-    /// Entries handed to the thread, and entries dropped.
+    /// Entries handed to the thread.
     pub fn sent(&self) -> u64 {
         self.sent
     }
 
+    /// Entries dropped because the queue was full (or the thread gone).
     pub fn dropped(&self) -> u64 {
         self.dropped
     }
@@ -533,3 +535,60 @@ impl Plugin for McapRecorderPlugin {
     }
 }
 // ANCHOR_END: plugin
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_source_is_the_simulation_a_replay_or_a_device() {
+        assert_eq!(source_kind(true, false, true), "simulation");
+        assert_eq!(source_kind(false, true, true), "replay");
+        assert_eq!(source_kind(false, false, true), "device");
+        assert_eq!(source_kind(false, false, false), "other");
+    }
+
+    #[test]
+    fn a_source_without_an_entity_is_other() {
+        let mut world = World::new();
+        assert_eq!(describe_source(&world, None), (String::new(), "other"));
+        let named = world
+            .spawn((Name::new("oven-io"), LinkStatus::default()))
+            .id();
+        assert_eq!(
+            describe_source(&world, Some(named)),
+            ("oven-io".to_string(), "device")
+        );
+    }
+
+    #[test]
+    fn entries_are_timed_by_their_arrival() {
+        let sample = RecordedSample {
+            tag: "oven.temp".into(),
+            value: Value::Number(180.0),
+            at_s: 4.0,
+            arrived_s: 4.5,
+            quality: Quality::Good,
+        };
+        assert_eq!(Entry::Sample(sample).time_s(), Some(4.5));
+        let channel = SignalChannel {
+            tag: "oven.temp".into(),
+            kind: SignalKind::Sensor,
+            value: ValueKind::Number,
+            unit: "degC".into(),
+            address: String::new(),
+            source: String::new(),
+            source_kind: "other".into(),
+        };
+        assert_eq!(Entry::Signal(channel).time_s(), None);
+    }
+
+    #[test]
+    fn stopping_without_a_recording_is_an_error() {
+        let mut world = World::new();
+        assert!(matches!(
+            stop_recording(&mut world),
+            Err(RecordingError::NotRecording)
+        ));
+    }
+}

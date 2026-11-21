@@ -105,6 +105,13 @@ impl AlarmLog {
     }
 }
 
+/// The name of a station, for an alarm: `?` if it has none.
+fn station_name(names: &Query<&Name>, station: Entity) -> String {
+    names
+        .get(station)
+        .map_or_else(|_| "?".to_string(), ToString::to_string)
+}
+
 // ANCHOR: alarm_observers
 /// Global observer: runs for every `StationFailed`, whichever station.
 pub(crate) fn log_failure(
@@ -112,9 +119,7 @@ pub(crate) fn log_failure(
     line: Single<(&LineRun, &SimClock, &mut AlarmLog)>,
     names: Query<&Name>,
 ) {
-    let station = names
-        .get(failed.entity)
-        .map_or("?".to_string(), |name| name.to_string());
+    let station = station_name(&names, failed.entity);
     let (run, clock, mut log) = line.into_inner();
     log.failures += 1;
     log.push(Alarm {
@@ -134,9 +139,7 @@ pub(crate) fn log_repair(
     line: Single<(&LineRun, &SimClock, &mut AlarmLog)>,
     names: Query<&Name>,
 ) {
-    let station = names
-        .get(repaired.entity)
-        .map_or("?".to_string(), |name| name.to_string());
+    let station = station_name(&names, repaired.entity);
     let (run, clock, mut log) = line.into_inner();
     log.repairs += 1;
     log.push(Alarm {
@@ -151,13 +154,30 @@ pub(crate) fn log_service(
     line: Single<(&LineRun, &SimClock, &mut AlarmLog)>,
     names: Query<&Name>,
 ) {
-    let station = names
-        .get(serviced.entity)
-        .map_or("?".to_string(), |name| name.to_string());
+    let station = station_name(&names, serviced.entity);
     let (run, clock, mut log) = line.into_inner();
     log.push(Alarm {
         at_s: clock.now_s - run.started_at_s,
         text: format!("SERVICE, ~{:.0} min", serviced.service_s / 60.0),
         station,
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_alarm_log_keeps_the_newest_alarms_first() {
+        let mut log = AlarmLog::default();
+        for i in 0..10 {
+            log.notice(f64::from(i), "Mill", format!("notice {i}"));
+        }
+        assert_eq!(log.notices, 10);
+        assert_eq!(log.recent.len(), AlarmLog::CAPACITY);
+        let texts: Vec<&str> = log.recent.iter().map(|a| a.text.as_str()).collect();
+        assert_eq!(texts.first(), Some(&"notice 9"));
+        assert_eq!(texts.last(), Some(&"notice 2"));
+        assert_eq!((log.failures, log.repairs), (0, 0));
+    }
 }

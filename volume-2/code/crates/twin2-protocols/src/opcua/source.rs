@@ -30,6 +30,24 @@ struct Point {
     offset: f64,
 }
 
+impl Point {
+    /// The server holds engineering values; the device source scales raw
+    /// ones with the tag map.
+    fn raw(&self, engineering: Value) -> Value {
+        match engineering {
+            Value::Number(x) => Value::Number((x - self.offset) / self.scale),
+            other => other,
+        }
+    }
+
+    fn engineering(&self, raw: Value) -> Value {
+        match raw {
+            Value::Number(x) => Value::Number(x * self.scale + self.offset),
+            other => other,
+        }
+    }
+}
+
 // ANCHOR: opcua_source
 /// Feeds signals from the variables of an OPC UA server: one subscription,
 /// one monitored item per signal, reporting changes of value or status,
@@ -225,13 +243,9 @@ impl Driver for OpcUaSource {
                     let Some(variant) = data.value.clone() else { continue };
                     let Some(engineering) = value(&variant) else { continue };
                     connected.last.insert(i, variant);
-                    let raw = match engineering {
-                        Value::Number(x) => Value::Number((x - point.offset) / point.scale),
-                        other => other,
-                    };
                     let update = DeviceUpdate::Value {
                         address: point.address.clone(),
-                        raw,
+                        raw: point.raw(engineering),
                         device_time_s: data.source_timestamp.as_ref().map(unix_seconds),
                         quality: quality(data.status()),
                     };
@@ -243,11 +257,7 @@ impl Driver for OpcUaSource {
                         else {
                             continue;
                         };
-                        let point = &self.points[i];
-                        let engineering = match raw {
-                            Value::Number(x) => Value::Number(x * point.scale + point.offset),
-                            other => other,
-                        };
+                        let engineering = self.points[i].engineering(raw);
                         let variant = variant_like(engineering, connected.last.get(&i));
                         let write = WriteValue::value_attr(connected.nodes[i].clone(), variant);
                         let results = connected.session.write(&[write]).await?;

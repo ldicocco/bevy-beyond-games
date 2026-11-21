@@ -13,7 +13,8 @@ use ch18_robots::ros::{
     Attachment, Entity as RosEntity, JOINT_STATE, JointState, TWIST, Twist, Vector3,
     from_cdr, node_token, to_cdr, topic_key, topic_key_any_hash, topic_token,
 };
-use ch18_robots::source::ZenohSource;
+use ch18_robots::source::{ZenohSource, command_for, fields};
+use ch18_robots::twin::joint_state;
 use ch18_robots::vehicle::VelocityControlled;
 use ch18_robots::{arm_tag_map, quick_link};
 use twin2_io::prelude::*;
@@ -289,4 +290,95 @@ fn the_zenoh_source_follows_the_robot_on_and_off_the_network() {
             && w.get::<Reading>(speed).unwrap().value == Value::Number(40.0)
             && quality(w, speed).is_good()
     });
+}
+
+/// Every field of a state message is a value of one signal, and the two
+/// writable ones become the controller's commands.
+#[test]
+fn state_fields_and_commands_match_the_tag_map() {
+    let mut arm = ArmController::new();
+    let state = arm.state();
+    let fields = fields(&state);
+    let names: Vec<&str> = fields.iter().map(|(name, _)| *name).collect();
+    assert_eq!(
+        names,
+        [
+            "shoulder",
+            "elbow",
+            "quill",
+            "speed_percent",
+            "running",
+            "gripping"
+        ]
+    );
+    assert_eq!(fields[0].1, Value::Number(f64::from(state.positions[0])));
+    assert_eq!(fields[3].1, Value::Number(100.0));
+    assert_eq!(fields[4].1, Value::Bool(true));
+    // Every address of the arm's tag map names one of these fields.
+    let source = ZenohSource::new(
+        connecting_peer("tcp/127.0.0.1:1"),
+        RobotKeys::new("lab/arm1"),
+    );
+    for signal in arm_tag_map().signals {
+        let field = signal.address.rsplit_once('#').unwrap().1;
+        assert!(names.contains(&field), "{}", signal.address);
+        assert_eq!(signal.address, source.address(field));
+    }
+    assert_eq!(
+        command_for("speed_percent", Value::Number(49.6)),
+        Some(ArmCommand::SetSpeed(50))
+    );
+    assert_eq!(
+        command_for("running", Value::Bool(false)),
+        Some(ArmCommand::Run(false))
+    );
+    assert_eq!(command_for("running", Value::Number(1.0)), None);
+    assert_eq!(command_for("shoulder", Value::Number(0.5)), None);
+}
+
+#[test]
+fn a_robot_has_three_keys_under_its_root() {
+    let keys = RobotKeys::new("lab/arm1");
+    assert_eq!(
+        [keys.state(), keys.command(), keys.alive()],
+        ["lab/arm1/state", "lab/arm1/command", "lab/arm1/alive"]
+    );
+}
+
+#[test]
+fn malformed_messages_and_attachments_are_refused() {
+    // Big-endian CDR, and too short for a header.
+    assert!(from_cdr::<Twist>(&[0x00, 0x00, 0x00, 0x00]).is_err());
+    assert!(from_cdr::<Twist>(&[0x00]).is_err());
+    // A GID's length other than 16.
+    let mut bytes = hex(ROS2_TWIST_ATTACHMENT);
+    bytes[16] = 15;
+    assert_eq!(Attachment::from_bytes(&bytes), None);
+    // A GID cut short.
+    let bytes = hex(ROS2_TWIST_ATTACHMENT);
+    assert_eq!(Attachment::from_bytes(&bytes[..32]), None);
+}
+
+#[test]
+fn the_joint_state_names_every_joint() {
+    let state = joint_state(&ArmController::new());
+    assert_eq!(state.name, ["shoulder", "elbow", "quill"]);
+    assert_eq!(state.position.len(), 3);
+    assert_eq!(state.velocity, [0.0; 3]);
+    assert!(state.effort.is_empty());
+    // It encodes to CDR and back.
+    assert_eq!(
+        from_cdr::<JointState>(&to_cdr(&state).unwrap()).unwrap(),
+        state
+    );
+}
+
+#[test]
+fn a_vehicle_without_commands_stands_still() {
+    let mut vehicle = VelocityControlled::new(DriveLimits::TOTE_CARRIER, 0.5);
+    assert!(vehicle.timed_out(0.0));
+    for step in 0..50 {
+        vehicle.step(f64::from(step) * 0.02, 0.02);
+    }
+    assert_eq!((vehicle.position, vehicle.heading), (Vec2::ZERO, 0.0));
 }

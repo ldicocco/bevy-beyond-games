@@ -42,6 +42,7 @@ pub struct StartOrder {
 }
 // ANCHOR_END: api_types
 
+/// The running server: its address, and how to stop it.
 pub struct Mes {
     pub addr: SocketAddr,
     stop: Arc<AtomicBool>,
@@ -199,5 +200,64 @@ fn orders(revision: u32, started: &[String]) -> ShiftOrders {
         shift: "2026-10-15 early".into(),
         revision,
         orders,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ORDERS: &str = "/api/shifts/current/orders";
+
+    fn ids(json: &str) -> Vec<String> {
+        let list: ShiftOrders = serde_json::from_str(json).expect("an order list");
+        list.orders.into_iter().map(|line| line.id).collect()
+    }
+
+    #[test]
+    fn polls_follow_the_script() {
+        let mut state = MesState::default();
+        let (status, first) = route("GET", ORDERS, &[], &mut state);
+        assert_eq!(status, "200 OK");
+        assert_eq!(ids(&first), ["PO-4711", "PO-4712", "PO-4713"]);
+        let (status, _) = route("GET", ORDERS, &[], &mut state);
+        assert_eq!(status, "503 Service Unavailable");
+        let (status, later) = route("GET", ORDERS, &[], &mut state);
+        assert_eq!(status, "200 OK");
+        assert_eq!(ids(&later), ["PO-4711", "PO-4713", "PO-4714"]);
+        assert_eq!(state.polls, 3);
+    }
+
+    #[test]
+    fn a_started_order_is_running_in_later_lists() {
+        let mut state = MesState::default();
+        let body = br#"{"station":"press-1"}"#;
+        let (status, reply) =
+            route("POST", "/api/orders/PO-4711/start", body, &mut state);
+        assert_eq!(status, "202 Accepted");
+        let reply: serde_json::Value = serde_json::from_str(&reply).expect("JSON");
+        assert_eq!(reply["order"], "PO-4711");
+        assert_eq!(reply["status"], "running");
+        let list = orders(2, &state.started);
+        let status = |id: &str| {
+            let line = list.orders.iter().find(|line| line.id == id);
+            line.map(|line| line.status.as_str())
+        };
+        assert_eq!(status("PO-4711"), Some("running"));
+        assert_eq!(status("PO-4713"), Some("released"));
+    }
+
+    #[test]
+    fn malformed_requests_are_refused() {
+        let mut state = MesState::default();
+        let start = "/api/orders/PO-4711/start";
+        assert_eq!(route("POST", start, b"{}", &mut state).0, "400 Bad Request");
+        assert_eq!(route("GET", start, &[], &mut state).0, "404 Not Found");
+        assert_eq!(
+            route("GET", "/api/shifts", &[], &mut state).0,
+            "404 Not Found"
+        );
+        assert!(state.started.is_empty());
+        assert_eq!(state.polls, 0);
     }
 }

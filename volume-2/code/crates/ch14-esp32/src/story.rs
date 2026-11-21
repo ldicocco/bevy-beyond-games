@@ -32,6 +32,7 @@ pub fn application(t_us: u64) -> Vec<HostMessage> {
 }
 // ANCHOR_END: script
 
+/// Microseconds as seconds, as the story prints them.
 pub fn secs(t_us: u64) -> f64 {
     t_us as f64 / 1e6
 }
@@ -49,6 +50,8 @@ pub struct Story {
 }
 
 impl Story {
+    /// Prints what `message`, received at `t_us`, tells: the Hello and the
+    /// acknowledgements always, a reading only when its value changed.
     pub fn tell(&mut self, message: &NodeMessage, t_us: u64) {
         let t = secs(t_us);
         let reading = match message {
@@ -144,5 +147,63 @@ fn show_frame(message: &NodeMessage) {
     if let Some(NodeMessage::Reading(r)) = decoded {
         let (point, value, at, quality) = (r.point.0, r.value, r.at_us, r.quality);
         println!("         decoded: point {point}, {value:?} at {at} us, {quality:?}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use twin2_messages::Reading;
+
+    use super::*;
+
+    #[test]
+    fn heartbeats_pause_between_5_and_7_s() {
+        let beats = |from_us: u64, to_us: u64| {
+            (from_us..to_us)
+                .step_by(2_000)
+                .flat_map(application)
+                .filter(|m| matches!(m, HostMessage::Heartbeat { .. }))
+                .count()
+        };
+        assert_eq!(beats(0, 5_000_000), 20);
+        assert_eq!(beats(5_000_000, 7_000_000), 0);
+        assert_eq!(beats(7_000_000, 8_000_000), 4);
+        // A heartbeat's sequence number is its time in quarter seconds.
+        assert_eq!(application(7_000_000), [HostMessage::Heartbeat { seq: 28 }]);
+    }
+
+    #[test]
+    fn the_relay_is_written_three_times() {
+        let writes: Vec<(u64, u64)> = (0..=16_000_000)
+            .step_by(2_000)
+            .flat_map(|t_us| application(t_us).into_iter().map(move |m| (t_us, m)))
+            .filter_map(|(t_us, m)| match m {
+                HostMessage::Write { seq, point, value } => {
+                    assert_eq!((point, value), (RELAY, Value::Bool(true)));
+                    Some((t_us, seq))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(writes, [(1_500_000, 1), (7_500_000, 2), (14_500_000, 3)]);
+    }
+
+    #[test]
+    fn the_story_keeps_the_last_parts_count() {
+        let mut story = Story::default();
+        assert_eq!(story.parts(), 0);
+        let parts = |n, at_us| {
+            NodeMessage::Reading(Reading {
+                point: PARTS,
+                value: Value::Int(n),
+                at_us,
+                quality: Quality::Good,
+            })
+        };
+        story.tell(&parts(3, 4_000_000), 4_000_000);
+        story.tell(&parts(3, 4_000_000), 4_250_000); // a refresh
+        assert_eq!(story.parts(), 3);
+        story.tell(&parts(4, 6_000_000), 6_000_000);
+        assert_eq!(story.parts(), 4);
     }
 }

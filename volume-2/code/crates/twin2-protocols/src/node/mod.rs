@@ -76,11 +76,13 @@ impl NodeMap {
         })
     }
 
+    /// The tag map's address of one of the node's points.
     pub fn address(&self, point: Point) -> Option<String> {
-        let (name, _) = self.points.get(usize::from(point.0))?;
+        let name = self.point_name(point)?;
         Some(node_address(&self.node, name))
     }
 
+    /// The node's point at a tag map address, if the address is this node's.
     pub fn point(&self, address: &str) -> Option<Point> {
         let name = address.strip_prefix(&self.node)?.strip_prefix('/')?;
         let index = self.points.iter().position(|(n, _)| n == name)?;
@@ -178,6 +180,55 @@ mod tests {
             raw: Value::Bool(true),
         });
         assert_eq!(refused, Err(DeviceUpdate::Ack { seq: 3, ok: false }));
+    }
+
+    #[test]
+    fn readings_and_writes_cross_the_device_contract() {
+        let map = NodeMap::from_hello(&hello(PROTOCOL)).unwrap();
+        let reading = |point, value| {
+            NodeMessage::Reading(wire::Reading {
+                point: Point(point),
+                value,
+                at_us: 2_500_000,
+                quality: wire::Quality::Uncertain,
+            })
+        };
+        let update = map.update(reading(0, wire::Value::Int(-7)));
+        let expected = DeviceUpdate::Value {
+            address: "bench-1/parts".into(),
+            raw: Value::Number(-7.0),
+            device_time_s: Some(2.5),
+            quality: Quality::Uncertain(Cause::Device),
+        };
+        assert_eq!(update, Some(expected));
+        // A point the node did not introduce.
+        assert_eq!(map.update(reading(9, wire::Value::Bool(true))), None);
+        let refused = NodeMessage::Ack {
+            seq: 4,
+            refused: Some(wire::Refusal::NotWritable),
+        };
+        assert_eq!(
+            map.update(refused),
+            Some(DeviceUpdate::Ack { seq: 4, ok: false })
+        );
+
+        let write = map.command(DeviceCommand::Write {
+            seq: 5,
+            address: "bench-1/relay".into(),
+            raw: Value::Number(2.6),
+        });
+        let value = wire::Value::Int(3);
+        let point = Point(1);
+        assert_eq!(
+            write,
+            Ok(HostMessage::Write {
+                seq: 5,
+                point,
+                value
+            })
+        );
+        let beat = map.command(DeviceCommand::Heartbeat { seq: 6 });
+        assert_eq!(beat, Ok(HostMessage::Heartbeat { seq: 6 }));
     }
 
     #[test]

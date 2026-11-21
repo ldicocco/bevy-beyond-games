@@ -303,7 +303,7 @@ fn spawn_line_as(world: &mut World, run_state: RunState, speed: SimSpeed, now: f
                 let part = serials.new_part(now);
                 load.push_back(Carried {
                     part: world.spawn(part).id(),
-                    entered_at: now - belt.transit_s as f64,
+                    entered_at: now - f64::from(belt.transit_s),
                     arrived_at: Some(now),
                 });
             }
@@ -522,3 +522,69 @@ pub fn despawn_line(world: &mut World) -> Option<RunState> {
     lines.first().map(|(_, run_state)| *run_state)
 }
 // ANCHOR_END: rebuild
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn values_read_at_every_step_are_parameters() {
+        let built = LineConfig::default();
+        assert_eq!(built.change_from(&built), None);
+        let mut config = built.clone();
+        config.name = "Line 1, renamed".to_string();
+        config.stations[1].params.mean_cycle_s = 50.0;
+        config.stations[2] = config.stations[2]
+            .clone()
+            .at(1.0, 2.0)
+            .ruled_by("spt", "every_hours(8)");
+        config.conveyors[0].capacity = 6;
+        config.station_size_m = Vec3::ONE;
+        config.due_window_min = Some([60.0, 120.0]);
+        assert_eq!(config.change_from(&built), Some(LineChange::Parameters));
+    }
+
+    #[test]
+    fn values_read_when_the_line_is_built_are_structure() {
+        let built = LineConfig::default();
+        let changes: [fn(&mut LineConfig); 8] = [
+            |c| c.seed = 7,
+            |c| c.step_s = 0.25,
+            |c| c.initial_parts_per_conveyor = 0,
+            |c| c.stations[0].name = "Lathe".to_string(),
+            |c| c.stations.swap(0, 1),
+            |c| {
+                c.stations.pop();
+                c.conveyors.pop();
+            },
+            |c| {
+                c.cell = Some(CellConfig {
+                    transit_s: 5.0,
+                    cycle_s: 30.0,
+                    cycle_cv: 0.1,
+                    buffer: 2,
+                });
+            },
+            |c| {
+                c.vehicles = Some(VehiclesConfig {
+                    fleet: 1,
+                    tote_capacity: 4,
+                    dock_places: 2,
+                    distance_m: 20.0,
+                    transfer_s: 15.0,
+                    pickup_s: 60.0,
+                    round_trip_s: 150.0,
+                });
+            },
+        ];
+        for (i, change) in changes.into_iter().enumerate() {
+            let mut config = built.clone();
+            change(&mut config);
+            assert_eq!(
+                config.change_from(&built),
+                Some(LineChange::Structure),
+                "change {i}"
+            );
+        }
+    }
+}

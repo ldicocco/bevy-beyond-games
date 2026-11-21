@@ -110,7 +110,7 @@ struct Args {
 
 impl Args {
     fn from_env() -> Self {
-        let mut args = Args {
+        let mut args = Self {
             scale: 1,
             workers: thread::available_parallelism().map_or(4, |n| n.get()),
             report: false,

@@ -178,6 +178,17 @@ fn backoff_doubles_up_to_its_maximum() {
 }
 
 #[test]
+fn backoff_stays_at_its_maximum_however_long_the_outage() {
+    let backoff = Backoff {
+        initial: Duration::from_secs(1),
+        max: Duration::from_secs(60),
+        factor: 1000.0,
+    };
+    assert_eq!(backoff.delay(0), backoff.delay(1));
+    assert_eq!(backoff.delay(u32::MAX), Duration::from_secs(60));
+}
+
+#[test]
 fn reconnects_and_reports_every_state() {
     let mut app = app();
     let script = [
@@ -234,6 +245,27 @@ fn drop_newest_counts_what_did_not_fit() {
     assert_eq!((status.received, status.dropped), (4, 96));
     let inbox = app.world().get::<Inbox<u32>>(link).unwrap();
     assert_eq!(inbox.len(), 4);
+}
+
+#[test]
+fn wait_for_drops_what_found_no_room_in_time() {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, TwinIoPlugin::default()));
+    let config = LinkConfig {
+        inbound_capacity: 4,
+        when_full: WhenFull::WaitFor(Duration::from_millis(1)),
+        ..fast_config()
+    };
+    let script = [Attempt::Serve((0..10).collect())];
+    let link = spawn(&mut app, Scripted::new(script), config);
+    // Nobody drains the inbox: each value past the fourth waits 1 ms, then
+    // is dropped and counted.
+    update_until(&mut app, |world| {
+        let status = world.get::<LinkStatus>(link).unwrap();
+        status.received + status.dropped == 10
+    });
+    let status = app.world().get::<LinkStatus>(link).unwrap();
+    assert_eq!((status.received, status.dropped), (4, 6));
 }
 
 #[test]

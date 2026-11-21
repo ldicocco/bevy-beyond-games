@@ -155,6 +155,7 @@ pub struct ToteSchedule {
 pub struct HallNodes(pub Vec<(&'static str, Entity)>);
 
 impl HallNodes {
+    /// The node named `name`; panics if there is none.
     pub fn get(&self, name: &str) -> Entity {
         self.0
             .iter()

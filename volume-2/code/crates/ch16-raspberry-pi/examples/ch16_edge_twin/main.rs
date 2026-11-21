@@ -130,30 +130,37 @@ fn receive(
             }
             _ => {}
         }
-        noted.write_batch(notes.0);
+        noted.write_batch(notes.lines);
     }
 }
 // ANCHOR_END: receive
 
 /// The lines one event produces.
-struct Notes(Vec<Noted>, f64);
+struct Notes {
+    lines: Vec<Noted>,
+    /// When the event was received: the time of the lines that are not
+    /// measurements.
+    now_s: f64,
+}
 
 impl Notes {
     fn new(now_s: f64) -> Self {
-        Self(Vec::new(), now_s)
+        Self {
+            lines: Vec::new(),
+            now_s,
+        }
     }
 
     fn event(&mut self, text: String) {
-        let (at_s, measurement) = (self.1, false);
-        self.0.push(Noted {
-            at_s,
+        self.lines.push(Noted {
+            at_s: self.now_s,
             text,
-            measurement,
+            measurement: false,
         });
     }
 
     fn measurement(&mut self, at_s: f64, text: String) {
-        self.0.push(Noted {
+        self.lines.push(Noted {
             at_s,
             text,
             measurement: true,

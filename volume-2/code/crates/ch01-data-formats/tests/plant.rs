@@ -202,3 +202,145 @@ fn a_misspelled_kind_fails_to_parse() {
          `sensr`, expected `sensor` or `actuator`"
     );
 }
+
+#[test]
+fn station_values_are_checked_and_named() {
+    let mut file = line("plant/line1.line.toml");
+    let saw = &mut file.stations[0];
+    saw.mean_cycle_s = f32::NAN;
+    saw.mtbf_h = 0.0;
+    saw.cycle_cv = -0.1;
+    file.stations[1].scrap_rate = 1.0;
+    file.stations[2].name = "Saw".to_string();
+    let problems = LineConfig::check(&file).unwrap_err();
+    assert_eq!(
+        problems.0,
+        [
+            "station `Saw`: mean_cycle_s must be positive, found NaN",
+            "station `Saw`: mtbf_h must be positive, found 0",
+            "station `Saw`: cycle_cv must not be negative",
+            "station `Mill`: scrap_rate must be in [0, 1)",
+            "station `Saw` is defined twice",
+            "conveyor 2 (Mill -> Drill): unknown station `Drill`",
+            "conveyor 3 (Drill -> Wash): unknown station `Drill`",
+        ]
+    );
+}
+
+#[test]
+fn conveyor_values_are_checked() {
+    let mut file = line("plant/line1.line.toml");
+    file.conveyors[0].capacity = 0;
+    file.conveyors[3].transit_s = f32::NAN;
+    let problems = LineConfig::check(&file).unwrap_err();
+    assert_eq!(
+        problems.0,
+        [
+            "conveyor 1 (Saw -> Mill): capacity must be at least 1",
+            "conveyor 4 (Wash -> Inspect): transit_s must be positive",
+        ]
+    );
+}
+
+#[test]
+fn a_line_needs_a_station() {
+    let mut file = line("plant/line1.line.toml");
+    file.stations.clear();
+    file.conveyors.truncate(1);
+    let problems = LineConfig::check(&file).unwrap_err();
+    assert_eq!(
+        problems.0,
+        [
+            "a line needs at least one station",
+            "conveyor 1 (Saw -> Mill): unknown station `Saw`",
+            "conveyor 1 (Saw -> Mill): unknown station `Mill`",
+        ]
+    );
+}
+
+#[test]
+fn two_starts_or_a_detached_loop_are_not_one_line() {
+    // Without the conveyor into Wash, the line starts twice.
+    let mut two_starts = line("plant/line1.line.toml");
+    two_starts.conveyors.remove(2);
+    let problems = LineConfig::check(&two_starts).unwrap_err();
+    assert_eq!(
+        problems.0,
+        [
+            "the conveyors do not form one line (stations without an incoming \
+             conveyor: Saw, Wash)"
+        ]
+    );
+
+    // Wash and Inspect feed each other: one start, but two stations that the
+    // line from Saw never reaches.
+    let mut detached = line("plant/line1.line.toml");
+    detached.conveyors[2].from = "Inspect".to_string();
+    let problems = LineConfig::check(&detached).unwrap_err();
+    assert_eq!(problems.0, ["not connected to the line: Wash, Inspect"]);
+}
+
+#[test]
+fn a_broken_line_still_has_its_names_checked_against_the_other_files() {
+    let mut file = line("plant/line1.line.toml");
+    file.stations[3].mttr_min = 0.0;
+    file.stations[4].name = "Inspection".to_string();
+    let mut layout = layout("plant/line1.layout.toml");
+    layout.station_size_m[1] = 0.0;
+    let mut tags = tags("plant/line1.tags.csv");
+    tags[1].tag = tags[0].tag.clone();
+    let problems = PlantConfig::check(&file, &layout, &tags).unwrap_err();
+    assert_eq!(
+        problems.0,
+        [
+            "line: station `Wash`: mttr_min must be positive, found 0",
+            "line: conveyor 4 (Wash -> Inspect): unknown station `Inspect`",
+            "layout: station_size_m must be positive in all three directions",
+            "layout: station `Inspection` has no position",
+            "layout: position for unknown station `Inspect`",
+            "tags: line 3 (`saw.part_present`): tag already defined on line 2",
+            "tags: line 10 (`inspect.reject_gate`): unknown station `Inspect`",
+        ]
+    );
+    // The way the programs print them: one indented line per problem.
+    assert!(problems.to_string().starts_with(
+        "  line: station `Wash`: mttr_min must be positive, found 0\n  line: conveyor 4"
+    ));
+    assert_eq!(problems.to_string().lines().count(), 7);
+}
+
+#[test]
+fn parameters_are_listed_one_change_per_element() {
+    let old = plant("plant/line1.line.toml", "plant/line1.layout.toml");
+    let mut new = old.clone();
+    new.line.stations[4].scrap_rate = 0.03;
+    new.line.conveyors[0].capacity = 6;
+    new.positions[2].z = 1.5;
+    new.station_size_m.y = 2.0;
+    new.tags.pop();
+    assert_eq!(
+        compare(&old, &new),
+        Some(Change::Parameters(vec![
+            "Inspect.scrap_rate 0.02 -> 0.03".to_string(),
+            "conveyor Saw -> Mill: capacity or transit_s".to_string(),
+            "Drill moved to x = 0, z = 1.5".to_string(),
+            "station_size_m changed".to_string(),
+            "tag map: 9 -> 8 tags".to_string(),
+        ]))
+    );
+}
+
+#[test]
+fn a_new_order_or_new_initial_parts_rebuild_the_line() {
+    let old = plant("plant/line1.line.toml", "plant/line1.layout.toml");
+    let mut new = old.clone();
+    new.line.stations.swap(3, 4);
+    new.line.initial_parts_per_conveyor = 0;
+    assert_eq!(
+        compare(&old, &new),
+        Some(Change::Structure(vec![
+            "stations reordered".to_string(),
+            "initial_parts_per_conveyor changed".to_string(),
+        ]))
+    );
+}

@@ -162,3 +162,14 @@ pub(crate) fn position_labels(
     }
 }
 // ANCHOR_END: labels
+
+#[cfg(test)]
+mod tests {
+    use super::share;
+
+    #[test]
+    fn a_share_of_nothing_is_zero() {
+        assert_eq!(share(15.0, 60.0), 25.0);
+        assert_eq!(share(15.0, 0.0), 0.0);
+    }
+}

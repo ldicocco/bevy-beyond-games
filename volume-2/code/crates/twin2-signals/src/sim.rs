@@ -302,3 +302,74 @@ impl Plugin for SimulationSourcePlugin {
             );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use rand::RngExt;
+
+    use super::*;
+
+    #[test]
+    fn every_measurement_draws_the_same_numbers_whatever_the_settings() {
+        let noisy = Imperfections {
+            noise_sd: 0.5,
+            resolution: 0.1,
+            dropout: 0.5,
+            stuck: 0.5,
+            stuck_mean_s: 3.0,
+            ..Imperfections::IDEAL
+        };
+        let next_draw = |imperfections| {
+            let mut sim = SimulatedSignal::new(imperfections);
+            let mut rng = stream_rng(7, "cell.oven_temp", "noise");
+            for step in 0..20 {
+                sim.measure(Value::Number(180.0), f64::from(step) * 0.1, &mut rng);
+            }
+            rng.random::<u64>()
+        };
+        assert_eq!(next_draw(Imperfections::IDEAL), next_draw(noisy));
+    }
+
+    #[test]
+    fn a_perfect_sensor_reports_the_truth_and_a_coarse_one_rounds_it() {
+        let mut rng = stream_rng(7, "cell.oven_temp", "noise");
+        let mut ideal = SimulatedSignal::new(Imperfections::IDEAL);
+        let truth = Value::Number(182.37);
+        assert_eq!(ideal.measure(truth, 0.0, &mut rng), Some(truth));
+        let mut coarse = SimulatedSignal::new(Imperfections {
+            resolution: 0.5,
+            ..Imperfections::IDEAL
+        });
+        let measured = coarse.measure(truth, 0.0, &mut rng);
+        assert_eq!(measured, Some(Value::Number(182.5)));
+        assert_eq!(quantize(-0.26, 0.5), -0.5);
+    }
+
+    #[test]
+    fn a_lost_sample_is_counted() {
+        let mut rng = stream_rng(7, "cell.exit_barrier", "noise");
+        let mut sim = SimulatedSignal::new(Imperfections {
+            dropout: 1.0,
+            ..Imperfections::IDEAL
+        });
+        assert_eq!(sim.measure(Value::Bool(true), 0.0, &mut rng), None);
+        assert_eq!((sim.measured, sim.lost), (1, 1));
+    }
+
+    #[test]
+    fn a_frozen_sensor_repeats_its_value_until_it_thaws() {
+        let mut rng = stream_rng(7, "cell.oven_temp", "noise");
+        let mut sim = SimulatedSignal::new(Imperfections {
+            stuck: 1.0,
+            stuck_mean_s: 1e6,
+            ..Imperfections::IDEAL
+        });
+        let first = sim.measure(Value::Number(20.0), 0.0, &mut rng);
+        let later = sim.measure(Value::Number(25.0), 1.0, &mut rng);
+        assert_eq!((first, later), (Some(Value::Number(20.0)), first));
+        let (_, until) = sim.stuck.unwrap();
+        sim.imperfections.stuck = 0.0;
+        let thawed = sim.measure(Value::Number(25.0), until, &mut rng);
+        assert_eq!(thawed, Some(Value::Number(25.0)));
+    }
+}

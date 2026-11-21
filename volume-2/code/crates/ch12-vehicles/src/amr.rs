@@ -97,6 +97,7 @@ pub struct Amr {
 }
 
 impl Amr {
+    /// A robot that heads for the first of `stops`.
     pub fn new(stops: Vec<Vec2>) -> Self {
         Self {
             stops,
@@ -105,6 +106,7 @@ impl Amr {
         }
     }
 
+    /// The stop it is heading for, or standing at.
     pub fn target(&self) -> Vec2 {
         self.stops[self.next]
     }
@@ -407,3 +409,95 @@ pub fn pallet(at: Vec2) -> impl Bundle {
     )
 }
 // ANCHOR_END: pallet
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    #[test]
+    fn a_no_floor_volume_covers_its_rectangle_in_world_coordinates() {
+        let (center, size) = BLOCKS[0];
+        let volume = not_floor(center, size);
+        let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+            .map(|(x, y)| center + size / 2.0 * Vec2::new(x, y));
+        for (vertex, corner) in volume.vertices.iter().zip(corners) {
+            let point = world_at(corner, 0.0);
+            assert_eq!(*vertex, Vec2::new(point.x, point.z));
+        }
+        assert!(volume.min_y < 0.0 && volume.max_y > BLOCK_HEIGHT_M);
+    }
+
+    /// A robot standing at the first of two stops, and the time `at_s`.
+    fn robot_at(world: &mut World, at_s: f64, speed: f32) -> Entity {
+        let stops = vec![Vec2::new(2.0, 10.0), Vec2::new(26.5, 13.0)];
+        world.insert_resource(Time::<()>::default());
+        set_time(world, at_s);
+        let at = stops[0];
+        world
+            .spawn((
+                Amr::new(stops),
+                FloorPose { at, heading: 0.0 },
+                Drive { speed, ..default() },
+                AgentTarget3d::Point(world_at(at, 0.0)),
+            ))
+            .id()
+    }
+
+    fn set_time(world: &mut World, at_s: f64) {
+        let mut time = world.resource_mut::<Time>();
+        time.advance_to(Duration::from_secs_f64(at_s));
+    }
+
+    fn target(world: &World, robot: Entity) -> Vec3 {
+        match world.get::<AgentTarget3d>(robot).unwrap() {
+            AgentTarget3d::Point(point) => *point,
+            _ => panic!("the target is a point"),
+        }
+    }
+
+    #[test]
+    fn a_robot_arrives_only_when_it_stopped_at_its_stop() {
+        let mut world = World::new();
+        let robot = robot_at(&mut world, 30.0, 0.2);
+        world.run_system_once(next_stop).unwrap();
+        assert_eq!(world.get::<AmrStats>(robot).unwrap().arrivals, 0);
+        world.get_mut::<Drive>(robot).unwrap().speed = 0.0;
+        world.run_system_once(next_stop).unwrap();
+        let stats = world.get::<AmrStats>(robot).unwrap();
+        assert_eq!((stats.arrivals, stats.legs_s.clone()), (1, vec![30.0]));
+        let amr = world.get::<Amr>(robot).unwrap();
+        assert_eq!(amr.dwell_until, Some(30.0 + TRANSFER_S));
+        // Standing, it does not arrive again.
+        world.run_system_once(next_stop).unwrap();
+        assert_eq!(world.get::<AmrStats>(robot).unwrap().arrivals, 1);
+    }
+
+    #[test]
+    fn after_the_transfer_it_heads_for_the_next_stop_and_round_again() {
+        let mut world = World::new();
+        let robot = robot_at(&mut world, 30.0, 0.0);
+        world.run_system_once(next_stop).unwrap();
+        let stops = world.get::<Amr>(robot).unwrap().stops.clone();
+        set_time(&mut world, 30.0 + TRANSFER_S - 0.5);
+        world.run_system_once(next_stop).unwrap();
+        assert_eq!(world.get::<Amr>(robot).unwrap().next, 0);
+        set_time(&mut world, 30.0 + TRANSFER_S);
+        world.run_system_once(next_stop).unwrap();
+        let amr = world.get::<Amr>(robot).unwrap();
+        assert_eq!((amr.next, amr.dwell_until), (1, None));
+        assert_eq!(target(&world, robot), world_at(stops[1], 0.0));
+        // There 40 s after it left, and back to the first stop after that.
+        world.get_mut::<FloorPose>(robot).unwrap().at = stops[1];
+        set_time(&mut world, 30.0 + TRANSFER_S + 40.0);
+        world.run_system_once(next_stop).unwrap();
+        assert_eq!(world.get::<AmrStats>(robot).unwrap().legs_s[1], 40.0);
+        set_time(&mut world, 30.0 + 2.0 * TRANSFER_S + 40.0);
+        world.run_system_once(next_stop).unwrap();
+        assert_eq!(world.get::<Amr>(robot).unwrap().next, 0);
+        assert_eq!(target(&world, robot), world_at(stops[0], 0.0));
+    }
+}

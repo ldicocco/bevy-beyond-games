@@ -110,11 +110,10 @@ impl CycleShadow {
         if count == before {
             return None;
         }
-        let worked = match self.busy_measured {
-            true => {
-                self.worked_s + self.busy_since.map_or(0.0, |s| (at_s - s).max(0.0))
-            }
-            false => at_s - self.last_part_s.unwrap_or(at_s),
+        let worked = if self.busy_measured {
+            self.worked_s + self.busy_since.map_or(0.0, |s| (at_s - s).max(0.0))
+        } else {
+            at_s - self.last_part_s.unwrap_or(at_s)
         };
         let seen_from_start = self.last_part_s.is_some();
         self.worked_s = 0.0;
@@ -319,3 +318,78 @@ pub fn shadow_report(world: &mut World) -> Vec<String> {
     lines
 }
 // ANCHOR_END: shadow_report
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shadow(busy_measured: bool) -> CycleShadow {
+        // A cycle of 50 s, and every other part scrapped.
+        let station = StationConfig::new("Mill", 50.0, 0.2, 1.0, 10.0, 0.5);
+        CycleShadow::new(&station.params, busy_measured, Entity::PLACEHOLDER)
+    }
+
+    #[test]
+    fn the_model_counts_scrapped_cycles_toward_the_next_good_part() {
+        assert_eq!(shadow(true).model_s, 100.0);
+    }
+
+    #[test]
+    fn only_busy_time_is_work() {
+        let mut shadow = shadow(true);
+        // The first reading only sets the count: the work on this part
+        // started before the shadow saw it.
+        assert_eq!(shadow.counted(0.0, 0.0), None);
+        shadow.busy(true, 10.0);
+        shadow.busy(false, 40.0);
+        // Waiting from 40 s to 70 s is not work.
+        shadow.busy(true, 70.0);
+        assert_eq!(shadow.counted(0.0, 80.0), None);
+        // The first count after the start: its work was not seen whole.
+        assert_eq!(shadow.counted(1.0, 90.0), None);
+        // From 90 s on, busy all along: two parts in 60 s.
+        assert_eq!(shadow.counted(3.0, 150.0), Some(30.0));
+    }
+
+    #[test]
+    fn without_busy_the_time_between_parts_is_work() {
+        let mut shadow = shadow(false);
+        assert_eq!(shadow.counted(5.0, 0.0), None);
+        assert_eq!(shadow.counted(6.0, 20.0), None);
+        assert_eq!(shadow.counted(7.0, 75.0), Some(55.0));
+    }
+
+    #[test]
+    fn a_counter_that_starts_again_starts_the_measurement_again() {
+        let mut shadow = shadow(false);
+        shadow.counted(5.0, 0.0);
+        shadow.counted(6.0, 20.0);
+        assert_eq!(shadow.counted(0.0, 30.0), None);
+        assert_eq!(shadow.counted(1.0, 40.0), None);
+        assert_eq!(shadow.counted(2.0, 90.0), Some(50.0));
+    }
+
+    #[test]
+    fn the_residual_is_the_mean_of_the_recent_cycles() {
+        let mut shadow = shadow(true);
+        assert!(shadow.standard_error_s().is_nan());
+        assert_eq!(shadow.record(110.0), 10.0);
+        assert_eq!(shadow.record(90.0), 0.0);
+        assert_eq!(shadow.measured_s(), 100.0);
+        assert!((shadow.standard_error_s() - 10.0).abs() < 1e-12);
+        // Only the last RECENT_CYCLES cycles count toward the residual.
+        for _ in 0..RECENT_CYCLES {
+            shadow.record(104.0);
+        }
+        assert_eq!(shadow.record(104.0), 4.0);
+        assert_eq!(shadow.cycles, 2 + RECENT_CYCLES as u64 + 1);
+    }
+
+    #[test]
+    fn without_a_shadowed_station_the_report_says_so() {
+        let mut world = World::new();
+        let lines = shadow_report(&mut world);
+        assert_eq!(lines.len(), 1);
+        assert!(lines[0].starts_with("Shadow mode: no station's good_count"));
+    }
+}

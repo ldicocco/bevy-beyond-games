@@ -112,3 +112,46 @@ fn path_stem(path: &Path) -> String {
         .map_or_else(String::new, |f| f.to_string_lossy().into());
     file.trim_end_matches(".scn.ron").to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_scenario_without_a_name_is_named_after_its_run_and_time() {
+        let mut world = World::new();
+        world.insert_resource(ScenarioFolder(PathBuf::from("saved")));
+        assert_eq!(
+            scenario_path(&mut world, ""),
+            Path::new("saved/scenario.scn.ron")
+        );
+        world.spawn((
+            ProductionLine,
+            LineRun {
+                number: 3,
+                started_at_s: 1000.0,
+            },
+            SimClock {
+                now_s: 1000.0 + 2.0 * 3600.0 + 5.0 * 60.0 + 0.4,
+            },
+        ));
+        assert_eq!(
+            scenario_path(&mut world, ""),
+            Path::new("saved/run3-2h05m00s.scn.ron")
+        );
+        assert_eq!(
+            scenario_path(&mut world, "before the change"),
+            Path::new("saved/before the change.scn.ron")
+        );
+    }
+
+    #[test]
+    fn the_stem_of_a_scenario_file_drops_both_extensions() {
+        assert_eq!(
+            path_stem(Path::new("scenarios/run1-1h00m00s.scn.ron")),
+            "run1-1h00m00s"
+        );
+        assert_eq!(path_stem(Path::new("notes.txt")), "notes.txt");
+        assert_eq!(path_stem(Path::new("")), "");
+    }
+}

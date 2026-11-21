@@ -156,3 +156,28 @@ impl Plugin for Floor2dPlugin {
             );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_fan_spans_270_degrees_with_its_middle_beam_ahead() {
+        let scanner = Scanner2d {
+            beams: 55,
+            range_m: 8.0,
+            ranges: vec![None; 55],
+            next: 0,
+            sees: SpatialQueryFilter::default(),
+        };
+        let degrees = |beam| scanner.direction(beam).to_angle().to_degrees();
+        assert!((degrees(0) + 135.0).abs() < 1e-4);
+        assert!((degrees(54) - 135.0).abs() < 1e-4);
+        assert!(degrees(27).abs() < 1e-4);
+        // Evenly, 5 degrees apart, every direction a unit vector.
+        for beam in 1..55 {
+            assert!((degrees(beam) - degrees(beam - 1) - 5.0).abs() < 1e-3);
+            assert!(scanner.direction(beam).is_normalized());
+        }
+    }
+}

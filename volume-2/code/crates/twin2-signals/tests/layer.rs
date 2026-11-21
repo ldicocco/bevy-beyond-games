@@ -386,3 +386,85 @@ fn simulated_noise_depends_on_the_tag_and_nothing_else() {
     };
     assert_eq!(run(false), run(true));
 }
+
+#[test]
+fn a_low_limit_clears_only_past_its_deadband() {
+    let mut app = app();
+    let source = app.world_mut().spawn_empty().id();
+    let pressure = Signal {
+        low: Some(2.0),
+        deadband: 0.5,
+        ..signal("pressure", "bar", SignalKind::Sensor)
+    };
+    let pressure = spawn(&mut app, pressure, source);
+    run_until(&mut app, 0.1);
+    let p = |x, t| sample(pressure, Value::Number(x), t);
+    deliver(
+        &mut app,
+        [p(2.5, 0.11), p(1.9, 0.12), p(2.4, 0.13), p(2.6, 0.14)],
+    );
+    let seen = app.world().resource::<Seen>();
+    assert_eq!(seen.limits, vec![(Limit::Low, true), (Limit::Low, false)]);
+}
+
+/// The plant's side of a sensor: it writes the true value every step.
+#[derive(Component)]
+struct Plant(Value);
+
+fn plant(mut sensors: Query<(&Plant, &mut TrueValue)>) {
+    for (plant, mut truth) in &mut sensors {
+        truth.0 = plant.0;
+    }
+}
+
+#[test]
+fn a_stuck_sensor_reports_its_value_until_it_is_repaired() {
+    let mut app = app();
+    app.add_systems(FixedUpdate, plant.before(SignalSystems::Acquire));
+    let simulation = app.world_mut().spawn(SimulationSource).id();
+    let barrier = spawn(
+        &mut app,
+        signal("barrier", "bool", SignalKind::Sensor),
+        simulation,
+    );
+    let sim = simulated(7, "barrier", Value::Bool(false), Imperfections::IDEAL);
+    let open = Value::Bool(false);
+    app.world_mut()
+        .entity_mut(barrier)
+        .insert((sim, Plant(open)));
+    let value = |app: &App| app.world().get::<Reading>(barrier).unwrap().value;
+    run_until(&mut app, 0.3);
+    assert_eq!(value(&app), open);
+
+    // A barrier knocked out of line: it reports interrupted, whatever the plant.
+    let stuck = Value::Bool(true);
+    app.world_mut().entity_mut(barrier).insert(StuckAt(stuck));
+    run_until(&mut app, 0.6);
+    assert_eq!(value(&app), stuck);
+    app.world_mut().entity_mut(barrier).remove::<StuckAt>();
+    run_until(&mut app, 0.9);
+    assert_eq!(value(&app), open);
+    assert_eq!(app.world().resource::<Seen>().edges.len(), 2);
+}
+
+#[test]
+fn commands_to_a_replayed_actuator_are_logged_and_fail() {
+    let mut app = app();
+    let replay = ReplaySource::new(Recording::default().reader(), 0.0, 0.0);
+    let replay = app.world_mut().spawn(replay).id();
+    let heater = Signal {
+        timeout_s: Some(1.0),
+        ..signal("heater", "bool", SignalKind::Actuator)
+    };
+    let heater = spawn(&mut app, heater, replay);
+    run_until(&mut app, 0.2);
+    let mut command = app.world_mut().get_mut::<ActuatorCommand>(heater).unwrap();
+    command.set(Value::Bool(true));
+    run_until(&mut app, 0.4);
+
+    let state = app.world().get::<ActuatorCommand>(heater).unwrap().state;
+    assert_eq!(state, CommandState::Failed(Failure::Replay));
+    let log = &app.world().get::<ReplaySource>(replay).unwrap().command_log;
+    let logged: Vec<_> = log.iter().map(|c| (c.tag.as_str(), c.value)).collect();
+    assert_eq!(logged, [("heater", Value::Bool(true))]);
+}

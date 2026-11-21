@@ -4,6 +4,7 @@
 //! `twin2-headless` loads it, run with one seed in the discrete or the
 //! physical mode; what counts is its hourly history after a warm-up.
 
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bevy::prelude::*;
@@ -131,15 +132,7 @@ pub fn run_twin(plant: &str, seed: u64, hours: f64, physical: bool) -> Replicati
     let world = app.world();
     let kpis = line_state::<LineKpis>(world);
     let little = (kpis.avg_wip, kpis.departed_time_sum_s / kpis.sim_seconds);
-    let rows = line_state::<KpiHistory>(world)
-        .hours
-        .iter()
-        .map(|row| HourRow {
-            good: row.good_in_hour,
-            wip: row.wip as f64,
-            avg_lead_time_min: row.avg_lead_time_min,
-        })
-        .collect();
+    let rows = hour_rows(line_state::<KpiHistory>(world));
     Replication {
         rows,
         little,
@@ -171,7 +164,12 @@ pub fn run_core(seed: u64, hours: f64) -> Vec<HourRow> {
     while run_time_s(app.world()) < hours * 3600.0 {
         app.update();
     }
-    line_state::<KpiHistory>(app.world())
+    hour_rows(line_state::<KpiHistory>(app.world()))
+}
+
+/// The hourly history of a run as the rows both versions write.
+fn hour_rows(history: &KpiHistory) -> Vec<HourRow> {
+    history
         .hours
         .iter()
         .map(|row| HourRow {
@@ -185,8 +183,8 @@ pub fn run_core(seed: u64, hours: f64) -> Vec<HourRow> {
 /// Volume 1's runs: `seed,hour,good_in_hour,scrapped_in_hour,wip,
 /// avg_lead_time_min`, the rows of each seed in hour order, as Chapter 2's
 /// script collects them from Volume 1's `twin-headless`.
-pub fn read_volume_1(text: &str) -> std::collections::BTreeMap<u64, Vec<HourRow>> {
-    let mut runs: std::collections::BTreeMap<u64, Vec<HourRow>> = default();
+pub fn read_volume_1(text: &str) -> BTreeMap<u64, Vec<HourRow>> {
+    let mut runs: BTreeMap<u64, Vec<HourRow>> = default();
     for line in text.lines().skip(1) {
         let fields: Vec<&str> = line.split(',').collect();
         let seed = fields[0].parse().expect("a seed");
@@ -255,4 +253,56 @@ pub fn pairs_needed(sd: f64, margin: f64, alpha: f64, power: f64) -> usize {
 /// The name of a figure without its unit.
 pub fn short(name: &str) -> &str {
     name.split(',').next().unwrap_or(name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_are_rounded_to_the_csv_files_two_decimals() {
+        let rows = [HourRow {
+            good: 52,
+            wip: 11.0,
+            avg_lead_time_min: 13.456,
+        }];
+        let rounded = rounded(&rows);
+        assert_eq!(rounded[0].avg_lead_time_min, 13.46);
+        assert_eq!((rounded[0].good, rounded[0].wip), (52, 11.0));
+    }
+
+    #[test]
+    fn replications_come_back_in_seed_order() {
+        let seeds: Vec<u64> = (1..=50).rev().collect();
+        let results = replicate(&seeds, |seed| seed * 10);
+        assert_eq!(results, seeds.iter().map(|s| s * 10).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_figure_is_named_without_its_unit() {
+        let names: Vec<&str> = FIGURES.iter().map(|(name, _)| short(name)).collect();
+        assert_eq!(names, ["throughput", "lead time", "WIP"]);
+        assert_eq!(short("no unit"), "no unit");
+    }
+
+    #[test]
+    fn the_history_becomes_rows_of_good_parts_wip_and_lead_time() {
+        let history = KpiHistory {
+            hours: vec![HourlyKpis {
+                hour: 1,
+                good_in_hour: 50,
+                scrapped_in_hour: 1,
+                wip: 12,
+                throughput_per_hour: 50.0,
+                avg_lead_time_min: 14.25,
+                line_oee: 0.6,
+            }],
+        };
+        let expected = HourRow {
+            good: 50,
+            wip: 12.0,
+            avg_lead_time_min: 14.25,
+        };
+        assert_eq!(hour_rows(&history), [expected]);
+    }
 }

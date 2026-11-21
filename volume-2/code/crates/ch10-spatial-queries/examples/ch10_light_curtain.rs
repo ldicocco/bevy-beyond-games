@@ -26,7 +26,7 @@ use bevy::light::light_consts::lux;
 use bevy::prelude::*;
 use ch10_spatial_queries::gauge::{
     Feeder, GATE_X, Gauge, GaugePlugin, GaugeSignals, LASER_MOUNT_M, PROFILER_MOUNT_M,
-    Truth, Verdict,
+    Truth,
 };
 use ch10_spatial_queries::{BELT_TOP, Look, PartKind, Slab};
 use twin2_physics::LENGTH_UNIT;
@@ -346,26 +346,6 @@ fn spawn_panel(mut commands: Commands) {
     ));
 }
 
-fn verdict_text(verdict: Verdict) -> &'static str {
-    match verdict {
-        Verdict::Cover => "cover",
-        Verdict::Housing => "housing",
-        Verdict::HousingOnItsSide => "housing on its side",
-        Verdict::PumpBody => "pump body",
-        Verdict::Unknown => "unknown",
-    }
-}
-
-fn truth_text(truth: Truth) -> &'static str {
-    match truth {
-        Truth::Upright(PartKind::Cover) => "cover",
-        Truth::Upright(PartKind::Housing) => "housing",
-        Truth::Upright(PartKind::PumpBody) => "pump body",
-        Truth::Upright(PartKind::Oversized) => "oversized",
-        Truth::OnItsSide => "housing on its side",
-    }
-}
-
 fn show_panel(
     mut text: Single<&mut Text, With<Panel>>,
     signals: Option<Res<GaugeSignals>>,
@@ -399,11 +379,11 @@ fn show_panel(
             m.length_mm,
             mm(m.laser_mm),
             mm(m.width_mm),
-            verdict_text(m.verdict),
+            m.verdict,
             if m.verdict.agrees_with(m.truth) {
                 String::new()
             } else {
-                format!(" (was {})", truth_text(m.truth))
+                format!(" (was {})", m.truth)
             }
         );
     }
@@ -432,7 +412,7 @@ fn print_measurements(gauge: Res<Gauge>, mut printed: Local<Option<u32>>) {
             m.length_mm,
             mm(m.laser_mm),
             mm(m.width_mm),
-            verdict_text(m.verdict)
+            m.verdict
         );
         *last = m.serial;
     }

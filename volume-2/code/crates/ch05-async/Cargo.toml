@@ -20,3 +20,15 @@ tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 twin2-io = { path = "../twin2-io" }
+
+# The simulated MES and device keep their tests in the examples; `test = true`
+# makes `cargo test` run them.
+[[example]]
+name = "ch05_order_feed"
+path = "examples/ch05_order_feed.rs"
+test = true
+
+[[example]]
+name = "ch05_tokio_bridge"
+path = "examples/ch05_tokio_bridge.rs"
+test = true

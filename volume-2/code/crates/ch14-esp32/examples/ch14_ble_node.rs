@@ -96,15 +96,16 @@ async fn main() -> Result<(), DriverError> {
         let (node, commands) = (node.clone(), commands.clone());
         async move { node.write(&commands, &bytes, WriteType::WithResponse).await }
     };
-    let relay = map.command(DeviceCommand::Write {
-        seq: 1,
-        address: format!("{}/relay", map.node),
-        raw: Value::Bool(true),
-    });
+    let mut relay = map
+        .command(DeviceCommand::Write {
+            seq: 1,
+            address: format!("{}/relay", map.node),
+            raw: Value::Bool(true),
+        })
+        .ok();
     let mut heartbeat = interval(Duration::from_millis(250));
     let mut seq = 1;
     let end = Instant::now() + Duration::from_secs(5);
-    let mut relay = relay.ok();
     while Instant::now() < end {
         tokio::select! {
             _ = heartbeat.tick() => {

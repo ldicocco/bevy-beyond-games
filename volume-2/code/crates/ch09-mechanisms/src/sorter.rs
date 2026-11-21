@@ -89,6 +89,7 @@ pub struct SorterSignals {
 }
 
 impl SorterSignals {
+    /// The eight signals, each valve before its two switches.
     pub fn all(&self) -> [Entity; 8] {
         [
             self.at_stop,
@@ -165,6 +166,7 @@ pub struct Operator {
     pub pressure_bar: f32,
     /// Something jams the reject chute.
     pub jammed: bool,
+    /// A request to leave `Fault`, cleared when the sequence takes it.
     pub reset: bool,
 }
 
@@ -192,6 +194,9 @@ struct Feeder {
 #[derive(Component)]
 struct Waiting(f64);
 
+/// The sorter: its belts, cylinders, barriers and signals, its sequence, a
+/// feeder and an operator. Needs `headless_app`'s plugins (or the same in a
+/// window), `SignalsPlugin` and `SimulationSourcePlugin`.
 pub struct SorterPlugin;
 
 impl Plugin for SorterPlugin {
@@ -616,12 +621,11 @@ fn control_sorter(
         Sort::Fault => operator.reset.then(|| {
             operator.reset = false;
             pusher.set(Value::Bool(false));
-            match is(signals.at_stop, false) {
-                true => {
-                    stop.set(Value::Bool(true));
-                    Sort::Raise
-                }
-                false => Sort::Return,
+            if is(signals.at_stop, false) {
+                stop.set(Value::Bool(true));
+                Sort::Raise
+            } else {
+                Sort::Return
             }
         }),
     };
@@ -753,5 +757,193 @@ fn take_off_parts(
                 Ok(_) => {}
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::time::TimeUpdateStrategy;
+
+    use super::*;
+    use crate::headless_app;
+
+    /// The sequence's world: its signals on fresh entities, every switch
+    /// reading `false` with good quality, the valves without a command.
+    fn sequence_world() -> (World, SorterSignals) {
+        let mut world = World::new();
+        let mut spawn = || world.spawn_empty().id();
+        let signals = SorterSignals {
+            at_stop: spawn(),
+            reject: spawn(),
+            stop_raised: spawn(),
+            stop_lowered: spawn(),
+            pusher_extended: spawn(),
+            pusher_retracted: spawn(),
+            stop: spawn(),
+            pusher: spawn(),
+        };
+        for signal in signals.all() {
+            let mut signal_entity = world.entity_mut(signal);
+            if signal == signals.stop || signal == signals.pusher {
+                signal_entity.insert(ActuatorCommand::default());
+            } else {
+                signal_entity.insert(reading(false, Quality::Good));
+            }
+        }
+        world.insert_resource(signals);
+        world.insert_resource(Sorter {
+            step: Sort::Wait,
+            since_s: 0.0,
+            fault: None,
+            passed: 0,
+            rejected: 0,
+            last_push_s: None,
+        });
+        world.insert_resource(Operator::default());
+        world.insert_resource(SignalClock {
+            now_s: 0.0,
+            follow_time: false,
+        });
+        (world, signals)
+    }
+
+    fn reading(value: bool, quality: Quality) -> Reading {
+        Reading {
+            value: Value::Bool(value),
+            at_s: 0.0,
+            arrived_s: 0.0,
+            quality,
+        }
+    }
+
+    /// Sets switches, then runs the sequence once at `now_s`; returns its step.
+    fn tick(world: &mut World, now_s: f64, switches: &[(Entity, bool)]) -> Sort {
+        for &(switch, value) in switches {
+            world
+                .entity_mut(switch)
+                .insert(reading(value, Quality::Good));
+        }
+        world.resource_mut::<SignalClock>().now_s = now_s;
+        let ran: Result = world.run_system_once(control_sorter).unwrap();
+        ran.unwrap();
+        world.resource::<Sorter>().step
+    }
+
+    fn valve(world: &World, valve: Entity) -> Option<Value> {
+        world.get::<ActuatorCommand>(valve).unwrap().value
+    }
+
+    const ON: Option<Value> = Some(Value::Bool(true));
+    const OFF: Option<Value> = Some(Value::Bool(false));
+
+    #[test]
+    fn a_reject_is_pushed_off_and_the_pusher_returns() {
+        let (mut world, s) = sequence_world();
+        let w = &mut world;
+        let present = [(s.at_stop, true), (s.stop_raised, true), (s.reject, true)];
+        assert_eq!(tick(w, 0.0, &[(s.pusher_retracted, true)]), Sort::Wait);
+        assert_eq!(tick(w, 1.0, &present), Sort::Push);
+        assert_eq!(valve(w, s.pusher), ON);
+        assert_eq!(tick(w, 1.2, &[(s.pusher_retracted, false)]), Sort::Push);
+        assert_eq!(tick(w, 1.5, &[(s.pusher_extended, true)]), Sort::Return);
+        assert_eq!(valve(w, s.pusher), OFF);
+        let gone = [(s.pusher_extended, false), (s.at_stop, false)];
+        assert_eq!(tick(w, 1.6, &gone), Sort::Return);
+        assert_eq!(tick(w, 2.0, &[(s.pusher_retracted, true)]), Sort::Wait);
+        let sorter = world.resource::<Sorter>();
+        assert_eq!((sorter.rejected, sorter.passed), (1, 0));
+        assert_eq!(sorter.last_push_s, Some(0.5));
+    }
+
+    #[test]
+    fn a_good_part_passes_under_the_lowered_pin() {
+        let (mut world, s) = sequence_world();
+        let w = &mut world;
+        assert_eq!(
+            tick(w, 1.0, &[(s.at_stop, true), (s.stop_raised, true)]),
+            Sort::Lower
+        );
+        assert_eq!(valve(w, s.stop), OFF);
+        let lowered = [(s.stop_raised, false), (s.stop_lowered, true)];
+        assert_eq!(tick(w, 1.2, &lowered), Sort::Pass);
+        assert_eq!(tick(w, 1.4, &[]), Sort::Pass);
+        assert_eq!(tick(w, 2.0, &[(s.at_stop, false)]), Sort::Raise);
+        assert_eq!(valve(w, s.stop), ON);
+        let raised = [(s.stop_lowered, false), (s.stop_raised, true)];
+        assert_eq!(tick(w, 2.3, &raised), Sort::Wait);
+        assert_eq!(world.resource::<Sorter>().passed, 1);
+    }
+
+    #[test]
+    fn a_switch_that_is_not_good_confirms_nothing() {
+        let (mut world, s) = sequence_world();
+        world
+            .entity_mut(s.stop_raised)
+            .insert(reading(true, Quality::Good));
+        let stale = reading(true, Quality::Uncertain(Cause::Stale));
+        world.entity_mut(s.at_stop).insert(stale);
+        assert_eq!(tick(&mut world, 1.0, &[]), Sort::Wait);
+        assert_eq!(valve(&world, s.stop), None);
+    }
+
+    #[test]
+    fn a_late_confirmation_faults_and_a_reset_starts_again() {
+        let (mut world, s) = sequence_world();
+        let w = &mut world;
+        assert_eq!(
+            tick(w, 2.0, &[(s.at_stop, true), (s.stop_raised, true)]),
+            Sort::Lower
+        );
+        // The pin's lowered switch never comes: a second is allowed.
+        assert_eq!(tick(w, 3.0, &[]), Sort::Lower);
+        assert_eq!(tick(w, 3.1, &[]), Sort::Fault);
+        assert_eq!(w.resource::<Sorter>().fault, Some(Sort::Lower));
+        assert_eq!(tick(w, 9.0, &[]), Sort::Fault);
+        // A reset with the part still over the pin: retract the pusher and
+        // wait for its switch.
+        w.resource_mut::<Operator>().reset = true;
+        assert_eq!(tick(w, 10.0, &[]), Sort::Return);
+        assert_eq!(valve(w, s.pusher), OFF);
+        assert!(!w.resource::<Operator>().reset);
+        assert_eq!(w.resource::<Sorter>().fault, None);
+
+        // With the spot clear, a reset raises the pin.
+        assert_eq!(tick(w, 11.1, &[]), Sort::Fault);
+        w.resource_mut::<Operator>().reset = true;
+        assert_eq!(tick(w, 12.0, &[(s.at_stop, false)]), Sort::Raise);
+        assert_eq!(valve(w, s.stop), ON);
+    }
+
+    #[test]
+    fn the_sorter_sorts_and_conserves_parts() {
+        let mut app = headless_app();
+        app.add_plugins((
+            SignalsPlugin::default(),
+            SimulationSourcePlugin,
+            SorterPlugin,
+        ))
+        .insert_resource(TimeUpdateStrategy::FixedTimesteps(64))
+        .insert_resource(Time::<Virtual>::from_max_delta(Duration::from_secs(2)));
+        app.finish();
+        app.cleanup();
+        for _ in 0..20 {
+            app.update();
+        }
+        let mut names = app.world_mut().query::<&Name>();
+        let on_belts = names
+            .iter(app.world())
+            .filter(|name| name.starts_with("part "))
+            .count() as u32;
+        let world = app.world();
+        let sorter = world.resource::<Sorter>();
+        assert_ne!(sorter.step, Sort::Fault, "{sorter:?}");
+        assert!(sorter.passed > 0 && sorter.rejected > 0, "{sorter:?}");
+        let stats = world.resource::<SorterStats>();
+        assert_eq!(stats.fallen, 0, "{stats:?}");
+        let out = stats.taken_off + stats.rejects_out + stats.fallen;
+        assert_eq!(stats.released, on_belts + out, "{stats:?}");
     }
 }

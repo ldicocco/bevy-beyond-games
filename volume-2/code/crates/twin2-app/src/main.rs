@@ -46,9 +46,10 @@ fn main() -> AppExit {
     let args = Args::from_env(10.0);
     // The physical mode steps 230,400 times per simulated hour: a quarter
     // of an hour of warm-up is plenty (Volume 2, Chapter 8).
-    let warmup_hours = match args.physical {
-        true => args.warmup_hours.min(0.25),
-        false => args.warmup_hours,
+    let warmup_hours = if args.physical {
+        args.warmup_hours.min(0.25)
+    } else {
+        args.warmup_hours
     };
     let warmup = Duration::from_secs_f64(warmup_hours * 3600.0);
 

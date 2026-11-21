@@ -9,16 +9,17 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncReadExt;
 use tokio::sync::watch;
 use tokio::time::{Instant, interval, sleep_until, timeout};
 use tokio_serial::{SerialPortBuilderExt, SerialStream};
 use twin2_io::prelude::*;
-use twin2_messages::frame::{self, Deframer, MAX_FRAME};
+use twin2_messages::frame::Deframer;
 use twin2_messages::{self as wire, HostMessage, NodeMessage, PROTOCOL, Point};
 use twin2_signals::prelude::*;
 
 use super::FindPort;
+use super::serial::send;
 use crate::ProtocolServer;
 use crate::image::{ClientRequest, Snapshot, Writes};
 
@@ -122,8 +123,10 @@ impl RoundTrips {
     /// wait will get no answer.
     fn answered(&self, seq: u64) {
         let mut log = self.0.lock().unwrap();
-        while log.pending.front().is_some_and(|(sent, _)| *sent <= seq) {
-            let (sent, at) = log.pending.pop_front().expect("checked");
+        while let Some(&(sent, at)) = log.pending.front()
+            && sent <= seq
+        {
+            log.pending.pop_front();
             if sent == seq {
                 log.measured.push(at.elapsed());
             } else {
@@ -259,16 +262,6 @@ pub struct Connection {
     points: Vec<(String, bool)>,
     deframer: Deframer<NodeMessage>,
     early: Vec<NodeMessage>,
-}
-
-async fn send(
-    port: &mut SerialStream,
-    message: &HostMessage,
-) -> Result<(), DriverError> {
-    let mut buf = [0u8; MAX_FRAME];
-    let bytes = frame::encode(message, &mut buf)?;
-    port.write_all(bytes).await?;
-    Ok(())
 }
 
 // ANCHOR: check_hello
@@ -508,6 +501,51 @@ mod tests {
         // 2 was skipped, 4 was in flight when the session ended.
         assert_eq!((summary.answered, summary.unanswered), (3, 2));
         assert!(summary.median <= summary.p99 && summary.p99 <= summary.max);
+    }
+
+    #[test]
+    fn the_switches_pack_into_one_word() {
+        use crate::image::{Layout, Point as ImagePoint, ServedSignal};
+        let signals = [
+            ("cell.arm", Value::Number(41.6)),
+            ("cell.part_at_pick", Value::Bool(true)),
+            ("cell.quill_down", Value::Bool(true)),
+            ("cell.quill_up", Value::Bool(false)),
+        ];
+        let served = |&(tag, value): &(&str, Value)| ServedSignal {
+            tag: tag.into(),
+            equipment: "Cell".into(),
+            kind: SignalKind::Sensor,
+            value: value.kind(),
+            unit: String::new(),
+            address: String::new(),
+            scale: 1.0,
+            offset: 0.0,
+        };
+        let point = |value| ImagePoint {
+            value,
+            at_s: 0.0,
+            quality: Quality::Good,
+            command: None,
+        };
+        let snapshot = Snapshot {
+            layout: Arc::new(Layout {
+                version: 1,
+                signals: signals.iter().map(served).collect(),
+            }),
+            points: signals.iter().map(|&(_, value)| point(value)).collect(),
+            now_s: 0.0,
+            step: 1,
+            epoch: std::time::SystemTime::UNIX_EPOCH,
+        };
+        // part_at_pick is bit 0 and quill_down bit 3; the missing switches
+        // read as off.
+        let inputs = LoopMap::cell("cell").inputs(&snapshot);
+        let expected = [
+            ("inputs".to_string(), wire::Value::Int(0b1001)),
+            ("arm_at".to_string(), wire::Value::Int(42)),
+        ];
+        assert_eq!(inputs, expected);
     }
 
     #[test]

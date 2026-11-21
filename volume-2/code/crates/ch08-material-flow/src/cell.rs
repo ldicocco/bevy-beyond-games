@@ -107,6 +107,7 @@ pub struct CellSignals {
 }
 
 impl CellSignals {
+    /// The six signals: the three barriers, the stop, the drive, the encoder.
     pub fn all(&self) -> [Entity; 6] {
         [
             self.infeed_end,
@@ -123,7 +124,9 @@ impl CellSignals {
 /// logic turns it into commands.
 #[derive(Resource, Debug)]
 pub struct Requests {
+    /// Hold parts at the stop (the pin rises when it can), or let them pass.
     pub hold: bool,
+    /// Run the outfeed's drive.
     pub run_outfeed: bool,
 }
 
@@ -143,6 +146,10 @@ struct Feeder {
     next_s: f64,
 }
 
+/// The cell: its belts, stop and barriers, its six signals fed by the
+/// simulation, its control logic, a feeder and an operator. Needs Avian with
+/// the belts' hooks and `FlowPlugin` (`headless_flow_app`), `SignalsPlugin`
+/// and `SimulationSourcePlugin`.
 pub struct TransferCellPlugin;
 
 impl Plugin for TransferCellPlugin {
@@ -550,5 +557,138 @@ fn take_off_parts(
                 Ok(_) => {}
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::time::TimeUpdateStrategy;
+
+    use super::*;
+    use crate::headless_flow_app;
+
+    const RAISED: Option<Value> = Some(Value::Bool(true));
+    const LOWERED: Option<Value> = Some(Value::Bool(false));
+
+    /// One pass of the control logic: the stop's and the drive's commands,
+    /// for the barrier at the stop, the stop's last command and the
+    /// operator's requests.
+    fn control(
+        at_stop: bool,
+        quality: Quality,
+        raised: bool,
+        requests: Requests,
+    ) -> (Option<Value>, Option<Value>) {
+        let mut world = World::new();
+        let mut spawn = || world.spawn_empty().id();
+        let signals = CellSignals {
+            infeed_end: spawn(),
+            at_stop: spawn(),
+            outfeed_end: spawn(),
+            stop: spawn(),
+            drive: spawn(),
+            encoder: spawn(),
+        };
+        world.entity_mut(signals.at_stop).insert(Reading {
+            value: Value::Bool(at_stop),
+            at_s: 0.0,
+            arrived_s: 0.0,
+            quality,
+        });
+        let mut stop = ActuatorCommand::default();
+        stop.set(Value::Bool(raised));
+        world.entity_mut(signals.stop).insert(stop);
+        world
+            .entity_mut(signals.drive)
+            .insert(ActuatorCommand::default());
+        world.insert_resource(signals);
+        world.insert_resource(requests);
+        let controlled: Result = world.run_system_once(control_cell).unwrap();
+        controlled.unwrap();
+        let commanded = |entity| world.get::<ActuatorCommand>(entity).unwrap().value;
+        (commanded(signals.stop), commanded(signals.drive))
+    }
+
+    #[test]
+    fn the_pin_rises_only_over_a_clear_spot() {
+        let good = Quality::Good;
+        let hold = Requests::default;
+        assert_eq!(control(false, good, false, hold()).0, RAISED);
+        // A part in front of the pin, or a reading that cannot be trusted:
+        // the pin stays down.
+        assert_eq!(control(true, good, false, hold()).0, LOWERED);
+        let stale = Quality::Uncertain(Cause::Stale);
+        assert_eq!(control(false, stale, false, hold()).0, LOWERED);
+        // A raised pin stays up while it holds a part.
+        assert_eq!(control(true, good, true, hold()).0, RAISED);
+    }
+
+    #[test]
+    fn the_operator_lets_parts_pass_and_stops_the_drive() {
+        let pass = Requests {
+            hold: false,
+            run_outfeed: false,
+        };
+        let (stop, drive) = control(false, Quality::Good, true, pass);
+        assert_eq!((stop, drive), (LOWERED, Some(Value::Number(0.0))));
+        let (_, drive) = control(false, Quality::Good, true, Requests::default());
+        assert_eq!(drive, Some(Value::Number(OUTFEED_SPEED)));
+    }
+
+    /// The whole cell, headless, a second of physics per update.
+    fn cell_app(requests: Requests) -> App {
+        let mut app = headless_flow_app();
+        app.add_plugins((
+            SignalsPlugin::default(),
+            SimulationSourcePlugin,
+            TransferCellPlugin,
+        ))
+        .insert_resource(requests)
+        .insert_resource(TimeUpdateStrategy::FixedTimesteps(64))
+        .insert_resource(Time::<Virtual>::from_max_delta(Duration::from_secs(2)));
+        app.finish();
+        app.cleanup();
+        app
+    }
+
+    fn parts_on_belts(app: &mut App) -> u32 {
+        let mut names = app.world_mut().query::<&Name>();
+        let parts = names.iter(app.world()).filter(|n| n.starts_with("part "));
+        parts.count() as u32
+    }
+
+    #[test]
+    fn parts_pass_the_cell_and_are_conserved() {
+        let mut app = cell_app(Requests {
+            hold: false,
+            run_outfeed: true,
+        });
+        for _ in 0..30 {
+            app.update();
+        }
+        let on_belts = parts_on_belts(&mut app);
+        let stats = app.world().resource::<CellStats>();
+        assert!(stats.taken_off > 0, "{stats:?}");
+        assert_eq!(stats.fallen, 0);
+        assert_eq!(stats.released, on_belts + stats.taken_off + stats.fallen);
+    }
+
+    #[test]
+    fn the_stop_holds_parts_and_its_barrier_sees_them() {
+        let mut app = cell_app(Requests::default());
+        for _ in 0..30 {
+            app.update();
+        }
+        let signals = *app.world().resource::<CellSignals>();
+        let world = app.world();
+        let at_stop = world.get::<Reading>(signals.at_stop).unwrap();
+        assert_eq!(at_stop.value, Value::Bool(true));
+        assert!(at_stop.quality.is_good());
+        let stop = world.get::<Reading>(signals.stop).unwrap();
+        assert_eq!(stop.value, Value::Bool(true));
+        assert_eq!(world.resource::<CellStats>().taken_off, 0);
     }
 }

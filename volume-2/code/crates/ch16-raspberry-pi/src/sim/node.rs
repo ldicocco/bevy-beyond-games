@@ -90,7 +90,6 @@ impl Drop for SimNode {
 
 /// The node's state that does not depend on the link.
 struct Core {
-    name: String,
     node: Node,
     io: SimIo,
     start: Instant,
@@ -105,7 +104,7 @@ impl Core {
         received: Vec<HostMessage>,
     ) -> Vec<NodeMessage> {
         if controls.restart.swap(false, Ordering::Relaxed) {
-            self.node = Node::new(&self.name, LIMITS);
+            self.node = Node::new(&self.config.name, LIMITS);
             self.io.restart_clock();
             self.relay = false;
             self.say("reset: a new boot, relay off");
@@ -154,7 +153,6 @@ fn run(config: SimNodeConfig, controls: Arc<Controls>) {
     let broker = config.broker.clone();
     let scan = async {
         let mut core = Core {
-            name: config.name.clone(),
             node: Node::new(&config.name, LIMITS),
             io: SimIo::new(config.seed),
             start: Instant::now(),

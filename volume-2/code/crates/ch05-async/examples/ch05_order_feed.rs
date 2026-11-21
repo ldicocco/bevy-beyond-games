@@ -110,8 +110,9 @@ fn on_orders(
         let mut stale: Vec<String> = book.by_id.keys().cloned().collect();
         for line in &list.orders {
             stale.retain(|id| id != &line.id);
-            match book.by_id.get(&line.id).map(|&e| (e, orders.get_mut(e))) {
-                Some((_, Ok(mut order))) => {
+            let entity = book.by_id.get(&line.id).copied();
+            match entity.and_then(|e| orders.get_mut(e).ok()) {
+                Some(mut order) => {
                     if order.0.status != line.status {
                         println!(
                             "  ~ {}  {} -> {}",
@@ -120,7 +121,7 @@ fn on_orders(
                     }
                     order.0 = line.clone();
                 }
-                _ => {
+                None => {
                     println!(
                         "  + {}  {:<9} x{:>3}  due {}  {}",
                         line.id, line.product, line.quantity, line.due, line.status
@@ -138,7 +139,6 @@ fn on_orders(
         }
     }
 }
-
 // ANCHOR_END: on_orders
 
 // ANCHOR: on_orders_error

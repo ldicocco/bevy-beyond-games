@@ -97,8 +97,8 @@ pub fn add_cell_node(
         app.add_plugins(ProtocolsPlugin);
     }
     let image = app.world().resource::<ProcessImage>().subscribe();
-    let at = |path: &String| -> FindPort {
-        let path = path.clone();
+    let at = |path: &str| -> FindPort {
+        let path = path.to_string();
         Box::new(move || Ok(path.clone()))
     };
     let (find, baud): (FindPort, u32) = match link {
@@ -138,3 +138,42 @@ fn spawn_cell_node(
     commands.spawn_server("cell-node", driver, LinkConfig::default());
 }
 // ANCHOR_END: add_cell_node
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cell_node_links_parse() {
+        let parse = |text: &str| text.parse::<CellNodeLink>();
+        assert_eq!(parse("sim"), Ok(CellNodeLink::Sim));
+        assert_eq!(parse("usb"), Ok(CellNodeLink::Usb));
+        assert_eq!(
+            parse("serial:/dev/ttyACM0"),
+            Ok(CellNodeLink::Serial("/dev/ttyACM0".into()))
+        );
+        assert_eq!(
+            parse("pty:/dev/ttys003"),
+            Ok(CellNodeLink::Pty("/dev/ttys003".into()))
+        );
+        for wrong in ["", "mqtt:host:1883", "usb:0", "simulated"] {
+            assert_eq!(
+                parse(wrong),
+                Err(format!(
+                    "--cell-node {wrong}: serial:PATH, usb, pty:PATH or sim"
+                ))
+            );
+        }
+    }
+
+    #[test]
+    fn a_real_controller_needs_the_wall_clock() {
+        let mut app = App::new();
+        let error = add_cell_node(&mut app, &CellNodeLink::Usb, 60.0, &HashSet::new())
+            .unwrap_err();
+        assert!(
+            error.starts_with("a controller runs on the wall clock"),
+            "{error}"
+        );
+    }
+}

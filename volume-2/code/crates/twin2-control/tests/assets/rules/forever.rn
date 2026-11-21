@@ -1,0 +1,4 @@
+// Never returns: the instruction budget stops every call.
+pub fn dispatch(now, parts) {
+    loop {}
+}

@@ -157,4 +157,77 @@ mod tests {
         assert_eq!(difference.mean, 1.0);
         assert!((difference.df - 58.0).abs() < 1e-9);
     }
+
+    #[test]
+    #[should_panic(expected = "at least two replications")]
+    fn one_replication_is_not_an_estimate() {
+        Estimate::of(&[42.0]);
+    }
+
+    #[test]
+    #[should_panic(expected = "outside (0, 1)")]
+    fn a_quantile_needs_a_probability_inside_the_interval() {
+        normal_quantile(1.0);
+    }
+
+    #[test]
+    fn the_normal_quantile_is_symmetric_and_t_approaches_it() {
+        assert!((normal_quantile(0.025) + normal_quantile(0.975)).abs() < 1e-12);
+        assert!(normal_quantile(0.5).abs() < 5e-4);
+        // More degrees of freedom, thinner tails.
+        assert!(t_quantile(0.975, 5.0) > t_quantile(0.975, 30.0));
+        assert!((t_quantile(0.975, 1e6) - normal_quantile(0.975)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn the_half_width_is_t_times_the_standard_error() {
+        let estimate = Estimate {
+            n: 30,
+            mean: 60.0,
+            sd: 3.0,
+        };
+        assert!((estimate.se() - 3.0 / 30f64.sqrt()).abs() < 1e-12);
+        let expected = t_quantile(0.975, 29.0) * estimate.se();
+        assert!((estimate.half_width(0.95) - expected).abs() < 1e-12);
+    }
+
+    #[test]
+    fn paired_differences_are_one_sample_of_differences() {
+        let differences = Estimate {
+            n: 10,
+            mean: 2.0,
+            sd: 1.0,
+        };
+        let paired = Difference::paired(&differences);
+        assert_eq!(paired.mean, 2.0);
+        assert_eq!(paired.se, differences.se());
+        assert_eq!(paired.df, 9.0);
+        let (low, high) = paired.interval(0.95);
+        assert!((low + high - 4.0).abs() < 1e-12, "centered on the mean");
+        assert!(((high - low) / 2.0 - differences.half_width(0.95)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn equivalence_needs_the_whole_interval_inside_the_margin() {
+        let difference = |mean| Difference {
+            mean,
+            se: 0.5,
+            df: 40.0,
+        };
+        // The 90 % interval is about the mean +/- 0.84.
+        assert!(difference(0.0).equivalent(1.0, 0.05));
+        assert!(!difference(0.0).equivalent(0.8, 0.05));
+        assert!(!difference(0.5).equivalent(1.0, 0.05));
+        assert!(!difference(-0.5).equivalent(1.0, 0.05));
+        // A stricter level widens the interval.
+        assert!(!difference(0.0).equivalent(1.0, 0.01));
+    }
+
+    #[test]
+    fn replications_grow_with_the_square_of_sd_over_margin() {
+        // z = 1.645 + 1.282: 2 z^2 = 17.1 replications when sd equals the margin.
+        assert_eq!(replications_needed(1.0, 1.0, 0.05, 0.8), 18);
+        assert_eq!(replications_needed(2.0, 1.0, 0.05, 0.8), 69);
+        assert_eq!(replications_needed(1.0, 2.0, 0.05, 0.8), 5);
+    }
 }

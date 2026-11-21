@@ -91,3 +91,28 @@ pub fn parallel_map<T: Sync, R: Send>(
     });
     results.into_iter().map(Option::unwrap).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parallel_results_come_back_in_the_order_of_the_items() {
+        let items: Vec<u64> = (0..200).collect();
+        let squares = parallel_map(&items, |&x| x * x);
+        assert_eq!(squares, items.iter().map(|x| x * x).collect::<Vec<_>>());
+        assert_eq!(parallel_map(&[] as &[u64], |&x| x), Vec::<u64>::new());
+    }
+
+    #[test]
+    fn run_until_stops_at_the_first_step_past_the_target() {
+        let mut app = batch_app(60.0, 10);
+        app.finish();
+        app.cleanup();
+        run_until(&mut app, 1800.0);
+        // Ten one-minute steps per update: 30 minutes are three updates.
+        assert_eq!(now_s(app.world()), 1800.0);
+        run_until(&mut app, 1801.0);
+        assert_eq!(now_s(app.world()), 2400.0);
+    }
+}

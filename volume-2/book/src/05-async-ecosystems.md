@@ -809,19 +809,22 @@ use `IoRuntime` for tasks of their own on the same runtime, from systems, closur
 
 The tests use scripted drivers instead of a network: one whose "device" accepts or
 refuses each attempt from a list, one that echoes commands, one that panics. They
-check the states through a session, an outage and a second session, the counters, the
-drop policy, the outbound path, stopping by despawn and by `AppExit`, and a panic:
+check the backoff, the states through a session, an outage and a second session, the
+counters, the two policies that drop values, the outbound path, stopping by despawn and
+by `AppExit`, and a panic:
 
 ```text
-running 7 tests
+running 9 tests
+test backoff_stays_at_its_maximum_however_long_the_outage ... ok
 test backoff_doubles_up_to_its_maximum ... ok
 test drop_newest_counts_what_did_not_fit ... ok
-test a_panicking_driver_marks_its_link_lost ... ok
 test despawning_a_link_stops_its_driver ... ok
+test a_panicking_driver_marks_its_link_lost ... ok
 test commands_reach_the_driver ... ok
+test wait_for_drops_what_found_no_room_in_time ... ok
 test app_exit_stops_every_driver ... ok
 test reconnects_and_reports_every_state ... ok
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 ```
 
 Run them with `cargo test -p twin2-io`. The tests run in parallel, so the order of the

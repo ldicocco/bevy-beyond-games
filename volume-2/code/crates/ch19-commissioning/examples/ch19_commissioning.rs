@@ -33,14 +33,16 @@ use bevy_egui::{EguiContexts, EguiPlugin, EguiPrimaryContextPass, egui};
 use ch19_commissioning::faults::{
     Fault, FaultSuitePlugin, Lost, SilenceSwitch, inject, press_reset,
 };
-use ch19_commissioning::monitor::{CellLog, CellMonitorPlugin, CellState, run_time_s};
+use ch19_commissioning::monitor::{
+    CellLog, CellMonitorPlugin, CellState, place_name, run_time_s,
+};
 use ch19_commissioning::twin::{PLANT, TWIN_ASSETS};
 use twin2_app::in_the_loop::{CellNodeLink, SimulatedCellNode, add_cell_node};
 use twin2_app::protocols::{ProtocolOptions, add_protocols};
 use twin2_cell_logic::Cause;
 use twin2_control::TwinControlPlugin;
 use twin2_core::prelude::*;
-use twin2_physics::cell::{PickPlaceCell, Sequence, position};
+use twin2_physics::cell::{PickPlaceCell, Sequence};
 use twin2_scenarios::prelude::*;
 use twin2_signals::prelude::{SignalIndex, StuckAt};
 use twin2_viz::{PhysicalViewStart, TwinPhysicsViewPlugin, TwinVizPlugins};
@@ -337,8 +339,8 @@ fn cell_panel(
                 ui.label("arm");
                 ui.label(format!(
                     "sent to {}, at {}",
-                    place(cell.arm),
-                    place(cell.arm_at)
+                    place_name(cell.arm),
+                    place_name(cell.arm_at)
                 ));
                 ui.end_row();
                 for (label, on) in [
@@ -386,16 +388,6 @@ fn color(on: bool) -> egui::Color32 {
         egui::Color32::from_rgb(110, 200, 140)
     } else {
         egui::Color32::from_rgb(150, 150, 150)
-    }
-}
-
-fn place(at: f64) -> &'static str {
-    match at {
-        x if x == position::HOME => "home",
-        x if x == position::PICK => "pick",
-        x if x == position::PLACE => "place",
-        x if x == position::MOVING => "moving",
-        _ => "?",
     }
 }
 

@@ -545,7 +545,7 @@ impl Counters {
     }
 
     /// What happened between `before` and this moment.
-    fn since(&self, before: &Counters) -> RunResult {
+    fn since(&self, before: &Self) -> RunResult {
         let elapsed_s = self.output.elapsed_s - before.output.elapsed_s;
         let completed = self.output.completed - before.output.completed;
         RunResult {

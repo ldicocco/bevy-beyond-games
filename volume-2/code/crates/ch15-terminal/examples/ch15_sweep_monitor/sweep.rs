@@ -304,3 +304,35 @@ fn sir_ode(params: &SimParams) -> Summary {
         attack_rate: (n - s) / n,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn forty_jobs_and_the_scale() {
+        let jobs = jobs(2);
+        assert_eq!(jobs.len(), 40);
+        assert_eq!(jobs[0].mobility, Mobility::RandomWalk);
+        assert_eq!(jobs[20].mobility, Mobility::WellMixed);
+        assert_eq!((jobs[5].infection_probability, jobs[5].seed), (0.15, 2));
+        // Twice as wide, four times as many agents: the same density.
+        assert_eq!((jobs[0].grid_width, jobs[0].grid_height), (200, 200));
+        assert_eq!((jobs[0].population, jobs[0].initial_infected), (40_000, 80));
+    }
+
+    /// The equations' columns of the summary table (Volume 1, Chapter 11).
+    #[test]
+    fn the_sir_equations_give_volume_1s_numbers() {
+        let ode = |p| sir_ode(&volume_1_params(Mobility::WellMixed, p, 1));
+        let below_threshold = ode(0.10);
+        assert_eq!(
+            (below_threshold.peak_infected, below_threshold.peak_day),
+            (20, 0)
+        );
+        assert_eq!(format!("{:.1}", 100.0 * below_threshold.attack_rate), "1.0");
+        let epidemic = ode(0.25);
+        assert_eq!((epidemic.peak_infected, epidemic.peak_day), (1544, 48));
+        assert_eq!(format!("{:.1}", 100.0 * epidemic.attack_rate), "79.7");
+    }
+}

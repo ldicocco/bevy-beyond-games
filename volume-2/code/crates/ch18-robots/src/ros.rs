@@ -58,11 +58,11 @@ pub struct Twist {
 
 impl Time {
     /// The wall clock, as ROS 2 stamps messages.
-    pub fn now() -> Time {
+    pub fn now() -> Self {
         let since = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();
-        Time {
+        Self {
             sec: since.as_secs() as i32,
             nanosec: since.subsec_nanos(),
         }
@@ -161,13 +161,13 @@ impl Attachment {
         bytes
     }
 
-    pub fn from_bytes(bytes: &[u8]) -> Option<Attachment> {
+    pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
         let (seq, rest) = bytes.split_first_chunk::<8>()?;
         let (time_ns, rest) = rest.split_first_chunk::<8>()?;
         let (&16, rest) = rest.split_first()? else {
             return None;
         };
-        Some(Attachment {
+        Some(Self {
             seq: i64::from_le_bytes(*seq),
             time_ns: i64::from_le_bytes(*time_ns),
             gid: *rest.first_chunk::<16>()?,
