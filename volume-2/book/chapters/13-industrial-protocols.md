@@ -1088,7 +1088,7 @@ explicitly. The broker cannot report the port it bound, so the function picks a 
 port first, and `wait_until_listening` connects to learn when the listener is up. The
 `v5` map declares an MQTT 5 listener. Both ends of every connection in this chapter
 speak MQTT 5 (`rumqttc::v5`; the crate's top level is MQTT 3.1.1), because Chapter
-14's ESP32 clients speak only MQTT 5 and one broker serves them all.
+14's ESP32 clients speak MQTT 5 and one broker serves them all.
 
 For anything beyond an example, use a broker that is built to be run: Mosquitto, the
 Eclipse project's broker, is small, packaged everywhere and speaks MQTT 3.1 to 5. The

@@ -42,7 +42,7 @@ bevy = { version = "0.20.1", features = [
 # releases noted below are on egui 0.37 and wait until bevy_egui moves.
 bevy_egui = "0.43.1"
 egui_plot = "0.37.0"            # 0.38 needs egui 0.37
-egui_dock = "0.21.1"            # Chapter 2
+egui_dock = "0.21.1"            # Chapter 2; 0.22 needs egui 0.37
 egui_tiles = "0.17.1"           # Chapter 2; 0.18 needs egui 0.37
 egui_table = "0.10.0"           # Chapter 2; 0.11 needs egui 0.37
 egui_extras = "0.36.2"          # Chapter 2; 0.37 needs egui 0.37

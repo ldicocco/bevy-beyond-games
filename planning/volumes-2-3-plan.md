@@ -594,7 +594,7 @@ means no 0.20 work was found in the repository.
 | Topic | Crates | Builds on | Bevy 0.20 status |
 |---|---|---|---|
 | Reflection inspector | `bevy-inspector-egui` | Ch. 15, 23 | 0.20 (0.38.0, 17 Oct, on `bevy_egui` 0.43) |
-| Tool layout | `egui_dock` or `egui_tiles`, `egui_table`, `egui_plot`, `egui_extras` | Ch. 23, 26 | all egui 0.36, same as `bevy_egui` 0.43.1 (`egui_extras` 0.37, `egui_plot` 0.38, `egui_tiles` 0.18 and `egui_table` 0.11 need egui 0.37: keep the releases for 0.36 until `bevy_egui` moves; on 20 Oct it had only Dependabot's PR #508) |
+| Tool layout | `egui_dock` or `egui_tiles`, `egui_table`, `egui_plot`, `egui_extras` | Ch. 23, 26 | all egui 0.36, same as `bevy_egui` 0.43.1 (`egui_extras` 0.37, `egui_plot` 0.38, `egui_tiles` 0.18, `egui_table` 0.11 and `egui_dock` 0.22 need egui 0.37: keep the releases for 0.36 until `bevy_egui` moves; on 20 Oct it had only Dependabot's PR #508) |
 | Node graphs | `egui-snarl` | Ch. 22 | egui 0.36 |
 | Reproducible randomness | `bevy_rand` (with `bevy_prng`) | Ch. 11 | 0.20 |
 | Async ecosystems | `bevy_tokio_tasks`, `bevy_defer`, `bevy_http_client` | Ch. 13 | 0.20 |
@@ -1044,8 +1044,8 @@ What the two chapters on boards (14 and 16) teach:
   the same driver crate reads the same sensor on both.
 - **Three links from an ESP32 to Bevy:** USB serial straight into the application
   (`bevy_serialport`, or `serialport` on a task); Wi-Fi and MQTT through a broker,
-  often on the Pi (`rust-mqtt` or `minimq` on the ESP32, both MQTT 5 only, `rumqttc`
-  in the application); Bluetooth LE (`trouble-host` on the ESP32, `btleplug` in the
+  often on the Pi (`rust-mqtt` or `minimq` on the ESP32, both MQTT 5, `minimq` also
+  3.1.1 since 0.13.6, `rumqttc` in the application); Bluetooth LE (`trouble-host` on the ESP32, `btleplug` in the
   application).
 - **Bevy on the Pi.** A headless Bevy application (Volume 1, Chapter 11) runs the twin
   core next to the line and needs no GPU. A windowed or touch operator panel on the Pi
@@ -1078,7 +1078,7 @@ matter more than any plugin.
 | Area | Crates | Notes |
 |---|---|---|
 | Serial ports | `bevy_serialport` (Bevy 0.20), `serialport`, `tokio-serial` | `bevy_serialport` wraps `tokio-serial`; same author as `bevy_mqtt`, small user base; 0.13 also writes bytes (`send_message(port, Bytes)`), but has no reconnection or link state, so Chapter 14 uses `tokio-serial` inside a `twin2-io` driver |
-| MQTT | `rumqttc` (application), `rust-mqtt` or `minimq` (ESP32), `rumqttd` (a broker in Rust), `sparkplug-rs` (Sparkplug B payloads and topic names) | the ESP32 clients speak only MQTT 5, so the broker must too (Mosquitto does; `rumqttd` to check), while Sparkplug systems may expect MQTT 3.1.1; `sparkplug-rs` has no session handling (birth and death messages, sequence numbers, rebirth) |
+| MQTT | `rumqttc` (application), `rust-mqtt` or `minimq` (ESP32), `rumqttd` (a broker in Rust), `sparkplug-rs` (Sparkplug B payloads and topic names) | `rust-mqtt` speaks only MQTT 5 and the book's nodes use MQTT 5 (`minimq` can also speak 3.1.1 since 0.13.6, 20 November), so the broker must too (Mosquitto does, and `rumqttd`), while Sparkplug systems may expect MQTT 3.1.1; `sparkplug-rs` has no session handling (birth and death messages, sequence numbers, rebirth) |
 | OPC UA | `async-opcua` (client and server, pure Rust), `open62541` (bindings to the C library) | `async-opcua` continues `opcua`, whose last release was in January 2024 |
 | Modbus | `tokio-modbus` (client and server), `rmodbus` | |
 | ESP32 firmware (`no_std`, decision 17) | `esp-hal`, `esp-rtos` (scheduler and Embassy integration), `esp-radio` (Wi-Fi, Bluetooth, ESP-NOW; in beta), `embassy-executor`, `embassy-net`, `embassy-sync`, `embassy-time`, `trouble-host` (Bluetooth LE), `embedded-tls`, `heapless`, `esp-generate` (project template), `espflash` | `esp-idf-svc`, the `std` route, is not used |
@@ -2074,7 +2074,7 @@ counts are from 15 October.
 | `bevy_obj` | 0.20.0 | 2026-10-25 | Bevy 0.20 | released: on issue #39 (2026-10-20) the maintainer offered to merge a port and release it; a contributor's PR #40 was merged and released on 2026-10-25 (21:10 and 21:13 UTC), the source of 0.19.0 with new version numbers |
 | `bevy_stl` | 0.18.0 | 2026-01-16 | Bevy 0.18 | main tracks Bevy's git main from January |
 | `bevy_tokio_tasks` | 0.20.0 | 2026-10-09 | Bevy 0.20 | released |
-| `bevy_replicon` | 0.45.5 | 2026-10-31 | Bevy 0.20 | released; 0.45.3 and 0.45.4 on 2026-10-25, a change-collection speed-up and a fix, taken on 2026-10-29 with Bevy 0.20.1 (the book was on 0.45.2); 0.45.5, fixes for disabled clients, which the book does not disable, compatible and not taken (transports in A.2; `bevy_replicon_renet` 0.21.0 released 2026-10-31) |
+| `bevy_replicon` | 0.45.6 | 2026-11-19 | Bevy 0.20 | released; 0.45.3 and 0.45.4 on 2026-10-25, a change-collection speed-up and a fix, taken on 2026-10-29 with Bevy 0.20.1 (the book was on 0.45.2); 0.45.5, fixes for disabled clients, which the book does not disable, compatible and not taken; 0.45.6, a faster change collection and deprioritized mutations kept on insertion or removal (Chapter 15 sets no priorities), compatible and not taken (transports in A.2; `bevy_replicon_renet` 0.21.0 released 2026-10-31) |
 | `lightyear` | 0.31.0 | 2026-10-21 | Bevy 0.20 | released: the owner's #1804 (merged 2026-10-21 04:18 UTC, release #1805 at 04:35); the draft #1779 was closed. Replicates through `bevy_replicon` 0.45.2 (since 0.30, which used 0.44.1); Avian 0.8 through `lightyear_avian3d`; depends on `aeronet_io` 0.22.0-rc.1 |
 | `bevy_ratatui` | 0.13.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_scripting` | 0.24.0 | 2026-11-12 | Bevy 0.20 | released; 0.24.0 removes the Rhai backend (#640), adds Rune, and rewrites the bindings; Volume 2, Chapter 4 and `twin2-control` on it since 2026-11-18 (decision 44) |
@@ -2126,7 +2126,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `aeronet_replicon` | 0.22.0 | 2026-10-29 | Bevy 0.20, `bevy_replicon` 0.45.4 |
 | `egui_extras` | 0.37.0 | 2026-10-15 | egui 0.37 (0.36.2, from 2026-09-08, is the one for egui 0.36) |
 | `egui-snarl` | 0.12.0 | 2026-08-26 | egui 0.36 |
-| `egui_dock` | 0.21.1 | 2026-08-06 | egui 0.36 |
+| `egui_dock` | 0.22.0 | 2026-11-20 | egui 0.37 (0.21.1, from 2026-08-06, is the one for egui 0.36) |
 | `egui_table` | 0.11.0 | 2026-10-19 | egui 0.37 (0.10.0, from 2026-08-05, is the one for egui 0.36) |
 | `egui_tiles` | 0.18.0 | 2026-10-19 | egui 0.37 (0.17.1, from 2026-08-18, is the one for egui 0.36) |
 | `transform-gizmo-egui` | 0.11.0 | 2026-08-17 | egui 0.36 |
@@ -2202,14 +2202,14 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `bevy_event_bus` | 1.2.0 | 2026-07-05 | 39 | 0.19 |
 | `bevy-sensor` | 0.8.2 | 2026-06-23 | 144 | 0.18 |
 | `bevy-hid` | 0.1.3 | 2026-01-16 | 18 | 0.18 |
-| `cu29` (Copper) | 1.3.2 | 2026-11-08 | 12,615 | 0.19 (`bevy_reflect`) |
+| `cu29` (Copper) | 1.3.3 | 2026-11-19 | 12,615 | 0.19 (`bevy_reflect`) |
 | `cu-bevymon` | 1.3.0 | 2026-10-15 | 278 | 0.19 |
 | `serialport` | 4.10.1 | 2026-09-08 | 3,502,750 | — |
 | `tokio-serial` | 5.5.0 | 2026-06-15 | 1,801,603 | — |
 | `rumqttc` | 0.25.1 | 2025-11-21 | 2,165,937 | — |
 | `rumqttd` | 0.20.0 | 2025-09-29 | 128,141 | — |
 | `rust-mqtt` | 0.6.0 | 2026-09-22 | 23,268 | — |
-| `minimq` | 0.13.5 | 2026-10-11 | 5,756 | — |
+| `minimq` | 0.13.6 | 2026-11-20 | 5,756 | — |
 | `sparkplug-rs` | 0.5.1 | 2025-06-12 | 8,825 | — |
 | `async-opcua` | 0.19.0 | 2026-07-18 | 104,584 | — |
 | `opcua` | 0.12.0 | 2024-01-01 | 10,512 | — |
@@ -2285,6 +2285,64 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   it as such.
 
 ## Appendix C. Refresh log
+
+### 21 November 2026: readiness checked
+
+The crates of Appendix A and the waiting chapters' repositories, checked again at about
+12:40 UTC with Appendix B's method: crates.io for the 155 rows of Appendix A, and for the
+crates without a 0.20 release, commits, pull requests and issues since 18:45 UTC on 18
+November (the last readiness check). Also checked: Bevy's releases and pull request
+#26306, esp32sim's releases, pull requests and #349, esp-hal, `espflash`, `esp-generate`
+and Espressif's Rust toolchain.
+
+- **Result: no waiting chapter or section became ready.** Copper released 1.3.3 and
+  1.2.8 (19 November) and its master is busy (managed runners, telemetry), but the
+  workspace still requires Bevy 0.19 and no pull request mentions Bevy 0.20;
+  `big_space`, `bevy_slippy_tiles`, `bevy_stl` and Vello (no push since 21 August) are
+  unchanged. Bevy's newest is 0.20.1, and #26306 is open at `1d8c5af` with no review or
+  milestone (no update since 25 October), so Volume 3, Chapter 14 stays as it is.
+- **esp32sim: a fix for CPENABLE is proposed.** Pull request #373 (frozenprocess, 20
+  November, "Fixes #349") changes the reset value of `cpenable` in
+  `xtensa-lx7/src/state.rs` from 0 to 0xff, the value the author's S3 reads (#280, item
+  5). It is open, with no review. When it is merged and released, `emu::Esp32s3::enable_fpu`
+  and its mentions in Volume 2, Chapter 14 and this plan can go (the workspace stays at
+  `v0.4.0` until then). #349 itself has no reply.
+- **Released, used by the book, text corrected:** `minimq` 0.13.6 (20 November) adds
+  MQTT 3.1.1 sessions, chosen per session with `ConfigBuilder::protocol`; MQTT 5 stays
+  the default. It also counts QoS 2 publications against the in-flight limit until
+  `PUBCOMP`, respects the broker's send quota during reconnect replay, applies the
+  broker's keepalive override and rejects incoming packet identifier 0. The node
+  firmware publishes plain and retained publications with a will and never touches QoS 2
+  or the protocol choice, so the firmware, its images and the chapter's outputs stay on
+  0.13.5 (both lock files). But "both speak MQTT 5 only" was no longer true of the newest
+  `minimq`: Volume 2, Chapter 14 now says the node speaks MQTT 5 with either client, that
+  `rust-mqtt` implements no older version, and that `minimq` can speak 3.1.1 since
+  0.13.6; Chapter 13's reason for MQTT 5 throughout now reads "Chapter 14's ESP32 clients
+  speak MQTT 5"; Sections 8.6 and 8.7 likewise.
+- **Released, egui 0.37, not usable yet:** `egui_dock` 0.22.0 (20 November; egui 0.37,
+  closing #354 and five old pull requests). `bevy_egui` 0.43 is still on egui 0.36 (#512
+  for 0.37 open), so the workspace keeps 0.21.1, and its requirement already excludes
+  0.22. A fresh `cargo add egui_dock` now brings a second egui, so all five egui crates
+  of Volume 3, Chapter 2's workbench have a newest release that `bevy_egui` cannot use:
+  the chapter's two version passages and the workspace comment now say so (Section 5.1
+  too). The twin workspace pins `egui_dock` 0.21.1 without a comment, unchanged.
+- **Released, used by the book, compatible, not taken:** `bevy_replicon` 0.45.6 (19
+  November; faster change collection, and deprioritized mutations no longer lost on an
+  insertion or removal; Chapter 15 sets no priorities).
+- **Released, in no chapter:** `cu29` 1.3.3 (Bevy 0.19, see above).
+- **Activity, not released:** Avian: issues #1109 and #1111 (a reparented collider's mass
+  properties and contacts), pull request #1110; the books give colliders their parent at
+  spawn and never reparent them (`ch09_joint_lab` spawns a body under a `ChildOf`), so
+  nothing in them is affected; issue #1113 (precision with `parry_f64`, not used). Hanabi
+  pull request #588 (a debug group in the sort pass). `ros2-client` pull requests #84 and
+  #85 (waiting for a match, skipping unmatched publishes), not merged.
+- **Unchanged:** `bevy_obj`, lyon, `bevy_svg`, `bevy_mod_outline`, `vleue_navigator`,
+  `bevy_mod_openxr`, `bevy_framepace`, `seldom_state`, `bevy_behave`, `bevy_egui`,
+  `egui-snarl`, renet. esp-hal's newest is still 1.2.2, so Chapter 14's `flush` stays;
+  `espflash` 4.7.0, `esp-generate` 2.0.0; Espressif's newest toolchain is still
+  1.100.0.0.
+- **Changed in the plan:** Appendix A.1, A.2 and A.3 (the rows above), Sections 5.1, 8.6
+  and 8.7.
 
 ### 18 November 2026: Volume 2, Chapter 4 and the twin on `bevy_mod_scripting` 0.24, with Rune (decision 44)
 

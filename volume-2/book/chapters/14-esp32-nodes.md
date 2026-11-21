@@ -1461,15 +1461,17 @@ sends its commands again by itself after the reconnect.
 
 Over Wi-Fi the node needs three more pieces: the station itself (`esp-radio`), a TCP/IP
 stack (`embassy-net`, with DHCP) and an MQTT client. Two `no_std` MQTT clients without
-an allocator exist, and both speak MQTT 5 only, so the broker must too (Mosquitto
-does, and so does `rumqttd`):
+an allocator exist, and the node speaks MQTT 5 with either, so the broker must too
+(Mosquitto does, and so does `rumqttd`):
 
-- **`rust-mqtt`** 0.6 implements the whole MQTT 5 specification as explicit,
-  cancel-safe primitives, and leaves connection management, keepalive loops and
-  retries to you, by design.
+- **`rust-mqtt`** 0.6 implements the whole MQTT 5 specification, and no older
+  version, as explicit, cancel-safe primitives, and leaves connection management,
+  keepalive loops and retries to you, by design.
 - **`minimq`** 0.13.5 manages one session over caller-provided buffers: keepalive,
   QoS handshakes and in-flight replay stay inside the client; connecting the transport
-  and deciding when to reconnect stay outside.
+  and deciding when to reconnect stay outside. Since 0.13.6 (20 November 2026) a
+  session can also speak MQTT 3.1.1 (`ConfigBuilder::protocol`), for a broker that
+  offers nothing newer; MQTT 5 stays the default.
 
 A node needs one session, a handful of topics and a last will, and session
 management it does not write cannot be wrong, so the chapter uses `minimq`, released
