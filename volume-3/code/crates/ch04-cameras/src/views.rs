@@ -50,6 +50,6 @@ pub fn set_view(
 ) {
     *transform = transform_around(focus, view);
     controller.current_motion = CurrentMotion::Stationary;
-    controller.last_anchor_depth = -view.radius as f64;
+    controller.last_anchor_depth = -f64::from(view.radius);
 }
 // ANCHOR_END: set_view

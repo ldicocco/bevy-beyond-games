@@ -69,15 +69,9 @@ pub fn outline_mesh(
 
 fn ink_bounds(mesh: &Mesh) -> Option<(Vec2, Vec2)> {
     let positions = mesh.attribute(Mesh::ATTRIBUTE_POSITION)?.as_float3()?;
-    let mut bounds: Option<(Vec2, Vec2)> = None;
-    for p in positions {
-        let p = Vec2::new(p[0], p[1]);
-        bounds = Some(match bounds {
-            Some((min, max)) => (min.min(p), max.max(p)),
-            None => (p, p),
-        });
-    }
-    bounds
+    let mut points = positions.iter().map(|&[x, y, _]| Vec2::new(x, y));
+    let first = points.next()?;
+    Some(points.fold((first, first), |(min, max), p| (min.min(p), max.max(p))))
 }
 
 /// A changed label gets new outlines, and its material its color. An empty
@@ -118,5 +112,56 @@ pub(crate) fn build_outline_text(
                 commands.entity(entity).insert(MeshMaterial2d(material));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const INK: Color = Color::srgb(0.16, 0.18, 0.21);
+
+    #[test]
+    fn markup_characters_are_text() {
+        let label = OutlineText::new("<A & B>", 12.0, INK);
+        assert!(outline_mesh(&label, crate::book_fonts()).is_some());
+    }
+
+    #[test]
+    fn an_empty_label_is_hidden_until_it_has_text() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<Mesh>()
+            .init_asset::<ColorMaterial>()
+            .init_resource::<BookFonts>()
+            .add_systems(Update, build_outline_text);
+        let name = app
+            .world_mut()
+            .spawn(OutlineText::new("Mill", 15.0, INK))
+            .id();
+        let kpi = app.world_mut().spawn(OutlineText::new("", 12.0, INK)).id();
+        app.update();
+        let state = |app: &App, label: Entity| {
+            let world = app.world();
+            let mesh = &world.get::<Mesh2d>(label).unwrap().0;
+            let material =
+                &world.get::<MeshMaterial2d<ColorMaterial>>(label).unwrap().0;
+            (
+                *world.get::<Visibility>(label).unwrap(),
+                world.resource::<Assets<Mesh>>().contains(mesh),
+                world
+                    .resource::<Assets<ColorMaterial>>()
+                    .get(material)
+                    .unwrap()
+                    .color,
+            )
+        };
+        assert_eq!(state(&app, name), (Visibility::Inherited, true, INK));
+        assert_eq!(state(&app, kpi), (Visibility::Hidden, false, INK));
+
+        app.world_mut().get_mut::<OutlineText>(kpi).unwrap().text =
+            "87.5 % busy".into();
+        app.update();
+        assert_eq!(state(&app, kpi), (Visibility::Inherited, true, INK));
     }
 }

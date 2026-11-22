@@ -69,8 +69,11 @@ impl Default for RoomLayout {
 /// The grid the potential lives on: `nx` by `ny` cells of `cell` meters.
 #[derive(Clone, Copy, Debug)]
 pub struct Grid {
+    /// Cells across, from the left wall.
     pub nx: usize,
+    /// Cells up, from the floor.
     pub ny: usize,
+    /// Cell size, m.
     pub cell: f32,
 }
 
@@ -88,25 +91,32 @@ impl Grid {
 /// How a solve went.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SolveStats {
+    /// Sweeps over the grid until the change fell below the tolerance.
     pub iterations: u32,
     /// The largest change of the potential in the last iteration, m^2/s.
     pub last_change: f32,
+    /// Wall-clock time of the solve, ms.
     pub millis: f32,
 }
 
 /// Flows through the boundary, m^3/h.
 #[derive(Clone, Debug, Default)]
 pub struct Flows {
+    /// What each FFU supplies.
     pub ffus: Vec<f32>,
+    /// What leaves through the return grille in the left wall.
     pub left_return: f32,
+    /// What leaves through the return grille in the right wall.
     pub right_return: f32,
 }
 
 impl Flows {
+    /// The FFUs' flows together.
     pub fn supply(&self) -> f32 {
         self.ffus.iter().sum()
     }
 
+    /// The returns' flows together.
     pub fn exhaust(&self) -> f32 {
         self.left_return + self.right_return
     }
@@ -116,6 +126,7 @@ impl Flows {
 /// times from the FFU's face to a return grille.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Transit {
+    /// Statistics of the times of the pathlines that reach a return, s.
     pub min_s: f32,
     pub mean_s: f32,
     pub median_s: f32,
@@ -127,6 +138,7 @@ pub struct Transit {
     pub on_machine: usize,
     /// Pathlines still in the room after the time limit.
     pub stalled: usize,
+    /// Pathlines traced.
     pub seeds: usize,
 }
 

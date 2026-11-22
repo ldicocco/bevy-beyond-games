@@ -140,7 +140,8 @@ fn echo_console(
     mut lines: MessageReader<PrintConsoleLine>,
 ) {
     for command in entered.read() {
-        let line = [&[command.command_name.clone()], &command.args[..]].concat();
+        let line =
+            [std::slice::from_ref(&command.command_name), &command.args].concat();
         println!("console| $ {}", line.join(" "));
     }
     for line in lines.read() {

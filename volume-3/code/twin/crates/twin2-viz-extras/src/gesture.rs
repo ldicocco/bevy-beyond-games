@@ -286,3 +286,188 @@ fn end(contacts: &[Contact], events: &mut Vec<GestureEvent>) -> State {
         State::Done
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(id: u64, x: f32, y: f32) -> Contact {
+        Contact {
+            id,
+            position: Vec2::new(x, y),
+        }
+    }
+
+    /// Feeds frames of contacts, accepting every gesture, and returns the
+    /// events of each frame.
+    fn feed(
+        recognizer: &mut GestureRecognizer,
+        frames: &[&[Contact]],
+    ) -> Vec<Vec<GestureEvent>> {
+        frames
+            .iter()
+            .map(|contacts| {
+                let mut events = Vec::new();
+                recognizer.update(contacts, false, |_| true, &mut events);
+                events
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_press_without_moving_is_a_tap() {
+        let mut gestures = GestureRecognizer::default();
+        let frames = feed(
+            &mut gestures,
+            &[&[at(1, 100.0, 50.0)], &[at(1, 103.0, 52.0)], &[]],
+        );
+        assert_eq!(frames[0], []);
+        assert_eq!(frames[1], []);
+        assert_eq!(
+            frames[2],
+            [GestureEvent::Tap {
+                at: Vec2::new(103.0, 52.0)
+            }]
+        );
+        assert!(!gestures.is_active());
+    }
+
+    #[test]
+    fn one_contact_beyond_the_slop_orbits_until_it_lifts() {
+        let mut gestures = GestureRecognizer::default();
+        let frames = feed(
+            &mut gestures,
+            &[
+                &[at(1, 100.0, 50.0)],
+                &[at(1, 110.0, 50.0)],
+                &[at(1, 115.0, 48.0)],
+            ],
+        );
+        assert_eq!(
+            frames[1],
+            [GestureEvent::Begin {
+                kind: GestureKind::Orbit,
+                at: Vec2::new(110.0, 50.0)
+            }]
+        );
+        assert_eq!(
+            frames[2],
+            [GestureEvent::Move {
+                delta: Vec2::new(5.0, -2.0),
+                spread: 1.0
+            }]
+        );
+        assert!(gestures.is_active());
+        assert_eq!(feed(&mut gestures, &[&[]]), [[GestureEvent::End]]);
+        assert!(!gestures.is_active());
+    }
+
+    #[test]
+    fn two_fingers_pan_from_their_midpoint_and_pinch_by_their_distance() {
+        let mut gestures = GestureRecognizer::default();
+        let frames = feed(
+            &mut gestures,
+            &[
+                &[at(1, 0.0, 0.0), at(2, 100.0, 0.0)],
+                &[at(1, 0.0, 0.0), at(2, 120.0, 0.0)],
+                &[at(1, 0.0, 0.0), at(2, 240.0, 0.0)],
+                &[at(1, 0.0, 0.0)],
+            ],
+        );
+        assert_eq!(
+            frames[1],
+            [GestureEvent::Begin {
+                kind: GestureKind::PanZoom,
+                at: Vec2::new(60.0, 0.0)
+            }]
+        );
+        assert_eq!(
+            frames[2],
+            [GestureEvent::Move {
+                delta: Vec2::new(60.0, 0.0),
+                spread: 2.0
+            }]
+        );
+        // A finger lifted ends the gesture; the other does nothing more,
+        // and lifting it is no tap.
+        assert_eq!(frames[3], [GestureEvent::End]);
+        let frames = feed(&mut gestures, &[&[at(1, 50.0, 0.0)], &[]]);
+        assert_eq!(frames, [[], []]);
+    }
+
+    #[test]
+    fn a_second_finger_turns_an_orbit_into_a_pan() {
+        let mut gestures = GestureRecognizer::default();
+        let frames = feed(
+            &mut gestures,
+            &[
+                &[at(1, 0.0, 0.0)],
+                &[at(1, 10.0, 0.0)],
+                &[at(1, 10.0, 0.0), at(2, 30.0, 0.0)],
+            ],
+        );
+        assert_eq!(
+            frames[2],
+            [
+                GestureEvent::End,
+                GestureEvent::Begin {
+                    kind: GestureKind::PanZoom,
+                    at: Vec2::new(20.0, 0.0)
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn the_secondary_button_pans_and_a_refused_press_does_nothing() {
+        let mut gestures = GestureRecognizer::default();
+        let mut events = Vec::new();
+        for contacts in [[at(9, 0.0, 0.0)], [at(9, 0.0, 20.0)]] {
+            gestures.update(&contacts, true, |_| true, &mut events);
+        }
+        assert_eq!(
+            events,
+            [GestureEvent::Begin {
+                kind: GestureKind::PanZoom,
+                at: Vec2::new(0.0, 20.0)
+            }]
+        );
+
+        // The user interface keeps this one: no gesture, and no tap when
+        // the contact lifts.
+        let mut gestures = GestureRecognizer::default();
+        let mut events = Vec::new();
+        let mut asked = Vec::new();
+        for contacts in [&[at(1, 0.0, 0.0)][..], &[at(1, 30.0, 0.0)], &[]] {
+            gestures.update(
+                contacts,
+                false,
+                |at| {
+                    asked.push(at);
+                    false
+                },
+                &mut events,
+            );
+        }
+        assert_eq!(events, []);
+        assert_eq!(asked, [Vec2::new(30.0, 0.0)]);
+    }
+
+    #[test]
+    fn a_cancelled_gesture_ends_and_leaves_no_tap() {
+        let mut gestures = GestureRecognizer::default();
+        feed(&mut gestures, &[&[at(1, 0.0, 0.0)], &[at(1, 10.0, 0.0)]]);
+        let mut events = Vec::new();
+        gestures.cancel(&mut events);
+        assert_eq!(events, [GestureEvent::End]);
+        assert_eq!(feed(&mut gestures, &[&[]]), [[]]);
+
+        // A press that was not a gesture yet ends without a word.
+        let mut gestures = GestureRecognizer::default();
+        feed(&mut gestures, &[&[at(1, 0.0, 0.0)]]);
+        let mut events = Vec::new();
+        gestures.cancel(&mut events);
+        assert_eq!(feed(&mut gestures, &[&[]]), [[]]);
+        assert_eq!(events, []);
+    }
+}

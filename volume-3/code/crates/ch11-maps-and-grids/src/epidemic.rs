@@ -26,7 +26,7 @@ pub struct EpidemicParams {
 
 impl Default for EpidemicParams {
     fn default() -> Self {
-        EpidemicParams {
+        Self {
             width: 100,
             height: 100,
             agents: 30_000,
@@ -38,6 +38,7 @@ impl Default for EpidemicParams {
     }
 }
 
+/// An agent's compartment in the SIR model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Health {
     Susceptible,
@@ -45,6 +46,7 @@ pub enum Health {
     Recovered,
 }
 
+/// One agent: the cell it is in, and its health.
 #[derive(Clone, Copy, Debug)]
 pub struct Agent {
     pub x: u32,
@@ -69,6 +71,17 @@ impl CellCounts {
 }
 // ANCHOR_END: cell_counts
 
+impl CellCounts {
+    /// Counts one more agent of `health`.
+    fn add(&mut self, health: Health) {
+        match health {
+            Health::Susceptible => self.susceptible += 1,
+            Health::Infected => self.infected += 1,
+            Health::Recovered => self.recovered += 1,
+        }
+    }
+}
+
 /// The whole model.
 pub struct Epidemic {
     pub params: EpidemicParams,
@@ -82,6 +95,8 @@ pub struct Epidemic {
 }
 
 impl Epidemic {
+    /// A model of `params` on day 0: the infected agents in the center cell,
+    /// the others in random cells.
     pub fn new(params: EpidemicParams) -> Self {
         let mut rng = ChaCha8Rng::seed_from_u64(params.seed);
         let (cx, cy) = (params.width / 2, params.height / 2);
@@ -103,7 +118,7 @@ impl Epidemic {
             })
             .collect();
         let cells = (params.width * params.height) as usize;
-        let mut model = Epidemic {
+        let mut model = Self {
             params,
             agents,
             day: 0,
@@ -131,8 +146,11 @@ impl Epidemic {
 
     /// The agents in cell `(x, y)`, by index.
     pub fn agents_in(&self, x: u32, y: u32) -> Vec<usize> {
-        (0..self.agents.len())
-            .filter(|&i| self.agents[i].x == x && self.agents[i].y == y)
+        self.agents
+            .iter()
+            .enumerate()
+            .filter(|(_, agent)| agent.x == x && agent.y == y)
+            .map(|(i, _)| i)
             .collect()
     }
 
@@ -140,11 +158,7 @@ impl Epidemic {
     pub fn totals(&self) -> CellCounts {
         let mut t = CellCounts::default();
         for agent in &self.agents {
-            match agent.health {
-                Health::Susceptible => t.susceptible += 1,
-                Health::Infected => t.infected += 1,
-                Health::Recovered => t.recovered += 1,
-            }
+            t.add(agent.health);
         }
         t
     }
@@ -189,12 +203,8 @@ impl Epidemic {
     fn count(&mut self) {
         self.counts.fill(CellCounts::default());
         for agent in &self.agents {
-            let c = &mut self.counts[(agent.y * self.params.width + agent.x) as usize];
-            match agent.health {
-                Health::Susceptible => c.susceptible += 1,
-                Health::Infected => c.infected += 1,
-                Health::Recovered => c.recovered += 1,
-            }
+            self.counts[(agent.y * self.params.width + agent.x) as usize]
+                .add(agent.health);
         }
         for (first, c) in self.first_infected.iter_mut().zip(&self.counts) {
             if first.is_none() && c.infected > 0 {

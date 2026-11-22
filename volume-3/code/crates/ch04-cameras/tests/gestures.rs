@@ -4,9 +4,10 @@
 use bevy::camera::Viewport;
 use bevy::prelude::*;
 use ch04_cameras::gesture::{Contact, GestureEvent, GestureKind, GestureRecognizer};
-use ch04_cameras::scene::{BenchCamera, PIVOT, Part, Selected};
+use ch04_cameras::scene::{BenchCamera, HOME, PIVOT, Part, Selected};
 use ch04_cameras::script::TouchScript;
 use ch04_cameras::trace::{Outcome, run, scenarios, trace_app};
+use ch04_cameras::views::{ViewAngles, transform_around};
 
 fn at(id: u64, x: f32, y: f32) -> Contact {
     Contact {
@@ -258,4 +259,176 @@ fn a_tap_finds_the_part_under_it_in_a_viewport_off_the_corner() {
     let selected = app.world().resource::<Selected>().0;
     let part = selected.map(|e| app.world().get::<Part>(e).unwrap().0);
     assert_eq!(part, Some("Housing"));
+}
+
+#[test]
+fn the_secondary_button_pans_with_one_contact_and_never_pinches() {
+    let mut recognizer = GestureRecognizer::default();
+    let mut events = Vec::new();
+    for x in [100.0, 110.0, 130.0] {
+        recognizer.update(&[at(9, x, 100.0)], true, |_| true, &mut events);
+    }
+    assert_eq!(
+        events,
+        [
+            GestureEvent::Begin {
+                kind: GestureKind::PanZoom,
+                at: Vec2::new(110.0, 100.0)
+            },
+            GestureEvent::Move {
+                delta: Vec2::new(20.0, 0.0),
+                spread: 1.0
+            },
+        ]
+    );
+}
+
+#[test]
+fn the_ui_is_asked_once_about_the_midpoint_of_the_press() {
+    let mut recognizer = GestureRecognizer::default();
+    let mut events = Vec::new();
+    let mut asked = Vec::new();
+    let frames = [
+        vec![at(1, 100.0, 100.0), at(2, 200.0, 100.0)],
+        vec![at(1, 90.0, 100.0), at(2, 210.0, 100.0)],
+        vec![at(1, 80.0, 100.0), at(2, 220.0, 100.0)],
+    ];
+    for contacts in &frames {
+        recognizer.update(
+            contacts,
+            false,
+            |position| {
+                asked.push(position);
+                true
+            },
+            &mut events,
+        );
+    }
+    assert_eq!(asked, [Vec2::new(150.0, 100.0)]);
+}
+
+#[test]
+fn a_finger_that_lands_later_starts_where_it_lands() {
+    let frames = [
+        vec![at(1, 100.0, 100.0)],
+        // Far from the first finger, but it has not moved: still pending.
+        vec![at(1, 100.0, 100.0), at(2, 300.0, 100.0)],
+        vec![at(1, 100.0, 100.0), at(2, 304.0, 100.0)],
+        vec![at(1, 100.0, 100.0), at(2, 310.0, 100.0)],
+    ];
+    let events = feed(&frames, true);
+    assert_eq!(
+        events,
+        [GestureEvent::Begin {
+            kind: GestureKind::PanZoom,
+            at: Vec2::new(205.0, 100.0)
+        }]
+    );
+}
+
+#[test]
+fn a_press_of_two_fingers_that_never_moved_is_no_tap() {
+    let frames = [
+        vec![at(1, 100.0, 100.0)],
+        vec![at(1, 100.0, 100.0), at(2, 200.0, 100.0)],
+        vec![at(1, 100.0, 100.0)],
+        vec![],
+    ];
+    assert_eq!(feed(&frames, true), []);
+}
+
+#[test]
+fn a_cancel_ends_a_running_gesture_and_waits_for_every_contact_to_lift() {
+    let mut recognizer = GestureRecognizer::default();
+    let mut events = Vec::new();
+    recognizer.update(&[at(1, 0.0, 0.0)], false, |_| true, &mut events);
+    recognizer.update(&[at(1, 20.0, 0.0)], false, |_| true, &mut events);
+    assert!(recognizer.is_active());
+    recognizer.cancel(&mut events);
+    assert!(!recognizer.is_active());
+    // The contact is still reported for a while: it moves nothing.
+    recognizer.update(&[at(1, 40.0, 0.0)], false, |_| true, &mut events);
+    recognizer.update(&[], false, |_| true, &mut events);
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[1], GestureEvent::End);
+    // After every contact is up, a new press starts from scratch.
+    recognizer.update(&[at(2, 0.0, 0.0)], false, |_| true, &mut events);
+    recognizer.update(&[], false, |_| true, &mut events);
+    assert_eq!(events[2], GestureEvent::Tap { at: Vec2::ZERO });
+}
+
+/// An outcome with these gestures and views, for the trace's columns.
+fn summary_of(gestures: Vec<GestureEvent>, after: ViewAngles) -> Outcome {
+    Outcome {
+        gestures,
+        before: transform_around(PIVOT, HOME),
+        after: transform_around(PIVOT, after),
+        pivot_before: Vec2::new(640.0, 400.0),
+        pivot_after: Vec2::new(640.0, 400.0),
+        drift_after_end: 0.0,
+        selected: None,
+    }
+}
+
+#[test]
+fn the_trace_counts_moves_and_names_what_a_tap_selected() {
+    let begin = |kind| GestureEvent::Begin {
+        kind,
+        at: Vec2::ZERO,
+    };
+    let step = GestureEvent::Move {
+        delta: Vec2::X,
+        spread: 1.0,
+    };
+    let text = |gestures, selected| {
+        let mut outcome = summary_of(gestures, HOME);
+        outcome.selected = selected;
+        outcome.gestures_text()
+    };
+    assert_eq!(text(vec![], None), "-");
+    let orbit = vec![begin(GestureKind::Orbit), step, step, GestureEvent::End];
+    assert_eq!(text(orbit, None), "Orbit x2");
+    let handover = vec![
+        begin(GestureKind::Orbit),
+        GestureEvent::End,
+        begin(GestureKind::PanZoom),
+        step,
+        GestureEvent::End,
+    ];
+    assert_eq!(text(handover, None), "Orbit PanZoom x1");
+    let tap = GestureEvent::Tap { at: Vec2::ZERO };
+    assert_eq!(text(vec![tap], Some("Housing")), "Tap Housing");
+    assert_eq!(text(vec![tap], None), "Tap nothing");
+}
+
+#[test]
+fn the_trace_shows_only_what_changed() {
+    let still = summary_of(Vec::new(), HOME);
+    assert_eq!(still.result_columns(), ["-", "25.8", "0.400", "-"]);
+
+    let mut turned = summary_of(
+        Vec::new(),
+        ViewAngles {
+            yaw: HOME.yaw + 0.5,
+            ..HOME
+        },
+    );
+    turned.pivot_after += Vec2::new(10.0, -5.0);
+    assert_eq!(
+        turned.result_columns(),
+        ["28.6", "25.8", "0.400", "+10, -5"]
+    );
+
+    let closer = summary_of(
+        Vec::new(),
+        ViewAngles {
+            pitch: 0.6,
+            radius: 0.2,
+            ..HOME
+        },
+    );
+    assert_eq!(
+        closer.result_columns(),
+        ["8.6", "25.8 -> 34.4", "0.400 -> 0.200", "-"]
+    );
 }

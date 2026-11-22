@@ -712,19 +712,15 @@ trusts them, and otherwise it merges and builds normals as for STL:
 /// like an STL file's.
 fn part(model: tobj::Model, materials: &[Handle<StandardMaterial>]) -> ParsedPart {
     let mesh = model.mesh;
-    let positions: Vec<Vec3> = mesh
-        .positions
-        .chunks_exact(3)
-        .map(Vec3::from_slice)
-        .collect();
-    let indices: Vec<[u32; 3]> = mesh
-        .indices
-        .chunks_exact(3)
-        .map(|t| [t[0], t[1], t[2]])
-        .collect();
+    let vectors = |numbers: &[f32]| -> Vec<Vec3> {
+        let (triples, _) = numbers.as_chunks::<3>();
+        triples.iter().map(|&v| v.into()).collect()
+    };
+    let positions = vectors(&mesh.positions);
+    let indices: Vec<[u32; 3]> = mesh.indices.as_chunks().0.to_vec();
     let material = mesh.material_id.and_then(|id| materials.get(id).cloned());
     if !mesh.normals.is_empty() && mesh.normals.len() == mesh.positions.len() {
-        let normals = mesh.normals.chunks_exact(3).map(Vec3::from_slice).collect();
+        let normals = vectors(&mesh.normals);
         let triangles = Triangles { positions, indices };
         return ParsedPart {
             name: model.name,

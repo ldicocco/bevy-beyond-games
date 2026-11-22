@@ -748,8 +748,10 @@ fn rays_for_hall(
 ) {
     let presentation = RenderLayers::layer(PRESENTATION);
     for (entity, mesh, layers, is_luminaire) in &entities {
-        let layers = layers.unwrap_or(&RenderLayers::default()).clone();
-        if !layers.intersects(&presentation) {
+        if !layers
+            .unwrap_or(&RenderLayers::default())
+            .intersects(&presentation)
+        {
             continue;
         }
         if is_luminaire && *light == LuminaireLight::RectLights {
@@ -1204,11 +1206,10 @@ pub fn accepts(output: UVec2, render: UVec2) -> bool {
 /// MetalFxRenderContext: UnsupportedScale".
 pub fn usable(output: UVec2, wanted: Upscale) -> Upscale {
     let mut mode = wanted;
-    while !accepts(output, mode.render_size(output)) {
-        match mode.finer() {
-            Some(finer) => mode = finer,
-            None => break,
-        }
+    while !accepts(output, mode.render_size(output))
+        && let Some(finer) = mode.finer()
+    {
+        mode = finer;
     }
     mode
 }

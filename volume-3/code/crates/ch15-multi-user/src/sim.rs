@@ -110,7 +110,7 @@ fn run_stations(
                     *status = StationStatus::Starved;
                 }
                 Some((conveyor, mut load)) => {
-                    if load.parts.len() < conveyor.capacity as usize {
+                    if load.parts.len() < usize::from(conveyor.capacity) {
                         load.parts.push_back(Carried {
                             part,
                             entered_s: now,

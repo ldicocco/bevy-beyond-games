@@ -50,7 +50,7 @@ impl ChildServer {
     /// Runs this program again with `args`, in the background. The demos
     /// use it to start their own server: a separate process, as it would be
     /// in a plant.
-    pub fn spawn(args: &[&str]) -> std::io::Result<ChildServer> {
+    pub fn spawn(args: &[&str]) -> std::io::Result<Self> {
         let child = std::process::Command::new(std::env::current_exe()?)
             .args(args)
             // The book's screenshot tool drives the window through Bevy's CI
@@ -63,7 +63,7 @@ impl ChildServer {
             .spawn()?;
         // Give it a moment to bind its port before the client knocks.
         thread::sleep(Duration::from_millis(500));
-        Ok(ChildServer(child))
+        Ok(Self(child))
     }
 }
 

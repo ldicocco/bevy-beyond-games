@@ -316,3 +316,43 @@ pub fn run(method: Method, port: u16, seconds: f64) -> Result<Fidelity> {
         client.world().resource::<Track>(),
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A part sliding along x at 1 m/s, sampled 60 times a second for 2 s.
+    fn track(position: impl Fn(f64) -> f32) -> Track {
+        let entity = Entity::PLACEHOLDER;
+        Track {
+            start: Instant::now(),
+            samples: (0..120)
+                .map(|frame| {
+                    let t = frame as f64 / 60.0;
+                    (t, entity, Vec3::new(position(t), 1.0, 0.0))
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn a_client_drawing_late_is_found_late_and_exact() {
+        let server = track(|t| t as f32);
+        let client = track(|t| (t - 0.1).max(0.0) as f32);
+        let f = fidelity(&server, &client);
+        assert_eq!(f.delay.as_millis(), 100);
+        assert!(f.mean_error < 1e-3 && f.p95_error < 1e-3, "{f:?}");
+        assert_eq!(f.frozen, 0.0);
+    }
+
+    #[test]
+    fn a_client_that_snaps_stands_still_between_updates() {
+        let server = track(|t| t as f32);
+        // Ten updates a second, each held for six frames.
+        let client = track(|t| ((t * 10.0).floor() / 10.0) as f32);
+        let f = fidelity(&server, &client);
+        // Five frames in six show no movement.
+        assert!((f.frozen - 5.0 / 6.0).abs() < 0.05, "{f:?}");
+        assert!(f.mean_error > 0.01, "{f:?}");
+    }
+}

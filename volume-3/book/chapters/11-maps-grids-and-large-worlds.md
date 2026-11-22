@@ -322,7 +322,7 @@ impl GridPos {
     pub fn from_map(map: DVec3) -> Self {
         let edge = CELL_EDGE as f64;
         let cell = (map / edge).floor();
-        GridPos {
+        Self {
             cell: cell.as_i64vec3(),
             offset: (map - cell * edge).as_vec3(),
         }

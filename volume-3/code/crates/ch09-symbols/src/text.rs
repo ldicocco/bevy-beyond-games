@@ -93,15 +93,9 @@ pub fn outline_mesh(
 
 fn ink_bounds(mesh: &Mesh) -> Option<(Vec2, Vec2)> {
     let positions = mesh.attribute(Mesh::ATTRIBUTE_POSITION)?.as_float3()?;
-    let mut bounds: Option<(Vec2, Vec2)> = None;
-    for p in positions {
-        let p = Vec2::new(p[0], p[1]);
-        bounds = Some(match bounds {
-            Some((min, max)) => (min.min(p), max.max(p)),
-            None => (p, p),
-        });
-    }
-    bounds
+    let mut points = positions.iter().map(|&[x, y, _]| Vec2::new(x, y));
+    let first = points.next()?;
+    Some(points.fold((first, first), |(min, max), p| (min.min(p), max.max(p))))
 }
 
 /// The time the last frame spent building outline labels, and how many.

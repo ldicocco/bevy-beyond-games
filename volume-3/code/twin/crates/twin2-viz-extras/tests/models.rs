@@ -9,13 +9,13 @@ use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
 use twin2_core::prelude::*;
 use twin2_physics::{PHYSICS_STEP_S, PhysicalTransportPlugin, TwinPhysicsPlugin};
-use twin2_viz_extras::cad::{CadModel, CadPlugin};
+use twin2_viz_extras::cad::{CadModel, CadPlugin, CadSettings};
 use twin2_viz_extras::config::{
     TwinView, TwinViewConfig, ViewConfigPath, ViewConfigPlugin,
 };
 use twin2_viz_extras::models::{
     DressSystems, Dressed, MODEL_COLLIDERS, PickedPart, StationLook,
-    StationModelsPlugin,
+    StationModelsPlugin, standing_offset,
 };
 
 /// What Volume 2's view does for every station: a transform at its
@@ -136,6 +136,21 @@ fn every_station_of_line_1_wears_its_model() {
         let size = model.max - model.min;
         assert!(size.cmple(placement.size + 0.001).all(), "{name}: {size}");
     }
+}
+
+#[test]
+fn a_model_stands_on_the_floor_centered_on_the_footprint() {
+    let model = CadModel {
+        parts: Vec::new(),
+        settings: CadSettings::default(),
+        min: Vec3::new(-1.0, 0.2, -2.0),
+        max: Vec3::new(3.0, 2.0, 4.0),
+    };
+    let offset = standing_offset(&model);
+    assert_eq!(offset, Vec3::new(-1.0, -0.2, -1.0));
+    let (min, max) = (model.min + offset, model.max + offset);
+    assert_eq!(min.y, 0.0);
+    assert_eq!((min + max) * Vec3::new(1.0, 0.0, 1.0), Vec3::ZERO);
 }
 
 /// The physical mode, a few minutes, with or without boxes and colliders

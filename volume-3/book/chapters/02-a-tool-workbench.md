@@ -1460,11 +1460,11 @@ pub fn from_ron(text: &str) -> Result<Restored, String> {
             None
         }
     });
-    // `filter_map_tabs` removes surfaces that end up empty, the main one
-    // included; without a main surface there is nothing to restore.
+    // `filter_map_tabs` keeps an emptied main surface, as a tree of empty
+    // nodes; with no tab left in it there is nothing to restore.
     let has_main = matches!(
         dock.get_surface(SurfaceIndex::main()),
-        Some(Surface::Main(tree)) if !tree.is_empty()
+        Some(Surface::Main(tree)) if tree.num_tabs() > 0
     );
     if !has_main {
         dock = DockState::new(Vec::new());
@@ -1488,9 +1488,10 @@ pub fn from_ron(text: &str) -> Result<Restored, String> {
 the closure returns `None` and repairing the tree around them: an emptied group
 disappears and its sibling takes the space. The closure drops unknown views, and a
 view named twice in a hand-edited file, because tab ids must be unique. One case needs
-a check: `filter_map_tabs` also removes an emptied main surface, so a file with
-nothing usable starts from an empty dock. Views the file did not name are added at
-their usual place, by the same function that reopens a closed view from the View menu:
+a check: `filter_map_tabs` keeps a main surface it emptied, as a tree of empty nodes,
+so a file with nothing usable starts from an empty dock instead. Views the file did
+not name are added at their usual place, by the same function that reopens a closed
+view from the View menu:
 
 ```rust
 /// Opens a view that is not in the layout, next to the view it is usually
@@ -1596,8 +1597,9 @@ The version 1 file in `assets/layouts/` had the scene and the trends in one grou
 stations with an `Oee` view over `Events`. Restored, `Oee` is gone, `Events` is the
 alarm list, and the log, new in version 2, joined the trends. The workbench writes the
 same report to its log, so a user who misses a view after an update can see why. The
-tests in `tests/layout.rs` add a view named twice, a file of unknown views only, and a
-closed view reopened next to its neighbor.
+tests in `tests/layout.rs` add a view named twice, a file of unknown views only, a
+closed view reopened next to its neighbor, and a rearranged layout, with a floating
+window, saved to a file and restored.
 
 ## Localizing a tool
 

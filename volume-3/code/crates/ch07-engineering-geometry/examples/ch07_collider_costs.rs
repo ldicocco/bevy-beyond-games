@@ -178,7 +178,7 @@ fn drop_shaft(
     let height = app.world().get::<Position>(shafts[0]).unwrap().y * 1000.0;
     let per_step = narrow_phase.as_secs_f64() * 1e3 / 64.0;
     if lowest < -0.05 {
-        return format!("fell through (at {:.0} mm after 2 s)", height);
+        return format!("fell through (at {height:.0} mm after 2 s)");
     }
     format!("rests at {height:.1} mm; narrow phase {per_step:.3} ms per step")
 }

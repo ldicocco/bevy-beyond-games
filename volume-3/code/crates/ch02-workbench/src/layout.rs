@@ -89,11 +89,11 @@ pub fn from_ron(text: &str) -> Result<Restored, String> {
             None
         }
     });
-    // `filter_map_tabs` removes surfaces that end up empty, the main one
-    // included; without a main surface there is nothing to restore.
+    // `filter_map_tabs` keeps an emptied main surface, as a tree of empty
+    // nodes; with no tab left in it there is nothing to restore.
     let has_main = matches!(
         dock.get_surface(SurfaceIndex::main()),
-        Some(Surface::Main(tree)) if !tree.is_empty()
+        Some(Surface::Main(tree)) if tree.num_tabs() > 0
     );
     if !has_main {
         dock = DockState::new(Vec::new());

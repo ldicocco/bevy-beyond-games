@@ -46,6 +46,8 @@ pub mod outlines;
 pub mod picking;
 pub mod sun;
 
+/// What an app of this view uses: the plugins, the view configuration, and
+/// the camera's, the highlight's and the looks' types.
 pub mod prelude {
     pub use crate::camera::{PointerGate, SetView, TouchCameraPlugin, TwinSceneCamera};
     pub use crate::config::{TwinView, TwinViewConfig, ViewConfigPath};

@@ -605,7 +605,7 @@ The chapter puts the operator's role and name into the user data:
 pub fn encode_user_data(operator: &Operator) -> [u8; USER_DATA_BYTES] {
     let mut data = [0u8; USER_DATA_BYTES];
     let name = operator.name.as_bytes();
-    let len = name.len().min(USER_DATA_BYTES - 2);
+    let len = operator.name.floor_char_boundary(USER_DATA_BYTES - 2);
     data[0] = match operator.role {
         Role::Viewer => 1,
         Role::Operator => 2,
@@ -624,7 +624,7 @@ pub fn decode_user_data(data: &[u8; USER_DATA_BYTES]) -> Option<Operator> {
         3 => Role::Engineer,
         _ => return None,
     };
-    let len = data[1] as usize;
+    let len = usize::from(data[1]);
     let name = std::str::from_utf8(data.get(2..2 + len)?).ok()?;
     Some(Operator {
         name: name.to_string(),

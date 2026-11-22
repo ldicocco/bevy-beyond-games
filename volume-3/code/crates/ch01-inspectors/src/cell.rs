@@ -476,7 +476,6 @@ fn work(
 
 /// A finished part goes onto the output belt, if it has room, or leaves the
 /// cell after the press.
-#[allow(clippy::type_complexity)]
 fn unload_machines(
     mut machines: Query<(&Routing, &mut WorkSlot, &mut MachineStats)>,
     conveyors: Query<(&Conveyor, Option<&Load>)>,

@@ -2288,6 +2288,70 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 22 November 2026: Volume 3's code reviewed for idiomatic Rust, and tests added
+
+The same review as Volumes 1 and 2 (the entries below), asked for by the author after
+them: idiomatic Rust and tests, every program's output and screenshot unchanged.
+
+- **Scope:** Volume 3's three workspaces: `code` (14 chapter crates), `code/twin` (six
+  `twin2-*` crates) and `code/preview` (Chapter 14). The exported release
+  `twin/volume-2-twin-0.1.0/` was not touched; library crates kept their public APIs,
+  `twin2-commands` (used by path from *decisions-in-the-loop*) changed only in tests.
+- **Method:** two baselines of all 71 programs (the capture script now exports the
+  twin's release first and passes `--workspace` to the screenshot tool), then seven
+  reviews in parallel (Chapters 1–3; 4–6; 7–9 with `twin2-schematic`; 10–12; 13 with
+  the preview; 15 with `twin2-net`, `-commands` and `-studio`; `twin2-viz-extras` and
+  `-workbench`).
+- **Idioms applied** (most outside the anchors): `Self`; `f64::from`, `u32::from`,
+  `usize::from` for lossless casts (Chapters 4, 13, 15); `split_once` (Chapter 6);
+  `as_chunks` instead of `chunks_exact` (Chapter 7's `part`, 13 lines to 7); a
+  needless clone dropped (Chapters 8, 14); a `mut` closure parameter and imported
+  constants (Chapter 9); `enumerate` instead of index loops (Chapter 12's `plan_view`);
+  a let chain in Chapter 14's `usable`; duplicated helpers merged (the workbench's
+  camera fit, the studio's option parsing, `clock_text`, `CellCounts::add`); doc
+  comments on undocumented public items. Measured programs are unchanged.
+- **Bugs found and fixed** (none reaches a program's output): a saved layout with no
+  view left never fell back as intended, in Chapter 2's workbench and the twin's,
+  because egui_dock 0.21's `filter_map_tabs` keeps an emptied main surface as a tree of
+  empty nodes, so `Tree::is_empty` is false; the check is now `num_tabs() > 0` (one
+  printed line in Chapter 2, whose comment and prose said the surface was removed: both
+  corrected). In the twin the workbench started with an empty dock; in Chapter 2 the
+  views were added to the empty tree instead of at their usual places. And
+  `encode_user_data` (Chapter 15 and `twin2-net`) cut a name of more than 254 bytes in
+  the middle of a character, which the server then refused; it now cuts at
+  `floor_char_boundary` (one printed line in Chapter 15). Each has a test that fails
+  without the fix.
+- **Text changed:** Chapter 1's file table (`tests/cell.rs`), Chapter 2's sentences on
+  `filter_map_tabs` and on `tests/layout.rs`, Chapter 3's on `tests/runtime.rs`;
+  Chapter 16's table of lines (every twin crate recounted the way the chapter counts)
+  and "16,469 lines and 94 tests" (was 15,087 and 34). Printed listings changed, by the
+  idioms and fixes above, in Chapters 2, 4, 6–15.
+- **Tests:** `#[test]` functions went from 224 to 439 in the three workspaces, the twin's
+  from 34 to 94; `cargo test` runs 438, all passing, in 21 packages. They cover the
+  egui tools' simulations, layouts, files and translations, graph compilation and
+  runtime, gesture recognizers and view limits, shortcuts and the rebinding dialog,
+  console commands and BRP methods, the STL and OBJ loaders, schematic scripting and
+  strokes, SVG symbols and labels, selection by click and box, epidemics and floor plans,
+  the cleanroom solver (pinning the numbers Chapter 12 prints), RK4 and colormaps, sun
+  position, refraction and Horn registration, MetalFX modes and frame statistics, the
+  multi-user authority, desk and relay, roles and commands, identities, the studio's
+  console lines and options, and the workbench's actions and layouts. Chapter 6's
+  `ch06_remote_driver` has `test = true`, so its three tests run under `cargo test`.
+- **Checks:** all 71 programs captured again and compared with both baselines: every
+  count and simulated number identical; the remaining differences are timing columns,
+  frame numbers (`ch06_remote_driver`, `ch02_bevy_fluent`, which the chapter says
+  varies), log stamps, Chapter 15's real-time networking, and screenshots within the
+  baselines' variation (particles, the ray-traced views by at most 15 and 29 levels,
+  timing text in panels; `ch13_plant_materials` "close", at most 2 levels, also seen on
+  unchanged code). `cargo fmt --check` in the three workspaces; clippy per package, 12
+  warnings, all `type_complexity` and `too_many_arguments` on systems; the preview still
+  builds without a warning; `build_book.py check` (74 files) and `all` for Volume 3.
+- **For the author:** library dependencies only examples use, which Cargo reports as
+  unused (`egui_plot` in ch03, `bevy_vector_shapes` in ch08, `bevy_egui` in ch11,
+  `bevy_mod_debugdump` in ch06): moving them to dev-dependencies would change printed
+  manifests. `RealtimeCamera`'s hand-written `Default` in Chapter 14 could be derived;
+  it was kept because the listing shows the defaults.
+
 ### 21 November 2026: Volume 2's code reviewed for idiomatic Rust, and tests added
 
 The same review as Volume 1's (the entry below), asked for by the author right after it:

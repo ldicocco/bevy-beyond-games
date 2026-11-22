@@ -69,10 +69,10 @@ impl fmt::Display for CellCommand {
 impl fmt::Display for Via {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let name = match self {
-            Via::Shortcut => "shortcut",
-            Via::Console => "console",
-            Via::Remote => "remote",
-            Via::Script => "script",
+            Self::Shortcut => "shortcut",
+            Self::Console => "console",
+            Self::Remote => "remote",
+            Self::Script => "script",
         };
         f.write_str(name)
     }

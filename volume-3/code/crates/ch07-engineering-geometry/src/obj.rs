@@ -112,19 +112,15 @@ fn material_libraries(obj: &[u8]) -> Vec<String> {
 /// like an STL file's.
 fn part(model: tobj::Model, materials: &[Handle<StandardMaterial>]) -> ParsedPart {
     let mesh = model.mesh;
-    let positions: Vec<Vec3> = mesh
-        .positions
-        .chunks_exact(3)
-        .map(Vec3::from_slice)
-        .collect();
-    let indices: Vec<[u32; 3]> = mesh
-        .indices
-        .chunks_exact(3)
-        .map(|t| [t[0], t[1], t[2]])
-        .collect();
+    let vectors = |numbers: &[f32]| -> Vec<Vec3> {
+        let (triples, _) = numbers.as_chunks::<3>();
+        triples.iter().map(|&v| v.into()).collect()
+    };
+    let positions = vectors(&mesh.positions);
+    let indices: Vec<[u32; 3]> = mesh.indices.as_chunks().0.to_vec();
     let material = mesh.material_id.and_then(|id| materials.get(id).cloned());
     if !mesh.normals.is_empty() && mesh.normals.len() == mesh.positions.len() {
-        let normals = mesh.normals.chunks_exact(3).map(Vec3::from_slice).collect();
+        let normals = vectors(&mesh.normals);
         let triangles = Triangles { positions, indices };
         return ParsedPart {
             name: model.name,
@@ -169,3 +165,86 @@ fn pbr(material: &tobj::Material) -> StandardMaterial {
     }
 }
 // ANCHOR_END: pbr
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn material_libraries_are_read_in_order_and_may_contain_spaces() {
+        let obj = b"# mtllib commented.mtl\nmtllib first.mtl\no part\n\
+                    \x20 mtllib  my parts.mtl \r\nv 0 0 0\n";
+        assert_eq!(material_libraries(obj), ["first.mtl", "my parts.mtl"]);
+        assert!(material_libraries(b"o part\nv 0 0 0\n").is_empty());
+    }
+
+    /// A unit square in the XY plane, as two triangles that `tobj` indexed
+    /// with a vertex per corner of each triangle (six, of four positions).
+    fn square(normals: Vec<f32>) -> tobj::Model {
+        let corners = [
+            [0.0, 0.0],
+            [1.0, 0.0],
+            [1.0, 1.0],
+            [0.0, 0.0],
+            [1.0, 1.0],
+            [0.0, 1.0],
+        ];
+        let mesh = tobj::Mesh {
+            positions: corners.iter().flat_map(|&[x, y]| [x, y, 0.0]).collect(),
+            normals,
+            indices: (0..6).collect(),
+            material_id: Some(1),
+            ..default()
+        };
+        tobj::Model::new(mesh, "square".into())
+    }
+
+    #[test]
+    fn complete_file_normals_are_kept_as_written() {
+        let normals = [0.0, 0.0, 1.0].repeat(6);
+        let materials = [Handle::default(), Handle::default()];
+        let parsed = part(square(normals), &materials);
+        assert_eq!(parsed.name, "square");
+        // Nothing merged: the file's vertices, one normal each.
+        assert_eq!(parsed.triangles.positions.len(), 6);
+        assert_eq!(parsed.triangles.indices, [[0, 1, 2], [3, 4, 5]]);
+        assert_eq!(parsed.normals, Some(vec![Vec3::Z; 6]));
+        assert!(parsed.material.is_some());
+    }
+
+    #[test]
+    fn missing_or_partial_normals_merge_the_corners() {
+        for normals in [Vec::new(), vec![0.0, 0.0, 1.0]] {
+            // A material id past the file's materials is no material.
+            let parsed = part(square(normals), &[Handle::default()]);
+            assert_eq!(parsed.triangles.positions.len(), 4);
+            assert_eq!(parsed.triangles.indices, [[0, 1, 2], [0, 2, 3]]);
+            assert!(parsed.normals.is_none());
+            assert!(parsed.material.is_none());
+        }
+    }
+
+    #[test]
+    fn mtl_materials_read_srgb_dissolve_and_the_pbr_extension() {
+        let mut glass = tobj::Material {
+            diffuse: Some([0.2, 0.4, 0.6]),
+            dissolve: Some(0.5),
+            ..default()
+        };
+        glass.unknown_param.insert("Pr".into(), " 0.1 ".into());
+        glass
+            .unknown_param
+            .insert("Pm".into(), "not a number".into());
+        let material = pbr(&glass);
+        assert_eq!(material.base_color, Color::srgba(0.2, 0.4, 0.6, 0.5));
+        assert_eq!(material.perceptual_roughness, 0.1);
+        assert_eq!(material.metallic, 0.0);
+        assert!(matches!(material.alpha_mode, AlphaMode::Blend));
+
+        // Without Kd or d: light gray, opaque, the loader's roughness.
+        let plain = pbr(&tobj::Material::default());
+        assert_eq!(plain.base_color, Color::srgb(0.8, 0.8, 0.8));
+        assert_eq!(plain.perceptual_roughness, 0.6);
+        assert!(matches!(plain.alpha_mode, AlphaMode::Opaque));
+    }
+}

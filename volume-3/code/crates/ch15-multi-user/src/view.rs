@@ -51,7 +51,7 @@ impl Plugin for LineViewPlugin {
 const SPACING: f32 = 4.0;
 
 fn station_position(index: u8) -> Vec3 {
-    Vec3::new((index as f32 - 1.5) * SPACING, 0.6, 0.0)
+    Vec3::new((f32::from(index) - 1.5) * SPACING, 0.6, 0.0)
 }
 
 #[derive(Resource)]

@@ -27,6 +27,7 @@
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
+use std::str::FromStr;
 use std::time::Duration;
 
 use bevy::app::{ScheduleRunnerPlugin, TerminalCtrlCHandlerPlugin};
@@ -72,32 +73,24 @@ fn options() -> Result<Options, String> {
             _ => {
                 let value = it.next().ok_or_else(|| format!("{flag} needs a value"))?;
                 match flag.as_str() {
-                    "--plant" => out.plant = value.clone(),
-                    "--seed" => {
-                        out.seed = Some(
-                            value.parse().map_err(|_| format!("{flag}: {value}"))?,
-                        )
-                    }
-                    "--hours" => {
-                        out.hours =
-                            value.parse().map_err(|_| format!("{flag}: {value}"))?
-                    }
-                    "--speed" => {
-                        out.speed =
-                            value.parse().map_err(|_| format!("{flag}: {value}"))?
-                    }
-                    "--csv" => out.csv = PathBuf::from(&value),
-                    "--record-signals" => out.record = Some(PathBuf::from(&value)),
-                    "--port" => {
-                        out.port =
-                            value.parse().map_err(|_| format!("{flag}: {value}"))?
-                    }
+                    "--plant" => out.plant = value,
+                    "--seed" => out.seed = Some(parsed(&flag, &value)?),
+                    "--hours" => out.hours = parsed(&flag, &value)?,
+                    "--speed" => out.speed = parsed(&flag, &value)?,
+                    "--csv" => out.csv = PathBuf::from(value),
+                    "--record-signals" => out.record = Some(PathBuf::from(value)),
+                    "--port" => out.port = parsed(&flag, &value)?,
                     _ => return Err(format!("unknown option {flag}")),
                 }
             }
         }
     }
     Ok(out)
+}
+
+/// An option's value, or an error that names the option and the value.
+fn parsed<T: FromStr>(flag: &str, value: &str) -> Result<T, String> {
+    value.parse().map_err(|_| format!("{flag}: {value}"))
 }
 
 fn main() -> AppExit {
@@ -237,9 +230,8 @@ fn clock(seconds: f64) -> String {
 }
 
 /// The run's time now, once there is a line.
-fn now(line: &Option<Single<(&SimClock, &LineRun)>>) -> String {
-    line.as_ref()
-        .map_or_else(String::new, |l| clock(l.0.now_s - l.1.started_at_s))
+fn now(line: Option<Single<(&SimClock, &LineRun)>>) -> String {
+    line.map_or_else(String::new, |l| clock(l.0.now_s - l.1.started_at_s))
 }
 
 /// Each command the authority logged since the last frame.
@@ -267,7 +259,7 @@ fn print_join(
     line: Option<Single<(&SimClock, &LineRun)>>,
 ) {
     if let Ok(who) = users.get(add.entity) {
-        println!("{} {} joined as {:?}", now(&line), who.name, who.role);
+        println!("{} {} joined as {:?}", now(line), who.name, who.role);
     }
 }
 
@@ -277,7 +269,7 @@ fn print_leave(
     line: Option<Single<(&SimClock, &LineRun)>>,
 ) {
     if let Ok(who) = users.get(remove.entity) {
-        println!("{} {} left", now(&line), who.name);
+        println!("{} {} left", now(line), who.name);
     }
 }
 // ANCHOR_END: serve

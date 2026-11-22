@@ -120,7 +120,7 @@ pub fn make_ready_for_rays(mesh: &mut Mesh) -> Vec<&'static str> {
         }
     }
     if let Some(Indices::U16(short)) = mesh.indices() {
-        let long = short.iter().map(|&i| i as u32).collect();
+        let long = short.iter().map(|&i| u32::from(i)).collect();
         mesh.insert_indices(Indices::U32(long));
         changed.push("u32 indices");
     }

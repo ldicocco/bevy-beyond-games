@@ -6,8 +6,8 @@
 //! datagrams unchanged in both directions.
 
 use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
@@ -41,8 +41,8 @@ impl Traffic {
         self.up_bytes + self.up_packets * HEADER_BYTES
     }
 
-    pub fn since(&self, earlier: &Traffic) -> Traffic {
-        Traffic {
+    pub fn since(&self, earlier: &Self) -> Self {
+        Self {
             up_bytes: self.up_bytes - earlier.up_bytes,
             up_packets: self.up_packets - earlier.up_packets,
             down_bytes: self.down_bytes - earlier.down_bytes,
@@ -60,7 +60,7 @@ pub struct Relay {
 impl Relay {
     /// Listens on a free port of localhost and forwards to `server`. One
     /// relay serves one client.
-    pub fn start(server: SocketAddr) -> std::io::Result<Relay> {
+    pub fn start(server: SocketAddr) -> std::io::Result<Self> {
         let front = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))?;
         let back = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))?;
         back.connect(server)?;
@@ -70,7 +70,7 @@ impl Relay {
         let addr = front.local_addr()?;
         let counters = Arc::new(Counters::default());
         let stop = Arc::new(AtomicBool::new(false));
-        let client: Arc<std::sync::Mutex<Option<SocketAddr>>> = Arc::default();
+        let client: Arc<Mutex<Option<SocketAddr>>> = Arc::default();
 
         // Client to server.
         {
@@ -105,7 +105,7 @@ impl Relay {
                 }
             });
         }
-        Ok(Relay {
+        Ok(Self {
             addr,
             counters,
             stop,
@@ -126,5 +126,41 @@ impl Relay {
 impl Drop for Relay {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_relay_forwards_and_counts_both_ways() {
+        let server = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let client = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        for socket in [&server, &client] {
+            socket
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+        }
+        let relay = Relay::start(server.local_addr().unwrap()).unwrap();
+        let mut buffer = [0u8; 64];
+
+        // The relay counts a datagram before it forwards it, so once it has
+        // arrived, the counters show it.
+        client.send_to(b"hello", relay.addr).unwrap();
+        let (len, from) = server.recv_from(&mut buffer).unwrap();
+        assert_eq!(&buffer[..len], b"hello");
+        let before = relay.traffic();
+        server.send_to(b"welcome back", from).unwrap();
+        let (len, _) = client.recv_from(&mut buffer).unwrap();
+        assert_eq!(&buffer[..len], b"welcome back");
+
+        let traffic = relay.traffic();
+        assert_eq!((traffic.up_bytes, traffic.up_packets), (5, 1));
+        assert_eq!((traffic.down_bytes, traffic.down_packets), (12, 1));
+        assert_eq!(traffic.up_wire(), 5 + HEADER_BYTES);
+        assert_eq!(traffic.down_wire(), 12 + HEADER_BYTES);
+        let since = traffic.since(&before);
+        assert_eq!((since.up_packets, since.down_packets), (0, 1));
     }
 }

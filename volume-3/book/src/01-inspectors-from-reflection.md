@@ -767,6 +767,7 @@ The crate `code/crates/ch01-inspectors/` has a library, four programs and the te
 | `examples/ch01_change_ticks.rs` | the panel driven by `egui_kittest`, changes logged |
 | `examples/ch01_inspector_cost.rs` | the cost of a pass, by world size and list length |
 | `tests/inspector.rs` | ten tests of the behavior this chapter describes |
+| `tests/cell.rs` | the simulation without the inspector: parts, heating, writes, pausing |
 
 The library's modules that need the inspector exist only with the `inspector` feature.
 `ch01_world_inspector`, the developer's view, adds only `DevInspectorPlugin` to the

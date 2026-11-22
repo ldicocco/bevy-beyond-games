@@ -318,3 +318,132 @@ fn load_view_config(
         commands.insert_resource(TwinView(asset_server.load(path.0.clone())));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::looks::Quality;
+
+    const LINE_1: &str = include_str!("../assets/views/line1.view.toml");
+
+    #[test]
+    fn line_1_names_a_model_and_its_light_for_every_station() {
+        let config: ViewConfig = toml::from_str(LINE_1).unwrap();
+        assert_eq!(config.stations.len(), 5);
+        for (station, kind) in &config.stations {
+            assert!(config.models.contains_key(kind), "{station}");
+        }
+        for (kind, entry) in &config.models {
+            if let Some(material) = &entry.material {
+                assert!(config.materials.contains_key(material), "{kind}");
+            }
+        }
+        assert_eq!(config.symbols.len(), config.models.len());
+        // The file spells out the default light: Munich, midsummer morning.
+        assert_eq!(config.lighting, Lighting::default());
+        assert_eq!(
+            Quality::parse(&config.lighting.quality),
+            Some(Quality::Medium)
+        );
+
+        let stainless = config.materials["stainless"].material().unwrap();
+        let steel = Color::from(Srgba::hex("B4B8BC").unwrap());
+        assert_eq!(stainless.base_color, steel);
+        assert_eq!(stainless.perceptual_roughness, 0.3);
+        assert_eq!(stainless.metallic, 1.0);
+    }
+
+    #[test]
+    fn omitted_settings_take_their_defaults_and_typos_are_refused() {
+        let config: ViewConfig = toml::from_str(
+            r##"
+            [materials]
+            paint = { color = "#C9CCC4" }
+
+            [flows.mill]
+            kind = "coolant"
+            at = [0.0, 0.0, 1.0]
+            scale = { signal = "spindle_speed", full = 100.0 }
+
+            [lighting]
+            quality = "high"
+            "##,
+        )
+        .unwrap();
+        let paint = &config.materials["paint"];
+        assert_eq!((paint.roughness, paint.metallic), (0.5, 0.0));
+        let mill = &config.flows["mill"];
+        assert_eq!(mill.active, "busy");
+        assert_eq!(mill.scale.as_ref().unwrap().zero, 0.0);
+        assert_eq!(config.lighting.quality, "high");
+        assert_eq!(config.lighting.time, Lighting::default().time);
+
+        for typo in [
+            "[models]\nsaw = { file = \"saw.stl\", colour = \"red\" }",
+            "[lightning]\nquality = \"low\"",
+            "[flows.mill]\nkind = \"smoke\"\nat = [0.0, 0.0, 0.0]",
+        ] {
+            assert!(toml::from_str::<ViewConfig>(typo).is_err(), "{typo}");
+        }
+        let grey = MaterialEntry {
+            color: "#C9CCZZ".into(),
+            roughness: 0.5,
+            metallic: 0.0,
+        };
+        assert!(grey.material().unwrap_err().starts_with("#C9CCZZ: "));
+    }
+
+    #[test]
+    fn a_station_finds_its_model_material_flow_and_symbol_by_its_type() {
+        let config: ViewConfig = toml::from_str(LINE_1).unwrap();
+        let mut models = Assets::<CadModel>::default();
+        let mut materials = Assets::<StandardMaterial>::default();
+        let model = |models: &mut Assets<CadModel>| {
+            models.add(CadModel {
+                parts: Vec::new(),
+                settings: default(),
+                min: Vec3::ZERO,
+                max: Vec3::ONE,
+            })
+        };
+        let view = TwinViewConfig {
+            models: config
+                .models
+                .keys()
+                .map(|kind| (kind.clone(), model(&mut models)))
+                .collect(),
+            materials: config
+                .materials
+                .keys()
+                .map(|name| (name.clone(), materials.add(StandardMaterial::default())))
+                .collect(),
+            symbols: config
+                .symbols
+                .iter()
+                .map(|(kind, file)| (kind.clone(), AssetPath::from(file.clone())))
+                .collect(),
+            config,
+        };
+        assert_eq!(view.model_of("Drill"), view.models.get("drill"));
+        assert!(view.model_of("Drill") != view.model_of("Mill"));
+        assert_eq!(view.material_of("Saw"), view.materials.get("paint"));
+        assert_eq!(view.material_of("Wash"), view.materials.get("stainless"));
+        // The Mill's model brings its own materials.
+        assert_eq!(view.material_of("Mill"), None);
+        assert_eq!(
+            view.flow_of("Mill").map(|f| f.kind),
+            Some(FlowKind::Coolant)
+        );
+        assert_eq!(view.flow_of("Wash").map(|f| f.kind), Some(FlowKind::Vapor));
+        assert!(view.flow_of("Saw").is_none());
+        assert_eq!(view.symbol_of("Inspect"), view.symbols.get("inspect"));
+        for lookup in [
+            view.model_of("Press").is_some(),
+            view.material_of("Press").is_some(),
+            view.flow_of("Press").is_some(),
+            view.symbol_of("Press").is_some(),
+        ] {
+            assert!(!lookup);
+        }
+    }
+}

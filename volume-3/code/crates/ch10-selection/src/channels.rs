@@ -102,10 +102,15 @@ fn configure_groups(app: &mut App) {
 }
 // ANCHOR_END: groups
 
+/// The selection box, and the selection's outline.
 pub const SELECTION: Color = Color::srgb(0.20, 0.55, 1.0);
+/// The selection box of a machine that is also hovered.
 pub const SELECTION_HOVERED: Color = Color::srgb(0.55, 0.78, 1.0);
+/// The hover box, and the hover outline.
 pub const HOVER: Color = Color::srgb(0.92, 0.94, 0.97);
+/// An active alarm's marker, and its outline.
 pub const ALARM: Color = Color::srgb(0.95, 0.15, 0.12);
+/// An acknowledged alarm's marker.
 pub const ACKNOWLEDGED: Color = Color::srgb(0.96, 0.62, 0.10);
 
 // ANCHOR: status_color
@@ -263,6 +268,8 @@ fn draw_alarm_markers(
 }
 // ANCHOR_END: draw_markers
 
+/// Status colors, the tint, the boxes and the alarm markers, all drawn
+/// from `Highlight` after the derivation.
 pub struct ChannelsPlugin;
 
 impl Plugin for ChannelsPlugin {
@@ -278,5 +285,91 @@ impl Plugin for ChannelsPlugin {
             )
                 .in_set(HighlightSystems),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::highlight::Alarm;
+
+    fn materials_with(
+        count: usize,
+    ) -> (Assets<StandardMaterial>, Vec<Handle<StandardMaterial>>) {
+        let mut materials = Assets::<StandardMaterial>::default();
+        let handles = (0..count)
+            .map(|_| materials.add(StandardMaterial::default()))
+            .collect();
+        (materials, handles)
+    }
+
+    fn material(world: &World, handle: &Handle<StandardMaterial>) -> StandardMaterial {
+        world
+            .resource::<Assets<StandardMaterial>>()
+            .get(handle)
+            .unwrap()
+            .clone()
+    }
+
+    #[test]
+    fn status_colors_follow_changes_of_status() {
+        let mut world = World::new();
+        let (materials, handles) = materials_with(2);
+        world.insert_resource(materials);
+        let down = world
+            .spawn((Status::Down, MachineMaterial(handles[0].clone())))
+            .id();
+        world.spawn((Status::Idle, MachineMaterial(handles[1].clone())));
+        let apply = world.register_system(apply_status_colors);
+        world.run_system(apply).unwrap();
+        assert_eq!(
+            material(&world, &handles[0]).base_color,
+            status_color(Status::Down)
+        );
+        assert_eq!(
+            material(&world, &handles[1]).base_color,
+            status_color(Status::Idle)
+        );
+
+        // No change of status, no write: a color set elsewhere stays.
+        let mut materials = world.resource_mut::<Assets<StandardMaterial>>();
+        materials.get_mut(&handles[0]).unwrap().base_color = Color::WHITE;
+        world.run_system(apply).unwrap();
+        assert_eq!(material(&world, &handles[0]).base_color, Color::WHITE);
+        world.entity_mut(down).insert(Status::Running);
+        world.run_system(apply).unwrap();
+        let running = status_color(Status::Running);
+        assert_eq!(material(&world, &handles[0]).base_color, running);
+    }
+
+    #[test]
+    fn the_tint_shows_the_strongest_state_in_the_tint_style_only() {
+        let mut world = World::new();
+        let (materials, handles) = materials_with(1);
+        world.insert_resource(materials);
+        world.insert_resource(HoverStyle::Tint);
+        let machine = world
+            .spawn((
+                Highlight::of(true, true, None),
+                MachineMaterial(handles[0].clone()),
+            ))
+            .id();
+        let tint = world.register_system(apply_tint);
+        let emissive = |world: &mut World| {
+            world.run_system(tint).unwrap();
+            material(world, &handles[0]).emissive
+        };
+        assert_eq!(emissive(&mut world), LinearRgba::rgb(0.0, 0.05, 0.16));
+        let alarm = Alarm {
+            text: "spindle overload".into(),
+            acknowledged: false,
+        };
+        world
+            .entity_mut(machine)
+            .insert(Highlight::of(true, true, Some(&alarm)));
+        assert_eq!(emissive(&mut world), LinearRgba::rgb(0.25, 0.0, 0.0));
+        // Another style takes the tint away, though the highlight is the same.
+        world.insert_resource(HoverStyle::Frame);
+        assert_eq!(emissive(&mut world), LinearRgba::BLACK);
     }
 }

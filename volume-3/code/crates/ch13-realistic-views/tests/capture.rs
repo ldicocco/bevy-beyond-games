@@ -4,9 +4,10 @@
 use bevy::prelude::*;
 use bevy_gaussian_splatting::Gaussian3d;
 use ch13_realistic_views::capture::{
-    capture_frame, crop, inside_conveyor, inside_hall, inside_station, picked_targets,
-    stand_in_hall, transform_gaussians,
+    Rng, capture_frame, crop, inside_conveyor, inside_hall, inside_station,
+    picked_targets, stand_in_hall, transform_gaussians,
 };
+use ch13_realistic_views::hall::LINE1;
 use ch13_realistic_views::register::register;
 
 fn position(g: &Gaussian3d) -> Vec3 {
@@ -81,4 +82,54 @@ fn sizes_of_a_hall_sized_cloud() {
     assert_eq!(std::mem::size_of::<Gaussian3d>(), 240);
     let count = stand_in_hall(0.06, 1).len();
     assert!((850_000..1_000_000).contains(&count), "{count} Gaussians");
+}
+
+#[test]
+fn the_random_numbers_are_seeded_and_well_spread() {
+    let uniform = |seed| {
+        let mut rng = Rng::new(seed);
+        (0..1000).map(|_| rng.uniform()).collect::<Vec<_>>()
+    };
+    assert_eq!(uniform(1), uniform(1));
+    assert_ne!(uniform(1), uniform(2));
+    assert!(uniform(3).iter().all(|u| (0.0..1.0).contains(u)));
+
+    let mut rng = Rng::new(5);
+    let draws: Vec<f64> = (0..20_000).map(|_| rng.normal()).collect();
+    let n = draws.len() as f64;
+    let mean = draws.iter().sum::<f64>() / n;
+    let variance = draws.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n;
+    assert!(mean.abs() < 0.03, "mean {mean}");
+    assert!((variance - 1.0).abs() < 0.05, "variance {variance}");
+}
+
+#[test]
+fn the_stand_in_is_the_same_for_the_same_seed() {
+    let positions = |seed| {
+        stand_in_hall(0.5, seed)
+            .iter()
+            .map(position)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(positions(1), positions(1));
+    assert_ne!(positions(1), positions(2));
+}
+
+#[test]
+fn the_regions_cleaning_and_cropping_ask_about() {
+    // The hall's far corner is inside; a step beyond the east wall only with
+    // a margin; below the floor, not at all.
+    assert!(inside_hall(Vec3::new(22.0, 8.0, 12.0), 0.0));
+    let beyond = Vec3::new(22.1, 4.0, 0.0);
+    assert!(!inside_hall(beyond, 0.0) && inside_hall(beyond, 0.3));
+    assert!(!inside_hall(Vec3::new(0.0, -0.1, 0.0), 0.0));
+    // Every station's middle is a station's; between the Mill and the Drill,
+    // the belt is the conveyor's, and a meter beside it is neither.
+    for station in &LINE1 {
+        assert!(inside_station(Vec3::new(station.x, 1.0, 0.0), 0.0));
+    }
+    let belt = Vec3::new(-3.5, 0.83, 0.0);
+    assert!(inside_conveyor(belt, 0.0) && !inside_station(belt, 0.0));
+    let aisle = Vec3::new(-3.5, 0.83, 1.0);
+    assert!(!inside_conveyor(aisle, 0.0) && !inside_station(aisle, 0.0));
 }

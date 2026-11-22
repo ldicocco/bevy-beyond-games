@@ -79,3 +79,40 @@ fn pseudo_localization_accents_and_lengthens() {
     assert!(text.starts_with("Fílé"), "{text}");
     assert!(text.chars().count() > "File".len());
 }
+
+/// The ids of the messages in a translation file.
+fn message_ids(ftl: &str) -> std::collections::BTreeSet<&str> {
+    ftl.lines()
+        .filter(|line| line.starts_with(|c: char| c.is_ascii_lowercase()))
+        .filter_map(|line| line.split_once('='))
+        .map(|(id, _)| id.trim())
+        .collect()
+}
+
+#[test]
+fn the_german_file_translates_every_english_message() {
+    let english = message_ids(include_str!("../assets/i18n/en/workbench.ftl"));
+    let german = message_ids(include_str!("../assets/i18n/de/workbench.ftl"));
+    let missing: Vec<_> = english.difference(&german).collect();
+    assert!(missing.is_empty(), "missing in German: {missing:?}");
+}
+
+#[test]
+fn every_text_of_the_docking_crate_has_a_message() {
+    for language in ["en", "de"] {
+        // A missing message would show as its id, `<dock-...>`.
+        let texts = Localization::new(language, &german()).dock_translations();
+        let texts = format!("{texts:?}");
+        assert!(!texts.contains("<dock-"), "{language}: {texts}");
+    }
+}
+
+#[test]
+fn numbers_from_plain_data_still_pick_the_plural() {
+    use ch02_workbench::cell::Arg;
+    let l = Localization::new("en", &german());
+    let one = l.args(&[("count", Arg::Number(1.0))]);
+    let three = l.args(&[("count", Arg::Number(3.0))]);
+    assert_eq!(l.text_with("status-blocked", &one), "One station waiting");
+    assert_eq!(l.text_with("status-blocked", &three), "3 stations waiting");
+}

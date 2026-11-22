@@ -8,7 +8,7 @@ use bevy_hanabi::{
 };
 use ch12_flow_particles::cylinder::CylinderFlow;
 use ch12_flow_particles::field::{
-    Cpu, cylinder_velocity, cylinder_velocity_cpu, midpoint_velocity,
+    Cpu, cylinder_velocity, cylinder_velocity_cpu, midpoint_velocity, rk4_step,
 };
 
 // ANCHOR: interpreter
@@ -185,4 +185,41 @@ fn particles_near_the_axis_need_longer_than_any_lifetime() {
         ..flow
     };
     assert!((fast.lifetime(0.01) - flow.lifetime(0.01) / 2.0).abs() < 0.01);
+}
+
+#[test]
+fn rk4_keeps_a_particle_on_its_circle_where_euler_spirals_out() {
+    // A rigid rotation, once around in 1,000 steps: every pathline is a
+    // circle about the origin.
+    let rotation = |p: Vec2| p.perp();
+    let steps = 1000;
+    let dt = std::f32::consts::TAU / steps as f32;
+    let start = Vec2::new(1.0, 0.0);
+    let (mut rk4, mut euler) = (start, start);
+    for _ in 0..steps {
+        rk4 = rk4_step(rotation, rk4, dt);
+        euler += dt * rotation(euler);
+    }
+    assert!((rk4 - start).length() < 1e-4, "RK4 ends at {rk4}");
+    // Each Euler step grows the radius by sqrt(1 + dt^2): 2 % in a turn.
+    assert!(
+        (euler.length() - 1.02).abs() < 0.001,
+        "Euler ends at {euler}"
+    );
+}
+
+#[test]
+fn the_spawn_rate_keeps_the_seeding_density() {
+    // Far from the pipe, the air crosses the panel at U in 2 h / U seconds;
+    // what the inlet releases in that time fills the panel's (2 h)^2.
+    for free_stream in [0.2, 1.0, 2.0] {
+        let flow = CylinderFlow {
+            free_stream,
+            ..CylinderFlow::default()
+        };
+        let side = 2.0 * flow.half_width;
+        let in_panel = flow.spawn_rate() * side / flow.free_stream;
+        let wanted = flow.particles_per_m2 * side * side;
+        assert!((in_panel - wanted).abs() < 1e-6 * wanted, "{in_panel}");
+    }
 }

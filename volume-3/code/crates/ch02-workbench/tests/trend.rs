@@ -62,3 +62,40 @@ fn samples_out_of_order_are_dropped_and_the_oldest_go_first() {
     assert_eq!(trend.len(), 3);
     assert_eq!(trend.span(), Some((2.0, 4.0)));
 }
+
+#[test]
+fn the_envelope_runs_forward_in_time_and_keeps_the_extremes() {
+    let trend = day_with_spike();
+    let points = trend.envelope(10_000.0, 60_000.0, 300);
+    assert!(points.windows(2).all(|pair| pair[0][0] < pair[1][0]));
+    // It starts and ends one sample beyond the range, so the line reaches
+    // the plot's edges.
+    assert_eq!(points.first().unwrap()[0], 9_999.0);
+    assert_eq!(points.last().unwrap()[0], 60_001.0);
+    let low = points.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min);
+    let high = points
+        .iter()
+        .map(|p| p[1])
+        .fold(f64::NEG_INFINITY, f64::max);
+    let lowest = (9_999..=60_001)
+        .filter(|i| !(50_000..50_002).contains(i))
+        .map(|i| 2.0 + (i as f64 * 0.37).sin() * 0.1)
+        .fold(f64::INFINITY, f64::min);
+    assert_eq!(low, lowest);
+    assert_eq!(high, 9.0);
+}
+
+#[test]
+fn an_empty_trend_or_range_has_no_envelope() {
+    let empty = Trend::with_capacity(10);
+    assert!(empty.is_empty());
+    assert_eq!(empty.span(), None);
+    assert!(empty.envelope(0.0, 10.0, 100).is_empty());
+    // Zero columns are taken as one: at most two points, plus the ends.
+    let trend = day_with_spike();
+    assert!(trend.envelope(0.0, 86_400.0, 0).len() <= 4);
+    assert_eq!(
+        trend.last(),
+        Some([86_399.0, 2.0 + (86_399.0f64 * 0.37).sin() * 0.1])
+    );
+}

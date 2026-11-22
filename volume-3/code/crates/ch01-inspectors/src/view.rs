@@ -17,6 +17,7 @@ use crate::cell::{
 #[derive(Resource, Default)]
 pub struct Selected(pub Option<Entity>);
 
+/// The 3D view of the cell, with selection by click.
 pub struct CellViewPlugin;
 
 impl Plugin for CellViewPlugin {
@@ -125,6 +126,7 @@ fn deselect_on_escape(keys: Res<ButtonInput<KeyCode>>, mut selected: ResMut<Sele
     }
 }
 
+/// The color of a machine in each state, in the scene and on the state badge.
 pub fn state_color(state: MachineState) -> Color {
     match state {
         MachineState::Running => Color::srgb(0.20, 0.66, 0.33),

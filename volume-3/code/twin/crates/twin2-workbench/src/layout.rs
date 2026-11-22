@@ -107,7 +107,7 @@ pub fn from_ron(text: &str) -> Result<Restored, String> {
     });
     let has_main = matches!(
         dock.get_surface(SurfaceIndex::main()),
-        Some(Surface::Main(tree)) if !tree.is_empty()
+        Some(Surface::Main(tree)) if tree.num_tabs() > 0
     );
     if !has_main {
         dock = DockState::new(vec![View::Scene]);

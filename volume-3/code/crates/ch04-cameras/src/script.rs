@@ -109,3 +109,40 @@ pub fn play_touch_script(
     }
 }
 // ANCHOR_END: play
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_drag_goes_down_slides_in_equal_steps_and_lifts_the_frame_after() {
+        let (from, to) = (Vec2::new(0.0, 0.0), Vec2::new(40.0, 20.0));
+        let script = TouchScript::default().drag(2, 4, 7, from, to);
+        let messages: Vec<(u32, TouchPhase, Vec2)> = script
+            .touches
+            .iter()
+            .map(|t| (t.frame, t.phase, t.position))
+            .collect();
+        assert_eq!(
+            messages,
+            [
+                (2, TouchPhase::Started, from),
+                (3, TouchPhase::Moved, Vec2::new(10.0, 5.0)),
+                (4, TouchPhase::Moved, Vec2::new(20.0, 10.0)),
+                (5, TouchPhase::Moved, Vec2::new(30.0, 15.0)),
+                (6, TouchPhase::Moved, to),
+                (7, TouchPhase::Ended, to),
+            ]
+        );
+        assert!(script.touches.iter().all(|t| t.id == 7));
+        assert_eq!(script.len(), 8);
+        assert!(!script.is_empty() && !script.is_finished());
+    }
+
+    #[test]
+    fn an_empty_script_is_finished_from_the_start() {
+        let script = TouchScript::default();
+        assert_eq!(script.len(), 0);
+        assert!(script.is_empty() && script.is_finished());
+    }
+}

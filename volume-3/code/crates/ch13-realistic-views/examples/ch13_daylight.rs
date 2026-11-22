@@ -287,9 +287,10 @@ fn write_sheet(day: &Day) {
 
 /// The average of the three color channels over all pixels.
 fn mean_brightness(rgba: &[u8]) -> f64 {
-    let sum: u64 = rgba
-        .chunks(4)
-        .map(|p| p[0] as u64 + p[1] as u64 + p[2] as u64)
+    let (pixels, _) = rgba.as_chunks::<4>();
+    let sum: u64 = pixels
+        .iter()
+        .map(|[r, g, b, _]| u64::from(*r) + u64::from(*g) + u64::from(*b))
         .sum();
     sum as f64 / (rgba.len() / 4 * 3) as f64
 }

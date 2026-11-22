@@ -105,7 +105,7 @@ fn twin_status(In(_params): In<Option<Value>>, world: &mut World) -> BrpResult {
     else {
         return Ok(json!({ "ready": false }));
     };
-    let status = json!({
+    let mut status = json!({
         "ready": true,
         "run": line_run.number,
         "time_h": (clock.now_s - line_run.started_at_s) / 3600.0,
@@ -142,7 +142,6 @@ fn twin_status(In(_params): In<Option<Value>>, world: &mut World) -> BrpResult {
             })
         })
         .collect();
-    let mut status = status;
     status["stations"] = Value::Array(rows);
     Ok(status)
 }
@@ -210,3 +209,90 @@ fn refuse(In(_params): In<Option<Value>>) -> BrpResult {
     })
 }
 // ANCHOR_END: read_only
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{batch_app, run_batch};
+
+    /// A batch twin half an hour in, whose local user is an engineer with
+    /// control.
+    fn twin() -> App {
+        let mut app = batch_app("line1", Some(7), true);
+        run_batch(&mut app, 0.5).expect("the plant loads");
+        app
+    }
+
+    fn command(world: &mut World, line: &str) -> BrpResult {
+        let params = Some(json!({ "line": line }));
+        world.run_system_cached_with(twin_command, params).unwrap()
+    }
+
+    #[test]
+    fn a_command_line_is_carried_out_and_answered() {
+        let mut app = twin();
+        let world = app.world_mut();
+        assert_eq!(
+            command(world, "pause").unwrap(),
+            json!({ "applied": "pause" })
+        );
+        assert_eq!(*line_state::<RunState>(world), RunState::Paused);
+        let refused = |result: BrpResult| {
+            let error = result.unwrap_err();
+            assert_eq!(error.code, error_codes::INVALID_PARAMS);
+            error.message
+        };
+        assert_eq!(
+            refused(command(world, "speed 5000")),
+            "speed 5000 is outside 0.1 to 1200"
+        );
+        assert_eq!(
+            refused(command(world, "ack Lathe")),
+            "no station named `Lathe`"
+        );
+        assert!(refused(command(world, "explode")).starts_with("unknown command"));
+        // The authority logged the two it checked.
+        assert_eq!(world.resource::<CommandLog>().0.len(), 2);
+    }
+
+    #[test]
+    fn the_status_holds_the_line_and_its_stations() {
+        let mut app = twin();
+        let world = app.world_mut();
+        let status = world.run_system_cached_with(twin_status, None).unwrap();
+        let status = status.unwrap();
+        assert_eq!(status["ready"], json!(true));
+        assert_eq!(status["running"], json!(true));
+        assert_eq!(status["control"], json!("batch"));
+        let names: Vec<&str> = status["stations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|station| station["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(names, ["Saw", "Mill", "Drill", "Wash", "Inspect"]);
+    }
+
+    #[test]
+    fn a_read_only_server_refuses_what_changes_the_twin() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, RemotePlugin::default()));
+        app.finish();
+        let world = app.world_mut();
+        // The system a method runs, by its id.
+        let system = |world: &World, name: &str| {
+            let methods = world.resource::<RemoteMethods>();
+            format!("{:?}", methods.get(name).expect("a method"))
+        };
+        let (query, insert) = (
+            system(world, "world.query"),
+            system(world, "world.insert_components"),
+        );
+        read_only(world);
+        // Reading stays as it was; every change goes to the one refusal.
+        assert_eq!(system(world, "world.query"), query);
+        let refused = system(world, "world.insert_components");
+        assert_ne!(refused, insert);
+        assert_eq!(system(world, "world.despawn_entity"), refused);
+    }
+}

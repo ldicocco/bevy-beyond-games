@@ -47,6 +47,7 @@ pub fn machine_bounds(
 }
 // ANCHOR_END: union
 
+/// The eight corners of the box from `min` to `max`.
 pub fn corners(min: Vec3, max: Vec3) -> [Vec3; 8] {
     [
         Vec3::new(min.x, min.y, min.z),

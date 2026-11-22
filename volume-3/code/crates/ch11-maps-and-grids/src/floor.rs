@@ -48,46 +48,47 @@ pub enum Zone {
 // ANCHOR_END: zone
 
 impl Zone {
-    fn from_char(c: char) -> Option<Zone> {
+    fn from_char(c: char) -> Option<Self> {
         Some(match c {
-            '#' => Zone::Wall,
-            '.' => Zone::Aisle,
-            'D' => Zone::Receiving,
-            'R' => Zone::Rack,
-            'P' => Zone::Picking,
-            'S' => Zone::Shipping,
-            'C' => Zone::Charging,
-            'X' => Zone::Restricted,
-            'O' => Zone::Office,
+            '#' => Self::Wall,
+            '.' => Self::Aisle,
+            'D' => Self::Receiving,
+            'R' => Self::Rack,
+            'P' => Self::Picking,
+            'S' => Self::Shipping,
+            'C' => Self::Charging,
+            'X' => Self::Restricted,
+            'O' => Self::Office,
             _ => return None,
         })
     }
 
+    /// The zone's name, for labels and the panel.
     pub fn name(self) -> &'static str {
         match self {
-            Zone::Wall => "wall",
-            Zone::Aisle => "aisle",
-            Zone::Receiving => "receiving dock",
-            Zone::Rack => "rack location",
-            Zone::Picking => "picking",
-            Zone::Shipping => "shipping",
-            Zone::Charging => "AGV charging",
-            Zone::Restricted => "hazardous goods",
-            Zone::Office => "office",
+            Self::Wall => "wall",
+            Self::Aisle => "aisle",
+            Self::Receiving => "receiving dock",
+            Self::Rack => "rack location",
+            Self::Picking => "picking",
+            Self::Shipping => "shipping",
+            Self::Charging => "AGV charging",
+            Self::Restricted => "hazardous goods",
+            Self::Office => "office",
         }
     }
 
     /// Who may enter.
     pub fn access(self) -> &'static str {
         match self {
-            Zone::Wall => "-",
-            Zone::Aisle => "forklifts, AGVs, pedestrians",
-            Zone::Receiving | Zone::Shipping => "forklifts, pedestrians",
-            Zone::Rack => "forklifts (storage only)",
-            Zone::Picking => "pedestrians; AGVs deliver",
-            Zone::Charging => "AGVs only",
-            Zone::Restricted => "trained staff only",
-            Zone::Office => "pedestrians",
+            Self::Wall => "-",
+            Self::Aisle => "forklifts, AGVs, pedestrians",
+            Self::Receiving | Self::Shipping => "forklifts, pedestrians",
+            Self::Rack => "forklifts (storage only)",
+            Self::Picking => "pedestrians; AGVs deliver",
+            Self::Charging => "AGVs only",
+            Self::Restricted => "trained staff only",
+            Self::Office => "pedestrians",
         }
     }
 }
@@ -122,7 +123,7 @@ impl FloorPlan {
     /// Parse `LAYOUT`. Rows of rack locations get letters from the top (A, B,
     /// ...), and their locations numbers from the left (A01, A02, ...). The
     /// stock is random, from `seed`.
-    pub fn parse(layout: &[&str], seed: u64) -> FloorPlan {
+    pub fn parse(layout: &[&str], seed: u64) -> Self {
         let mut rng = ChaCha8Rng::seed_from_u64(seed);
         let height = layout.len() as u32;
         let width = layout
@@ -160,7 +161,7 @@ impl FloorPlan {
                 rack_rows += 1;
             }
         }
-        FloorPlan {
+        Self {
             width,
             height,
             cells,

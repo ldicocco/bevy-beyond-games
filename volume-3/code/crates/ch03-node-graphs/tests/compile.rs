@@ -212,3 +212,74 @@ fn a_failed_apply_leaves_the_running_graph_alone() {
     assert!(running.apply(&graph).is_err());
     assert_eq!(running.len(), 9);
 }
+
+#[test]
+fn every_input_reads_the_slot_of_the_output_wired_to_it() {
+    let program = compile(&load("lab.ron")).unwrap();
+    let step = |node: NodeId| program.steps.iter().find(|s| s.node == node).unwrap();
+    for &(from, to) in &program.wires {
+        let slot = step(from.node).outputs[from.output];
+        assert_eq!(step(to.node).inputs[to.input], slot);
+        assert_eq!(
+            program.slot_types[slot],
+            step(to.node).kind.inputs()[to.input]
+        );
+    }
+    // One slot per output pin, and no more.
+    let outputs: usize = program.steps.iter().map(|s| s.kind.outputs().len()).sum();
+    assert_eq!(program.slot_types.len(), outputs);
+}
+
+#[test]
+fn a_flag_wired_into_a_scalar_input_is_reported_at_the_input() {
+    let errors = compile(&load("mixed_types.ron")).unwrap_err();
+    let messages: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
+    assert_eq!(
+        messages,
+        [
+            "node 5: input 0 expects a scalar, but is wired to a flag",
+            "node 6: input 0 is not connected",
+        ]
+    );
+}
+
+#[test]
+fn a_wire_from_a_pin_the_node_does_not_have_is_an_error() {
+    let mut graph = Snarl::new();
+    let probe = graph.insert_node(pos2(0.0, 0.0), sensor());
+    let plot =
+        graph.insert_node(pos2(0.0, 0.0), SignalNode::Plot { label: "p".into() });
+    // A sensor has one output, number 0.
+    graph.connect(
+        OutPinId {
+            node: probe,
+            output: 1,
+        },
+        InPinId {
+            node: plot,
+            input: 0,
+        },
+    );
+    let errors = compile(&graph).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].node, plot);
+    assert_eq!(errors[0].message, "wired to a pin that does not exist");
+}
+
+#[test]
+fn ties_in_the_order_go_to_the_lower_node_id() {
+    // Two independent chains, inserted out of order: plot 0 is fed by
+    // sensor 2, plot 3 by sensor 1.
+    let mut graph = Snarl::new();
+    let first_plot =
+        graph.insert_node(pos2(0.0, 0.0), SignalNode::Plot { label: "a".into() });
+    let first_probe = graph.insert_node(pos2(0.0, 0.0), sensor());
+    let second_probe = graph.insert_node(pos2(0.0, 0.0), sensor());
+    let second_plot =
+        graph.insert_node(pos2(0.0, 0.0), SignalNode::Plot { label: "b".into() });
+    wire(&mut graph, first_probe, second_plot);
+    wire(&mut graph, second_probe, first_plot);
+    let program = compile(&graph).unwrap();
+    let order: Vec<usize> = program.steps.iter().map(|s| s.node.0).collect();
+    assert_eq!(order, [1, 2, 0, 3]);
+}

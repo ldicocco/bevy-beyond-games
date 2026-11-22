@@ -242,10 +242,12 @@ fn report(
         println!("  materials: {}", materials.join(", "));
     }
     for part in &model.parts {
-        if let Some(collider) = part.collider.as_ref().and_then(|c| colliders.get(c)) {
+        if let Some(handle) = &part.collider
+            && let Some(collider) = colliders.get(handle)
+        {
             println!(
                 "  {}: {}, built by the loader in {:.2} ms",
-                label(asset_server, part.collider.as_ref().unwrap().id().untyped()),
+                label(asset_server, handle.id().untyped()),
                 ch07_engineering_geometry::collider::describe(&collider.0),
                 s.collider_ms
             );

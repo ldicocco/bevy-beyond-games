@@ -14,6 +14,7 @@ use bevy_egui::{EguiGlobalSettings, PrimaryEguiContext, egui};
 
 use crate::cell::{Selected, Station, StationState};
 
+/// The 3D camera that renders the cell into the scene tab.
 #[derive(Component)]
 pub struct SceneCamera;
 
@@ -68,6 +69,7 @@ impl Default for Orbit {
     }
 }
 
+/// The 3D view: the cell's bodies, their colors and the orbiting camera.
 pub struct ScenePlugin;
 
 impl Plugin for ScenePlugin {
@@ -169,6 +171,7 @@ fn add_station_bodies(
     }
 }
 
+/// The color of a station in each state, in the scene and in the table.
 pub fn state_color(state: StationState) -> Color {
     match state {
         StationState::Running => Color::srgb(0.20, 0.66, 0.33),

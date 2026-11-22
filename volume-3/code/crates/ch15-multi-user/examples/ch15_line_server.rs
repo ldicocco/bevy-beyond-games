@@ -44,11 +44,15 @@ fn main() -> Result<()> {
     script(&mut server)
 }
 
-/// The line time, for log lines.
+/// Line time as minutes and seconds, for log lines.
+fn clock_text(seconds: f64) -> String {
+    format!("{:02}:{:04.1}", (seconds / 60.0) as u32, seconds % 60.0)
+}
+
+/// The line time now.
 fn now(world: &mut World) -> String {
     let mut clock = world.query::<&SimClock>();
-    let seconds = clock.iter(world).next().map_or(0.0, |c| c.seconds);
-    format!("{:02}:{:04.1}", (seconds / 60.0) as u32, seconds % 60.0)
+    clock_text(clock.iter(world).next().map_or(0.0, |c| c.seconds))
 }
 
 fn connected(
@@ -87,11 +91,7 @@ fn print_commands(log: Res<CommandLog>, mut printed: Local<usize>) {
             Outcome::Applied => "applied".to_string(),
             Outcome::Rejected(reason) => format!("rejected: {reason}"),
         };
-        let at = format!(
-            "{:02}:{:04.1}",
-            (entry.at_s / 60.0) as u32,
-            entry.at_s % 60.0
-        );
+        let at = clock_text(entry.at_s);
         println!("{at}  {:<5} {:<28} {outcome}", entry.who, entry.what);
     }
     *printed = log.0.len();

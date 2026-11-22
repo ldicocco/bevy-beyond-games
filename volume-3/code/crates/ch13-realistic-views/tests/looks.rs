@@ -55,3 +55,43 @@ fn quality_levels_add_and_remove_effects() {
             .is_none()
     );
 }
+
+#[test]
+fn medium_adds_the_screen_space_effects_but_not_the_sun_extras() {
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins)
+        .add_systems(Update, apply_quality);
+    let sun = app
+        .world_mut()
+        .spawn((Sun, DirectionalLight::default()))
+        .id();
+    let camera = app.world_mut().spawn(Quality::Medium).id();
+    app.update();
+
+    let world = app.world();
+    let e = world.entity(camera);
+    assert!(e.contains::<TemporalAntiAliasing>());
+    assert!(e.contains::<ScreenSpaceAmbientOcclusion>());
+    assert!(e.contains::<Bloom>());
+    assert!(!e.contains::<ContactShadows>());
+    assert_eq!(world.get::<Msaa>(camera), Some(&Msaa::Off));
+    assert_eq!(
+        world.get::<ShadowFilteringMethod>(camera),
+        Some(&ShadowFilteringMethod::default())
+    );
+    let light = world.get::<DirectionalLight>(sun).unwrap();
+    assert_eq!(light.soft_shadow_size, None);
+    assert!(!light.contact_shadows_enabled);
+}
+
+#[test]
+fn quality_cycles_through_every_level() {
+    let mut quality = Quality::Low;
+    let mut seen = Vec::new();
+    for _ in Quality::ALL {
+        seen.push(quality);
+        quality = quality.next();
+    }
+    assert_eq!(seen, Quality::ALL);
+    assert_eq!(quality, Quality::Low);
+}

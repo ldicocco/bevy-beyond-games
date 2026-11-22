@@ -1230,9 +1230,9 @@ pub enum BoxMode {
 impl BoxMode {
     pub fn of_drag(start: Vec2, end: Vec2) -> Self {
         if end.x >= start.x {
-            BoxMode::Window
+            Self::Window
         } else {
-            BoxMode::Crossing
+            Self::Crossing
         }
     }
 }

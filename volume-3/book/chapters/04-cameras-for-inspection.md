@@ -950,8 +950,8 @@ pub fn distance_for_size(size: f32, fov: f32, height: f32) -> f32 {
 /// for a view of this height. Valid only for that height.
 pub fn zoom_limits(near: f32, far: f32, fov: f32, height: f32) -> ZoomLimits {
     ZoomLimits {
-        min_size_per_pixel: size_per_pixel(near, fov, height) as f64,
-        max_size_per_pixel: size_per_pixel(far, fov, height) as f64,
+        min_size_per_pixel: f64::from(size_per_pixel(near, fov, height)),
+        max_size_per_pixel: f64::from(size_per_pixel(far, fov, height)),
         zoom_through_objects: false,
     }
 }
@@ -1190,7 +1190,7 @@ pub fn set_view(
 ) {
     *transform = transform_around(focus, view);
     controller.current_motion = CurrentMotion::Stationary;
-    controller.last_anchor_depth = -view.radius as f64;
+    controller.last_anchor_depth = -f64::from(view.radius);
 }
 ```
 
@@ -1615,7 +1615,7 @@ controller:
 pub fn bench_camera() -> impl Bundle {
     let controller = PanOrbitCamera {
         // Over empty space, anchor gestures at the bearing's depth.
-        last_anchor_depth: -HOME.radius as f64,
+        last_anchor_depth: -f64::from(HOME.radius),
         ..default()
     };
     (

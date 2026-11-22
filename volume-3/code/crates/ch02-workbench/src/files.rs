@@ -12,6 +12,7 @@ use crate::cell::{Alarm, AlarmKind};
 use crate::i18n::Localization;
 use crate::trend::Trend;
 
+/// What a file is chosen for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileRequest {
     OpenRecording,
@@ -33,6 +34,7 @@ pub struct FileChosen {
 #[derive(Resource, Default)]
 struct PendingDialog(Option<(FileRequest, Task<Option<PathBuf>>)>);
 
+/// Native file dialogs: `OpenDialog` in, `FileChosen` out.
 pub struct FileDialogPlugin;
 
 impl Plugin for FileDialogPlugin {

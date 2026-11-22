@@ -27,6 +27,7 @@ pub struct DeviceClock {
     next_sample_s: f64,
 }
 
+/// A station of the cell, numbered from the left by `index`.
 #[derive(Component)]
 pub struct Station {
     pub code: &'static str,
@@ -34,6 +35,7 @@ pub struct Station {
     pub index: usize,
 }
 
+/// What a station is doing, as the cell's script decides.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum StationState {
     Running,
@@ -47,22 +49,27 @@ pub enum StationState {
 #[relationship(relationship_target = Sensors)]
 pub struct MountedOn(pub Entity);
 
+/// The sensors mounted on a station.
 #[derive(Component)]
 #[relationship_target(relationship = MountedOn)]
 pub struct Sensors(Vec<Entity>);
 
 impl Sensors {
+    /// The sensor entities, in the order they were mounted.
     pub fn iter(&self) -> impl Iterator<Item = Entity> + '_ {
         self.0.iter().copied()
     }
 }
 
+/// What a sensor measures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Quantity {
     Temperature,
     Vibration,
 }
 
+/// A sensor's identity and its alarm limit, which it trips above
+/// `high_limit` and clears below `high_limit - hysteresis`.
 #[derive(Component)]
 pub struct Sensor {
     pub tag: String,
@@ -79,6 +86,7 @@ pub struct Reading {
     pub at_s: f64,
 }
 
+/// Every sample of a sensor since a day before the start.
 #[derive(Component)]
 pub struct History(pub Trend);
 
@@ -104,10 +112,9 @@ impl Signal {
             return self.base * 0.1 + 0.02 * n.abs();
         }
         let daily = self.daily_swing * (TAU * (t / DAY_S - 0.375)).sin();
-        let ramp = match self.ramp {
-            Some((from_s, per_s)) => (t - START_S - from_s).max(0.0) * per_s,
-            None => 0.0,
-        };
+        let ramp = self.ramp.map_or(0.0, |(from_s, per_s)| {
+            (t - START_S - from_s).max(0.0) * per_s
+        });
         self.base + daily + ramp + self.noise * n
     }
 }
@@ -117,6 +124,7 @@ impl Signal {
 #[derive(Resource, Default)]
 pub struct Selected(pub Option<Entity>);
 
+/// Why an alarm was raised.
 #[derive(Clone, Debug)]
 pub enum AlarmKind {
     High { value: f64, limit: f64 },
@@ -134,6 +142,7 @@ pub struct Alarm {
     pub active: bool,
 }
 
+/// Every alarm raised since the start, oldest first.
 #[derive(Resource, Default)]
 pub struct Alarms(pub Vec<Alarm>);
 
@@ -152,15 +161,18 @@ pub struct Entry {
     pub args: Vec<(&'static str, Arg)>,
 }
 
+/// The workbench's activity, oldest first.
 #[derive(Resource, Default)]
 pub struct ActivityLog(pub Vec<Entry>);
 
 impl ActivityLog {
+    /// Adds an entry at device time `at_s`.
     pub fn add(&mut self, at_s: f64, id: &'static str, args: Vec<(&'static str, Arg)>) {
         self.0.push(Entry { at_s, id, args });
     }
 }
 
+/// The cell, its device clock, its script and its sensors.
 pub struct CellPlugin;
 
 impl Plugin for CellPlugin {

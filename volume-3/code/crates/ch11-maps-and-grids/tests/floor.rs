@@ -32,3 +32,32 @@ fn rack_locations_have_unique_codes() {
     assert_eq!(first.location.as_ref().unwrap().code, "A01");
     assert!(locations.iter().all(|l| l.pallets <= l.capacity));
 }
+
+#[test]
+fn rows_take_letters_from_the_top_and_bays_numbers_from_the_left() {
+    let plan = FloorPlan::parse(LAYOUT, 7);
+    let code = |x, y| {
+        let cell = plan.cells.iter().find(|c| c.x == x && c.y == y).unwrap();
+        cell.location.as_ref().map(|l| l.code.as_str())
+    };
+    // The first row of racks: 14 locations, a gap of aisle, then 8 more.
+    assert_eq!(code(16, 14), Some("A14"));
+    assert_eq!(code(17, 14), None);
+    assert_eq!(code(19, 14), Some("A15"));
+    assert_eq!(code(3, 13), Some("B01"));
+    // The last row, at the bottom.
+    assert_eq!(code(26, 4), Some("H22"));
+}
+
+#[test]
+fn the_stock_comes_from_the_seed() {
+    let pallets = |seed| -> Vec<u8> {
+        FloorPlan::parse(LAYOUT, seed)
+            .cells
+            .iter()
+            .filter_map(|c| c.location.as_ref().map(|l| l.pallets))
+            .collect()
+    };
+    assert_eq!(pallets(7), pallets(7));
+    assert_ne!(pallets(7), pallets(8));
+}

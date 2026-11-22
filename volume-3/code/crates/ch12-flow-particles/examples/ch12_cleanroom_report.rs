@@ -36,8 +36,10 @@ fn report(title: &str, model: &RoomModel) {
     println!("  time from an FFU's face to a return, 40 pathlines per FFU:");
     println!("  FFU  m3/h     mean   median      max   left  on machine");
     let ffus = &model.layout().ffus;
-    let transits: Vec<_> = (0..ffus.len())
-        .map(|i| ffus[i].on.then(|| model.transit(i, 40, 60.0)))
+    let transits: Vec<_> = ffus
+        .iter()
+        .enumerate()
+        .map(|(i, ffu)| ffu.on.then(|| model.transit(i, 40, 60.0)))
         .collect();
     for (i, transit) in transits.iter().enumerate() {
         let Some(t) = transit else {

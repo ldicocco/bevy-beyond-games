@@ -4,11 +4,21 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use bevy::input::ButtonInput;
+use bevy::input::keyboard::KeyCode;
+use egui_dock::DockState;
 use twin2_commands::prelude::Role;
+use twin2_workbench::actions::WorkbenchAction;
+use twin2_workbench::enhanced::KeyFocus;
 use twin2_workbench::files::scenario_name;
 use twin2_workbench::i18n::Localization;
-use twin2_workbench::layout::{default_layout, describe, from_ron, to_ron};
+use twin2_workbench::layout::{
+    add_view, default_layout, default_layout_path, describe, from_ron, save, to_ron,
+};
+use twin2_workbench::shortcuts::{Chord, Context, SHORTCUTS, Shortcuts};
+use twin2_workbench::trend::Trend;
 use twin2_workbench::view::View;
+use twin2_workbench::views::clock_text;
 
 fn views(role: Role) -> BTreeSet<String> {
     let dock = default_layout(role);
@@ -170,4 +180,241 @@ fn a_view_this_build_leaves_out_is_dropped() {
     let text = to_ron(&default_layout(Role::Engineer)).unwrap();
     let restored = from_ron(&text.replace("Signals", "Schematic")).unwrap();
     assert_eq!(restored.dropped, ["Schematic"]);
+}
+
+#[test]
+fn a_view_opens_beside_the_view_it_belongs_with() {
+    // An operator's layout has no inspector: it opens with the stations.
+    let mut dock = default_layout(Role::Operator);
+    add_view(&mut dock, View::Inspector);
+    let path = |dock: &DockState<View>, view| dock.find_tab(&view).unwrap().node_path();
+    assert_eq!(path(&dock, View::Inspector), path(&dock, View::Stations));
+    add_view(&mut dock, View::Recording);
+    assert_eq!(path(&dock, View::Recording), path(&dock, View::Trends));
+    // A view that is open stays where it is.
+    let before = describe(&dock);
+    add_view(&mut dock, View::Scene);
+    assert_eq!(describe(&dock), before);
+
+    // Into an empty layout, the view is the whole layout.
+    let mut empty = default_layout(Role::Viewer);
+    for view in View::ALL {
+        if let Some(path) = empty.find_tab(&view) {
+            empty.remove_tab(path);
+        }
+    }
+    add_view(&mut empty, View::Alarms);
+    assert_eq!(describe(&empty), ["[Alarms]"]);
+}
+
+#[test]
+fn a_view_named_twice_is_dropped_and_text_that_is_no_layout_refused() {
+    let text = to_ron(&default_layout(Role::Engineer)).unwrap();
+    let twice = from_ron(&text.replace("Inspector", "Stations")).unwrap();
+    assert_eq!(twice.dropped, ["Stations"]);
+    assert!(twice.dock.find_tab(&View::Stations).is_some());
+
+    assert!(from_ron("not a layout").is_err());
+}
+
+#[test]
+fn a_saved_layout_reads_back_and_each_role_has_its_file() {
+    let folder =
+        std::env::temp_dir().join(format!("twin2-workbench-{}", std::process::id()));
+    let path = folder.join("layouts").join("layout.ron");
+    let dock = default_layout(Role::Operator);
+    save(&dock, &path).unwrap();
+    let restored = from_ron(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(describe(&restored.dock), describe(&dock));
+
+    let app = "org.example.workbench";
+    if let Some(engineer) = default_layout_path(app, Role::Engineer) {
+        assert!(engineer.ends_with(Path::new(app).join("layout-engineer.ron")));
+        assert_ne!(default_layout_path(app, Role::Operator), Some(engineer));
+    }
+}
+
+#[test]
+fn chords_read_back_as_written() {
+    for spec in SHORTCUTS {
+        for chord in spec.defaults {
+            assert_eq!(
+                chord.to_string().parse::<Chord>(),
+                Ok(*chord),
+                "{}",
+                spec.id
+            );
+        }
+    }
+    let save_as: Chord = "Primary+Shift+KeyS".parse().unwrap();
+    assert_eq!(save_as, Chord::primary(KeyCode::KeyS).shift());
+    assert_eq!(
+        " Shift + F1 ".parse::<Chord>(),
+        Ok(Chord::key(KeyCode::F1).shift())
+    );
+    assert!("Alt+KeyS".parse::<Chord>().is_err());
+    assert!("Primary+Banana".parse::<Chord>().is_err());
+}
+
+#[test]
+fn menus_show_chords_as_the_platform_writes_them() {
+    let primary = if cfg!(target_os = "macos") {
+        "Cmd+"
+    } else {
+        "Ctrl+"
+    };
+    let shortcuts = Shortcuts::default();
+    let label = |action| shortcuts.label(action);
+    assert_eq!(
+        label(WorkbenchAction::SaveScenarioAs),
+        Some(format!("{primary}Shift+S"))
+    );
+    assert_eq!(label(WorkbenchAction::Faster).as_deref(), Some("]"));
+    // The first shortcut that runs the action: the scene's.
+    assert_eq!(label(WorkbenchAction::NextStation).as_deref(), Some("→"));
+    assert_eq!(label(WorkbenchAction::ShowShortcuts).as_deref(), Some("F1"));
+    assert_eq!(label(WorkbenchAction::Restart), None);
+    assert_eq!(Chord::key(KeyCode::Digit1).label(), "1");
+}
+
+/// No chord means two things at once: not within a context, and not in two
+/// contexts that are active together (the scene and the table never are).
+#[test]
+fn every_chord_runs_one_action_wherever_it_applies() {
+    let ids: BTreeSet<&str> = SHORTCUTS.iter().map(|s| s.id).collect();
+    assert_eq!(ids.len(), SHORTCUTS.len());
+    let exclusive = |a: Context, b: Context| {
+        matches!(
+            (a, b),
+            (Context::Scene, Context::Table) | (Context::Table, Context::Scene)
+        )
+    };
+    let chords: Vec<(Context, Chord, &str)> = SHORTCUTS
+        .iter()
+        .flat_map(|s| s.defaults.iter().map(move |c| (s.context, *c, s.id)))
+        .collect();
+    for (i, (context, chord, id)) in chords.iter().enumerate() {
+        for (other_context, other_chord, other_id) in &chords[i + 1..] {
+            if chord == other_chord && !exclusive(*context, *other_context) {
+                panic!("{chord} runs both {id} and {other_id}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_chord_is_held_only_with_exactly_its_modifiers() {
+    let primary = Chord::primary_keys()[0];
+    let mut keys = ButtonInput::<KeyCode>::default();
+    keys.press(KeyCode::KeyS);
+    assert!(Chord::key(KeyCode::KeyS).is_held(&keys));
+    assert!(!Chord::primary(KeyCode::KeyS).is_held(&keys));
+    keys.press(primary);
+    assert!(Chord::primary(KeyCode::KeyS).is_held(&keys));
+    assert!(!Chord::key(KeyCode::KeyS).is_held(&keys));
+    keys.press(KeyCode::ShiftRight);
+    assert!(Chord::primary(KeyCode::KeyS).shift().is_held(&keys));
+    assert!(!Chord::primary(KeyCode::KeyS).is_held(&keys));
+}
+
+#[test]
+fn the_focused_tab_and_typing_decide_which_keys_count() {
+    let focus = |tab, typing| KeyFocus { tab, typing };
+    let active = |focus: KeyFocus| -> Vec<Context> {
+        Context::ALL
+            .into_iter()
+            .filter(|c| focus.is_active(*c))
+            .collect()
+    };
+    use Context::{Operator, Scene, Table, Workbench};
+    assert_eq!(active(focus(None, false)), [Workbench, Operator]);
+    assert_eq!(
+        active(focus(Some(View::Scene), false)),
+        [Workbench, Scene, Operator]
+    );
+    assert_eq!(
+        active(focus(Some(View::Stations), false)),
+        [Workbench, Table, Operator]
+    );
+    assert_eq!(active(focus(Some(View::Scene), true)), [Workbench]);
+    assert_eq!(
+        active(focus(Some(View::Trends), false)),
+        [Workbench, Operator]
+    );
+}
+
+#[test]
+fn a_trend_keeps_its_newest_samples_in_order() {
+    let mut trend = Trend::with_capacity(3);
+    assert!(trend.is_empty() && trend.span().is_none());
+    for (t, value) in [(0.0, 1.0), (1.0, 2.0), (0.5, 9.0), (2.0, 3.0), (3.0, 4.0)] {
+        trend.push(t, value);
+    }
+    // The sample from the past is dropped, the oldest makes room.
+    assert_eq!(trend.len(), 3);
+    assert_eq!(trend.span(), Some((1.0, 3.0)));
+    assert_eq!(trend.last(), Some([3.0, 4.0]));
+    assert_eq!(
+        trend.envelope(0.0, 10.0, 100),
+        [[1.0, 2.0], [2.0, 3.0], [3.0, 4.0]]
+    );
+}
+
+#[test]
+fn an_envelope_keeps_the_extremes_of_each_column() {
+    let mut trend = Trend::with_capacity(10_000);
+    let values: Vec<f64> = (0..10_000)
+        .map(|i| {
+            let t = f64::from(i) / 100.0;
+            let spike = if i == 4_321 { 5.0 } else { 0.0 };
+            trend.push(t, (t * 7.0).sin() + spike);
+            trend.last().unwrap()[1]
+        })
+        .collect();
+    // The visible part, one sample beyond each end.
+    let few = trend.envelope(10.0, 10.05, 50);
+    assert_eq!(few.first().unwrap()[0], 9.99);
+    assert_eq!(few.last().unwrap()[0], 10.06);
+    assert_eq!(few.len(), 8);
+
+    let reduced = trend.envelope(0.0, 100.0, 50);
+    assert!(reduced.len() <= 2 * 50 + 2, "{}", reduced.len());
+    assert!(reduced.windows(2).all(|w| w[0][0] <= w[1][0]));
+    // The spike survives the reduction, and so does the lowest value.
+    let highest = |points: &[f64]| points.iter().copied().fold(f64::MIN, f64::max);
+    let lowest = |points: &[f64]| points.iter().copied().fold(f64::MAX, f64::min);
+    let kept: Vec<f64> = reduced.iter().map(|p| p[1]).collect();
+    assert_eq!(highest(&kept), highest(&values));
+    assert!(highest(&values) > 5.0);
+    assert_eq!(lowest(&kept), lowest(&values));
+    assert!(trend.envelope(200.0, 300.0, 50).len() <= 1);
+}
+
+#[test]
+fn run_times_read_as_a_clock() {
+    assert_eq!(clock_text(0.0), "00:00:00");
+    assert_eq!(clock_text(3_725.9), "01:02:05");
+    assert_eq!(clock_text(-5.0), "00:00:00");
+    assert_eq!(clock_text(100.0 * 3_600.0), "100:00:00");
+}
+
+#[test]
+fn pseudo_localization_shows_untranslated_text() {
+    let pseudo = Localization::new("en-XA");
+    assert_eq!(pseudo.language().to_string(), "en-XA");
+    // Accented look-alikes, and a third more length.
+    assert_eq!(pseudo.text("menu-file"), "Fílé~~");
+    assert_eq!(pseudo.number(1.5, 2), "1.50");
+}
+
+#[test]
+fn a_layout_with_no_known_view_falls_back_to_the_scene() {
+    let mut text = to_ron(&default_layout(Role::Viewer)).unwrap();
+    for name in ["Scene", "Stations", "Trends", "Alarms"] {
+        text = text.replace(name, &format!("Retired{name}"));
+    }
+    let restored = from_ron(&text).unwrap();
+    assert_eq!(restored.dropped.len(), 4);
+    assert_eq!(describe(&restored.dock), ["[Scene]"]);
 }

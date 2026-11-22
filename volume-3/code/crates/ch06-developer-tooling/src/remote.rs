@@ -111,7 +111,13 @@ fn cell_status(
         .collect();
     let belts: Vec<Value> = belts
         .iter()
-        .map(|belt| json!({ "name": belt.name, "parts": belt.parts.len(), "capacity": belt.capacity }))
+        .map(|belt| {
+            json!({
+                "name": belt.name,
+                "parts": belt.parts.len(),
+                "capacity": belt.capacity,
+            })
+        })
         .collect();
     Ok(json!({
         "frame": frame.0,

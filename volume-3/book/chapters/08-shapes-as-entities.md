@@ -334,7 +334,7 @@ fn draw_conveyors(
     mut commands: Commands,
 ) {
     for (entity, conveyor, route, queue) in &conveyors {
-        let points = route.0.clone();
+        let points = &route.0;
         let (last, before) = (points[points.len() - 1], points[points.len() - 2]);
         let line = shapes::Polygon {
             points: points.clone(),

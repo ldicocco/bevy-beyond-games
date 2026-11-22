@@ -18,7 +18,7 @@ pub struct Site {
 
 impl Site {
     /// The site of Chapter 11's maps: the center of Munich.
-    pub const MUNICH: Site = Site {
+    pub const MUNICH: Self = Self {
         latitude_deg: 48.14,
         longitude_deg: 11.58,
     };
@@ -51,13 +51,14 @@ impl UtcTime {
 
     /// Fraction of the day since midnight, UTC.
     fn day_fraction(&self) -> f64 {
-        (self.hour as f64 + self.minute as f64 / 60.0 + self.second / 3600.0) / 24.0
+        (f64::from(self.hour) + f64::from(self.minute) / 60.0 + self.second / 3600.0)
+            / 24.0
     }
 
     /// The Julian day: days since noon of 1 January 4713 BC, the continuous
     /// day count astronomers use (Meeus, chapter 7).
     pub fn julian_day(&self) -> f64 {
-        let (mut y, mut m) = (self.year as f64, self.month as f64);
+        let (mut y, mut m) = (f64::from(self.year), f64::from(self.month));
         if m <= 2.0 {
             y -= 1.0;
             m += 12.0;
@@ -66,7 +67,7 @@ impl UtcTime {
         let b = 2.0 - a + (a / 4.0).floor();
         (365.25 * (y + 4716.0)).floor()
             + (30.6001 * (m + 1.0)).floor()
-            + self.day as f64
+            + f64::from(self.day)
             + b
             - 1524.5
             + self.day_fraction()

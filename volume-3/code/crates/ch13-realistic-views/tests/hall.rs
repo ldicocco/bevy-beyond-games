@@ -108,3 +108,40 @@ fn a_status_change_reaches_both_views() {
     );
     assert_eq!(material_of(*lamp).emissive, StationStatus::Down.lamp());
 }
+
+#[test]
+fn every_luminaire_has_a_rect_light_facing_the_floor() {
+    let mut app = hall();
+    let world = app.world_mut();
+    let luminaires: Vec<(Luminaire, Vec<Entity>)> = world
+        .query::<(&Luminaire, &Children)>()
+        .iter(world)
+        .map(|(fixture, children)| (*fixture, children.to_vec()))
+        .collect();
+    assert_eq!(luminaires.len(), luminaire_positions().len());
+    for (fixture, children) in luminaires {
+        let [light] = children[..] else {
+            panic!("{} children", children.len());
+        };
+        let rect = world.get::<RectLight>(light).unwrap();
+        assert_eq!(rect.intensity, fixture.lumens);
+        assert_eq!((rect.width, rect.height), (fixture.size.x, fixture.size.y));
+        let shines = world.get::<Transform>(light).unwrap().forward();
+        assert!(
+            Vec3::from(shines).abs_diff_eq(Vec3::NEG_Y, 1e-6),
+            "{shines:?}"
+        );
+    }
+}
+
+#[test]
+fn statuses_cycle_through_all_four() {
+    let mut status = StationStatus::Busy;
+    let mut seen = Vec::new();
+    for _ in 0..4 {
+        assert!(!seen.contains(&status), "{status:?} twice");
+        seen.push(status);
+        status = status.next();
+    }
+    assert_eq!(status, StationStatus::Busy);
+}

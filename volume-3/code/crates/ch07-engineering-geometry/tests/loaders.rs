@@ -2,10 +2,14 @@
 //! wrong on its own, errors, labeled sub-assets and `.meta` files.
 
 use std::io::Cursor;
+use std::path::{Path, PathBuf};
 
-use bevy::mesh::{MeshPlugin, VertexAttributeValues};
+use bevy::asset::io::AssetSourceBuilder;
+use bevy::asset::io::memory::{Dir, MemoryAssetReader};
+use bevy::asset::{AssetLoadError, LoadState, UntypedAssetId};
+use bevy::mesh::{Indices, MeshPlugin, VertexAttributeValues};
 use bevy::prelude::*;
-use ch07_engineering_geometry::geometry::{build_mesh, merge_corners};
+use ch07_engineering_geometry::geometry::{Triangles, build_mesh, merge_corners};
 use ch07_engineering_geometry::samples::{self, ascii_stl, binary_stl, triangulate};
 use ch07_engineering_geometry::stl::{StlKind, parse_stl, sniff};
 use ch07_engineering_geometry::{
@@ -252,3 +256,180 @@ fn meta_files_set_units_and_one_path_is_one_asset() {
     assert!(model.parts[0].collider.is_some());
 }
 // ANCHOR_END: meta_test
+
+#[test]
+fn the_length_decides_between_binary_and_ascii() {
+    // A binary file without triangles: the header and a count of zero,
+    // even when the header starts with "solid".
+    let empty = binary_stl("solid, but binary", &[]);
+    assert_eq!(sniff(&empty).unwrap(), StlKind::Binary { triangles: 0 });
+    let (triangles, degenerate, _) = parse_stl(empty).unwrap();
+    assert_eq!((triangles.indices.len(), degenerate), (0, 0));
+    // An ASCII file may be shorter than a binary header.
+    assert_eq!(sniff(b"solid\nendsolid\n").unwrap(), StlKind::Ascii);
+    // Neither "solid" nor a binary length: too short, or the wrong size.
+    assert!(matches!(sniff(b"facet"), Err(CadLoadError::TooShort(5))));
+    let mut bytes = binary_stl("bracket", &triangulate(&samples::bracket()));
+    bytes.push(0);
+    assert!(matches!(
+        sniff(&bytes),
+        Err(CadLoadError::StlSize {
+            triangles: 20,
+            expected: 1084,
+            actual: 1085
+        })
+    ));
+}
+
+#[test]
+fn triangles_with_coinciding_corners_are_dropped_and_counted() {
+    let v = Vec3::new;
+    let corners = [
+        [v(0.0, 0.0, 0.0), v(1.0, 0.0, 0.0), v(0.0, 1.0, 0.0)],
+        [v(1.0, 0.0, 0.0), v(1.0, 0.0, 0.0), v(0.0, 1.0, 0.0)],
+        [v(0.0, 1.0, 0.0), v(0.0, 1.0, 0.0), v(0.0, 1.0, 0.0)],
+    ];
+    let bytes = binary_stl("two of three degenerate", &corners);
+    let (triangles, degenerate, _) = parse_stl(bytes).unwrap();
+    assert_eq!(triangles.indices, [[0, 1, 2]]);
+    assert_eq!((triangles.positions.len(), degenerate), (3, 2));
+}
+
+fn normals(mesh: &Mesh) -> Vec<Vec3> {
+    match mesh.attribute(Mesh::ATTRIBUTE_NORMAL) {
+        Some(VertexAttributeValues::Float32x3(n)) => {
+            n.iter().map(|&a| Vec3::from(a)).collect()
+        }
+        _ => panic!("no normals"),
+    }
+}
+
+#[test]
+fn file_normals_turn_with_the_frame_and_keep_their_length() {
+    let triangles = Triangles {
+        positions: vec![Vec3::ZERO, Vec3::X * 1000.0, Vec3::Y * 1000.0],
+        indices: vec![[0, 1, 2]],
+    };
+    let built = build_mesh(&triangles, Some(&[Vec3::Z; 3]), &mm_z_up());
+    // The file's Z (up) is Bevy's Y; 1000 mm is a meter, a normal stays 1.
+    assert!(
+        normals(&built.mesh)
+            .iter()
+            .all(|n| n.abs_diff_eq(Vec3::Y, 1e-6))
+    );
+    assert!(positions(&built.mesh)[1].abs_diff_eq(Vec3::X, 1e-6));
+    // Three vertices fit 16-bit indices: 3 x 24 bytes of position and
+    // normal, and 3 x 2 bytes of index.
+    assert!(matches!(built.mesh.indices(), Some(Indices::U16(_))));
+    assert_eq!(built.gpu_bytes, 3 * 24 + 3 * 2);
+    assert_eq!(
+        (built.file_min, built.file_max),
+        (Vec3::ZERO, Vec3::new(1000.0, 1000.0, 0.0))
+    );
+}
+
+/// One object whose two triangles have different materials: `tobj` makes
+/// two models of the same name.
+const PLATE_OBJ: &str = "mtllib plate.mtl\no plate\n\
+                         v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n\
+                         usemtl red\nf 1 2 3\nusemtl blue\nf 1 3 4\n";
+const PLATE_MTL: &str = "newmtl red\nKd 1 0 0\nnewmtl blue\nKd 0 0 1\n";
+
+/// An app that loads files from memory, from `memory://`.
+fn memory_app(files: &[(&str, &str)]) -> App {
+    let dir = Dir::new(PathBuf::new());
+    for (path, text) in files {
+        dir.insert_asset_text(Path::new(path), text);
+    }
+    let mut app = App::new();
+    app.register_asset_source(
+        "memory",
+        AssetSourceBuilder::new(move || {
+            Box::new(MemoryAssetReader { root: dir.clone() })
+        }),
+    );
+    app.add_plugins((
+        MinimalPlugins,
+        AssetPlugin::default(),
+        MeshPlugin,
+        CadPlugin,
+    ))
+    .init_asset::<StandardMaterial>();
+    app
+}
+
+/// Updates until the load has finished or failed; the loader's error, if
+/// it failed.
+fn settle(app: &mut App, handle: &Handle<CadModel>) -> Option<String> {
+    for _ in 0..200 {
+        app.update();
+        let server = app.world().resource::<AssetServer>();
+        if server.is_loaded_with_dependencies(handle) {
+            return None;
+        }
+        if let LoadState::Failed(error) = server.load_state(handle) {
+            return Some(match &*error {
+                AssetLoadError::AssetLoaderError(error) => error
+                    .error()
+                    .downcast_ref::<CadLoadError>()
+                    .map_or_else(|| error.to_string(), ToString::to_string),
+                other => other.to_string(),
+            });
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("never settled");
+}
+
+#[test]
+fn repeated_object_names_are_numbered() {
+    let mut app = memory_app(&[("plate.obj", PLATE_OBJ), ("plate.mtl", PLATE_MTL)]);
+    let handle: Handle<CadModel> = app
+        .world()
+        .resource::<AssetServer>()
+        .load("memory://plate.obj");
+    assert_eq!(settle(&mut app, &handle), None);
+    let world = app.world();
+    let model = world.resource::<Assets<CadModel>>().get(&handle).unwrap();
+    let server = world.resource::<AssetServer>();
+    let label = |id: UntypedAssetId| server.get_path(id).unwrap().to_string();
+    let parts: Vec<(&str, String, String)> = model
+        .parts
+        .iter()
+        .map(|part| {
+            let material = part.material.as_ref().unwrap();
+            (
+                part.name.as_str(),
+                label(part.mesh.id().untyped()),
+                label(material.id().untyped()),
+            )
+        })
+        .collect();
+    assert_eq!(
+        parts,
+        [
+            (
+                "plate",
+                "memory://plate.obj#Mesh/plate".to_string(),
+                "memory://plate.obj#Material/red".to_string()
+            ),
+            (
+                "plate-2",
+                "memory://plate.obj#Mesh/plate-2".to_string(),
+                "memory://plate.obj#Material/blue".to_string()
+            ),
+        ]
+    );
+    assert_eq!((model.stats.triangles, model.stats.format), (2, "OBJ"));
+}
+
+#[test]
+fn an_obj_file_without_faces_does_not_load() {
+    let mut app = memory_app(&[("points.obj", "v 0 0 0\nv 1 0 0\np 1 2\n")]);
+    let handle: Handle<CadModel> = app
+        .world()
+        .resource::<AssetServer>()
+        .load("memory://points.obj");
+    let error = settle(&mut app, &handle);
+    assert_eq!(error.as_deref(), Some("the file contains no triangles"));
+}

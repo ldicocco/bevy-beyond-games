@@ -13,6 +13,7 @@ pub struct Trend {
 // ANCHOR_END: trend
 
 impl Trend {
+    /// An empty history that keeps at most `capacity` samples.
     pub fn with_capacity(capacity: usize) -> Self {
         Self {
             samples: VecDeque::with_capacity(capacity),
@@ -35,10 +36,12 @@ impl Trend {
     }
     // ANCHOR_END: push
 
+    /// The number of samples kept.
     pub fn len(&self) -> usize {
         self.samples.len()
     }
 
+    /// Whether there is no sample yet.
     pub fn is_empty(&self) -> bool {
         self.samples.is_empty()
     }
@@ -48,6 +51,7 @@ impl Trend {
         Some((self.samples.front()?[0], self.samples.back()?[0]))
     }
 
+    /// The newest sample.
     pub fn last(&self) -> Option<[f64; 2]> {
         self.samples.back().copied()
     }

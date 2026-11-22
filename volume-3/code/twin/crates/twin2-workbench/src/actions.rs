@@ -148,3 +148,130 @@ pub(crate) fn apply_actions(
     }
 }
 // ANCHOR_END: apply
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::message::Messages;
+
+    use super::*;
+
+    fn app() -> App {
+        let mut app = App::new();
+        app.add_message::<WorkbenchAction>()
+            .add_message::<Issue>()
+            .add_message::<SetView>()
+            .add_message::<OpenDialog>()
+            .add_message::<AppExit>()
+            .init_resource::<SelectedStation>()
+            .init_resource::<Look>()
+            .init_resource::<ShortcutsWindow>()
+            .add_systems(Update, apply_actions);
+        app
+    }
+
+    /// Runs one action and returns the commands it issued.
+    fn run(app: &mut App, action: WorkbenchAction) -> Vec<TwinCommand> {
+        app.world_mut().write_message(action);
+        app.update();
+        let mut issued = app.world_mut().resource_mut::<Messages<Issue>>();
+        issued.drain().map(|Issue(command)| command).collect()
+    }
+
+    fn drain<M: Message>(app: &mut App) -> Vec<M> {
+        app.world_mut()
+            .resource_mut::<Messages<M>>()
+            .drain()
+            .collect()
+    }
+
+    #[test]
+    fn the_arrows_walk_the_stations_in_line_order() {
+        let mut app = app();
+        let world = app.world_mut();
+        // Spawned out of order: the order is the stations' index.
+        let [second, first, third] =
+            [1, 0, 2].map(|index| world.spawn(Station { index }).id());
+        let selected = |app: &App| app.world().resource::<SelectedStation>().0;
+        use WorkbenchAction::{ClearSelection, NextStation, PreviousStation};
+        for (action, expected) in [
+            (NextStation, first),
+            (NextStation, second),
+            (NextStation, third),
+            (NextStation, first),
+            (PreviousStation, third),
+            (PreviousStation, second),
+        ] {
+            assert_eq!(run(&mut app, action), []);
+            assert_eq!(selected(&app), Some(expected), "{action:?}");
+        }
+        run(&mut app, ClearSelection);
+        assert_eq!(selected(&app), None);
+        // From no selection, either arrow starts at the first station.
+        run(&mut app, PreviousStation);
+        assert_eq!(selected(&app), Some(first));
+    }
+
+    #[test]
+    fn what_changes_the_twin_becomes_a_command() {
+        let mut app = app();
+        // Without a line, there is nothing to pause or speed up.
+        assert_eq!(run(&mut app, WorkbenchAction::TogglePause), []);
+        assert_eq!(run(&mut app, WorkbenchAction::Faster), []);
+        let line = app
+            .world_mut()
+            .spawn((RunState::Running, SimSpeed(10.0)))
+            .id();
+        assert_eq!(
+            run(&mut app, WorkbenchAction::TogglePause),
+            [TwinCommand::Pause]
+        );
+        assert_eq!(
+            run(&mut app, WorkbenchAction::Faster),
+            [TwinCommand::SetSpeed(faster(10.0))]
+        );
+        assert_eq!(
+            run(&mut app, WorkbenchAction::Slower),
+            [TwinCommand::SetSpeed(slower(10.0))]
+        );
+        app.world_mut().entity_mut(line).insert(RunState::Paused);
+        assert_eq!(
+            run(&mut app, WorkbenchAction::TogglePause),
+            [TwinCommand::Resume]
+        );
+
+        // Acknowledging needs a selected station.
+        assert_eq!(run(&mut app, WorkbenchAction::Acknowledge), []);
+        let station = app.world_mut().spawn(Station { index: 0 }).id();
+        app.world_mut().resource_mut::<SelectedStation>().0 = Some(station);
+        assert_eq!(
+            run(&mut app, WorkbenchAction::Acknowledge),
+            [TwinCommand::Acknowledge { station }]
+        );
+    }
+
+    #[test]
+    fn the_others_change_only_this_window() {
+        let mut app = app();
+        assert_eq!(run(&mut app, WorkbenchAction::ToggleLook), []);
+        assert_eq!(*app.world().resource::<Look>(), Look::Presentation);
+        run(&mut app, WorkbenchAction::ShowShortcuts);
+        assert!(app.world().resource::<ShortcutsWindow>().0);
+        run(&mut app, WorkbenchAction::ShowShortcuts);
+        assert!(!app.world().resource::<ShortcutsWindow>().0);
+
+        run(&mut app, WorkbenchAction::FrameSelection);
+        run(&mut app, WorkbenchAction::TopView);
+        assert_eq!(
+            drain::<SetView>(&mut app),
+            [SetView::Selection, SetView::Top]
+        );
+        run(&mut app, WorkbenchAction::OpenRecording);
+        let dialogs: Vec<FileRequest> = drain::<OpenDialog>(&mut app)
+            .into_iter()
+            .map(|d| d.0)
+            .collect();
+        assert_eq!(dialogs, [FileRequest::OpenRecording]);
+        run(&mut app, WorkbenchAction::Quit);
+        assert_eq!(drain::<AppExit>(&mut app), [AppExit::Success]);
+    }
+}

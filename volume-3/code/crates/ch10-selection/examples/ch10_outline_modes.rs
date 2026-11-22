@@ -74,9 +74,9 @@ enum Way {
 impl Way {
     fn label(self) -> &'static str {
         match self {
-            Way::MeshNormals => "extrusion, the mesh's normals",
-            Way::OutlineNormals => "extrusion, generated outline normals",
-            Way::JumpFlood => "jump flood",
+            Self::MeshNormals => "extrusion, the mesh's normals",
+            Self::OutlineNormals => "extrusion, generated outline normals",
+            Self::JumpFlood => "jump flood",
         }
     }
 }

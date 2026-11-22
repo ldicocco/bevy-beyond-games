@@ -49,7 +49,7 @@ impl Plugin for BenchPlugin {
 pub fn bench_camera() -> impl Bundle {
     let controller = PanOrbitCamera {
         // Over empty space, anchor gestures at the bearing's depth.
-        last_anchor_depth: -HOME.radius as f64,
+        last_anchor_depth: -f64::from(HOME.radius),
         ..default()
     };
     (

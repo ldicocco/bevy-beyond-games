@@ -255,3 +255,67 @@ fn symmetric_eigen<const N: usize>(mut a: [[f64; N]; N]) -> ([f64; N], [[f64; N]
     }
     (std::array::from_fn(|i| a[i][i]), v)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jacobi_finds_the_eigenpairs_of_a_symmetric_matrix() {
+        #[rustfmt::skip]
+        let a = [
+            [4.0, 1.0, -2.0, 0.5],
+            [1.0, 3.0, 0.0, 1.5],
+            [-2.0, 0.0, 5.0, -1.0],
+            [0.5, 1.5, -1.0, 2.0],
+        ];
+        let (values, vectors) = symmetric_eigen(a);
+        let column = |k: usize| -> [f64; 4] { std::array::from_fn(|i| vectors[i][k]) };
+        for (k, value) in values.iter().enumerate() {
+            let v = column(k);
+            for (row, vi) in a.iter().zip(v) {
+                let av: f64 = row.iter().zip(v).map(|(a, v)| a * v).sum();
+                assert!((av - value * vi).abs() < 1e-9, "pair {k}");
+            }
+            for j in 0..4 {
+                let dot: f64 = v.iter().zip(column(j)).map(|(a, b)| a * b).sum();
+                let expected = if j == k { 1.0 } else { 0.0 };
+                assert!((dot - expected).abs() < 1e-9, "columns {k} and {j}");
+            }
+        }
+        // The eigenvalues add up to the trace.
+        assert!((values.iter().sum::<f64>() - 14.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn horn_finds_a_pure_rotation() {
+        let turn = DQuat::from_euler(EulerRot::YXZ, 0.7, -0.3, 1.1);
+        let a = [
+            DVec3::new(1.0, 0.0, 0.0),
+            DVec3::new(0.0, 2.0, 0.0),
+            DVec3::new(0.0, 0.0, 3.0),
+            DVec3::new(-1.0, -2.0, -3.0),
+        ];
+        let b = a.map(|p| turn * p);
+        let found = horn_rotation(&a, &b);
+        for p in a {
+            assert!((found * p).distance(turn * p) < 1e-9);
+        }
+    }
+
+    #[test]
+    fn collinear_means_on_one_line_only() {
+        let line = [
+            DVec3::new(-2.0, -1.0, 0.5),
+            DVec3::ZERO,
+            DVec3::new(2.0, 1.0, -0.5),
+        ];
+        assert!(is_collinear(&line));
+        let triangle = [
+            DVec3::new(-1.0, 0.0, 0.0),
+            DVec3::new(1.0, 0.0, 0.0),
+            DVec3::Y,
+        ];
+        assert!(!is_collinear(&triangle));
+    }
+}

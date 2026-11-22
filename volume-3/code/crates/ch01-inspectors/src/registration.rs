@@ -106,3 +106,72 @@ pub fn field_options<T: Reflect + TypePath>(
     registration.insert(ReflectInspectorOptions(all));
 }
 // ANCHOR_END: field_options
+
+#[cfg(test)]
+mod tests {
+    use bevy_inspector_egui::inspector_options::std_options::NumberOptions;
+
+    use super::*;
+    use crate::cell::Heating;
+
+    fn app() -> App {
+        let mut app = App::new();
+        app.add_plugins(CellInspectorPlugin);
+        app
+    }
+
+    /// The `NumberOptions<f32>` registered for a field of `T`.
+    fn number_options<T: Reflect + TypePath>(
+        app: &App,
+        field: &str,
+    ) -> Option<NumberOptions<f32>> {
+        let registry = app.world().resource::<AppTypeRegistry>().read();
+        let registration = registry.get(TypeId::of::<T>())?;
+        let TypeInfo::Struct(info) = registration.type_info() else {
+            return None;
+        };
+        let options = registration.data::<ReflectInspectorOptions>()?;
+        let any = options.0.get(Target::Field(info.index_of(field)?))?;
+        any.downcast_ref::<NumberOptions<f32>>().cloned()
+    }
+
+    #[test]
+    fn options_for_one_field_keep_those_of_the_others() {
+        let app = app();
+        let setpoint = number_options::<Oven>(&app, "setpoint").unwrap();
+        assert_eq!((setpoint.min, setpoint.max), (Some(20.0), Some(250.0)));
+        let bake = number_options::<Oven>(&app, "bake_s").unwrap();
+        assert_eq!((bake.min, bake.max), (Some(1.0), Some(60.0)));
+        assert_eq!(bake.suffix, " s");
+        assert!(number_options::<Oven>(&app, "heating").is_none());
+    }
+
+    #[test]
+    fn what_the_simulation_writes_is_read_only() {
+        let app = app();
+        let registry = app.world().resource::<AppTypeRegistry>().read();
+        let read_only = |id| registry.get_type_data::<ReflectReadOnly>(id).is_some();
+        assert!(read_only(TypeId::of::<OvenTemperature>()));
+        assert!(read_only(TypeId::of::<MachineStats>()));
+        assert!(!read_only(TypeId::of::<Oven>()));
+        assert!(!read_only(TypeId::of::<Press>()));
+    }
+
+    #[test]
+    #[should_panic(expected = "has no field temperature")]
+    fn a_misspelled_field_is_a_panic_at_startup() {
+        let mut app = app();
+        field_options::<Oven>(&mut app, "temperature", NumberOptions::<f32>::default());
+    }
+
+    #[test]
+    #[should_panic(expected = "is not a struct")]
+    fn only_struct_fields_take_options() {
+        let mut app = app();
+        field_options::<Heating>(
+            &mut app,
+            "c_per_min",
+            NumberOptions::<f32>::default(),
+        );
+    }
+}

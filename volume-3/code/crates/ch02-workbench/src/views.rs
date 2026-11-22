@@ -67,6 +67,7 @@ pub fn clock_text(t: f64, seconds: bool) -> String {
     }
 }
 
+/// The id of a station state's name in the translation files.
 pub fn state_id(state: StationState) -> &'static str {
     match state {
         StationState::Running => "state-running",
@@ -198,7 +199,7 @@ fn stations(ui: &mut egui::Ui, data: &mut ViewData) {
             }
         })
         .collect();
-    rows.sort_by_key(|row| row.label.clone());
+    rows.sort_by(|a, b| a.label.cmp(&b.label));
 
     let mut table = StationTable {
         rows,

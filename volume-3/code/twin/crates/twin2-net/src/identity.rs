@@ -25,7 +25,7 @@ pub const USER_DATA_BYTES: usize = 256;
 pub fn encode_user_data(who: &Operator) -> [u8; USER_DATA_BYTES] {
     let mut data = [0u8; USER_DATA_BYTES];
     let name = who.name.as_bytes();
-    let len = name.len().min(USER_DATA_BYTES - 2);
+    let len = who.name.floor_char_boundary(USER_DATA_BYTES - 2);
     data[0] = match who.role {
         Role::Viewer => 1,
         Role::Operator => 2,
@@ -44,7 +44,7 @@ pub fn decode_user_data(data: &[u8; USER_DATA_BYTES]) -> Option<Operator> {
         3 => Role::Engineer,
         _ => return None,
     };
-    let len = data[1] as usize;
+    let len = usize::from(data[1]);
     let name = std::str::from_utf8(data.get(2..2 + len)?).ok()?;
     Some(Operator {
         name: name.to_string(),
@@ -75,4 +75,46 @@ pub fn issue_token(
         &DEMO_KEY,
     )
     .expect("a valid token")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn who(name: &str, role: Role) -> Operator {
+        Operator {
+            name: name.into(),
+            role,
+        }
+    }
+
+    #[test]
+    fn identities_survive_the_token() {
+        for role in [Role::Viewer, Role::Operator, Role::Engineer] {
+            let back = decode_user_data(&encode_user_data(&who("Zoë", role)));
+            assert_eq!(back, Some(who("Zoë", role)));
+        }
+    }
+
+    #[test]
+    fn a_long_name_is_cut_to_fit() {
+        let long = who(&"x".repeat(300), Role::Operator);
+        let back = decode_user_data(&encode_user_data(&long)).unwrap();
+        assert_eq!(back.name.len(), USER_DATA_BYTES - 2);
+        // A character that would straddle the end is left out whole.
+        let accented = who(&("x".repeat(253) + "é"), Role::Operator);
+        let back = decode_user_data(&encode_user_data(&accented)).unwrap();
+        assert_eq!(back.name, "x".repeat(253));
+    }
+
+    #[test]
+    fn data_the_server_did_not_write_is_refused() {
+        // No role, a length past the end, a name that is not UTF-8.
+        let mut data = [0; USER_DATA_BYTES];
+        assert_eq!(decode_user_data(&data), None);
+        data[..2].copy_from_slice(&[3, 255]);
+        assert_eq!(decode_user_data(&data), None);
+        data[..4].copy_from_slice(&[3, 2, 0xc3, 0x28]);
+        assert_eq!(decode_user_data(&data), None);
+    }
 }

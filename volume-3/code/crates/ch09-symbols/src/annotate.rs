@@ -3,6 +3,8 @@
 //! (`OutlineText`), so they zoom with the drawing; the legend and the scale
 //! bar are Bevy UI, so they stay in pixels in a corner of the window.
 
+use std::f32::consts::{FRAC_PI_2, PI};
+
 use bevy::prelude::*;
 use bevy_prototype_lyon::prelude::*;
 
@@ -70,9 +72,8 @@ fn draw_dimensions(
         // The value stands above the line's middle and reads from below or
         // from the right, never upside down.
         let mut angle = along.to_angle();
-        if angle > std::f32::consts::FRAC_PI_2 || angle <= -std::f32::consts::FRAC_PI_2
-        {
-            angle += std::f32::consts::PI;
+        if angle > FRAC_PI_2 || angle <= -FRAC_PI_2 {
+            angle += PI;
         }
         let label_at = (a_line + b_line) / 2.0 + Vec2::from_angle(angle).perp() * 9.0;
         commands

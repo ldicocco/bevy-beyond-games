@@ -242,12 +242,17 @@ impl UtcTime {
         valid.then_some(time).ok_or_else(invalid)
     }
 
-    /// The system clock's time, in UTC: days since 1970 turned into a date
-    /// with Howard Hinnant's `civil_from_days`.
+    /// The system clock's time, in UTC.
     pub fn now() -> Self {
         let seconds = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs()) as i64;
+        Self::from_unix_seconds(seconds)
+    }
+
+    /// Seconds since 1970 in UTC: days since 1970 turned into a date with
+    /// Howard Hinnant's `civil_from_days`.
+    fn from_unix_seconds(seconds: i64) -> Self {
         let (days, rest) = (seconds.div_euclid(86_400), seconds.rem_euclid(86_400));
         let z = days + 719_468;
         let era = z.div_euclid(146_097);
@@ -269,3 +274,35 @@ impl UtcTime {
     }
 }
 // ANCHOR_END: parse_time
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(seconds: i64) -> (i32, u32, u32, u32, u32, f64) {
+        let t = UtcTime::from_unix_seconds(seconds);
+        (t.year, t.month, t.day, t.hour, t.minute, t.second)
+    }
+
+    #[test]
+    fn unix_seconds_become_dates() {
+        assert_eq!(at(0), (1970, 1, 1, 0, 0, 0.0));
+        assert_eq!(at(-1), (1969, 12, 31, 23, 59, 59.0));
+        assert_eq!(at(951_825_600), (2000, 2, 29, 12, 0, 0.0));
+        assert_eq!(at(1_782_030_600), (2026, 6, 21, 8, 30, 0.0));
+        // 2100 is no leap year: 28 February is followed by 1 March.
+        assert_eq!(at(4_107_542_459), (2100, 3, 1, 0, 0, 59.0));
+    }
+
+    /// The date and the Julian day agree: the Unix epoch is Julian day
+    /// 2440587.5, and both count the same days after it.
+    #[test]
+    fn dates_and_julian_days_count_the_same_days() {
+        for seconds in (-3_000_000_000_i64..5_000_000_000).step_by(86_400 * 997 + 3_607)
+        {
+            let julian = UtcTime::from_unix_seconds(seconds).julian_day();
+            let expected = 2_440_587.5 + seconds as f64 / 86_400.0;
+            assert!((julian - expected).abs() < 1e-6, "{seconds}: {julian}");
+        }
+    }
+}

@@ -392,21 +392,14 @@ fn line_summary(world: &mut World) -> Option<LineSummary> {
         &LineKpis,
     )>();
     let (run, speed, control, clock, line_run, kpis) = lines.iter(world).next()?;
-    let summary = LineSummary {
+    let scenario = world.get_resource::<ScenarioStatus>();
+    Some(LineSummary {
         run: *run,
         speed: speed.0,
         holder: control.and_then(|c| c.holder.clone()),
         now_s: clock.now_s - line_run.started_at_s,
         kpis: kpis.clone(),
-        scenario: String::new(),
-    };
-    let scenario = world
-        .get_resource::<ScenarioStatus>()
-        .map(|s| s.message.clone())
-        .unwrap_or_default();
-    Some(LineSummary {
-        scenario,
-        ..summary
+        scenario: scenario.map(|s| s.message.clone()).unwrap_or_default(),
     })
 }
 
@@ -449,15 +442,32 @@ fn fit_scene_camera(
     window: Single<&Window, With<PrimaryWindow>>,
     mut camera: Single<&mut Camera, With<TwinSceneCamera>>,
 ) {
-    let viewport = tab.rect.and_then(|rect| {
-        let scale = tab.pixels_per_point;
-        let window_size = window.physical_size();
-        let min = UVec2::new((rect.min.x * scale) as u32, (rect.min.y * scale) as u32)
-            .min(window_size);
-        let max = UVec2::new((rect.max.x * scale) as u32, (rect.max.y * scale) as u32)
-            .min(window_size);
-        (max.x > min.x && max.y > min.y).then(|| (min, max - min))
-    });
+    let viewport = tab_viewport(tab.rect, tab.pixels_per_point, window.physical_size());
+    fit_camera(&mut camera, viewport);
+}
+
+/// A tab's rectangle, in egui's points, as a viewport within the window:
+/// position and size in physical pixels, if it covers any.
+fn tab_viewport(
+    rect: Option<egui::Rect>,
+    pixels_per_point: f32,
+    window_size: UVec2,
+) -> Option<(UVec2, UVec2)> {
+    let rect = rect?;
+    let pixels = |p: egui::Pos2| {
+        UVec2::new(
+            (p.x * pixels_per_point) as u32,
+            (p.y * pixels_per_point) as u32,
+        )
+        .min(window_size)
+    };
+    let (min, max) = (pixels(rect.min), pixels(rect.max));
+    (max.x > min.x && max.y > min.y).then(|| (min, max - min))
+}
+
+/// Gives the camera its viewport, or turns it off without one. Writes only
+/// what changed, so that the camera counts as changed only then.
+fn fit_camera(camera: &mut Mut<Camera>, viewport: Option<(UVec2, UVec2)>) {
     if camera.is_active != viewport.is_some() {
         camera.is_active = viewport.is_some();
     }
@@ -499,31 +509,8 @@ fn fit_schematic_camera(
     >,
     mut gate: ResMut<PointerGate>,
 ) {
-    let viewport = tab.rect.and_then(|rect| {
-        let scale = tab.pixels_per_point;
-        let window_size = window.physical_size();
-        let min = UVec2::new((rect.min.x * scale) as u32, (rect.min.y * scale) as u32)
-            .min(window_size);
-        let max = UVec2::new((rect.max.x * scale) as u32, (rect.max.y * scale) as u32)
-            .min(window_size);
-        (max.x > min.x && max.y > min.y).then(|| (min, max - min))
-    });
-    if camera.is_active != viewport.is_some() {
-        camera.is_active = viewport.is_some();
-    }
-    if let Some((position, size)) = viewport {
-        let current = camera
-            .viewport
-            .as_ref()
-            .map(|v| (v.physical_position, v.physical_size));
-        if current != Some((position, size)) {
-            camera.viewport = Some(Viewport {
-                physical_position: position,
-                physical_size: size,
-                ..default()
-            });
-        }
-    }
+    let viewport = tab_viewport(tab.rect, tab.pixels_per_point, window.physical_size());
+    fit_camera(&mut camera, viewport);
     if tab.hovered {
         gate.open = true;
     }
@@ -568,5 +555,65 @@ fn save_layout(
             Ok(()) => layout.saved = text,
             Err(e) => warn!("layout not saved: {e}"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_tab_becomes_a_viewport_in_physical_pixels_within_the_window() {
+        let rect = |x0, y0, x1, y1| {
+            Some(egui::Rect::from_min_max(
+                egui::pos2(x0, y0),
+                egui::pos2(x1, y1),
+            ))
+        };
+        let window = UVec2::new(1600, 1000);
+        assert_eq!(
+            tab_viewport(rect(10.0, 20.0, 110.0, 220.0), 2.0, window),
+            Some((UVec2::new(20, 40), UVec2::new(200, 400)))
+        );
+        // Cut at the window's edge; nothing left of it, or no tab: none.
+        assert_eq!(
+            tab_viewport(rect(700.0, 400.0, 900.0, 600.0), 2.0, window),
+            Some((UVec2::new(1400, 800), UVec2::new(200, 200)))
+        );
+        assert_eq!(
+            tab_viewport(rect(800.0, 0.0, 900.0, 100.0), 2.0, window),
+            None
+        );
+        assert_eq!(
+            tab_viewport(rect(10.0, 10.0, 10.0, 90.0), 1.0, window),
+            None
+        );
+        assert_eq!(tab_viewport(None, 1.0, window), None);
+    }
+
+    #[test]
+    fn the_camera_changes_only_when_its_viewport_does() {
+        let mut world = World::new();
+        let camera = world.spawn(Camera::default()).id();
+        let tab = (UVec2::new(20, 40), UVec2::new(200, 400));
+        let viewport = Some(tab);
+        let fit = |world: &mut World, viewport| {
+            world.clear_trackers();
+            fit_camera(&mut world.get_mut::<Camera>(camera).unwrap(), viewport);
+            world
+                .entity(camera)
+                .get_ref::<Camera>()
+                .unwrap()
+                .is_changed()
+        };
+        assert!(fit(&mut world, viewport));
+        let fitted = world.get::<Camera>(camera).unwrap();
+        assert!(fitted.is_active);
+        let set = fitted.viewport.as_ref().unwrap();
+        assert_eq!((set.physical_position, set.physical_size), tab);
+        assert!(!fit(&mut world, viewport));
+        assert!(fit(&mut world, None));
+        assert!(!world.get::<Camera>(camera).unwrap().is_active);
+        assert!(!fit(&mut world, None));
     }
 }

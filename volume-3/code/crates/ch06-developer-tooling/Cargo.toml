@@ -65,6 +65,9 @@ screenshots = ["bevy/bevy_ci_testing"]
 name = "ch06_schedule_graphs"
 required-features = ["dev-tools"]
 
+# The driver keeps tests of its request and reply handling in the example;
+# `test = true` makes `cargo test` run them.
 [[example]]
 name = "ch06_remote_driver"
 required-features = ["dev-tools"]
+test = true

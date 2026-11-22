@@ -73,107 +73,43 @@ pub fn menu_bar(
     egui::MenuBar::new().ui(ui, |ui| {
         ui.menu_button(l.text("menu-file"), |ui| {
             use WorkbenchAction as A;
-            entry(
-                ui,
-                l,
-                shortcuts,
-                "menu-save",
-                A::SaveScenario,
-                operator,
-                choices,
-            );
-            entry(
-                ui,
-                l,
-                shortcuts,
-                "menu-save-as",
-                A::SaveScenarioAs,
-                operator,
-                choices,
-            );
-            entry(
-                ui,
-                l,
-                shortcuts,
-                "menu-open",
-                A::OpenScenario,
-                engineer,
-                choices,
-            );
-            entry(
-                ui,
-                l,
-                shortcuts,
-                "menu-load-newest",
-                A::LoadNewest,
-                engineer,
-                choices,
-            );
+            for (id, action, enabled) in [
+                ("menu-save", A::SaveScenario, operator),
+                ("menu-save-as", A::SaveScenarioAs, operator),
+                ("menu-open", A::OpenScenario, engineer),
+                ("menu-load-newest", A::LoadNewest, engineer),
+            ] {
+                entry(ui, l, shortcuts, id, action, enabled, choices);
+            }
             ui.separator();
             // Reading a recording changes nothing in the line: anyone may.
-            entry(
-                ui,
-                l,
-                shortcuts,
-                "menu-open-recording",
-                A::OpenRecording,
-                true,
-                choices,
-            );
-            entry(
-                ui,
-                l,
-                shortcuts,
-                "menu-export-alarms",
-                A::ExportAlarms,
-                true,
-                choices,
-            );
+            for (id, action) in [
+                ("menu-open-recording", A::OpenRecording),
+                ("menu-export-alarms", A::ExportAlarms),
+            ] {
+                entry(ui, l, shortcuts, id, action, true, choices);
+            }
             ui.separator();
             entry(ui, l, shortcuts, "menu-quit", A::Quit, true, choices);
         });
         if operator {
             ui.menu_button(l.text("menu-run"), |ui| {
                 use WorkbenchAction as A;
-                entry(
-                    ui,
-                    l,
-                    shortcuts,
-                    "menu-pause",
-                    A::TogglePause,
-                    true,
-                    choices,
-                );
-                entry(ui, l, shortcuts, "menu-faster", A::Faster, true, choices);
-                entry(ui, l, shortcuts, "menu-slower", A::Slower, true, choices);
-                entry(
-                    ui,
-                    l,
-                    shortcuts,
-                    "menu-acknowledge",
-                    A::Acknowledge,
-                    true,
-                    choices,
-                );
+                for (id, action) in [
+                    ("menu-pause", A::TogglePause),
+                    ("menu-faster", A::Faster),
+                    ("menu-slower", A::Slower),
+                    ("menu-acknowledge", A::Acknowledge),
+                ] {
+                    entry(ui, l, shortcuts, id, action, true, choices);
+                }
                 ui.separator();
-                entry(
-                    ui,
-                    l,
-                    shortcuts,
-                    "menu-take-control",
-                    A::TakeControl,
-                    true,
-                    choices,
-                );
-                entry(
-                    ui,
-                    l,
-                    shortcuts,
-                    "menu-release-control",
-                    A::ReleaseControl,
-                    true,
-                    choices,
-                );
+                for (id, action) in [
+                    ("menu-take-control", A::TakeControl),
+                    ("menu-release-control", A::ReleaseControl),
+                ] {
+                    entry(ui, l, shortcuts, id, action, true, choices);
+                }
                 if engineer {
                     ui.separator();
                     entry(ui, l, shortcuts, "menu-restart", A::Restart, true, choices);
@@ -212,34 +148,14 @@ pub fn menu_bar(
             });
             ui.separator();
             use WorkbenchAction as A;
-            entry(
-                ui,
-                l,
-                shortcuts,
-                "menu-line-view",
-                A::LineView,
-                true,
-                choices,
-            );
-            entry(ui, l, shortcuts, "menu-top-view", A::TopView, true, choices);
-            entry(
-                ui,
-                l,
-                shortcuts,
-                "menu-side-view",
-                A::SideView,
-                true,
-                choices,
-            );
-            entry(
-                ui,
-                l,
-                shortcuts,
-                "menu-frame",
-                A::FrameSelection,
-                true,
-                choices,
-            );
+            for (id, action) in [
+                ("menu-line-view", A::LineView),
+                ("menu-top-view", A::TopView),
+                ("menu-side-view", A::SideView),
+                ("menu-frame", A::FrameSelection),
+            ] {
+                entry(ui, l, shortcuts, id, action, true, choices);
+            }
         });
         ui.menu_button(l.text("menu-language"), |ui| {
             for (id, name) in LANGUAGES {

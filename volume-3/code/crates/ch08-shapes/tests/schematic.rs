@@ -1,13 +1,17 @@
 //! Shapes as entities, headless: what a lyon shape is in the world, what a
 //! recolor costs it, and how the schematic follows the line.
 
+use std::time::Duration;
+
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 use bevy::sprite_render::{ColorMaterial, MeshMaterial2d};
+use bevy::time::TimeUpdateStrategy;
 use bevy_prototype_lyon::prelude::*;
-use ch08_shapes::schematic::{Frame, SlotRow};
+use ch08_shapes::schematic::{Arrowhead, Frame, SlotRow, StrokePx};
 use ch08_shapes::{
-    LinePlugin, Queue, SchematicPlugin, Selected, Sensor, Station, Tessellated,
+    Conveyor, LinePlugin, Queue, SchematicPlugin, Selected, Sensor, Station, Status,
+    StrokeWidths, Tessellated,
 };
 
 fn shapes_app() -> App {
@@ -162,3 +166,143 @@ fn the_schematic_draws_on_the_models_entities() {
     assert_eq!(frame_width(&mut app), Some(1.5));
 }
 // ANCHOR_END: schematic_test
+
+#[test]
+fn an_arrowhead_points_along_its_direction() {
+    let corners = |head: &Arrowhead| -> Vec<Vec2> {
+        let shape = ShapeBuilder::with(head).fill(Color::WHITE).build();
+        shape
+            .path
+            .iter()
+            .filter_map(|event| match event {
+                tess::path::PathEvent::Begin { at } => Some(at),
+                tess::path::PathEvent::Line { to, .. } => Some(to),
+                _ => None,
+            })
+            .map(|p| Vec2::new(p.x, p.y))
+            .collect()
+    };
+    let down = Arrowhead {
+        tip: Vec2::new(10.0, 0.0),
+        direction: Vec2::new(0.0, -5.0),
+        length: 4.0,
+        width: 2.0,
+    };
+    assert_eq!(
+        corners(&down),
+        [
+            Vec2::new(10.0, 0.0),
+            Vec2::new(11.0, 4.0),
+            Vec2::new(9.0, 4.0)
+        ]
+    );
+    // Without a direction, it points along +X.
+    let unknown = Arrowhead {
+        direction: Vec2::ZERO,
+        ..down
+    };
+    assert_eq!(
+        corners(&unknown),
+        [
+            Vec2::new(10.0, 0.0),
+            Vec2::new(6.0, 1.0),
+            Vec2::new(6.0, -1.0)
+        ]
+    );
+}
+
+/// The line's state: statuses, queues and sensor readings, in query order.
+type LineState = (Vec<Status>, Vec<usize>, Vec<(bool, bool)>);
+
+fn line_state(world: &mut World) -> LineState {
+    let statuses = world.query::<&Status>().iter(world).copied().collect();
+    let queues = world
+        .query::<(&Conveyor, &Queue)>()
+        .iter(world)
+        .map(|(conveyor, queue)| {
+            assert!(queue.0 <= conveyor.capacity, "a queue over capacity");
+            queue.0
+        })
+        .collect();
+    let sensors = world
+        .query::<&Sensor>()
+        .iter(world)
+        .map(|s| (s.blocked, s.good))
+        .collect();
+    (statuses, queues, sensors)
+}
+
+/// One step of the script a frame: every update is a second (virtual
+/// time's steps are at most a quarter of a second, unless told otherwise).
+fn script_run(seconds: usize) -> Vec<LineState> {
+    let mut app = App::new();
+    let second = Duration::from_secs(1);
+    app.add_plugins((MinimalPlugins, LinePlugin))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(second));
+    app.world_mut()
+        .resource_mut::<Time<Virtual>>()
+        .set_max_delta(second);
+    (0..seconds)
+        .map(|_| {
+            app.update();
+            line_state(app.world_mut())
+        })
+        .collect()
+}
+
+#[test]
+fn the_script_changes_one_kind_of_thing_at_a_time_the_same_way_every_run() {
+    let states = script_run(31);
+    assert_eq!(states, script_run(31));
+    let (mut statuses, mut queues, mut sensors) = (0, 0, 0);
+    for pair in states.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        let changed = [a.0 != b.0, a.1 != b.1, a.2 != b.2];
+        assert!(
+            changed.iter().filter(|&&c| c).count() <= 1,
+            "{a:?} -> {b:?}"
+        );
+        statuses += usize::from(changed[0]);
+        queues += usize::from(changed[1]);
+        sensors += usize::from(changed[2]);
+    }
+    // Every third second a sensor toggles; queues and statuses change on
+    // most of their turns (a few land on the value they had).
+    assert_eq!(sensors, 10, "{sensors} sensor changes");
+    assert!(
+        statuses > 0 && queues > 0,
+        "{statuses} statuses, {queues} queues"
+    );
+}
+
+#[test]
+fn pixel_strokes_follow_the_zoom_and_are_rebuilt_only_when_it_changes() {
+    let mut app = line_app();
+    // No script while the test runs: only the widths change.
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
+    app.world_mut().spawn((
+        Camera2d,
+        Projection::Orthographic(OrthographicProjection {
+            scale: 2.0,
+            ..OrthographicProjection::default_2d()
+        }),
+    ));
+    app.update();
+    assert_eq!(app.world().resource::<Tessellated>().0, 0, "world units");
+
+    *app.world_mut().resource_mut::<StrokeWidths>() = StrokeWidths::Pixels;
+    app.update();
+    let world = app.world_mut();
+    let strokes: Vec<(f32, f32)> = world
+        .query::<(&StrokePx, &Shape)>()
+        .iter(world)
+        .map(|(px, shape)| (px.0, shape.stroke.unwrap().options.line_width))
+        .collect();
+    // Frames, conveyors, their hit areas and slots, and the sensors.
+    assert_eq!(strokes.len(), 25);
+    assert!(strokes.iter().all(|&(px, width)| width == 2.0 * px));
+    assert_eq!(app.world().resource::<Tessellated>().0, 25);
+    // The same zoom again: every shape is read, none is rebuilt.
+    app.update();
+    assert_eq!(app.world().resource::<Tessellated>().0, 0);
+}

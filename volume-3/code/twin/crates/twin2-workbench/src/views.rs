@@ -299,7 +299,7 @@ pub(crate) fn sample_trends(
     let mut belts: Vec<(String, f64)> = conveyors
         .iter()
         .map(|(conveyor, to)| {
-            let name = names.get(to.0).map_or("?".to_string(), |n| n.to_string());
+            let name = names.get(to.0).map_or_else(|_| "?".into(), Name::to_string);
             (name, conveyor.load.len() as f64)
         })
         .collect();

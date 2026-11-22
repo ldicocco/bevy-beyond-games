@@ -131,9 +131,9 @@ pub enum BoxMode {
 impl BoxMode {
     pub fn of_drag(start: Vec2, end: Vec2) -> Self {
         if end.x >= start.x {
-            BoxMode::Window
+            Self::Window
         } else {
-            BoxMode::Crossing
+            Self::Crossing
         }
     }
 }
@@ -158,6 +158,7 @@ pub struct SelectionBox {
 }
 
 impl SelectionBox {
+    /// The rectangle and how it selects, while a drag is in progress.
     pub fn rect(&self) -> Option<(Rect, BoxMode)> {
         let start = self.start?;
         Some((
@@ -266,6 +267,7 @@ fn show_overlay(
     *background = BackgroundColor(color.with_alpha(0.12));
 }
 
+/// Click, toggle, box and Escape selection, and the box's overlay.
 pub struct SelectPlugin;
 
 impl Plugin for SelectPlugin {
@@ -277,5 +279,182 @@ impl Plugin for SelectPlugin {
             .add_observer(click_background)
             .add_systems(Startup, spawn_overlay)
             .add_systems(Update, (clear_on_escape, drag_box, show_overlay).chain());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::camera::RenderTarget;
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::picking::backend::HitData;
+    use bevy::picking::events::Pointer;
+    use bevy::picking::pointer::{Location, PointerId};
+    use bevy::window::WindowRef;
+
+    use super::*;
+
+    /// Where the primary button went down in every test.
+    const DOWN: Vec2 = Vec2::new(100.0, 100.0);
+
+    /// Two machines of one part each, a window, and the click observers.
+    struct Cell {
+        world: World,
+        window: Entity,
+        machines: [Entity; 2],
+        parts: [Entity; 2],
+    }
+
+    fn cell() -> Cell {
+        let mut world = World::new();
+        world.init_resource::<ButtonInput<KeyCode>>();
+        world.insert_resource(PressedAt(Some(DOWN)));
+        world.add_observer(click_machine);
+        world.add_observer(click_background);
+        let window = world.spawn(Window::default()).id();
+        let mut machine = || {
+            let machine = world.spawn(Machine).id();
+            (machine, world.spawn(ChildOf(machine)).id())
+        };
+        let ((m0, p0), (m1, p1)) = (machine(), machine());
+        Cell {
+            world,
+            window,
+            machines: [m0, m1],
+            parts: [p0, p1],
+        }
+    }
+
+    impl Cell {
+        /// A primary click on `entity`, released at `at`. It bubbles up from
+        /// a part to its machine, and from there to the window.
+        fn click_at(&mut self, entity: Entity, at: Vec2) {
+            let target = RenderTarget::Window(WindowRef::Entity(self.window))
+                .normalize(Some(self.window))
+                .unwrap();
+            self.world.trigger(PointerClick {
+                entity,
+                pointer: Pointer::new(
+                    PointerId::Mouse,
+                    Location {
+                        target,
+                        position: at,
+                    },
+                ),
+                button: PointerButton::Primary,
+                hit: HitData {
+                    camera: Entity::PLACEHOLDER,
+                    depth: 1.0,
+                    position: None,
+                    normal: None,
+                    extra: None,
+                },
+                duration: Duration::from_millis(80),
+                count: 1,
+            });
+            self.world.flush();
+        }
+
+        fn click(&mut self, entity: Entity) {
+            self.click_at(entity, DOWN + Vec2::new(1.0, 1.0));
+        }
+
+        fn hold(&mut self, key: KeyCode, held: bool) {
+            let mut keys = self.world.resource_mut::<ButtonInput<KeyCode>>();
+            if held {
+                keys.press(key);
+            } else {
+                keys.release(key);
+            }
+        }
+
+        fn selected(&self) -> [bool; 2] {
+            self.machines
+                .map(|m| self.world.entity(m).contains::<Selected>())
+        }
+    }
+
+    #[test]
+    fn a_click_selects_the_machine_and_ctrl_toggles_it() {
+        let mut cell = cell();
+        let [p0, p1] = cell.parts;
+        cell.click(p0);
+        assert_eq!(cell.selected(), [true, false]);
+        cell.click(p1);
+        assert_eq!(cell.selected(), [false, true]);
+        // The click stops at the machine: the window, which would clear the
+        // selection, does not see it.
+        cell.click(p1);
+        assert_eq!(cell.selected(), [false, true]);
+        cell.hold(KeyCode::ControlLeft, true);
+        cell.click(p0);
+        assert_eq!(cell.selected(), [true, true]);
+        cell.click(p1);
+        assert_eq!(cell.selected(), [true, false]);
+        // Ctrl and a click on the background keep the selection.
+        cell.click(cell.window);
+        assert_eq!(cell.selected(), [true, false]);
+        cell.hold(KeyCode::ControlLeft, false);
+        cell.click(cell.window);
+        assert_eq!(cell.selected(), [false, false]);
+    }
+
+    #[test]
+    fn a_drag_or_a_shift_click_selects_nothing() {
+        let mut cell = cell();
+        let [p0, _] = cell.parts;
+        // Released farther than `CLICK_SLOP` from where it went down.
+        cell.click_at(p0, DOWN + Vec2::new(CLICK_SLOP + 1.0, 0.0));
+        assert_eq!(cell.selected(), [false, false]);
+        cell.hold(KeyCode::ShiftLeft, true);
+        cell.click(p0);
+        assert_eq!(cell.selected(), [false, false]);
+        cell.hold(KeyCode::ShiftLeft, false);
+        cell.click(p0);
+        assert_eq!(cell.selected(), [true, false]);
+        // Neither does a drag on the background clear it.
+        cell.click_at(cell.window, DOWN + Vec2::new(0.0, 50.0));
+        assert_eq!(cell.selected(), [true, false]);
+    }
+
+    #[test]
+    fn escape_clears_the_selection() {
+        let mut cell = cell();
+        for machine in cell.machines {
+            cell.world.entity_mut(machine).insert(Selected);
+        }
+        cell.world.run_system_once(clear_on_escape).unwrap();
+        assert_eq!(cell.selected(), [true, true]);
+        cell.hold(KeyCode::Escape, true);
+        cell.world.run_system_once(clear_on_escape).unwrap();
+        assert_eq!(cell.selected(), [false, false]);
+    }
+
+    #[test]
+    fn a_drag_box_exists_only_while_dragging() {
+        let mut drag = SelectionBox::default();
+        assert!(drag.rect().is_none());
+        drag.start = Some(Vec2::new(300.0, 100.0));
+        drag.end = Vec2::new(300.0, 250.0);
+        // A box of no width is a window, from either side.
+        let (rect, mode) = drag.rect().unwrap();
+        assert_eq!(mode, BoxMode::Window);
+        assert_eq!((rect.width(), rect.height()), (0.0, 150.0));
+        drag.end = Vec2::new(200.0, 50.0);
+        let (rect, mode) = drag.rect().unwrap();
+        assert_eq!(mode, BoxMode::Crossing);
+        assert_eq!(rect, Rect::new(200.0, 50.0, 300.0, 100.0));
+    }
+
+    #[test]
+    fn edges_count_for_a_window_but_not_for_a_crossing() {
+        let drag = Rect::new(0.0, 0.0, 100.0, 100.0);
+        // The machine's rectangle is the drag's own: inside, edges included.
+        assert!(box_selects(drag, BoxMode::Window, drag));
+        // A machine that only touches the drag's right edge.
+        let touching = Rect::new(100.0, 20.0, 150.0, 60.0);
+        assert!(!box_selects(drag, BoxMode::Crossing, touching));
+        assert!(!box_selects(drag, BoxMode::Window, touching));
     }
 }

@@ -1,7 +1,9 @@
 //! Spacing, the local origin and cells with offsets.
 
 use bevy::math::{DVec3, Vec3};
-use ch11_maps_and_grids::precision::{GridPos, SiteOrigin, f32_spacing};
+use ch11_maps_and_grids::precision::{
+    CELL_EDGE, GridPos, SiteOrigin, f32_move, f32_spacing, f64_spacing,
+};
 
 #[test]
 fn spacing_doubles_with_every_power_of_two() {
@@ -32,4 +34,23 @@ fn cells_and_offsets_stay_precise_far_from_the_origin() {
         (d.x - 0.002).abs() < 1e-4 && (d.y + 0.002).abs() < 1e-4,
         "{d}"
     );
+}
+
+#[test]
+fn a_millimeter_move_vanishes_far_from_the_origin() {
+    assert!((f32_move(1.0, 0.001) - 0.001).abs() < 1e-6);
+    // At 100 km a step of f32 is 7.8 mm: a 1 mm move rounds to nothing.
+    assert_eq!(f32_move(100_000.0, 0.001), 0.0);
+    assert_eq!(f32_move(5_335_000.0, 0.001), 0.0);
+    // ... but not in f64, whose spacing there is under a nanometer.
+    assert!(f64_spacing(5_335_000.0) < 1e-9);
+}
+
+#[test]
+fn negative_coordinates_take_the_cell_below() {
+    let p = GridPos::from_map(DVec3::new(-0.5, 1500.0, -2000.0));
+    assert_eq!(p.cell.to_array(), [-1, 1, -2]);
+    assert_eq!(p.offset, Vec3::new(CELL_EDGE - 0.5, 500.0, 0.0));
+    let origin = GridPos::from_map(DVec3::ZERO);
+    assert_eq!(p.relative_to(&origin), Vec3::new(-0.5, 1500.0, -2000.0));
 }

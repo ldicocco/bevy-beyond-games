@@ -33,24 +33,24 @@ pub enum Value {
 }
 
 impl Value {
-    fn initial(ty: PinType) -> Value {
+    fn initial(ty: PinType) -> Self {
         match ty {
-            PinType::Scalar => Value::Scalar(0.0),
-            PinType::Flag => Value::Flag(false),
+            PinType::Scalar => Self::Scalar(0.0),
+            PinType::Flag => Self::Flag(false),
         }
     }
 
     fn scalar(self) -> f64 {
         match self {
-            Value::Scalar(x) => x,
-            Value::Flag(_) => unreachable!("the compiler checked the pin types"),
+            Self::Scalar(x) => x,
+            Self::Flag(_) => unreachable!("the compiler checked the pin types"),
         }
     }
 
     fn flag(self) -> bool {
         match self {
-            Value::Flag(on) => on,
-            Value::Scalar(_) => unreachable!("the compiler checked the pin types"),
+            Self::Flag(on) => on,
+            Self::Scalar(_) => unreachable!("the compiler checked the pin types"),
         }
     }
 }
@@ -159,6 +159,7 @@ impl RunningGraph {
         self.program.steps.len()
     }
 
+    /// Whether no graph runs: nothing was applied yet, or an empty one.
     pub fn is_empty(&self) -> bool {
         self.program.steps.is_empty()
     }

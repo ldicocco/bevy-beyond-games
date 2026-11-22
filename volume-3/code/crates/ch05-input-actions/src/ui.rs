@@ -297,13 +297,17 @@ fn alarm_list(
         );
     });
     let needle = tool.filter.0.to_lowercase();
-    let rows: Vec<(usize, String)> = (0..alarms.0.len())
+    let rows: Vec<(usize, String)> = alarms
+        .0
+        .iter()
+        .enumerate()
         .rev()
-        .map(|i| (i, alarm_message(&alarms.0[i], localization)))
-        .filter(|(i, message)| {
-            needle.is_empty()
+        .filter_map(|(i, alarm)| {
+            let message = alarm_message(alarm, localization);
+            let shown = needle.is_empty()
                 || message.to_lowercase().contains(&needle)
-                || alarms.0[*i].source.to_lowercase().contains(&needle)
+                || alarm.source.to_lowercase().contains(&needle);
+            shown.then_some((i, message))
         })
         .collect();
     alarm_table(ui, alarms, &rows, &tool.acknowledged);

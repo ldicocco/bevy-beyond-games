@@ -28,6 +28,7 @@ pub const LANGUAGES: [(&str, &str); 3] = [
     ("de", "Deutsch"),
     ("en-XA", "Pseudo (en-XA)"),
 ];
+/// The language that pseudo-localizes English.
 pub const PSEUDO: &str = "en-XA";
 
 // ANCHOR: loader
@@ -278,7 +279,10 @@ pub struct RequestedLanguage(pub String);
 #[derive(Resource, Default)]
 struct TranslationFiles(HashMap<String, Handle<FtlFile>>);
 
+/// Translation files as assets, and a `Localization` that follows
+/// `RequestedLanguage`.
 pub struct LocalizationPlugin {
+    /// The language requested at start.
     pub language: String,
 }
 

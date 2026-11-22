@@ -35,7 +35,7 @@ fn main() -> Result<()> {
     row("connected after", &|i| {
         format!("{:.2} s", all[i].connected_after.as_secs_f64())
     });
-    for (s, speed) in ["1x", "10x"].iter().enumerate() {
+    for (s, speed) in ["1x", "10x"].into_iter().enumerate() {
         println!("speed {speed}");
         row("  updates/s", &|i| {
             format!("{:.1}", all[i].updates_per_s[s])

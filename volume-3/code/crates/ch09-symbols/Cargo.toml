@@ -22,6 +22,8 @@ bevy_prototype_lyon = "0.18.0"
 # ANCHOR_END: crates
 serde = { workspace = true }
 thiserror = "2.0"
+
+[dev-dependencies]
 # Chapter 8's line, which the annotated line draws on.
 ch08-shapes = { path = "../ch08-shapes" }
 

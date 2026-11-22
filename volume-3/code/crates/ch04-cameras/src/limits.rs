@@ -26,8 +26,8 @@ pub fn distance_for_size(size: f32, fov: f32, height: f32) -> f32 {
 /// for a view of this height. Valid only for that height.
 pub fn zoom_limits(near: f32, far: f32, fov: f32, height: f32) -> ZoomLimits {
     ZoomLimits {
-        min_size_per_pixel: size_per_pixel(near, fov, height) as f64,
-        max_size_per_pixel: size_per_pixel(far, fov, height) as f64,
+        min_size_per_pixel: f64::from(size_per_pixel(near, fov, height)),
+        max_size_per_pixel: f64::from(size_per_pixel(far, fov, height)),
         zoom_through_objects: false,
     }
 }

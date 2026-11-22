@@ -634,3 +634,78 @@ fn follow_selected_station(
     }
 }
 // ANCHOR_END: follow
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    fn alarm(acknowledged: bool) -> StationAlarm {
+        StationAlarm {
+            raised_s: 0.0,
+            text: "breakdown".into(),
+            acknowledged_by: acknowledged.then(|| "ana".into()),
+            cleared: false,
+        }
+    }
+
+    #[test]
+    fn an_active_alarm_wins_and_an_acknowledged_one_gives_the_channel_back() {
+        let strongest = |hovered, selected, alarm: Option<&StationAlarm>| {
+            Highlight::of(hovered, selected, alarm).strongest()
+        };
+        assert_eq!(strongest(false, false, None), None);
+        assert_eq!(strongest(true, false, None), Some(Level::Hover));
+        assert_eq!(strongest(true, true, None), Some(Level::Selected));
+        assert_eq!(
+            strongest(true, true, Some(&alarm(false))),
+            Some(Level::Alarm)
+        );
+        let acknowledged = Highlight::of(true, false, Some(&alarm(true)));
+        assert_eq!(acknowledged.alarm, AlarmMark::Acknowledged);
+        assert_eq!(acknowledged.strongest(), Some(Level::Hover));
+        assert_eq!(strongest(false, false, Some(&alarm(true))), None);
+        assert!(Level::Alarm > Level::Selected && Level::Selected > Level::Hover);
+    }
+
+    #[test]
+    fn the_machines_box_is_the_union_of_its_parts_in_its_own_space() {
+        assert_eq!(union_of_parts([]), None);
+        let unit = Aabb::from_min_max(Vec3::splat(-0.5), Vec3::splat(0.5));
+        let long =
+            Aabb::from_min_max(Vec3::new(-2.0, 0.0, -0.5), Vec3::new(2.0, 1.0, 0.5));
+        let bounds = union_of_parts([
+            (Affine3A::IDENTITY, unit),
+            (Affine3A::from_translation(Vec3::new(0.0, 3.0, 0.0)), unit),
+            // Turned a quarter about Y: its length runs along z.
+            (Affine3A::from_rotation_y(std::f32::consts::FRAC_PI_2), long),
+        ])
+        .unwrap();
+        let close = |a: Vec3, b: Vec3| a.distance(b) < 1e-5;
+        assert!(
+            close(bounds.min.into(), Vec3::new(-0.5, -0.5, -2.0)),
+            "{bounds:?}"
+        );
+        assert!(
+            close(bounds.max.into(), Vec3::new(0.5, 3.5, 2.0)),
+            "{bounds:?}"
+        );
+    }
+
+    /// Volume 2's selection, changed elsewhere: the markers follow it.
+    #[test]
+    fn the_markers_follow_the_selected_station() {
+        let mut world = World::new();
+        let [a, b] = [(); 2].map(|_| world.spawn(Machine).id());
+        world.entity_mut(a).insert(Selected);
+        world.insert_resource(SelectedStation(Some(b)));
+        world.run_system_once(follow_selected_station).unwrap();
+        assert!(!world.entity(a).contains::<Selected>());
+        assert!(world.entity(b).contains::<Selected>());
+
+        world.resource_mut::<SelectedStation>().0 = None;
+        world.run_system_once(follow_selected_station).unwrap();
+        assert!(!world.entity(b).contains::<Selected>());
+    }
+}

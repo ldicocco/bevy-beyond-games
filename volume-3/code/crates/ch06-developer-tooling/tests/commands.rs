@@ -1,14 +1,18 @@
-//! The command layer, the console grammar and the model, without a window.
+//! The command layer, the console grammar, the keys and the model, without a
+//! window.
 
+use bevy::ecs::system::RunSystemOnce;
 use bevy::input::ButtonState;
 use bevy::input::InputPlugin;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use ch06_developer_tooling::CellCorePlugin;
-use ch06_developer_tooling::cell::{Belt, Station, StationStatus};
+use ch06_developer_tooling::cell::{
+    Activity, Belt, CellRng, Kpis, Station, StationStatus,
+};
 use ch06_developer_tooling::command::{
-    CellCommand, CommandLog, CommandRequest, RunControl, Via,
+    CellCommand, CellControl, CommandLog, CommandRequest, RunControl, Via,
 };
 use ch06_developer_tooling::console::parse_line;
 
@@ -160,4 +164,128 @@ fn a_key_press_reaches_the_command_layer() {
     assert_eq!(log.last().map(|e| e.via), Some(Via::Shortcut));
     // The virtual clock follows in the same frame.
     assert!(app.world().resource::<Time<Virtual>>().is_paused());
+}
+
+/// Carries out a command directly, as a remote method does, for its reply.
+fn execute(app: &mut App, command: CellCommand) -> Result<String, String> {
+    app.world_mut()
+        .run_system_once(move |mut cell: CellControl| {
+            cell.execute(&command, Via::Script)
+        })
+        .unwrap()
+}
+
+#[test]
+fn every_command_replies_with_what_happened() {
+    let mut app = cell_app();
+    let replies = [
+        (
+            CellCommand::Speed(16.0),
+            "speed must be between 0.25 and 8, not 16",
+        ),
+        (CellCommand::Speed(0.25), "running at 0.25x"),
+        (CellCommand::Pause, "paused, speed 0.25x"),
+        (CellCommand::Resume, "running at 0.25x"),
+        (
+            CellCommand::Fail {
+                station: "oven".into(),
+                seconds: 30.0,
+            },
+            "oven down for 30 s",
+        ),
+        (
+            CellCommand::Fail {
+                station: "drill".into(),
+                seconds: 30.0,
+            },
+            "no station named `drill`",
+        ),
+        (CellCommand::Seed(42), "random stream restarted from 42"),
+    ];
+    for (command, expected) in replies {
+        let reply = execute(&mut app, command.clone());
+        assert_eq!(reply.unwrap_or_else(|error| error), expected, "{command}");
+    }
+    assert_eq!(app.world().resource::<CellRng>().seed, 42);
+    let log = &app.world().resource::<CommandLog>().0;
+    let ok: Vec<bool> = log.iter().map(|entry| entry.ok).collect();
+    assert_eq!(ok, [false, true, true, true, true, false, true]);
+}
+
+#[test]
+fn a_station_shows_down_until_its_failure_has_passed() {
+    let status = StationStatus {
+        activity: Activity::Blocked,
+        down_until_s: Some(90.0),
+        ..default()
+    };
+    assert_eq!(status.label(89.9), "Down");
+    assert_eq!(status.label(90.0), "Blocked");
+    let idle = StationStatus::default();
+    assert_eq!(idle.label(0.0), "Starved");
+}
+
+#[test]
+fn the_speed_keys_stop_at_the_ends_of_the_range() {
+    let mut app = cell_app();
+    let press = |app: &mut App, key_code: KeyCode| {
+        for state in [ButtonState::Pressed, ButtonState::Released] {
+            app.world_mut().write_message(KeyboardInput {
+                key_code,
+                logical_key: Key::Unidentified(
+                    bevy::input::keyboard::NativeKey::Unidentified,
+                ),
+                state,
+                text: None,
+                repeat: false,
+                window: Entity::PLACEHOLDER,
+            });
+            app.update();
+        }
+    };
+    let speed = |app: &App| app.world().resource::<RunControl>().speed;
+    for expected in [2.0, 4.0, 8.0, 8.0] {
+        press(&mut app, KeyCode::BracketRight);
+        assert_eq!(speed(&app), expected);
+    }
+    for _ in 0..6 {
+        press(&mut app, KeyCode::BracketLeft);
+    }
+    assert_eq!(speed(&app), 0.25);
+    // Every press is a concrete command, also at the ends: none fails.
+    let log = &app.world().resource::<CommandLog>().0;
+    assert_eq!(log.len(), 10);
+    assert!(
+        log.iter()
+            .all(|entry| entry.ok && entry.via == Via::Shortcut)
+    );
+}
+
+#[test]
+fn work_in_progress_is_what_entered_the_cell_and_has_not_left() {
+    let mut app = cell_app();
+    request(
+        &mut app,
+        CellCommand::Fail {
+            station: "packer".into(),
+            seconds: 40.0,
+        },
+    );
+    for _ in 0..6 {
+        // Fifteen simulated seconds at 64 fixed steps per second.
+        for _ in 0..64 * 15 {
+            app.update();
+        }
+        let world = app.world_mut();
+        let mut stations = world.query::<(&Station, &StationStatus)>();
+        let press = stations
+            .iter(world)
+            .find(|(station, _)| station.input.is_none())
+            .map(|(_, status)| status.clone())
+            .unwrap();
+        let holding = u32::from(press.activity != Activity::Starved);
+        let kpis = world.resource::<Kpis>();
+        assert_eq!(kpis.wip + kpis.parts_out, press.parts_done + holding);
+    }
+    assert!(app.world().resource::<Kpis>().parts_out > 0);
 }

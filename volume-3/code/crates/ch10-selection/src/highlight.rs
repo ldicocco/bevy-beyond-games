@@ -115,6 +115,7 @@ pub fn derive_highlights(
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct HighlightSystems;
 
+/// Derives every machine's `Highlight` in `Update`, before the views.
 pub struct HighlightPlugin;
 
 impl Plugin for HighlightPlugin {

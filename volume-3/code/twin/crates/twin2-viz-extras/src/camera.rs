@@ -344,3 +344,22 @@ fn set_views(
     controller.last_anchor_depth = -radius as f64;
 }
 // ANCHOR_END: views
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pinch_zooms_in_proportion_and_ignores_nonsense() {
+        let camera = Camera::default();
+        let orthographic =
+            Projection::Orthographic(OrthographicProjection::default_3d());
+        // Twice as close: half the way to the anchor.
+        let twice = pinch_zoom(2.0, &camera, &orthographic);
+        assert!((twice - 0.5 / 0.0015).abs() < 1e-3, "{twice}");
+        assert!(pinch_zoom(0.5, &camera, &orthographic) < 0.0);
+        for ratio in [1.0, 0.0, -2.0, f32::NAN, f32::INFINITY] {
+            assert_eq!(pinch_zoom(ratio, &camera, &orthographic), 0.0, "{ratio}");
+        }
+    }
+}

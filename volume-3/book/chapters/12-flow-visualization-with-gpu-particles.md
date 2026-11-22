@@ -1098,8 +1098,10 @@ each FFU with RK4, through the same interpolated field:
 /// says how many particles are alive at once.
 fn plan_view(model: Res<RoomModel>, mut plan: ResMut<ViewPlan>) {
     let ffus = &model.layout().ffus;
-    plan.transits = (0..ffus.len())
-        .map(|i| ffus[i].on.then(|| model.transit(i, 40, 60.0)))
+    plan.transits = ffus
+        .iter()
+        .enumerate()
+        .map(|(i, ffu)| ffu.on.then(|| model.transit(i, 40, 60.0)))
         .collect();
     let slowest = plan
         .transits
@@ -1108,9 +1110,12 @@ fn plan_view(model: Res<RoomModel>, mut plan: ResMut<ViewPlan>) {
         .map(|t| t.max_s)
         .fold(0.0, f32::max);
     plan.lifetime = 1.1 * slowest;
-    plan.alive = (0..ffus.len())
-        .filter_map(|i| {
-            let transit = plan.transits[i]?;
+    plan.alive = plan
+        .transits
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &transit)| {
+            let transit = transit?;
             let rate = PARTICLES_PER_M2 * model.ffu_section_flow(i);
             Some(rate * transit.mean_residence(plan.lifetime))
         })

@@ -107,11 +107,10 @@ pub fn accepts(output: UVec2, render: UVec2) -> bool {
 /// MetalFxRenderContext: UnsupportedScale".
 pub fn usable(output: UVec2, wanted: Upscale) -> Upscale {
     let mut mode = wanted;
-    while !accepts(output, mode.render_size(output)) {
-        match mode.finer() {
-            Some(finer) => mode = finer,
-            None => break,
-        }
+    while !accepts(output, mode.render_size(output))
+        && let Some(finer) = mode.finer()
+    {
+        mode = finer;
     }
     mode
 }
@@ -134,6 +133,62 @@ impl Denoiser {
         match self {
             Denoiser::None => "none",
             Denoiser::MetalFx => "MetalFX",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finer_modes_render_more_pixels_down_to_native() {
+        for mode in Upscale::ALL {
+            let mut current = mode;
+            while let Some(finer) = current.finer() {
+                assert!(
+                    finer.scale() > current.scale(),
+                    "{finer:?} after {current:?}"
+                );
+                current = finer;
+            }
+            assert_eq!(current, Upscale::Native);
+        }
+    }
+
+    #[test]
+    fn next_visits_every_mode_once() {
+        let mut mode = Upscale::Native;
+        let mut seen = Vec::new();
+        for _ in Upscale::ALL {
+            seen.push(mode);
+            mode = mode.next();
+        }
+        assert_eq!(seen, Upscale::ALL);
+        assert_eq!(mode, Upscale::Native);
+        assert_eq!(Upscale::from_name("ultra"), None);
+    }
+
+    #[test]
+    fn metal_fx_scales_up_never_down() {
+        let output = UVec2::new(1280, 720);
+        assert!(accepts(output, output));
+        assert!(!accepts(output, output * 2));
+        // The smallest render size is one pixel, never zero.
+        assert_eq!(Upscale::Performance.render_size(UVec2::ONE), UVec2::ONE);
+    }
+
+    #[test]
+    fn usable_always_gives_a_size_metal_fx_accepts() {
+        for width in (64..4000).step_by(37) {
+            for height in (64..2400).step_by(53) {
+                let output = UVec2::new(width, height);
+                for wanted in Upscale::ALL {
+                    let mode = usable(output, wanted);
+                    assert!(accepts(output, mode.render_size(output)), "{output}");
+                    assert!(mode.scale() >= wanted.scale());
+                }
+            }
         }
     }
 }

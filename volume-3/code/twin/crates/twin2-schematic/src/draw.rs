@@ -12,7 +12,7 @@
 //! As in Chapter 8, colors that follow the model go through materials of
 //! the drawing's own, and geometry is rebuilt only when it changes.
 
-use std::f32::consts::TAU;
+use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -127,9 +127,10 @@ fn body(size: Vec2) -> shapes::Rectangle {
 
 /// A station's frame: thin and dark, or thick and blue when selected.
 pub fn frame(size: Vec2, selected: bool) -> Shape {
-    let (color, width) = match selected {
-        true => (SELECTION, 5.0),
-        false => (INK, 1.5),
+    let (color, width) = if selected {
+        (SELECTION, 5.0)
+    } else {
+        (INK, 1.5)
     };
     ShapeBuilder::with(&body(size))
         .stroke((color, width))
@@ -464,8 +465,8 @@ fn dimension(children: &mut ChildSpawnerCommands, a: Vec2, b: Vec2, clear: f32) 
         .build();
     let meters = a.distance(b) / UNITS_PER_METER;
     let mut angle = along.to_angle();
-    if angle.abs() > std::f32::consts::FRAC_PI_2 {
-        angle += std::f32::consts::PI;
+    if angle.abs() > FRAC_PI_2 {
+        angle += PI;
     }
     let label_at = (a_line + b_line) / 2.0 + Vec2::from_angle(angle).perp() * 9.0;
     children.spawn((thin, on_schematic()));
@@ -667,5 +668,32 @@ impl Plugin for DrawPlugin {
                 .chain()
                 .in_set(DrawSystems),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_halls_floor_is_drawn_x_right_and_minus_z_up() {
+        let placement = Placement {
+            floor: Vec3::new(2.0, 0.0, 3.0),
+            size: Vec3::new(2.6, 2.0, 1.5),
+        };
+        assert_eq!(on_drawing(placement.floor), Vec2::new(80.0, -120.0));
+        assert_eq!(footprint(&placement), Vec2::new(104.0, 60.0));
+    }
+
+    #[test]
+    fn a_belt_leaves_a_station_at_the_edge_toward_the_next() {
+        let (center, size) = (Vec2::ZERO, Vec2::new(100.0, 50.0));
+        let edge = |other| edge_toward(center, size, other);
+        assert_eq!(edge(Vec2::new(300.0, 0.0)), Vec2::new(50.0, 0.0));
+        assert_eq!(edge(Vec2::new(0.0, -300.0)), Vec2::new(0.0, -25.0));
+        // Diagonally, through the nearer side: the top, at 45 degrees.
+        assert!(edge(Vec2::new(100.0, 100.0)).abs_diff_eq(Vec2::splat(25.0), 1e-4));
+        // A station on top of the other: toward +X.
+        assert_eq!(edge(center), Vec2::new(50.0, 0.0));
     }
 }

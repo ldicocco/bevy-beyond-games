@@ -138,3 +138,43 @@ impl Plugin for PickingCostPlugin {
             );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    #[test]
+    fn the_cost_is_the_median_of_the_last_frames() {
+        let mut cost = PickingCost::default();
+        assert_eq!(cost.median_us(PickingMode::Meshes), None);
+        for us in 1..=200 {
+            PickingCost::push(&mut cost.meshes, Duration::from_micros(us));
+        }
+        // The window keeps the last 120 frames, 81 to 200 us: the median of
+        // an even count is the upper middle one.
+        assert_eq!(cost.meshes.len(), WINDOW);
+        let median = cost.median_us(PickingMode::Meshes).unwrap();
+        assert!((median - 141.0).abs() < 1e-9, "{median}");
+        assert_eq!(cost.median_us(PickingMode::Colliders), None);
+    }
+
+    #[test]
+    fn the_backend_not_chosen_requires_markers() {
+        let mut world = World::new();
+        world.insert_resource(PickingMode::Colliders);
+        world.init_resource::<MeshPickingSettings>();
+        world.init_resource::<PhysicsPickingSettings>();
+        let markers = |world: &mut World| {
+            world.run_system_once(apply_picking_mode).unwrap();
+            (
+                world.resource::<MeshPickingSettings>().require_markers,
+                world.resource::<PhysicsPickingSettings>().require_markers,
+            )
+        };
+        assert_eq!(markers(&mut world), (true, false));
+        world.insert_resource(PickingMode::Meshes);
+        assert_eq!(markers(&mut world), (false, true));
+    }
+}

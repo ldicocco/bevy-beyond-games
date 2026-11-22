@@ -732,7 +732,9 @@ The crate's tests, in `tests/compile.rs`, check the same things without printing
 every input is computed before it is read, that only the nodes on a cycle are reported,
 that a file can break rules the editor enforces, that an older file loads, that an
 unchanged graph keeps its state on apply and a changed node does not, and that a failed
-apply leaves the running graph alone.
+apply leaves the running graph alone. Those in `tests/runtime.rs` check what the nodes
+compute, the limit's hysteresis and the alarm's one event per change among it, and
+that a saved graph loads back as it was.
 
 ## The twin, version 2
 

@@ -803,14 +803,14 @@ every Rust file of the crate, its tests and examples included, counted the way V
 
 | Crate | Contents | Chapters | Lines |
 |---|---|---|---|
-| `twin2-commands` | commands, roles, control, the authority, the desk, alarms, the local user | 5, 6, 15 | 1,062 |
-| `twin2-workbench` | the dock, views, inspector, trends, dialogs, languages, shortcuts, the recording view, the schematic's tab | 1, 2, 5, 9, 16 | 3,939 |
-| `twin2-viz-extras` | touch camera, CAD loaders and models, highlight, picking, two looks, the view configuration; flows and outlines behind features | 4, 7, 10, 12, 13 | 5,107 |
-| `twin2-schematic` | drawings related to the model, Chapter 9's symbol loader, outline labels, the camera, picking (feature `schematic`) | 8, 9 | 2,330 |
-| `twin2-net` | replication rules, identities, server, client | 15 | 801 |
-| `twin2-studio` | the window, the headless authority, command lines, BRP, the console, two programs that measure | 6, 13, 16 | 1,848 |
+| `twin2-commands` | commands, roles, control, the authority, the desk, alarms, the local user | 5, 6, 15 | 1,299 |
+| `twin2-workbench` | the dock, views, inspector, trends, dialogs, languages, shortcuts, the recording view, the schematic's tab | 1, 2, 5, 9, 16 | 4,276 |
+| `twin2-viz-extras` | touch camera, CAD loaders and models, highlight, picking, two looks, the view configuration; flows and outlines behind features | 4, 7, 10, 12, 13 | 5,631 |
+| `twin2-schematic` | drawings related to the model, Chapter 9's symbol loader, outline labels, the camera, picking (feature `schematic`) | 8, 9 | 2,402 |
+| `twin2-net` | replication rules, identities, server, client | 15 | 843 |
+| `twin2-studio` | the window, the headless authority, command lines, BRP, the console, two programs that measure | 6, 13, 16 | 2,018 |
 
-Together, 15,087 lines and 34 tests, beside Volume 2's 38,000. Three
+Together, 16,469 lines and 94 tests, beside Volume 2's 38,000. Three
 rules kept the work small where it could be.
 
 - **Volume 2's twin is used as released.** Every piece goes beside it, as a plugin, a

@@ -486,8 +486,7 @@ fn to_lyon(
     transform: tiny_skia_path::Transform,
     origin: Vec2,
 ) -> tess::path::Path {
-    let map = |p: tiny_skia_path::Point| {
-        let mut p = p;
+    let map = |mut p: tiny_skia_path::Point| {
         transform.map_point(&mut p);
         tess::math::point(p.x - origin.x, origin.y - p.y)
     };
@@ -1403,9 +1402,8 @@ fn draw_dimensions(
         // The value stands above the line's middle and reads from below or
         // from the right, never upside down.
         let mut angle = along.to_angle();
-        if angle > std::f32::consts::FRAC_PI_2 || angle <= -std::f32::consts::FRAC_PI_2
-        {
-            angle += std::f32::consts::PI;
+        if angle > FRAC_PI_2 || angle <= -FRAC_PI_2 {
+            angle += PI;
         }
         let label_at = (a_line + b_line) / 2.0 + Vec2::from_angle(angle).perp() * 9.0;
         commands

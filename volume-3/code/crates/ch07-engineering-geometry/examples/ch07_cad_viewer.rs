@@ -14,6 +14,7 @@
 //!
 //! Run with: `cargo run -p ch07-engineering-geometry --example ch07_cad_viewer`
 
+use std::fmt::Write as _;
 use std::time::Instant;
 
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
@@ -227,15 +228,16 @@ fn show_info(
     let mut info = String::new();
     for (name, root) in &on_view {
         let Some(model) = models.get(&root.model) else {
-            info.push_str(&format!("{}: loading\n", name.0));
+            let _ = writeln!(info, "{}: loading", name.0);
             continue;
         };
         let s = &model.stats;
         let size = s.file_max - s.file_min;
         let unit = model.settings.unit.symbol();
-        info.push_str(&format!(
+        let _ = writeln!(
+            info,
             "{}: {}, {} parts, {} triangles, {} vertices\n  {} x {} x {} {unit}, \
-             loaded in {:.2} ms\n",
+             loaded in {:.2} ms",
             name.0,
             s.format,
             model.parts.len(),
@@ -245,18 +247,20 @@ fn show_info(
             size.y,
             size.z,
             s.parse_ms + s.build_ms,
-        ));
+        );
     }
     if let Some((part, p)) = &pointed.0 {
-        info.push_str(&format!(
-            "pointer: {part} at x {:.1}, y {:.1}, z {:.1} mm\n",
+        let _ = writeln!(
+            info,
+            "pointer: {part} at x {:.1}, y {:.1}, z {:.1} mm",
             p.x, p.y, p.z
-        ));
+        );
     }
     let wireframe = if config.global { "on" } else { "off" };
-    info.push_str(&format!(
+    let _ = write!(
+        info,
         "[W] wireframe ({wireframe}); left drag orbit, right drag pan, wheel zoom"
-    ));
+    );
     text.0 = info;
 }
 
@@ -285,11 +289,7 @@ fn spawn_heavy_line(
     let mesh = meshes.add(built.mesh);
     for i in 0..30 {
         commands.spawn((
-            Transform::from_xyz(
-                -4.5 + 0.8 * (i % 15) as f32,
-                0.0,
-                -1.0 * (i / 15) as f32,
-            ),
+            Transform::from_xyz(-4.5 + 0.8 * (i % 15) as f32, 0.0, -((i / 15) as f32)),
             Visibility::default(),
             children![(Mesh3d(mesh.clone()), settings.to_bevy())],
         ));

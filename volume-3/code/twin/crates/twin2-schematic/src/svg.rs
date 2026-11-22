@@ -431,8 +431,7 @@ fn to_lyon(
     transform: tiny_skia_path::Transform,
     origin: Vec2,
 ) -> tess::path::Path {
-    let map = |p: tiny_skia_path::Point| {
-        let mut p = p;
+    let map = |mut p: tiny_skia_path::Point| {
         transform.map_point(&mut p);
         tess::math::point(p.x - origin.x, origin.y - p.y)
     };

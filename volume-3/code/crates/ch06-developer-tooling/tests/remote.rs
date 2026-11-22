@@ -114,3 +114,23 @@ fn the_scheduler_cannot_see_what_a_console_command_writes() {
     assert!(!conflicts_seen(speed));
 }
 // ANCHOR_END: access_test
+
+#[test]
+fn cell_status_lists_the_stations_in_order_and_the_belts() {
+    let mut app = remote_app();
+    call(&mut app, "cell.command", json!({ "line": "fail oven" })).unwrap();
+    let status = call(&mut app, "cell.status", Value::Null).unwrap();
+    let stations: Vec<(&str, &str)> = status["stations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| (s["name"].as_str().unwrap(), s["state"].as_str().unwrap()))
+        .collect();
+    assert_eq!(stations[0].0, "press");
+    assert_eq!(stations[1], ("oven", "Down"));
+    assert_eq!(stations[2].0, "packer");
+    let belts = status["belts"].as_array().unwrap();
+    assert_eq!(belts.len(), 2);
+    assert!(belts.iter().all(|belt| belt["capacity"] == json!(4)));
+    assert_eq!(status["seed"], json!(7));
+}

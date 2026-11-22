@@ -17,7 +17,7 @@
 
 use std::fs::File;
 use std::net::TcpListener;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
@@ -66,7 +66,7 @@ impl Brp {
         let config = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(30)))
             .build();
-        Brp {
+        Self {
             url: format!("http://127.0.0.1:{port}/"),
             agent: config.into(),
         }
@@ -135,12 +135,8 @@ fn wait_for_server(brp: &Brp, app: &mut Child) -> Result<Vec<String>, String> {
     let start = Instant::now();
     loop {
         if let Ok(discovered) = brp.call("rpc.discover", Value::Null) {
-            let methods = discovered["methods"]
-                .as_array()
-                .cloned()
-                .unwrap_or_default();
+            let methods = discovered["methods"].as_array().into_iter().flatten();
             return Ok(methods
-                .iter()
                 .filter_map(|m| m["name"].as_str().map(String::from))
                 .collect());
         }
@@ -280,13 +276,13 @@ fn print_status(status: &Value) {
 }
 
 /// The application's audit lines, without timestamps and colors.
-fn print_audit(log: &PathBuf) {
+fn print_audit(log: &Path) {
     let text = std::fs::read_to_string(log).unwrap_or_default();
     println!("audit log of the application:");
     for line in text.lines() {
         let line = strip_ansi(line);
-        if let Some(i) = line.find("audit: ") {
-            println!("  {}", &line[i + "audit: ".len()..]);
+        if let Some((_, audit)) = line.split_once("audit: ") {
+            println!("  {audit}");
         }
     }
 }
@@ -306,4 +302,46 @@ fn strip_ansi(text: &str) -> String {
         }
     }
     out
+}
+
+// Run with `cargo test -p ch06-developer-tooling --examples`.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_request_leaves_out_missing_params() {
+        let plain = Brp::request(3, "cell.status", Value::Null);
+        assert_eq!(
+            plain,
+            json!({ "jsonrpc": "2.0", "id": 3, "method": "cell.status" })
+        );
+        let with = Brp::request(0, "cell.command", json!({ "line": "pause" }));
+        assert_eq!(with["params"]["line"], "pause");
+    }
+
+    #[test]
+    fn a_reply_is_its_result_or_its_error_message() {
+        let ok = json!({ "jsonrpc": "2.0", "id": 1, "result": { "reply": "done" } });
+        assert_eq!(unpack(ok), Ok(json!({ "reply": "done" })));
+        let refused = json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "error": { "code": -32600, "message": "this server is read-only" }
+        });
+        assert_eq!(unpack(refused), Err("this server is read-only".to_string()));
+        // A result of null is still a result.
+        assert_eq!(unpack(json!({ "id": 1, "result": null })), Ok(Value::Null));
+    }
+
+    #[test]
+    fn colors_are_stripped_from_log_lines() {
+        let line = "\u{1b}[2m2026-11-22T10:00:00Z\u{1b}[0m \u{1b}[32m INFO\u{1b}[0m \
+                    \u{1b}[2maudit\u{1b}[0m: remote: speed 8 -> running at 8x";
+        assert_eq!(
+            strip_ansi(line),
+            "2026-11-22T10:00:00Z  INFO audit: remote: speed 8 -> running at 8x"
+        );
+        assert_eq!(strip_ansi("plain"), "plain");
+    }
 }

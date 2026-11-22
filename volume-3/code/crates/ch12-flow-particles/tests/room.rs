@@ -1,7 +1,7 @@
 //! The clean room's model: the questions the particles cannot answer.
 
 use bevy::math::Vec2;
-use ch12_flow_particles::room::{RoomLayout, RoomModel};
+use ch12_flow_particles::room::{RoomLayout, RoomModel, Transit};
 
 // ANCHOR: balance_test
 #[test]
@@ -83,3 +83,73 @@ fn the_effects_capacity_holds_the_particles_alive() {
     }
 }
 // ANCHOR_END: little_test
+
+/// The numbers `ch12_cleanroom_report` prints, and the chapter with it. They
+/// change only if the solver's arithmetic does.
+#[test]
+fn the_solver_gives_the_numbers_the_chapter_prints() {
+    let mut model = RoomModel::new(RoomLayout::default());
+    assert_eq!(model.stats().iterations, 2185);
+    assert!(model.stats().last_change <= 1e-7);
+    assert_eq!(model.flows().supply().round(), 4666.0);
+    assert_eq!(model.flows().left_return.round(), 2528.0);
+    assert_eq!(model.air_changes_per_hour().round(), 472.0);
+    assert_eq!(model.transit(2, 40, 60.0).on_machine, 2);
+    model.set_ffu(3, false);
+    assert_eq!(model.stats().iterations, 1929);
+    assert_eq!(model.flows().supply().round(), 3499.0);
+    assert_eq!(model.flows().left_return.round(), 2103.0);
+    // Switching it off again changes nothing, and solves nothing.
+    model.set_ffu(3, false);
+    assert_eq!(model.stats().iterations, 1929);
+}
+
+#[test]
+fn the_flows_scale_with_the_face_velocity() {
+    let mut model = RoomModel::new(RoomLayout::default());
+    let supply = model.flows().supply();
+    let cold = model.stats().iterations;
+    model.set_face_velocity(0.3);
+    // The potential is linear in the inflow: the scaled warm start is
+    // nearly the solution.
+    assert!(model.stats().iterations < cold / 10, "{:?}", model.stats());
+    let scaled = model.flows().supply();
+    assert!((scaled - supply * 0.3 / 0.45).abs() < 1.0, "{scaled}");
+    assert!((model.color_scale_max() - 0.6).abs() < 1e-6);
+    // The same field as a model solved from scratch at 0.3 m/s.
+    let mut layout = RoomLayout::default();
+    for ffu in &mut layout.ffus {
+        ffu.face_velocity = 0.3;
+    }
+    let fresh = RoomModel::new(layout);
+    for (i, j) in [(10, 30), (59, 59), (119, 5), (40, 21)] {
+        let (a, b) = (model.cell_velocity(i, j), fresh.cell_velocity(i, j));
+        assert!((a - b).length() < 1e-4, "({i}, {j}): {a} vs {b}");
+    }
+}
+
+#[test]
+fn the_mean_residence_counts_what_the_view_shows() {
+    let transit = Transit {
+        mean_s: 5.0,
+        on_machine: 2,
+        stalled: 1,
+        seeds: 10,
+        ..Transit::default()
+    };
+    // Seven leave after 5 s on average, one stays for the whole lifetime,
+    // and the two that hit the machine are killed at once.
+    assert!((transit.mean_residence(20.0) - (7.0 * 5.0 + 20.0) / 10.0).abs() < 1e-6);
+    // A lifetime shorter than the mean cuts every particle's time short.
+    assert!((transit.mean_residence(4.0) - (7.0 * 4.0 + 4.0) / 10.0).abs() < 1e-6);
+}
+
+#[test]
+fn the_machine_takes_its_volume_from_the_room() {
+    let model = RoomModel::new(RoomLayout::default());
+    // 6 m x 3 m less the machine's 1.4 m x 1.1 m, 0.6 m deep.
+    assert!((model.volume() - (18.0 - 1.54) * 0.6).abs() < 1e-4);
+    let grid = model.grid();
+    assert_eq!((grid.nx, grid.ny), (120, 60));
+    assert_eq!(grid.center(0, 0), Vec2::splat(0.025));
+}

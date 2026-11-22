@@ -19,9 +19,9 @@ use bevy::prelude::*;
 use bevy_gaussian_splatting::{Gaussian3d, SphericalHarmonicCoefficients};
 
 use crate::hall::{
-    HALL_HEIGHT, HALL_LENGTH, HALL_WIDTH, LINE1, SKYLIGHTS_X, STATION_SIZE,
+    HALL_HEIGHT, HALL_LENGTH, HALL_WIDTH, LINE1, SKYLIGHT_SIZE, SKYLIGHTS_X,
+    STATION_SIZE, luminaire_positions,
 };
-use crate::hall::{SKYLIGHT_SIZE, luminaire_positions};
 use crate::register::{ReferencePoint, Similarity};
 
 /// The constant of the first spherical harmonic: a Gaussian's base color is
@@ -162,7 +162,7 @@ pub fn inside_station(p: Vec3, margin: f32) -> bool {
     LINE1.iter().any(|station| {
         let half = STATION_SIZE / 2.0 + Vec3::splat(margin);
         let center = Vec3::new(station.x, STATION_SIZE.y / 2.0, 0.0);
-        ((p - center).abs()).cmple(half).all()
+        (p - center).abs().cmple(half).all()
     })
 }
 
@@ -499,7 +499,7 @@ pub struct Rng(u64);
 
 impl Rng {
     pub fn new(seed: u64) -> Self {
-        Rng(seed)
+        Self(seed)
     }
 
     fn next(&mut self) -> u64 {

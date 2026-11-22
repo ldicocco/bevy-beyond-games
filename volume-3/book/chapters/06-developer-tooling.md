@@ -1389,7 +1389,7 @@ impl Brp {
         let config = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(30)))
             .build();
-        Brp {
+        Self {
             url: format!("http://127.0.0.1:{port}/"),
             agent: config.into(),
         }
@@ -1625,7 +1625,7 @@ impl Mcp {
             .map_err(|e| format!("cannot start {}: {e}", path.display()))?;
         let input = server.stdin.take().ok_or("no stdin")?;
         let output = BufReader::new(server.stdout.take().ok_or("no stdout")?);
-        Ok(Mcp {
+        Ok(Self {
             server,
             input,
             output,
@@ -1786,8 +1786,8 @@ pub fn session(server: &Path, port: u16) -> Result<(), String> {
     println!("brp_read_log: {}", cut(message));
     let lines = audit["structuredContent"]["result"].as_str().unwrap_or("");
     for line in lines.lines().map(super::strip_ansi) {
-        if let Some(i) = line.find("audit: ") {
-            println!("  {}", &line[i + "audit: ".len()..]);
+        if let Some((_, audit)) = line.split_once("audit: ") {
+            println!("  {audit}");
         }
     }
 

@@ -35,12 +35,12 @@ pub enum Context {
 // ANCHOR_END: context
 
 impl Context {
-    pub const ALL: [Context; 5] = [
-        Context::Dialog,
-        Context::Workbench,
-        Context::Scene,
-        Context::Table,
-        Context::Operator,
+    pub const ALL: [Self; 5] = [
+        Self::Dialog,
+        Self::Workbench,
+        Self::Scene,
+        Self::Table,
+        Self::Operator,
     ];
 
     // ANCHOR: context_rules
@@ -134,8 +134,8 @@ impl Chord {
 
 impl Mods {
     /// The modifiers held now.
-    pub fn held(keys: &ButtonInput<KeyCode>) -> Mods {
-        Mods {
+    pub fn held(keys: &ButtonInput<KeyCode>) -> Self {
+        Self {
             primary: keys.any_pressed(Chord::primary_keys()),
             shift: keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]),
             alt: keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]),

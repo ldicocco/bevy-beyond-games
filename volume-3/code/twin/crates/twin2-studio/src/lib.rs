@@ -173,9 +173,10 @@ pub fn add_twin(app: &mut App, args: &StudioArgs) {
 /// The physical mode steps 230,400 times per simulated hour: a quarter of
 /// an hour at most.
 pub fn warm_up(args: &StudioArgs) -> impl FnMut(&mut World) + use<> {
-    let hours = match args.physical {
-        true => args.warmup_hours.min(0.25),
-        false => args.warmup_hours,
+    let hours = if args.physical {
+        args.warmup_hours.min(0.25)
+    } else {
+        args.warmup_hours
     };
     let warmup = Duration::from_secs_f64(hours * 3600.0);
     move |world: &mut World| fast_forward(world, warmup)
