@@ -147,6 +147,8 @@ Bevy's, `bevy_prototype_lyon` 0.18.0 on 10 November 2026, a month after it:
 ```toml
 # Tessellated shapes as entities: 0.18 is the release line for Bevy 0.20.
 bevy_prototype_lyon = "0.18.0"
+
+[dev-dependencies]
 # Immediate-mode shapes, instanced on the GPU, for the gauges: 0.14 is the
 # release line for Bevy 0.20.
 bevy_vector_shapes = "0.14.0"

@@ -17,10 +17,12 @@ bevy = { workspace = true }
 # `bevy_log`, which the workspace's Bevy already has.
 bevy_ecs_tilemap = "0.20.0"
 # ANCHOR_END: crates
-# The inspector panel.
-bevy_egui = { workspace = true }
 rand = { workspace = true }
 chacha20 = { workspace = true }
+
+[dev-dependencies]
+# The inspector panel.
+bevy_egui = { workspace = true }
 
 [features]
 screenshots = ["bevy/bevy_ci_testing"]

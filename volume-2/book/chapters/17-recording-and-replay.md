@@ -833,6 +833,8 @@ the chapter's manifest pins the two side by side:
 # this chapter.
 twin2-signals = { path = "../twin2-signals" }
 twin2-recording = { path = "../twin2-recording" }
+
+[dev-dependencies]
 # Parquet files, written through Arrow. The two crates are released together,
 # with the same version number, and must stay on the same one: `parquet`'s
 # writer takes `arrow`'s record batches.
@@ -1810,6 +1812,7 @@ would have to be protobuf or ROS 2; logging through the SDK, as above, needs nei
 The other side of the comparison is weight. The manifest asks for the SDK only:
 
 ```toml
+[dev-dependencies]
 # The SDK only: no viewer, no web server, no importers.
 rerun = { version = "0.43.1", default-features = false, features = ["sdk"] }
 ```

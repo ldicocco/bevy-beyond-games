@@ -9,17 +9,20 @@ publish.workspace = true
 
 [dependencies]
 bevy = { workspace = true }
-# ANCHOR: crates
-bevy_egui = { workspace = true }
-egui_plot = { workspace = true }
-# The `serde` feature lets a `Snarl<T>` be saved and loaded.
-egui-snarl = { workspace = true, features = ["serde"] }
-# ANCHOR_END: crates
 serde = { workspace = true }
 ron = { workspace = true }
 rand = { workspace = true }
 rand_distr = { workspace = true }
 chacha20 = { workspace = true }
+# ANCHOR: crates
+bevy_egui = { workspace = true }
+# The `serde` feature lets a `Snarl<T>` be saved and loaded.
+egui-snarl = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+# The example's scope.
+egui_plot = { workspace = true }
+# ANCHOR_END: crates
 
 [features]
 screenshots = ["bevy/bevy_ci_testing"]

@@ -13,7 +13,9 @@ publish.workspace = true
 
 [dependencies]
 bevy = { workspace = true }
+
 # ANCHOR: crates
+[dev-dependencies]
 # The SDK only: no viewer, no web server, no importers.
 rerun = { version = "0.43.1", default-features = false, features = ["sdk"] }
 # ANCHOR_END: crates

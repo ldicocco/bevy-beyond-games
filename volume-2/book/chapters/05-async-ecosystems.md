@@ -57,9 +57,11 @@ state machine.
 The code of this chapter is in two crates. `code/crates/ch05-async` holds the three
 programs, `ch05_tokio_bridge`, `ch05_homing_sequence` and `ch05_order_feed`, and
 `code/crates/twin2-io` is the twin's I/O layer, which starts here and which the first
-program uses. The chapter's crate depends on:
+program uses. The programs are examples, so the crate takes what they use as
+dev-dependencies:
 
 ```toml
+[dev-dependencies]
 # On crates.io the first crate is `bevy-tokio-tasks`, with hyphens; its
 # library is `bevy_tokio_tasks`. Cargo needs the published name.
 bevy_tokio_tasks = { package = "bevy-tokio-tasks", version = "0.20.0" }

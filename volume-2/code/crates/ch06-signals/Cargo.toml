@@ -10,13 +10,14 @@ publish.workspace = true
 [dependencies]
 bevy = { workspace = true }
 # ANCHOR: crates
-# The signal layer, written in this chapter, and the I/O layer of Chapter 5.
+# The signal layer, written in this chapter.
 twin2-signals = { path = "../twin2-signals" }
-twin2-io = { path = "../twin2-io" }
 # ANCHOR_END: crates
 bevy_common_assets = { workspace = true, features = ["csv"] }
 bevy_rand = { workspace = true, features = ["chacha20"] }
 rand_distr = { workspace = true }
+
+[dev-dependencies]
 # The signal panel (Volume 1, Chapter 23).
 bevy_egui = { workspace = true }
 egui_plot = { workspace = true }
@@ -27,6 +28,8 @@ uom = "0.38.0"
 tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# The I/O layer of Chapter 5, for the device link.
+twin2-io = { path = "../twin2-io" }
 
 # The simulated device keeps its tests in the example; `test = true` makes
 # `cargo test` run them.

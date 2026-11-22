@@ -20,10 +20,6 @@ bevy = { version = "0.20.1", default-features = false, features = [
     "async_executor", # the task pools' executor
     "bevy_log",       # LogPlugin and the info! family
 ] }
-# The terminal dashboard (Chapter 15). Its own Bevy dependency has no
-# default features, so it keeps Bevy slim.
-bevy_ratatui = { workspace = true }
-ratatui = { workspace = true }
 # With `termination`, Bevy's Ctrl+C handler also catches SIGTERM (`systemctl
 # stop`) and SIGHUP (a closed SSH session), as in Chapter 15.
 ctrlc = { version = "3.5.2", features = ["termination"] }
@@ -36,7 +32,6 @@ postcard = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 csv = { workspace = true }
-crossbeam-channel = { workspace = true }
 tokio = { workspace = true, features = ["signal"] }
 # MQTT 5 without TLS: the nodes' network is a separate segment, and the
 # uplink's TLS is the broker's job (its bridge). Not the workspace entry,
@@ -67,6 +62,13 @@ linux-embedded-hal = { version = "0.5.0", default-features = false, features = [
 # CAN as a network interface, with tokio, without netlink.
 socketcan = { version = "4.0.0", default-features = false, features = ["tokio"] }
 # ANCHOR_END: crates
+
+[dev-dependencies]
+# The edge twin's terminal dashboard (Chapter 15). `bevy_ratatui`'s own Bevy
+# dependency has no default features, so it keeps Bevy slim.
+bevy_ratatui = { workspace = true }
+ratatui = { workspace = true }
+crossbeam-channel = { workspace = true }
 
 # ANCHOR: panel_feature
 [features]

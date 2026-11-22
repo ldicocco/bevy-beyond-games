@@ -9,7 +9,10 @@ publish.workspace = true
 
 [dependencies]
 bevy = { workspace = true }
+
+# The chapter's programs are examples, so what they use is a dev-dependency.
 # ANCHOR: crates
+[dev-dependencies]
 # On crates.io the first crate is `bevy-tokio-tasks`, with hyphens; its
 # library is `bevy_tokio_tasks`. Cargo needs the published name.
 bevy_tokio_tasks = { package = "bevy-tokio-tasks", version = "0.20.0" }

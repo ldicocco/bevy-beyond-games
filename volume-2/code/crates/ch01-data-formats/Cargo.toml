@@ -20,16 +20,17 @@ bevy_common_assets = { workspace = true, features = [
     "json",
     "csv",
 ] }
-# `standard_dynamic_assets` reads asset keys from `.assets.ron` files;
-# `progress_tracking` reports loading progress to `iyes_progress`.
+
+[dev-dependencies]
+# Only `ch01_loading_flow` uses these. `standard_dynamic_assets` reads asset
+# keys from `.assets.ron` files; `progress_tracking` reports loading progress
+# to `iyes_progress`.
 bevy_asset_loader = { workspace = true, features = [
     "standard_dynamic_assets",
     "progress_tracking",
 ] }
 iyes_progress = { workspace = true }
 # ANCHOR_END: crates
-
-[dev-dependencies]
 # The tests parse the plant files directly, with the same parsers that
 # `bevy_common_assets` uses for TOML and CSV.
 toml = { workspace = true }

@@ -100,13 +100,15 @@ sockets:
 # listens on. The default features add QUIC, TLS, UDP, WebSocket and Unix
 # sockets.
 zenoh = { version = "1.10.2", default-features = false, features = ["transport_tcp"] }
+# CDR, the encoding of ROS 2 messages, for the messages written by hand on
+# Zenoh (the version RustDDS, below, uses).
+cdr-encoding = "0.11.0"
+byteorder = "1.5"
+
+[dev-dependencies]
 # A ROS 2 client in pure Rust, on RustDDS: the middleware a ROS 2 system
 # uses by default. The feature names the distribution it is compiled for.
 ros2-client = { version = "0.11.1", default-features = false, features = ["dds", "lyrical"] }
-# CDR, the encoding of ROS 2 messages, for the messages written by hand on
-# Zenoh (the version RustDDS uses).
-cdr-encoding = "0.11.0"
-byteorder = "1.5"
 ```
 
 ### Keys, sessions and modes

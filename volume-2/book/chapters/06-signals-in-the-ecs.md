@@ -58,9 +58,8 @@ stations or lines. `code/crates/ch06-signals` holds the chapter's programs and a
 plant to run them on, a belt that carries parts through a curing oven:
 
 ```toml
-# The signal layer, written in this chapter, and the I/O layer of Chapter 5.
+# The signal layer, written in this chapter.
 twin2-signals = { path = "../twin2-signals" }
-twin2-io = { path = "../twin2-io" }
 ```
 
 ## Sensors and actuators as entities

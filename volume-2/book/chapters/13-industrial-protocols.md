@@ -59,10 +59,12 @@ holds the chapter's programs and what they share:
 twin2-io = { path = "../twin2-io" }
 twin2-signals = { path = "../twin2-signals" }
 twin2-protocols = { path = "../twin2-protocols", features = ["rtu"] }
-# The protocol stacks, used directly by some examples.
-rumqttc = { workspace = true }
+# The protocol stacks, used directly by the machine and the examples.
 rumqttd = { workspace = true }
 async-opcua = { workspace = true, features = ["client"] }
+
+[dev-dependencies]
+rumqttc = { workspace = true }
 tokio-modbus = { workspace = true, default-features = false, features = ["tcp"] }
 # Sparkplug B payloads and topic names (not in the workspace: only this
 # chapter uses it).

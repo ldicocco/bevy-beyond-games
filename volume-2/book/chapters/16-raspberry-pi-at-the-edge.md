@@ -1036,10 +1036,6 @@ bevy = { version = "0.20.1", default-features = false, features = [
     "async_executor", # the task pools' executor
     "bevy_log",       # LogPlugin and the info! family
 ] }
-# The terminal dashboard (Chapter 15). Its own Bevy dependency has no
-# default features, so it keeps Bevy slim.
-bevy_ratatui = { workspace = true }
-ratatui = { workspace = true }
 # With `termination`, Bevy's Ctrl+C handler also catches SIGTERM (`systemctl
 # stop`) and SIGHUP (a closed SSH session), as in Chapter 15.
 ctrlc = { version = "3.5.2", features = ["termination"] }

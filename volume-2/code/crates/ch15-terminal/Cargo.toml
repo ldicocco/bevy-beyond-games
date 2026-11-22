@@ -9,10 +9,7 @@ publish.workspace = true
 
 [dependencies]
 bevy = { workspace = true }
-bevy_ratatui = { workspace = true }
 ratatui = { workspace = true }
-crossterm = { workspace = true }
-crossbeam-channel = { workspace = true }
 # ANCHOR: ctrlc
 # Not used directly: Bevy's `TerminalCtrlCHandlerPlugin` installs its handler
 # with `ctrlc`, and the `termination` feature makes that handler catch SIGTERM
@@ -23,6 +20,11 @@ ctrlc = { version = "3.5.2", features = ["termination"] }
 # Volume 1's epidemic model (src/epidemic) draws from per-agent ChaCha8 streams.
 chacha20 = { workspace = true }
 rand = { workspace = true }
+
+[dev-dependencies]
+bevy_ratatui = { workspace = true }
+crossterm = { workspace = true }
+crossbeam-channel = { workspace = true }
 
 # The dashboard's tests (a frame rendered into ratatui's TestBackend) live in
 # the example itself; `test = true` makes `cargo test` run them.

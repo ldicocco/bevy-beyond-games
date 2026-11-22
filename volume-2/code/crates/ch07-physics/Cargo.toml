@@ -12,6 +12,8 @@ bevy = { workspace = true }
 # Avian with its default features, and its diagnostics panel
 # (`diagnostic_ui`, which brings `bevy_diagnostic` and Bevy's UI along).
 avian3d = { workspace = true, features = ["default", "diagnostic_ui"] }
+
+[dev-dependencies]
 # The twin, in its discrete and physical modes (`ch07_twin_clock`).
 twin2-core = { path = "../twin2-core" }
 twin2-physics = { path = "../twin2-physics" }

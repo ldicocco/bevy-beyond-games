@@ -23,6 +23,8 @@ twin2-signals = { path = "../twin2-signals" }
 bevy_rand = { workspace = true, features = ["chacha20"] }
 rand = { workspace = true }
 rand_distr = { workspace = true }
+
+[dev-dependencies]
 # Volume 1, Chapter 12's points, from the same generator and seed.
 chacha20 = { workspace = true }
 

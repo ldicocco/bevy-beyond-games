@@ -103,7 +103,8 @@ is the mill:
 `bevy_common_assets` 0.18 has one module per format, each behind a cargo feature of the
 same name: `cbor`, `csv`, `json`, `msgpack`, `postcard`, `ron`, `toml`, `xml` and
 `yaml`. None is enabled by default. The chapter's crate enables five, and the features
-of `bevy_asset_loader` that the second half of the chapter uses:
+of `bevy_asset_loader` that the second half of the chapter uses; only that half's
+program uses it, so it is a dev-dependency:
 
 ```toml
 {{#include ../../code/crates/ch01-data-formats/Cargo.toml:crates}}

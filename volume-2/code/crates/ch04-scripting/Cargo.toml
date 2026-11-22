@@ -25,6 +25,8 @@ ch02-randomness = { path = "../ch02-randomness" }
 bevy_rand = { workspace = true, features = ["chacha20"] }
 rand = { workspace = true }
 rand_distr = { workspace = true }
+
+[dev-dependencies]
 # The twin, for `ch04_live_rules` (the chapter's section on the twin).
 twin2-control = { path = "../twin2-control" }
 twin2-core = { path = "../twin2-core" }

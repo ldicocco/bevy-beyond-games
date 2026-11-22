@@ -64,9 +64,12 @@ Version 0.12 uses egui 0.36, like `bevy_egui` 0.43. The chapter's crate,
 
 ```toml
 bevy_egui = { workspace = true }
-egui_plot = { workspace = true }
 # The `serde` feature lets a `Snarl<T>` be saved and loaded.
 egui-snarl = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+# The example's scope.
+egui_plot = { workspace = true }
 ```
 
 ## The graph as a container

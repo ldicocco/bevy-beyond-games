@@ -2288,6 +2288,37 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 22 November 2026: example-only libraries as dev-dependencies
+
+The author asked to move the libraries only examples use to `[dev-dependencies]`.
+Cargo's `unused_dependencies` lint names only some of them (it flagged `arrow` and
+`parquet` in Chapter 17, not `bevy_egui` and `egui_plot` beside them), so the list
+came from the sources: a normal, non-optional dependency that no file in `src/`
+(library and binaries) names and an example or test does. 57 moved, in 17 manifests:
+Volume 2's Chapters 1, 4–7, 10, 13–19 (with Chapter 17's Rerun crate) and Volume 3's
+Chapters 3, 8 and 11. Chapter 5's and the Rerun crate's programs use nothing their
+libraries do, so their printed `crates` listings now open with `[dev-dependencies]`.
+
+- **Printed listings:** where a moved crate was printed, the listing keeps it under a
+  `[dev-dependencies]` header inside the anchor (Volume 2, Chapters 1, 5, 13, 17, 18;
+  Volume 3, Chapters 3 and 8), and the unprinted normal dependencies moved above the
+  anchor. Chapter 6's listing lost `twin2-io` (and its comment's mention); Chapter 16's
+  `slim_bevy` listing lost the dashboard crates, which now sit, with their comment, in
+  an unprinted `[dev-dependencies]` section. Text: Chapter 1's and Chapter 5's
+  sentences introducing the listings say why.
+- **Left as they are:** Volume 1's examples package (it holds only examples, and
+  Chapter 28 counts its tree of normal dependencies, 420 packages); `sim-testing`'s
+  `rand` and `chacha20`, listed for feature unification with the examples package, as
+  its comment says; Volume 3, Chapter 6's `bevy_mod_debugdump`, an optional dependency
+  of the `dev-tools` feature whose cost the chapter measures (dev-dependencies cannot be
+  optional, and every example build would compile it, the operator build included).
+- **Unchanged figures:** default `cargo tree` includes dev-dependencies, so Chapter 16's
+  22 `bevy` crates and Chapter 17's crate counts stay; the lock files did not change.
+- **Checks:** every affected package's library and binaries build without the moved
+  crates (`--lib --bins`), its tests pass, clippy reports no unused dependency for it;
+  the programs of the 16 affected chapters print what the baselines printed (timing
+  noise aside); `build_book.py check` and `all` for Volumes 2 and 3.
+
 ### 22 November 2026: Volume 3's code reviewed for idiomatic Rust, and tests added
 
 The same review as Volumes 1 and 2 (the entries below), asked for by the author after
