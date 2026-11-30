@@ -17,6 +17,7 @@
 
 use std::net::SocketAddr;
 
+use bevy::ecs::system::SystemParam;
 use bevy::log::{Level, LogPlugin};
 use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPlugin, EguiPrimaryContextPass, egui};
@@ -243,19 +244,41 @@ fn tour(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+/// What the panel shows: the clock, the signals and their rows, the links.
+#[derive(SystemParam)]
+struct PanelView<'w, 's> {
+    time: Res<'w, Time<Virtual>>,
+    signals: Res<'w, CellSignals>,
+    index: Res<'w, SignalIndex>,
+    rows: Query<
+        'w,
+        's,
+        (
+            &'static Signal,
+            &'static Reading,
+            &'static History,
+            &'static FedBy,
+        ),
+    >,
+    links: Query<'w, 's, (&'static Name, &'static LinkStatus)>,
+    names: Query<'w, 's, &'static Name>,
+}
+
 fn panel(
     mut contexts: EguiContexts,
-    time: Res<Time<Virtual>>,
-    signals: Res<CellSignals>,
+    view: PanelView,
     mut network: ResMut<Network>,
-    rows: Query<(&Signal, &Reading, &History, &FedBy)>,
     mut actuators: Query<&mut ActuatorCommand>,
-    links: Query<(&Name, &LinkStatus)>,
-    names: Query<&Name>,
-    index: Res<SignalIndex>,
     mut commands: Commands,
 ) -> Result {
+    let PanelView {
+        time,
+        signals,
+        index,
+        rows,
+        links,
+        names,
+    } = view;
     let ctx = contexts.ctx_mut()?;
     let now = time.elapsed_secs_f64();
     let mut root = egui::Ui::new(
@@ -316,11 +339,7 @@ fn panel(
                 ui.separator();
             }
             let url = network.machine.opcua_url.clone().unwrap_or_default();
-            let modbus = network
-                .machine
-                .modbus
-                .map(|a| a.to_string())
-                .unwrap_or_default();
+            let modbus = network.machine.modbus.map_or_default(|a| a.to_string());
             ui.weak(format!(
                 "machine: {url}  modbus {modbus}  mqtt {}",
                 network.broker

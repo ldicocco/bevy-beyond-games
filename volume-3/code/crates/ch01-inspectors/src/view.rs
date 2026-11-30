@@ -72,15 +72,20 @@ fn spawn_hall(
     ));
 }
 
+/// A machine or belt, with what decides its body.
+type BodyKind = (
+    Entity,
+    &'static Placement,
+    Option<&'static Conveyor>,
+    Has<Oven>,
+    Has<Press>,
+);
+
 /// Gives every new machine and belt a body, and every machine a click
 /// observer that selects it.
-#[allow(clippy::type_complexity)]
 fn add_bodies(
     mut commands: Commands,
-    new: Query<
-        (Entity, &Placement, Option<&Conveyor>, Has<Oven>, Has<Press>),
-        Added<Placement>,
-    >,
+    new: Query<BodyKind, Added<Placement>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
@@ -136,14 +141,14 @@ pub fn state_color(state: MachineState) -> Color {
     }
 }
 
+/// A machine whose state changed, or whose material just arrived.
+type NeedsColor = Or<(
+    Changed<MachineState>,
+    Added<MeshMaterial3d<StandardMaterial>>,
+)>;
+
 fn color_machines(
-    machines: Query<
-        (&MachineState, &MeshMaterial3d<StandardMaterial>),
-        Or<(
-            Changed<MachineState>,
-            Added<MeshMaterial3d<StandardMaterial>>,
-        )>,
-    >,
+    machines: Query<(&MachineState, &MeshMaterial3d<StandardMaterial>), NeedsColor>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     for (state, material) in &machines {
@@ -153,20 +158,20 @@ fn color_machines(
     }
 }
 
+/// A part, the belt it is on and how far along, and its transform once it
+/// has one.
+type PartPlace = (
+    Entity,
+    Option<&'static OnConveyor>,
+    Option<&'static Travel>,
+    Option<&'static mut Transform>,
+);
+
 /// Parts on a belt sit at their travel position; parts in a machine sit in
 /// its middle, hidden inside the box.
-#[allow(clippy::type_complexity)]
 fn place_parts(
     mut commands: Commands,
-    mut parts: Query<
-        (
-            Entity,
-            Option<&OnConveyor>,
-            Option<&Travel>,
-            Option<&mut Transform>,
-        ),
-        With<Part>,
-    >,
+    mut parts: Query<PartPlace, With<Part>>,
     belts: Query<&Placement, With<Conveyor>>,
     machines: Query<(&WorkSlot, &Placement)>,
     mut meshes: ResMut<Assets<Mesh>>,

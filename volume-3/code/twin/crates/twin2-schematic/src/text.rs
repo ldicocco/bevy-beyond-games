@@ -74,20 +74,20 @@ fn ink_bounds(mesh: &Mesh) -> Option<(Vec2, Vec2)> {
     Some(points.fold((first, first), |(min, max), p| (min.min(p), max.max(p))))
 }
 
+/// An outline label, its mesh and visibility, and its material once it has
+/// one.
+type OutlineLabel = (
+    Entity,
+    &'static OutlineText,
+    &'static mut Mesh2d,
+    &'static mut Visibility,
+    Option<&'static MeshMaterial2d<ColorMaterial>>,
+);
+
 /// A changed label gets new outlines, and its material its color. An empty
 /// label has no outlines and keeps its old mesh, hidden.
-#[allow(clippy::type_complexity)]
 pub(crate) fn build_outline_text(
-    mut labels: Query<
-        (
-            Entity,
-            &OutlineText,
-            &mut Mesh2d,
-            &mut Visibility,
-            Option<&MeshMaterial2d<ColorMaterial>>,
-        ),
-        Changed<OutlineText>,
-    >,
+    mut labels: Query<OutlineLabel, Changed<OutlineText>>,
     fonts: Res<BookFonts>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,

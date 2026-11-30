@@ -130,7 +130,7 @@ fn print_commands(
     if !eventful(t) || !(unusual || belt || (silent && sent)) {
         return;
     }
-    let value = command.value.map(|v| v.to_string()).unwrap_or_default();
+    let value = command.value.map_or_default(|v| v.to_string());
     println!(
         "{}  {} := {value}: {} -> {}",
         secs(changed.at_s),

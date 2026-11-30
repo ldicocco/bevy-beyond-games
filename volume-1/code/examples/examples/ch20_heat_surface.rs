@@ -172,12 +172,12 @@ fn build_surface_mesh() -> Mesh {
 fn viridis(t: f32) -> [f32; 4] {
     const C: [[f32; 3]; 7] = [
         [0.277_727_3, 0.005_407_3, 0.334_099_8],
-        [0.105_093_0, 1.404_613_5, 1.384_590_2],
+        [0.105_093, 1.404_613_5, 1.384_590_2],
         [-0.330_861_8, 0.214_847_6, 0.095_095_2],
-        [-4.634_230_5, -5.799_101_0, -19.332_441],
-        [6.228_270_0, 14.179_933, 56.690_553],
-        [4.776_385_0, -13.745_145, -65.353_033],
-        [-5.435_456_0, 4.645_852_6, 26.312_435],
+        [-4.634_230_5, -5.799_101, -19.332_441],
+        [6.228_27, 14.179_933, 56.690_55],
+        [4.776_385, -13.745_145, -65.353_033],
+        [-5.435_456, 4.645_852_6, 26.312_435],
     ];
     let t = t.clamp(0.0, 1.0);
     // Horner's scheme, one channel at a time; the polynomial yields sRGB.
@@ -233,7 +233,7 @@ fn setup(
             .looking_at(Vec3::new(0.0, 0.4, 0.0), Vec3::Y),
         // Until the first pick hits something, orbit about a point this far ahead.
         PanOrbitCamera::default()
-            .with_initial_anchor_depth(camera_position.length() as f64),
+            .with_initial_anchor_depth(f64::from(camera_position.length())),
     ));
     // ANCHOR_END: camera
 

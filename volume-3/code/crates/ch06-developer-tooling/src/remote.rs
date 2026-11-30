@@ -3,6 +3,7 @@
 //! mode.
 
 use bevy::diagnostic::FrameCount;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::remote::builtin_methods::parse_some;
 use bevy::remote::{
@@ -83,19 +84,32 @@ fn cell_command(In(params): In<Option<Value>>, mut cell: CellControl) -> BrpResu
 }
 // ANCHOR_END: cell_command
 
+/// What `cell.status` reports, read-only: the frame, the clock, the run
+/// state, the seed, the KPIs, the stations and the belts.
+#[derive(SystemParam)]
+struct CellView<'w, 's> {
+    frame: Res<'w, FrameCount>,
+    clock: Res<'w, CellClock>,
+    run: Res<'w, RunControl>,
+    kpis: Res<'w, Kpis>,
+    rng: Res<'w, CellRng>,
+    stations: Query<'w, 's, (&'static Station, &'static StationStatus)>,
+    belts: Query<'w, 's, &'static Belt>,
+}
+
 // ANCHOR: cell_status
 /// `cell.status`: the run state, the KPIs and every station and belt, in
 /// one answer that no single component holds.
-fn cell_status(
-    In(_params): In<Option<Value>>,
-    frame: Res<FrameCount>,
-    clock: Res<CellClock>,
-    run: Res<RunControl>,
-    kpis: Res<Kpis>,
-    rng: Res<CellRng>,
-    stations: Query<(&Station, &StationStatus)>,
-    belts: Query<&Belt>,
-) -> BrpResult {
+fn cell_status(In(_params): In<Option<Value>>, cell: CellView) -> BrpResult {
+    let CellView {
+        frame,
+        clock,
+        run,
+        kpis,
+        rng,
+        stations,
+        belts,
+    } = cell;
     let mut rows: Vec<_> = stations.iter().collect();
     rows.sort_by_key(|(station, _)| station.index);
     let stations: Vec<Value> = rows

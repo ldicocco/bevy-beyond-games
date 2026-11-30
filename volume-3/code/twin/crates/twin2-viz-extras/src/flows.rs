@@ -192,7 +192,6 @@ fn add_effects(mut effects: ResMut<Assets<EffectAsset>>, mut commands: Commands)
 /// of the model file that the view configuration names. The flow is a
 /// child of the station's look, so it goes when the station is dressed
 /// again, and comes back with the new model.
-#[allow(clippy::type_complexity)]
 fn place_flows(
     mut commands: Commands,
     view: Option<Res<TwinView>>,

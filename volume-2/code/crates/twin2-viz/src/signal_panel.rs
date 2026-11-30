@@ -6,6 +6,7 @@
 //! `G` hides and shows the panel. A separate plugin, so that applications
 //! that use `TwinVizPlugin` without signals on screen do not get it.
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPlugin, EguiPrimaryContextPass, egui};
 use egui_plot::{Line, LineStyle, Plot, PlotPoints, PlotUi, Span};
@@ -66,17 +67,38 @@ type Row<'a> = (
 );
 
 // ANCHOR: panel
-#[allow(clippy::too_many_arguments)]
+/// The stations and signals the panel shows.
+#[derive(SystemParam)]
+struct PanelData<'w, 's> {
+    clock: Res<'w, SignalClock>,
+    stations: Query<
+        'w,
+        's,
+        (
+            &'static Name,
+            &'static Station,
+            &'static StationSignals,
+            Option<&'static Infeed>,
+        ),
+    >,
+    infeeds: Query<'w, 's, &'static InfeedSignals>,
+    rows: Query<'w, 's, Row<'static>>,
+    names: Query<'w, 's, &'static Name>,
+}
+
 fn signal_panel(
     mut contexts: EguiContexts,
     shown: Res<SignalPanelShown>,
     selected: Res<SelectedStation>,
-    clock: Res<SignalClock>,
-    stations: Query<(&Name, &Station, &StationSignals, Option<&Infeed>)>,
-    infeeds: Query<&InfeedSignals>,
-    rows: Query<Row>,
-    names: Query<&Name>,
+    data: PanelData,
 ) -> Result {
+    let PanelData {
+        clock,
+        stations,
+        infeeds,
+        rows,
+        names,
+    } = data;
     if !shown.0 {
         return Ok(());
     }

@@ -1,17 +1,18 @@
 # Chapter 18 · Robots: Zenoh, Copper and ROS 2
 
 > [!NOTE]
-> **Partly written, 23 October 2026.** Part III, sixth chapter. Written: robots as
+> **Written, 23 October and 29 November 2026.** Part III, sixth chapter: robots as
 > devices; Zenoh as a source of the signal layer, with liveliness as the link and
 > queries as commands; the robot as an entity hierarchy; ROS 2 in one section; and
 > exchanging messages with ROS 2 through `ros2-client` on DDS and through Zenoh by
-> hand, tested against ROS 2 Lyrical. Still planned, in sketch form: Copper. Its
-> `cu29` 1.3.1 is on Bevy 0.19 and Avian 0.7, with no Bevy 0.20 work on its default
-> branch on 23 October 2026; the section is written when it has a release or a merged
-> port (plan, Section 10). At Volume 2's cutoff in mid-January 2027, if it has neither,
-> the section is dropped and the chapter stands on Zenoh and ROS 2. Builds on Volume
-> 1, Chapters 8 (relationships and hierarchies) and 18 (transforms), and on Chapters 5
-> (the I/O layer), 6 (signals), 9 (the robot cell), 12 (vehicles) and 13 (protocols).
+> hand, tested against ROS 2 Lyrical (23 October). The Copper section (29 November)
+> runs Copper's default branch at commit `838db1d2`, which supports Bevy 0.20 since 25
+> November; no release has the port yet. The section moves to the first release that
+> does; if none comes by Volume 2's cutoff in mid-January 2027, it stays on that commit
+> (plan, decision 45). Builds on Volume 1, Chapters 8 (relationships and hierarchies)
+> and 18 (transforms), and on Chapters 5 (the I/O layer), 6 (signals), 7 (the physics
+> step), 9 (the robot cell), 12 (vehicles), 13 (protocols) and 17 (recording and
+> replay).
 
 Robots bring their own software. A robot arm in a cell comes with its controller,
 an automated guided vehicle with its navigation stack, and a research robot in a
@@ -31,8 +32,9 @@ robot from those signals as a hierarchy of entities. And it reaches ROS 2, the c
 middleware of the robotics world, without installing it: through `ros2-client`, a ROS
 2 client in pure Rust, and through Zenoh, by writing ROS 2's wire format by hand.
 Copper, a Rust runtime for robots that runs one task graph on hardware, in a Bevy
-simulation or as a replay of its own logs, gets a section once it supports Bevy 0.20.
-The programs are in `code/crates/ch18-robots`.
+simulation or as a replay of its own logs, gets a section of its own, walked through on
+its demo robot. The programs are in `code/crates/ch18-robots`; Copper's own programs run in
+a checkout of its repository.
 
 **In this chapter you will learn:**
 
@@ -43,6 +45,8 @@ The programs are in `code/crates/ch18-robots`.
 - how a robot on Zenoh becomes a source of Chapter 6's signal layer, with liveliness as
   its link and queries as its commands
 - how a robot's state maps onto entities, with its links as a hierarchy
+- how Copper declares a robot's software as one task graph, runs it in a Bevy simulation
+  that owns its clock, and replays its log, and what such a replay can and cannot show
 - enough of ROS 2 to work with a ROS 2 system: nodes, topics, message types, middleware
 - how to exchange messages with ROS 2 without installing it, through `ros2-client` on
   DDS or through Zenoh by hand, and why messages sometimes do not arrive
@@ -990,34 +994,376 @@ exercise.
 ## Copper
 
 > [!NOTE]
-> **Planned:** Copper (`cu29` 1.3.1, `cu-bevymon` 1.3.0) is on Bevy 0.19 and Avian 0.7,
-> and its default branch had no Bevy 0.20 work on 23 October 2026. This section is
-> written when it has a release or a merged port for Bevy 0.20, and dropped at Volume
-> 2's cutoff in mid-January 2027 if it has neither (plan, Section 10).
+> **On Copper's default branch.** Copper's releases, up to `cu29` 1.3.3 of 19 November
+> 2026, are built on Bevy 0.19. Its default branch moved to Bevy 0.20.1 and Avian 0.8.0
+> on 25 November (pull request #1711), and this section runs that branch at commit
+> `838db1d2` of 29 November. Nothing in the chapter's crate depends on Copper: the
+> commands run in a checkout of Copper's repository. They move to the first release that
+> has the port, or stay on this commit if none comes before this volume is published.
 
-Copper treats a robot the way Chapter 6 treats signals. A robot's software is a
-fixed *task graph*, declared in a configuration file: sources that read sensors,
-tasks that compute, sinks that drive actuators. Copper wires the graph at compile
-time, runs it, and records every message and its timing into one log. Because the
-graph is fixed and the log complete, a run can be replayed deterministically.
+Copper (`cu29`, Apache-2.0) is a runtime for robot software, written in Rust. It treats
+a robot the way Chapter 6 treats signals. A robot's software is a fixed *task graph*,
+declared in a configuration file: sources that read sensors, tasks that compute, sinks
+that drive actuators. Copper wires the graph at compile time, runs it, and records every
+message and its timing into one log. Because the graph is fixed and the log complete, a
+run can be replayed deterministically.
 
-Its demo robot, a self-balancing robot (`cu_rp_balancebot`), shows all three
-sources. On hardware, the graph runs on a Raspberry Pi with its drivers. In
-simulation, the same graph runs against a Bevy application, where simulated sensors
-and motors replace the drivers. In *resimulation*, the log of an earlier run feeds
-the graph again and reproduces it. That is exactly the twin's promise, on a smaller
-scale and with a stricter guarantee.
+Its demo robot, `cu_rp_balancebot`, shows all three ways to run the same graph. On
+hardware, the graph runs on a Raspberry Pi with its drivers. In simulation, it runs
+against a Bevy application, where simulated sensors and motors replace the drivers. In
+*resimulation*, the log of an earlier run feeds the graph again and reproduces it. That
+is the twin's promise, on a smaller scale and with a stricter guarantee. The chapter
+walks through Copper's own example rather than a copy of it.
 
-Plan:
-- Running the balance bot's simulation; `cu-bevymon` shows Copper's monitor next to
-  the Bevy view.
-- How the simulation connects to Bevy: who owns the clock and the schedule (read the
-  example's source); the example depends on `avian3d` in its `Cargo.toml`, though
-  its README mentions only Bevy.
-- Resimulation compared with Chapter 17's replay and Chapter 11's reproducible
-  physics.
-- Copper and ROS 2: Copper connects to ROS 2 through Zenoh (check how).
-- The chapter walks through Copper's own example rather than a copy.
+### A graph, declared and generated
+
+The robot is a cart on a rail that balances a rod standing on it, an inverted pendulum.
+A potentiometer at the rod's pivot gives its angle, a quadrature encoder the cart's
+place on the rail, and a motor moves the cart. The whole program is described by this
+file, the example's `copperconfig.ron`, abridged in one place, the rail controller's
+configuration:
+
+```ron
+(
+    tasks: [
+        (id: "balpos", type: "cu_ads7883_new::ADS7883"),
+        (id: "railpos", type: "cu_rp_encoder::Encoder", config: {"clk_pin": 26, "dat_pin": 20}),
+        (
+            id: "balpos_pid",
+            type: "tasks::BalPID",
+            config: {"kp": 0.015, "kd": 0.01, "ki": 0.0, "setpoint": 3072.0, "cutoff": 170.0},
+        ),
+        (id: "railpos_pid", type: "tasks::PosPID", config: { /* kp, kd, ..., "sampling_ms": 100 */ }),
+        (id: "merge_pids", type: "tasks::PIDMerger"),
+        (
+            id: "motor",
+            type: "cu_rp_sn754410_new::SN754410",
+            config: {"deadzone": 0.3, "dryrun": false},
+        ),
+    ],
+    cnx: [
+        (src: "balpos", dst: "balpos_pid", msg: "cu_ads7883_new::ADSReadingPayload"),
+        (src: "railpos", dst: "railpos_pid", msg: "cu_rp_encoder::EncoderPayload"),
+        (src: "balpos_pid", dst: "merge_pids", msg: "cu_pid::PIDControlOutputPayload"),
+        (src: "railpos_pid", dst: "merge_pids", msg: "cu_pid::PIDControlOutputPayload"),
+        (src: "merge_pids", dst: "motor", msg: "cu_rp_sn754410_new::MotorPayload"),
+    ],
+    monitor: (type: "tasks::monitor::AppMonitor"),
+)
+```
+
+Six tasks, each a Rust type with an optional configuration. `balpos` reads the
+potentiometer through an ADS7883, a 12-bit converter, so a full turn is 4,096 counts.
+`railpos` counts the encoder's pulses on two GPIO pins. Two PID controllers follow, one
+holding the rod at 3,072 counts, upright, and one pulling the cart back to the middle of
+the rail, at most every 100 ms. `merge_pids`, the example's own task, combines them into
+one motor power, and `motor` drives the H-bridge (an SN754410) that powers the motor.
+The connections name the message type on each edge. The `cutoff` is a limit on the
+controller's input: once the rod has fallen more than 170 counts (15°) from upright, the
+controller returns an error instead of an output, and the motor gets no power.
+
+A macro on an empty struct turns the file into a program:
+
+```rust
+#[copper_runtime(config = "copperconfig.ron")]
+struct BalanceBot {}
+```
+
+`copper_runtime` reads the file at compile time and generates the runtime around it: the
+tasks, each of its own type, a fixed order of execution (sources first, then
+every task after the tasks it reads from, sinks last), and a *CopperList*, a struct with
+one slot for each task's output. `main` builds it with a log file and calls
+`run_until_shutdown`. A misspelled task type or a connection between mismatched message
+types is a compile error, not a surprise on the robot.
+
+A task implements one of three traits: `CuSrcTask` (an output only), `CuTask` (inputs and
+an output) or `CuSinkTask` (inputs only). Each has a lifecycle, `new` from the
+configuration, then `start`, and for every iteration `preprocess`, `process` and
+`postprocess`, until `stop`. This is `merge_pids`' `process`, from the example's
+`src/tasks.rs`:
+
+```rust
+fn process(
+    &mut self,
+    _ctx: &CuContext,
+    input: &Self::Input<'_>,
+    output: &mut Self::Output<'_>,
+) -> CuResult<()> {
+    let (bal_pid_msg, pos_pid_msg) = *input;
+    let bal_pid = match bal_pid_msg.payload() {
+        Some(payload) => payload,
+        None => return Err(CuError::from("Safety mode [balance].")),
+    };
+    let pos_pid = match pos_pid_msg.payload() {
+        Some(payload) => payload,
+        None => return Err(CuError::from("Safety mode [rail].")),
+    };
+    output.tov = merge_tov(bal_pid_msg.tov, pos_pid_msg.tov);
+    let composite_output = (bal_pid.output - pos_pid.output).clamp(-1.0, 1.0);
+    output.set_payload(MotorPayload {
+        power: Ratio::new::<ratio>(composite_output),
+    });
+    output
+        .metadata
+        .set_status(format!("Comp:{composite_output:.2}"));
+
+    Ok(())
+}
+```
+
+Two details carry this chapter's themes. A message's payload is an `Option`: a task that
+had nothing to say leaves it empty, and this one turns a missing input into an error
+rather than guess. And every message has a `tov`, its *time of validity*, the instant its
+value was true, which this task derives from its inputs' (here a range spanning both):
+the one-timestamp-per-instant rule of the chapter's first section, built into the
+message type.
+
+At the end of each iteration the CopperList, every task's output with its time of
+validity and the time the task took, goes into the log, a `.copper` file. Every 100
+CopperLists, the log also gets a *keyframe*: the state of every task, which a task
+serializes by implementing `Freezable` (a PID controller's last error and integral, for
+instance). Text logging goes into the same file, in a compact form: the `debug!` macro
+stores an index and the values, and the format strings are collected at compile time
+into a `cu29_log_index` folder in the build's target directory, which reading the text
+back needs. A *monitor* sees every task's result and decides what an error means: go on
+with an empty message, abandon the CopperList, or shut the program down.
+
+Tasks also derive `Reflect`, from `bevy_reflect`, which Copper uses to show their state
+while debugging. That is why a robot runtime with no screen at all follows Bevy's
+releases: `cu29` 1.3.3 depends on `bevy_reflect` 0.19, and only the default branch on
+0.20.
+
+### The balance bot in Bevy
+
+The simulation is a binary of the same example. In a terminal:
+
+```sh
+git clone https://github.com/copper-project/copper-rs
+cd copper-rs
+git checkout 838db1d2
+cd examples/cu_rp_balancebot
+cargo run --release --no-default-features --features bevymon --bin balancebot-bevymon
+```
+
+The first run downloads the scene from Copper's server into `assets/`: the robot as a
+glTF model (23 MB), a sky box and a diffuse map (67 and 50 MB). The window shows the
+robot on the left and Copper's monitor on the right, in tabs: the graph, the tasks'
+latencies, the last CopperList, the log, the robot's clock. In the simulation, Space
+pauses and resumes, R resets, F shows the forces, WASD and QE move the camera, and
+dragging with the mouse pushes the cart or the rod.
+
+The monitor is the example's choice of `AppMonitor`, made with a Cargo feature. Without
+`bevymon`, the README's plain `cargo run` gets `cu_consolemon`, the same monitor as a
+Ratatui interface in the terminal, which needs an interactive terminal; started from a
+script, it recorded nothing in this chapter's runs. `cu_bevymon` draws that Ratatui
+interface into a Bevy texture through a software backend: the Ratatui of Chapter 15,
+with a texture where the terminal was.
+
+`--release` matters more here than in this book's workspaces. Copper's workspace does
+not optimize dependencies in debug builds, as Volume 1, Appendix A taught this book's
+workspaces to, so a debug build runs Bevy and Avian unoptimized. On an Apple M4 Pro, a
+debug build's first iteration came 7.4 simulated seconds after the start, while the scene
+loaded, against half a second for the release build, which then ran in real time: 1,863
+iterations in 30 seconds.
+
+### Who owns the clock and the schedule
+
+The simulation binary declares the same graph with one more argument:
+
+```rust
+#[copper_runtime(config = "copperconfig.ron", sim_mode = true)]
+struct BalanceBotSim {}
+```
+
+In simulation mode the macro also generates a `SimStep` enum with a variant per task
+(`Balpos`, `Railpos`, `BalposPid`, …, `Motor`), each carrying the step of the task's
+lifecycle that is about to run: `New`, `Start`, `Process(input, output)` and so on.
+Before each step of each task, the runtime calls a callback with it, and the callback's
+answer decides: `SimOverride::ExecutedBySim` (the callback did the task's work; skip the
+task), `ExecuteByRuntime` (run the task's own code), or `Errored(message)`. The
+example's default answer, from `src/sim_driver.rs`:
+
+```rust
+pub fn default_callback(step: crate::default::SimStep) -> SimOverride {
+    match step {
+        crate::default::SimStep::Balpos(_) => SimOverride::ExecutedBySim,
+        crate::default::SimStep::Railpos(_) => SimOverride::ExecutedBySim,
+        crate::default::SimStep::Motor(_) => SimOverride::ExecutedBySim,
+        _ => SimOverride::ExecuteByRuntime,
+    }
+}
+```
+
+The drivers for the converter, the GPIO pins and the H-bridge never run on the Mac; the
+two controllers and the merger are the robot's own code. What replaces the drivers is a
+system in Bevy's `FixedUpdate`. Abridged to one sensor and the motor:
+
+```rust
+pub fn run_copper_callback(
+    mut query_set: ParamSet<(
+        Query<(&Transform, &mut ConstantForce, &mut AppliedForce), With<Cart>>,
+        Query<&Transform, With<Rod>>,
+    )>,
+    physics_time: Res<Time<Physics>>,
+    mut copper_ctx: ResMut<CopperSim>,
+    // ...
+) {
+    let current_time = physics_time.elapsed().as_nanos() as u64;
+    // ... (once per physics step)
+    copper_ctx.clock_mock.set_value(current_time);
+
+    let clock = copper_ctx.clock.clone();
+    let mut sim_callback = move |step: crate::default::SimStep| -> SimOverride {
+        match step {
+            crate::default::SimStep::Railpos(CuTaskCallbackState::Process(_, output)) => {
+                let mut bindings = query_set.p0();
+                let (cart_transform, _, _) =
+                    bindings.single_mut().expect("Failed to get cart transform");
+                let ticks = (cart_transform.translation.x * 2000.0) as i32;
+                output.set_payload(EncoderPayload { ticks });
+                set_msg_timing(&clock, output);
+                SimOverride::ExecutedBySim
+            }
+            crate::default::SimStep::Motor(CuTaskCallbackState::Process(input, output)) => {
+                // ... the input's power, in [-1, 1], times 10 g times the mass of
+                // cart and rod, is the force on the cart:
+                cart_force.0 = Vec3::new(force_magnitude, 0.0, 0.0);
+                // ... (no power: zero force and an error, "Safety Mode.")
+                SimOverride::ExecutedBySim
+            }
+            // ... Balpos: the rod's rotation as converter counts
+            _ => SimOverride::ExecuteByRuntime,
+        }
+    };
+    let Some(copper_app) = copper_ctx.copper_app.as_mut() else {
+        return;
+    };
+    if let Err(err) = copper_app.run_one_iteration(&mut sim_callback) {
+        error!("Simulation stopped: {err}");
+        exit_writer.write(AppExit::Success);
+    }
+}
+```
+
+Bevy owns both. The robot's clock is a mock, `RobotClock::mock()`, which this system sets
+to Avian's physics time before each iteration, so every message's time of validity is
+simulated time, as a reading's timestamp in Chapter 6 is the device's time. And the graph
+runs one iteration per fixed step, 64 times a simulated second, not in a loop of its
+own: on the robot, `run_until_shutdown` loops with the real clock; here Bevy calls
+`run_one_iteration`. Like the `FixedUpdate` systems of Chapter 7, an iteration reads what
+the last physics step left and commands the next one, a scan cycle; a slow frame means
+more fixed steps in the next update, and the controllers still see readings 1/64 s
+apart. The sensors are plain conversions of the scene: the cart's `x` in meters times
+2,000 is the encoder's count, the rod's rotation the converter's. The motor's power
+becomes a `ConstantForce`, Avian's force that stays until it is changed.
+
+The log of a run says what happened. Copper's log reader, another binary of the
+example, checks a log and prints statistics (`balancebot-logreader logs/balance.copper
+fsck`). The 30-second run of the release build, abridged:
+
+```text
+The log checked out OK.
+        === Statistics ===
+  Total time       -> 28.976 s
+  # of CL          -> 1,863
+  CL rate          -> 64.26 Hz
+  # of Keyframes   -> 19
+```
+
+Release builds compile `debug!` out, so the text log is a debug build's. Read back with
+`extract-text-log` and the index, it starts with the controllers' first iteration:
+
+```text
+7.375 s [Debug]: Component merge_pids: Error during process: {cause: None, message: Safety mode [balance].}
+7.375 s [Debug]: Process: IGNORE decision from monitoring. Component 'merge_pids' errored out during process. The runtime will continue with a forced empty message.
+7.375 s [Debug]: Component motor: Error during process: {cause: None, message: Safety Mode.}
+```
+
+A PID controller needs two samples for a time step, so its first iteration outputs
+nothing, the merger refuses to guess, the monitor carries on with an empty message, and
+the motor, with no power to apply, sets the force to zero and reports an error of its
+own. From the second iteration on, the controllers have outputs and the motor moves the
+cart. The times are simulated time: Avian's clock ran while the scene loaded, and the
+system skips its work until the cart exists.
+
+### Resimulation
+
+The resimulation is a third binary, which needs no Bevy at all:
+
+```sh
+cargo run --profile debug-optimized --no-default-features --features sim-debug \
+    --bin balancebot-resim
+```
+
+It reads `logs/balance.copper` and writes `logs/balanceresim.copper`. Inside, the same
+graph runs in simulation mode with another callback. For the two sources, it copies the
+recorded output into the CopperList (`*output = msgs.get_balpos_output().clone()`) and
+answers `ExecutedBySim`; for the motor, it only notes the power; for the controllers and
+the merger, it answers `ExecuteByRuntime`, so the code under test runs live. The mock
+clock is set to the times at which the recorded tasks ran, and at each keyframe's
+CopperList the tasks' state is restored from the keyframe.
+
+If the controllers are deterministic, the new log must hold the same messages. The log
+reader exports CopperLists as JSON lines, and `jq` can keep what must match, each task's
+payload and time of validity, and leave the measured processing times out:
+
+```sh
+for log in balance balanceresim; do
+    cargo run -q --profile debug-optimized --no-default-features --features sim-debug \
+        --bin balancebot-logreader -- logs/$log.copper extract-copperlists -e jsonl \
+        | jq -c '[.id, (.msgs[] | [.payload, .tov])]' > $log.jsonl
+done
+diff balance.jsonl balanceresim.jsonl && echo identical
+```
+
+For the release build's run, all 1,863 CopperLists were identical: every sensor
+reading, controller output, merged power and time of validity. The processing times
+differ in two thirds of the messages, as measurements of another run should.
+
+The more useful question is what a change would have done. The runtime reads
+`copperconfig.ron` from the working directory when there is one there, and uses the copy
+compiled into the binary otherwise, so a task's configuration can change without a
+rebuild (the graph cannot: its types are compiled in). With the balance controller's `kp`
+doubled to 0.03, the resimulation of the same log gave different outputs from the
+balance controller, and so from the merger, in 1,532 of the 1,863 CopperLists; the other
+331 had the rod exactly at its setpoint, where a gain changes nothing (the first of them
+is the iteration without an output). The sensor readings
+did not change at all. They cannot: they come from the log. Resimulation is open loop.
+It shows what the new controller would have commanded in the old situation, not how the
+robot would have answered; for that, the simulation must run again, with Bevy and Avian
+in the loop.
+
+The three replays of this volume do different jobs:
+
+| | Chapter 11 | Chapter 17 | Copper's resimulation |
+|---|---|---|---|
+| What is reproduced | the physical world | what the application saw | the robot's software |
+| Recorded | nothing: the run itself repeats; snapshots for a restart | samples at the I/O boundary | every message inside the graph, and the tasks' state |
+| A controller's state, starting mid-run | — | rebuilt by a warm-up | restored from a keyframe |
+| A changed controller | changes the world (closed loop) | changes the commands only | changes the commands only |
+
+Chapter 17's regression test fed the controller recorded inputs and expected the
+recorded commands after a warm-up. Copper builds that test into the runtime, with two
+differences: it records every edge of the graph, so each task can be checked by itself,
+and its keyframes restore each task's state, so there is no warm-up.
+
+### Copper on Zenoh, and on to ROS 2
+
+Copper reaches other programs through *bridges*, components that carry some of the
+graph's messages in or out. `cu-zenoh-bridge` carries typed channels over Zenoh in both
+directions, to another Copper process or to anything else that speaks Zenoh, on the same
+`zenoh` 1.10 this chapter uses. `cu-ros2-bridge` makes a graph a ROS 2 node on
+`rmw_zenoh`, ROS 2's Zenoh middleware: it writes the four pieces that the section
+*Through Zenoh, by hand* below writes by hand, a key with the type's name and hash in
+the same shape, CDR, the attachment, and liveliness tokens for the node, its publishers
+and its subscribers. Its hashes of `JointState` and
+`Twist` are the ones this chapter uses. The bridge was not tested against ROS 2 here;
+Copper's own continuous integration runs it against ROS 2 Lyrical with `rmw_zenoh_cpp`.
+
+That makes Copper's place in a plant clear. Copper is how a robot's own software can be
+written: one graph from the Raspberry Pi to a Bevy simulation to a replay of last
+week's fault. The rest of this chapter is how a Bevy application follows a robot whose
+software someone else wrote, which is what an application in a plant mostly meets.
 
 ## ROS 2 in one section
 
@@ -1587,7 +1933,7 @@ pub fn joint_state(arm: &ArmController) -> JointState {
             stamp: ros::Time::now(),
             frame_id: String::new(),
         },
-        name: JOINTS.iter().map(|j| j.to_string()).collect(),
+        name: JOINTS.iter().map(ToString::to_string).collect(),
         position: arm.positions.iter().map(|&p| f64::from(p)).collect(),
         velocity: arm.velocities.iter().map(|&v| f64::from(v)).collect(),
         effort: Vec::new(),
@@ -1824,6 +2170,12 @@ the cell's other signals. The third exercise does it for one joint.
   and what its other software expects.
 - **Robot simulation for controller development**, with detailed sensors and contacts:
   an established robot simulator. Avian in this book serves twins, not controllers.
+- **Copper for a robot whose software is not yours.** Copper is a way to write a
+  robot's software. An arm or a vehicle that comes with its own controller is followed
+  over Zenoh or ROS 2, as in the rest of this chapter.
+- **Copper's resimulation as a what-if of the robot's behavior.** It replays the
+  recorded sensors, so it shows what changed code would have commanded, not what the
+  robot would then have done; run the simulation for that.
 - **A ROS 2 system on DDS, reached over Zenoh.** Writing `rmw_zenoh`'s format only helps
   with a system on `rmw_zenoh`. For a DDS system, use `ros2-client`, or run
   `zenoh-bridge-ros2dds` on the ROS 2 side, which carries DDS topics over Zenoh (not
@@ -1846,6 +2198,15 @@ the cell's other signals. The third exercise does it for one joint.
   tag map uses `#` to separate a key from a field.
 - **Splitting a robot's state into one key per joint.** The joints then arrive at
   different moments and no longer describe one pose. Publish them as one message.
+- **Taking a Copper simulation's times for wall-clock times.** They are Avian's
+  simulated time, which falls behind the wall clock when frames are slow: with other
+  builds loading the machine, a 30-second run of the release build recorded 12
+  simulated seconds.
+- **Copper's console monitor without a terminal.** The default monitor is a terminal
+  interface; started from a script, the balance bot recorded nothing. Run it in a
+  terminal, or build the `bevymon` feature, which draws the monitor in the window.
+- **Comparing Copper logs byte for byte.** The processing times are measurements and
+  differ between a run and its resimulation; compare payloads and times of validity.
 - **Sending raw Zenoh to `rmw_zenoh` without the attachment**, or with the wrong type
   hash: the subscriber drops the message, with an error in the first case and silently
   in the second.
@@ -1870,6 +2231,14 @@ the cell's other signals. The third exercise does it for one joint.
   per matching key.
 - A robot's pose maps onto a hierarchy of entities: one local transform per joint,
   propagated by Bevy. A view must show when the pose it draws is no longer current.
+- Copper declares a robot's software as a fixed task graph in RON, generates its runtime
+  at compile time, and logs every message with its time of validity, plus keyframes of
+  the tasks' state. In its simulation mode a callback stands in for chosen tasks: a Bevy
+  system replaces the drivers, sets the robot's clock to physics time and runs one
+  iteration per fixed step.
+- Copper's resimulation feeds the recorded sensor readings back to the live controllers.
+  It reproduced all 1,863 CopperLists of a 30-second run exactly; with a changed gain it
+  shows the new commands, open loop, while the sensors stay as recorded.
 - ROS 2 is middleware with a large ecosystem; its messages are CDR, whose field order a
   `serde` struct reproduces. Lyrical uses Fast DDS by default and offers `rmw_zenoh`.
 - `ros2-client` makes the application a ROS 2 node on DDS without an installation. Its
@@ -1900,7 +2269,13 @@ the cell's other signals. The third exercise does it for one joint.
    with `urdf-rs`, and spawn `spawn_arm`'s hierarchy from it: one entity per link, joints
    as `DrivenJoint`s with their axes and origins. *Hint:* a URDF joint's `origin` is the
    child link's transform at a reading of zero, which is `DrivenJoint::rest`.
-5. **Odometry back to ROS 2.** Navigation needs to know where the vehicle is. Publish
+5. **What the recording cannot tell.** In Copper's balance bot, set the rail
+   controller's `kd` to 0 in `copperconfig.ron`. Resimulate an earlier run and count the
+   CopperLists whose motor power changed; then run the simulation with the same file
+   and watch the rod. Explain why the two answers differ. *Hint:* the runtime reads the
+   file from the working directory, so neither run needs a rebuild; the merger's output
+   is the fifth message, `.msgs[4].payload.power` in `jq`.
+6. **Odometry back to ROS 2.** Navigation needs to know where the vehicle is. Publish
    its pose as `nav_msgs/msg/Odometry` on `/odom` from both programs, and check it with
    `ros2 topic echo`. *Hint:* the struct needs `geometry_msgs` types nested in their
    interface files' order; for `ch18_rmw_zenoh`, read the type's hash from `ros2 topic

@@ -44,7 +44,7 @@ pub fn joint_state(arm: &ArmController) -> JointState {
             stamp: ros::Time::now(),
             frame_id: String::new(),
         },
-        name: JOINTS.iter().map(|j| j.to_string()).collect(),
+        name: JOINTS.iter().map(ToString::to_string).collect(),
         position: arm.positions.iter().map(|&p| f64::from(p)).collect(),
         velocity: arm.velocities.iter().map(|&v| f64::from(v)).collect(),
         effort: Vec::new(),

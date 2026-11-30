@@ -25,7 +25,7 @@ fn remote_app() -> App {
 
 fn call(app: &mut App, method: &str, params: Value) -> Result<Value, String> {
     let methods = app.world().resource::<RemoteMethods>();
-    let Some(RemoteMethodSystemId::Instant(id)) = methods.get(method).cloned() else {
+    let Some(RemoteMethodSystemId::Instant(id)) = methods.get(method).copied() else {
         return Err(format!("no instant method {method}"));
     };
     let params = (!params.is_null()).then_some(params);

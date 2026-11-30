@@ -44,7 +44,7 @@ fn main() {
     let stats = vehicle_stats(app.world_mut(), "AGV1");
     println!(
         "  arrived after {:.1} s, of which {:.1} s turning on the spot",
-        steps as f64 / 64.0,
+        f64::from(steps) / 64.0,
         stats.turning_s
     );
 

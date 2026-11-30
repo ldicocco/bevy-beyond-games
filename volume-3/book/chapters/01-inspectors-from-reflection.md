@@ -1120,8 +1120,7 @@ pub fn field_options<T: Reflect + TypePath>(
     // Keep the options the type's other fields already have.
     let mut all = registration
         .data::<ReflectInspectorOptions>()
-        .map(|data| data.0.clone())
-        .unwrap_or_default();
+        .map_or_default(|data| data.0.clone());
     all.insert(Target::Field(index), options);
     registration.insert(ReflectInspectorOptions(all));
 }

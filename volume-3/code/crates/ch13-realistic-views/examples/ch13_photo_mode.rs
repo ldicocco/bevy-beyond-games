@@ -52,9 +52,10 @@ fn main() {
     let samples = value_of("--samples")
         .and_then(|n| n.parse().ok())
         .unwrap_or(6000);
-    let out_dir = value_of("--out")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join("bevy-beyond-games-ch13"));
+    let out_dir = value_of("--out").map_or_else(
+        || std::env::temp_dir().join("bevy-beyond-games-ch13"),
+        PathBuf::from,
+    );
     std::fs::create_dir_all(&out_dir).expect("cannot create the output directory");
 
     // Decide before the app exists: Solari's plugins cannot be removed once
@@ -220,7 +221,7 @@ fn save(
             "{} samples in {:.0} s ({:.1} ms per sample)",
             photo.samples,
             started.elapsed().as_secs_f64(),
-            started.elapsed().as_secs_f64() * 1000.0 / photo.samples as f64
+            started.elapsed().as_secs_f64() * 1000.0 / f64::from(photo.samples)
         );
     }
     println!("Saved {}", path.display());

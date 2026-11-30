@@ -396,8 +396,11 @@ fn show_panel(
     let elapsed = time.elapsed_secs();
     let hours = f64::from(elapsed) / 3600.0;
     let waits = &jobs.tote_waits_s;
-    let name =
-        |entity: Entity| names.get(entity).map_or("?".to_string(), |n| n.to_string());
+    let name = |entity: Entity| {
+        names
+            .get(entity)
+            .map_or("?".to_string(), ToString::to_string)
+    };
     let mut lines = vec![
         format!(
             "{:.0}:{:02.0}  ({:.0} times real time)",

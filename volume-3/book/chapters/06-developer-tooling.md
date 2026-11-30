@@ -605,7 +605,7 @@ fn keep_console_focus(
         *field = None;
         return Ok(());
     }
-    match ctx.memory(|memory| memory.focused()) {
+    match ctx.memory(egui::Memory::focused) {
         // While the user types, the focused widget is the console's field.
         Some(id) => *field = Some(id),
         None if ctx.input(|input| input.key_pressed(egui::Key::Enter)) => {
@@ -1776,8 +1776,7 @@ pub fn session(server: &Path, port: u16) -> Result<(), String> {
     let log = launch["structuredContent"]["result"][0]["log_file"]
         .as_str()
         .and_then(|path| Path::new(path).file_name())
-        .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_default();
+        .map_or_default(|name| name.to_string_lossy().to_string());
     let audit = mcp.call_tool(
         "brp_read_log",
         json!({ "filename": log, "keyword": "audit" }),

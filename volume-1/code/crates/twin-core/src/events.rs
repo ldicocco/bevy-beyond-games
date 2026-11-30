@@ -84,7 +84,7 @@ pub(crate) fn log_failure(
 ) {
     let station = names
         .get(failed.entity)
-        .map_or("?".to_string(), |name| name.to_string());
+        .map_or("?".to_string(), Name::to_string);
     log.failures += 1;
     log.push(Alarm {
         at_s: time.elapsed_secs_f64(),
@@ -106,7 +106,7 @@ pub(crate) fn log_repair(
 ) {
     let station = names
         .get(repaired.entity)
-        .map_or("?".to_string(), |name| name.to_string());
+        .map_or("?".to_string(), Name::to_string);
     log.repairs += 1;
     log.push(Alarm {
         at_s: time.elapsed_secs_f64(),

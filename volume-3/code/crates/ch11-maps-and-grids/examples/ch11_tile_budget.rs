@@ -188,7 +188,6 @@ fn grid_image(side: u32) -> Image {
     )
 }
 
-#[allow(clippy::too_many_arguments)]
 fn step(
     mut commands: Commands,
     mut bench: ResMut<Bench>,

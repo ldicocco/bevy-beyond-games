@@ -239,15 +239,12 @@ impl Builder<'_> {
                     let opacity = opacity * g.opacity().get();
                     match g.id().strip_prefix("part-") {
                         Some(name) if layer.name.is_none() => {
-                            let pivot = g
-                                .abs_bounding_box()
-                                .map(|r| {
-                                    Vec2::new(
-                                        r.x() + r.width() / 2.0,
-                                        r.y() + r.height() / 2.0,
-                                    )
-                                })
-                                .unwrap_or(layer.pivot);
+                            let pivot = g.abs_bounding_box().map_or(layer.pivot, |r| {
+                                Vec2::new(
+                                    r.x() + r.width() / 2.0,
+                                    r.y() + r.height() / 2.0,
+                                )
+                            });
                             let mut part = Layer::new(Some(name.to_string()), pivot);
                             self.walk(g, opacity, &mut part, parts);
                             parts.push(part);

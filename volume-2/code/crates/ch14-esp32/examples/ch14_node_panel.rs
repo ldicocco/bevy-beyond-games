@@ -325,8 +325,7 @@ fn panel(
     );
     let link = links
         .get(bench.link)
-        .map(|s| s.state)
-        .unwrap_or(LinkState::Connecting);
+        .map_or(LinkState::Connecting, |s| s.state);
 
     // ANCHOR: toolbar
     egui::Panel::top("toolbar").show(&mut root, |ui| {

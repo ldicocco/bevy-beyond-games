@@ -24,6 +24,7 @@ mod plot;
 use std::time::Duration;
 
 use bevy::clipboard::Clipboard;
+use bevy::ecs::system::SystemParam;
 use bevy::picking::cursor::CursorIconPlugin;
 use bevy::platform::dirs::preferences_dir;
 use bevy::prelude::*;
@@ -122,6 +123,13 @@ impl Default for ViewerSettings {
 pub struct Toast {
     pub text: String,
     pub since: f32,
+}
+
+/// The status message and the clock that stamps it.
+#[derive(SystemParam)]
+struct Notifier<'w> {
+    toast: ResMut<'w, Toast>,
+    time: Res<'w, Time>,
 }
 
 #[derive(Resource, Default)]
@@ -266,10 +274,10 @@ fn handle_keys(
     mut clipboard: ResMut<Clipboard>,
     dataset: Res<Dataset>,
     mut load: MessageWriter<LoadCsv>,
-    mut toast: ResMut<Toast>,
-    time: Res<Time>,
+    notifier: Notifier,
     mut commands: Commands,
 ) {
+    let Notifier { mut toast, time } = notifier;
     let mut changed = settings.clone();
     if keys.any_just_pressed([KeyCode::Equal, KeyCode::NumpadAdd]) {
         changed.line_width = (changed.line_width + 0.5).min(6.0);

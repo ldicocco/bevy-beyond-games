@@ -373,19 +373,21 @@ fn handle_file_drops(
 
 `LoadCsv` is a message of the viewer's own. Startup, drops and the clipboard all go
 through it, so there is one place that loads, reports errors and updates the window
-title, the notification and the "last file" setting:
+title, the notification and the "last file" setting. Its `Notifier` parameter, a custom
+`SystemParam` defined in `main.rs`, holds the `Toast` resource and the clock that
+stamps it; the keyboard handler below takes it too:
 
 ```rust
 fn load_requested(
     mut requests: MessageReader<LoadCsv>,
     mut dataset: ResMut<Dataset>,
     mut settings: ResMut<ViewerSettings>,
-    mut toast: ResMut<Toast>,
+    notifier: Notifier,
     mut reveal: ResMut<crate::plot::Reveal>,
     mut window: Single<&mut Window, With<PrimaryWindow>>,
-    time: Res<Time>,
     mut commands: Commands,
 ) {
+    let Notifier { mut toast, time } = notifier;
     for LoadCsv(source) in requests.read() {
         let now = time.elapsed_secs();
         match load(source) {
@@ -626,10 +628,10 @@ fn handle_keys(
     mut clipboard: ResMut<Clipboard>,
     dataset: Res<Dataset>,
     mut load: MessageWriter<LoadCsv>,
-    mut toast: ResMut<Toast>,
-    time: Res<Time>,
+    notifier: Notifier,
     mut commands: Commands,
 ) {
+    let Notifier { mut toast, time } = notifier;
     let mut changed = settings.clone();
     if keys.any_just_pressed([KeyCode::Equal, KeyCode::NumpadAdd]) {
         changed.line_width = (changed.line_width + 0.5).min(6.0);
@@ -803,7 +805,7 @@ fn draw_series(
         // Readout: mark the sample nearest to the pointer.
         if let Some(cursor_x) = readout.0 {
             let data_x = x_min
-                + ((cursor_x - rect.min.x) / rect.width()) as f64 * (x_max - x_min);
+                + f64::from((cursor_x - rect.min.x) / rect.width()) * (x_max - x_min);
             if let Some(i) = nearest_index(&dataset.x, data_x) {
                 let point = vec2(to_x(dataset.x[i]), to_y(column.values[i]));
                 gizmos.circle_2d(point, 4.0, Color::WHITE);

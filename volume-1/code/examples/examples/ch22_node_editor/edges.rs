@@ -80,8 +80,7 @@ impl Command for Connect {
         // An input takes a single wire: a new connection replaces the old one.
         let old: Vec<Entity> = world
             .get::<IncomingEdges>(self.to)
-            .map(|edges| edges.iter().collect())
-            .unwrap_or_default();
+            .map_or_default(|edges| edges.iter().collect());
         for edge in old {
             world.despawn(edge);
         }
@@ -301,8 +300,16 @@ fn edge_picking_backend(
 }
 // ANCHOR_END: edge_backend
 
+/// A wire's two ends and whether it is selected or hovered.
+type WireLook = (
+    &'static EdgeFrom,
+    &'static EdgeTo,
+    Has<Selected>,
+    Has<EdgeHovered>,
+);
+
 fn draw_edges(
-    edges: Query<(&EdgeFrom, &EdgeTo, Has<Selected>, Has<EdgeHovered>), With<Edge>>,
+    edges: Query<WireLook, With<Edge>>,
     ports: Query<&GlobalTransform, With<Port>>,
     mut gizmos: Gizmos,
 ) {

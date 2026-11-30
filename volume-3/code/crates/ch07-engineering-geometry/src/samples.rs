@@ -107,7 +107,7 @@ fn cell_solid(grid: [&[f32]; 3], filled: impl Fn(Vec3) -> bool) -> Vec<Face> {
 fn cell_face(grid: [&[f32]; 3], cell: [isize; 3], axis: usize, step: isize) -> Face {
     let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
     let line = |a: usize, offset: isize| grid[a][(cell[a] + offset) as usize];
-    let plane = line(axis, if step > 0 { 1 } else { 0 });
+    let plane = line(axis, isize::from(step > 0));
     let point = |du: isize, dv: isize| {
         let mut p = [0.0; 3];
         p[axis] = plane;

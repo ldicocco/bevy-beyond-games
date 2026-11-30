@@ -453,10 +453,10 @@ fn delete_selection(
 }
 // ANCHOR_END: delete
 
-fn draw_node_outlines(
-    nodes: Query<(&GlobalTransform, Has<Selected>, Has<NodeHovered>), With<NodeKind>>,
-    mut gizmos: Gizmos,
-) {
+/// Where a node is and whether it is selected or hovered.
+type NodeLook = (&'static GlobalTransform, Has<Selected>, Has<NodeHovered>);
+
+fn draw_node_outlines(nodes: Query<NodeLook, With<NodeKind>>, mut gizmos: Gizmos) {
     for (transform, selected, hovered) in &nodes {
         let color = match (selected, hovered) {
             (true, _) => SELECTED_COLOR,

@@ -223,23 +223,22 @@ impl TrackGraph {
 }
 
 // ANCHOR: rebuild
+/// A change to any node or segment of the network.
+type TrackChanged = Or<(
+    Changed<TrackNode>,
+    Changed<TrackSegment>,
+    Changed<SegmentFrom>,
+    Changed<SegmentTo>,
+)>;
+
 /// Rebuilds the cache when the network changed since the last run. The
 /// nodes go in in entity order, so the same network gives the same graph,
 /// and the same routes, in every run.
-#[allow(clippy::type_complexity)]
 pub fn rebuild_track_graph(
     mut cache: ResMut<TrackGraph>,
     nodes: Query<(Entity, &TrackNode)>,
     segments: Query<(Entity, &TrackSegment, &SegmentFrom, &SegmentTo)>,
-    changed: Query<
-        (),
-        Or<(
-            Changed<TrackNode>,
-            Changed<TrackSegment>,
-            Changed<SegmentFrom>,
-            Changed<SegmentTo>,
-        )>,
-    >,
+    changed: Query<(), TrackChanged>,
     mut removed_nodes: RemovedComponents<TrackNode>,
     mut removed_segments: RemovedComponents<TrackSegment>,
 ) {

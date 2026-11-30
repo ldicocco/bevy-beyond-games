@@ -7,6 +7,8 @@
 //! Every type a remote client may read is reflected under the stable type
 //! path `cell::...` (Volume 1, Chapter 17).
 
+use std::collections::VecDeque;
+
 use bevy::prelude::*;
 use chacha20::ChaCha8Rng;
 use rand::{RngExt, SeedableRng};
@@ -64,8 +66,9 @@ pub struct Belt {
     pub name: String,
     pub capacity: usize,
     pub transit_s: f32,
-    /// The simulated time at which each part on the belt entered it.
-    pub parts: Vec<f64>,
+    /// The simulated time at which each part on the belt entered it, oldest
+    /// first.
+    pub parts: VecDeque<f64>,
 }
 // ANCHOR_END: model
 
@@ -148,7 +151,7 @@ pub fn spawn_cell(mut commands: Commands) {
         name: name.into(),
         capacity: 4,
         transit_s: 5.0,
-        parts: Vec::new(),
+        parts: VecDeque::new(),
     };
     let belt_1 = commands.spawn((Name::new("belt 1"), belt("belt 1"))).id();
     let belt_2 = commands.spawn((Name::new("belt 2"), belt("belt 2"))).id();
@@ -206,7 +209,7 @@ fn step_stations(
             let placed = match station.output.and_then(|e| belts.get_mut(e).ok()) {
                 None => true,
                 Some(mut belt) if belt.parts.len() < belt.capacity => {
-                    belt.parts.push(now);
+                    belt.parts.push_back(now);
                     true
                 }
                 Some(_) => false,
@@ -220,11 +223,11 @@ fn step_stations(
             let took = match station.input.and_then(|e| belts.get_mut(e).ok()) {
                 None => true,
                 Some(mut belt) => {
-                    let ready = belt.parts.first().is_some_and(|&entered| {
+                    let ready = belt.parts.front().is_some_and(|&entered| {
                         now - entered >= f64::from(belt.transit_s)
                     });
                     if ready {
-                        belt.parts.remove(0);
+                        belt.parts.pop_front();
                     }
                     ready
                 }

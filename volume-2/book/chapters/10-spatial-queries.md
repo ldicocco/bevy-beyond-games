@@ -1221,6 +1221,15 @@ clears the belt below and the guides beside it, and moves it the extra half of t
 difference further:
 
 ```rust
+/// A box-shaped body where it stands: its size, the center of its box and
+/// its rotation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BoxPose {
+    pub size: Vec3,
+    pub center: Vec3,
+    pub rotation: Quat,
+}
+
 /// What a box-shaped body would meet first if it moved `gap_m` along
 /// `direction`: a cast of its own shape. A body at rest touches what it
 /// rests on and what it leans against, and a cast that starts touching hits
@@ -1228,22 +1237,25 @@ difference further:
 /// which clears the belt below and the guides beside, and travels the
 /// extra half of `slim_m` ahead. The hit's `distance` is the gap in front
 /// of the body itself.
-#[allow(clippy::too_many_arguments)]
 pub fn ahead(
     spatial: &SpatialQuery,
-    size: Vec3,
-    center: Vec3,
-    rotation: Quat,
+    body: BoxPose,
     direction: Dir3,
     gap_m: f32,
     slim_m: f32,
     sees: &SpatialQueryFilter,
 ) -> Option<ShapeHitData> {
-    let slim = (size - Vec3::splat(slim_m)).max(Vec3::splat(0.001));
+    let slim = (body.size - Vec3::splat(slim_m)).max(Vec3::splat(0.001));
     let shape = Collider::cuboid(slim.x, slim.y, slim.z);
     let config = ShapeCastConfig::from_max_distance(gap_m + slim_m / 2.0);
-    let mut hit =
-        spatial.cast_shape(&shape, center, rotation, direction, &config, sees)?;
+    let mut hit = spatial.cast_shape(
+        &shape,
+        body.center,
+        body.rotation,
+        direction,
+        &config,
+        sees,
+    )?;
     hit.distance = (hit.distance - slim_m / 2.0).max(0.0);
     Some(hit)
 }
@@ -1376,16 +1388,12 @@ fn watch_parts(
             continue;
         }
         let sees = SpatialQueryFilter::from_excluded_entities([entity]);
-        let hit = ahead(
-            &spatial,
-            kind.size(),
-            position.0,
-            rotation.0,
-            Dir3::X,
-            0.01,
-            0.004,
-            &sees,
-        );
+        let body = BoxPose {
+            size: kind.size(),
+            center: position.0,
+            rotation: rotation.0,
+        };
+        let hit = ahead(&spatial, body, Dir3::X, 0.01, 0.004, &sees);
         // `AtRest` counts the time a rest has gone unexplained: behind
         // another part, it starts again with every look.
         let queued = hit.is_some_and(|hit| is_part.contains(hit.entity));
@@ -1404,9 +1412,9 @@ fn watch_parts(
         let what = if by == entity {
             "nothing ahead".to_string()
         } else {
-            names.get(by).map_or("?".into(), |n| n.to_string())
+            names.get(by).map_or("?".into(), ToString::to_string)
         };
-        let name = names.get(entity).map_or("?".into(), |n| n.to_string());
+        let name = names.get(entity).map_or("?".into(), ToString::to_string);
         commands.trigger(JamDetected {
             entity: *funnel,
             at_s: now,
@@ -1719,10 +1727,10 @@ fn select_on_click(click: On<PointerClick>, mut selected: ResMut<Selected>) {
 
 The jam window's panel then shows the selected part, its speed, how long it has rested,
 what holds it, and what it touches, from `Collisions`, the system parameter over Avian's
-contact graph:
+contact graph. The light barrier, the alarms and the feeder come bundled in a system
+parameter of the file's own, `JamState`:
 
 ```rust
-#[allow(clippy::too_many_arguments)]
 fn show_panel(
     mut text: Single<&mut Text, With<Panel>>,
     physics: Res<Time<Physics>>,
@@ -1736,11 +1744,14 @@ fn show_panel(
     )>,
     collisions: Collisions,
     names: Query<&Name>,
-    eye: Res<EyeLogic>,
-    readings: Query<&Reading>,
-    alarms: Res<Alarms>,
-    feeder: Res<JamFeeder>,
+    jam: JamState,
 ) {
+    let JamState {
+        eye,
+        readings,
+        alarms,
+        feeder,
+    } = jam;
     let now = physics.elapsed_secs_f64();
     let mut panel = String::new();
     if let Ok(reading) = readings.get(eye.signal) {
@@ -1763,13 +1774,13 @@ fn show_panel(
             if let Some(stuck) = stuck {
                 let by = names
                     .get(stuck.by)
-                    .map_or("nothing".into(), |n| n.to_string());
+                    .map_or("nothing".into(), ToString::to_string);
                 panel += &format!("  stuck, held by {by}\n");
             }
             // Avian's contact graph: every collider this part touches now.
             let mut touching: Vec<String> = collisions
                 .entities_colliding_with(entity)
-                .map(|other| names.get(other).map_or("?".into(), |n| n.to_string()))
+                .map(|other| names.get(other).map_or("?".into(), ToString::to_string))
                 .collect();
             touching.sort();
             touching.dedup();
@@ -2055,37 +2066,34 @@ belt, which the discrete mode's `capacity` should be calibrated against.
 ### The jam watch
 
 The jam watch is the model's diagnosis of the chapter's funnel, applied to every belt of
-the line, four times a second:
+the line, four times a second. Its queries come in two system parameters of the same
+file: `Watched`, the conveyors, belts and parts it looks at, and `Lookout`, the spatial
+query with what it may see ahead of a part and the names to report it by:
 
 ```rust
 /// The jam watch, four times a second. On a running belt, every part that
 /// has not arrived and rests is asked what lies right ahead of it. A part:
 /// it queues. The belt's stop: it waits there. Anything else, or nothing,
 /// for a second: it is jammed, and the alarm says where and by what, once.
-#[allow(clippy::too_many_arguments)]
 fn watch_belts(
     mut commands: Commands,
     line: Single<(&SimClock, &LineRun, &mut AlarmLog)>,
-    spatial: SpatialQuery,
-    conveyors: Query<(&Conveyor, &PhysicalBelt, &ToStation)>,
-    belts: Query<&Belt>,
-    parts: Query<
-        (
-            &Part,
-            &Position,
-            &Rotation,
-            &LinearVelocity,
-            Option<&AtRest>,
-            Option<&Jammed>,
-        ),
-        With<OnBelt>,
-    >,
-    is_part: Query<(), With<Part>>,
-    fixtures: Query<&Fixture>,
-    names: Query<&Name>,
+    watched: Watched,
+    lookout: Lookout,
     mut stats: ResMut<TransportStats>,
     mut last_look_s: Local<f64>,
 ) {
+    let Watched {
+        conveyors,
+        belts,
+        parts,
+    } = watched;
+    let Lookout {
+        spatial,
+        is_part,
+        fixtures,
+        names,
+    } = lookout;
     let (clock, run, mut alarms) = line.into_inner();
     let now = clock.now_s;
     if now - *last_look_s < WATCH_EVERY_S && now >= *last_look_s {
@@ -2117,10 +2125,12 @@ fn watch_belts(
             let sees =
                 SpatialQueryFilter::from_mask([FlowLayer::Part, FlowLayer::Fixture])
                     .with_excluded_entities([entity]);
-            let hit = ahead(
-                &spatial, PART_SIZE, position.0, rotation.0, direction, GAP_M, SLIM_M,
-                &sees,
-            );
+            let body = BoxPose {
+                size: PART_SIZE,
+                center: position.0,
+                rotation: rotation.0,
+            };
+            let hit = ahead(&spatial, body, direction, GAP_M, SLIM_M, &sees);
             let explained = hit.is_some_and(|hit| {
                 is_part.contains(hit.entity)
                     || fixtures
@@ -2146,7 +2156,7 @@ fn watch_belts(
             let what = if by == entity {
                 "nothing ahead".to_string()
             } else {
-                names.get(by).map_or("?".into(), |n| n.to_string())
+                names.get(by).map_or("?".into(), ToString::to_string)
             };
             let before_stop = (belt.path.end - position.0).dot(*direction);
             let station = names.get(to.0).map_or("?".into(), Name::to_string);

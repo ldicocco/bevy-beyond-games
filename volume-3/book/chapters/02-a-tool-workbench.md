@@ -1986,7 +1986,7 @@ for requested in ["de-CH", "de", "fr", "en-XA"] {
     *params.p0() = Locale::new(id(requested)).with_default(id("en"));
     let localization = params.p1().build(&folder.0);
     let chain: Vec<String> =
-        localization.locales().map(|l| l.to_string()).collect();
+        localization.locales().map(ToString::to_string).collect();
     let chapter = chapter_localization(requested);
     println!(
         "{requested:<10} {:<20} {}",
@@ -2123,7 +2123,7 @@ egui_dock = "0.21.1"            # Chapter 2; 0.22 needs egui 0.37
 egui_tiles = "0.17.1"           # Chapter 2; 0.18 needs egui 0.37
 egui_table = "0.10.0"           # Chapter 2; 0.11 needs egui 0.37
 egui_extras = "0.36.2"          # Chapter 2; 0.37 needs egui 0.37
-egui-snarl = "0.12.0"           # Chapter 3
+egui-snarl = "0.12.0"           # Chapter 3; 0.13 needs egui 0.37
 ```
 
 ```toml
@@ -2265,7 +2265,7 @@ fn restore_layout(
             layout::default_layout()
         }
         Some(Ok(restored)) => {
-            let shown = path.as_deref().map(file_name).unwrap_or_default();
+            let shown = path.as_deref().map_or_default(file_name);
             log.add(now, "log-layout-restored", vec![("path", Arg::Text(shown))]);
             for name in restored.dropped {
                 log.add(now, "log-layout-dropped", vec![("view", Arg::Text(name))]);

@@ -25,6 +25,7 @@ use std::collections::VecDeque;
 use avian3d::prelude::*;
 use bevy::camera::visibility::RenderLayers;
 use bevy::color::palettes::tailwind;
+use bevy::ecs::system::SystemParam;
 use bevy::light::light_consts::lux;
 use bevy::prelude::*;
 use ch09_mechanisms::scara_cell::{Feeding, ScaraCell, ScaraCellPlugin, SceneStats};
@@ -273,17 +274,38 @@ fn spawn_panel(mut commands: Commands) {
     ));
 }
 
+/// What the panel shows of the cell: its equipment and sequence, its
+/// signals, and the vacuum cup.
+#[derive(SystemParam)]
+struct CellView<'w, 's> {
+    cell: Res<'w, ScaraCell>,
+    cells: Query<'w, 's, (&'static PickPlaceCell, &'static Sequence)>,
+    rows: Query<
+        'w,
+        's,
+        (
+            &'static Signal,
+            &'static Reading,
+            Option<&'static ActuatorCommand>,
+        ),
+    >,
+    cups: Query<'w, 's, &'static VacuumCup>,
+}
+
 // ANCHOR: show_panel
 fn show_panel(
     mut text: Single<&mut Text, With<Panel>>,
-    cell: Res<ScaraCell>,
-    cells: Query<(&PickPlaceCell, &Sequence)>,
-    rows: Query<(&Signal, &Reading, Option<&ActuatorCommand>)>,
-    cups: Query<&VacuumCup>,
+    view: CellView,
     stats: Res<SceneStats>,
     feeding: Res<Feeding>,
     last: Res<LastFault>,
 ) {
+    let CellView {
+        cell,
+        cells,
+        rows,
+        cups,
+    } = view;
     let Ok((equipment, sequence)) = cells.get(cell.0) else {
         return;
     };

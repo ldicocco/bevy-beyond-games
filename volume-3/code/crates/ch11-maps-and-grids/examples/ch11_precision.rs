@@ -51,7 +51,7 @@ fn vehicle() {
     println!("frame   true (m)   f32 world (m)   f32 local (m)");
     let (mut world_values, mut local_values) = (Vec::new(), Vec::new());
     for frame in 0..=120 {
-        let north = HALL.y + frame as f64 / 60.0;
+        let north = HALL.y + f64::from(frame) / 60.0;
         let map = DVec3::new(HALL.x, north, HALL.z);
         // Straight into a Transform, in Bevy's axes (north is -Z).
         let world = -(north as f32);
@@ -63,8 +63,8 @@ fn vehicle() {
             println!(
                 "{frame:>5} {:>10.4} {:>15.4} {:>15.4}",
                 north - HALL.y,
-                -(world as f64) - HALL.y,
-                -local as f64,
+                -f64::from(world) - HALL.y,
+                f64::from(-local),
             );
         }
     }
@@ -131,7 +131,7 @@ fn gripper() {
         println!(
             "{label:<20} {:>21.4}   {}",
             seen.length(),
-            length((seen - exact).length() as f64)
+            length(f64::from((seen - exact).length()))
         );
     }
     // ANCHOR_END: two_transforms

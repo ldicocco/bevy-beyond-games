@@ -86,8 +86,7 @@ fn main() -> Result<()> {
         lines
             .iter(world)
             .next()
-            .map(|s| s.entities().to_vec())
-            .unwrap_or_default()
+            .map_or_default(|s| s.entities().to_vec())
     };
     println!("server: Line 1's Stations {:?}", line(server.world_mut()));
     println!("client: Line 1's Stations {:?}", line(client.world_mut()));

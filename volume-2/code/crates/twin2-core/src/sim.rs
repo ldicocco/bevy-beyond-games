@@ -487,7 +487,7 @@ fn choose_part(
         .collect();
     let station_name = world
         .get::<Name>(station)
-        .map_or_else(String::new, |name| name.to_string());
+        .map_or_else(String::new, ToString::to_string);
     let question = Dispatch {
         station,
         station_name,
@@ -545,7 +545,7 @@ mod tests {
     fn lognormal_has_requested_mean_and_cv() {
         let mut rng = stream_rng(1, "test", "cycle_time");
         let samples: Vec<f64> = (0..200_000)
-            .map(|_| sample_lognormal(&mut rng, 40.0, 0.25) as f64)
+            .map(|_| f64::from(sample_lognormal(&mut rng, 40.0, 0.25)))
             .collect();
         let mean = samples.iter().sum::<f64>() / samples.len() as f64;
         let var = samples.iter().map(|x| (x - mean).powi(2)).sum::<f64>()
@@ -598,9 +598,9 @@ mod tests {
         let mut rng = stream_rng(2, "test", "failure");
         let n = 200_000;
         let mean = (0..n)
-            .map(|_| sample_exponential(&mut rng, 600.0) as f64)
+            .map(|_| f64::from(sample_exponential(&mut rng, 600.0)))
             .sum::<f64>()
-            / n as f64;
+            / f64::from(n);
         assert!((mean - 600.0).abs() < 6.0, "mean was {mean}");
     }
 

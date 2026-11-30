@@ -263,6 +263,15 @@ pub fn spot_is_free(
 // ANCHOR_END: spot_is_free
 
 // ANCHOR: ahead
+/// A box-shaped body where it stands: its size, the center of its box and
+/// its rotation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BoxPose {
+    pub size: Vec3,
+    pub center: Vec3,
+    pub rotation: Quat,
+}
+
 /// What a box-shaped body would meet first if it moved `gap_m` along
 /// `direction`: a cast of its own shape. A body at rest touches what it
 /// rests on and what it leans against, and a cast that starts touching hits
@@ -270,22 +279,25 @@ pub fn spot_is_free(
 /// which clears the belt below and the guides beside, and travels the
 /// extra half of `slim_m` ahead. The hit's `distance` is the gap in front
 /// of the body itself.
-#[allow(clippy::too_many_arguments)]
 pub fn ahead(
     spatial: &SpatialQuery,
-    size: Vec3,
-    center: Vec3,
-    rotation: Quat,
+    body: BoxPose,
     direction: Dir3,
     gap_m: f32,
     slim_m: f32,
     sees: &SpatialQueryFilter,
 ) -> Option<ShapeHitData> {
-    let slim = (size - Vec3::splat(slim_m)).max(Vec3::splat(0.001));
+    let slim = (body.size - Vec3::splat(slim_m)).max(Vec3::splat(0.001));
     let shape = Collider::cuboid(slim.x, slim.y, slim.z);
     let config = ShapeCastConfig::from_max_distance(gap_m + slim_m / 2.0);
-    let mut hit =
-        spatial.cast_shape(&shape, center, rotation, direction, &config, sees)?;
+    let mut hit = spatial.cast_shape(
+        &shape,
+        body.center,
+        body.rotation,
+        direction,
+        &config,
+        sees,
+    )?;
     hit.distance = (hit.distance - slim_m / 2.0).max(0.0);
     Some(hit)
 }

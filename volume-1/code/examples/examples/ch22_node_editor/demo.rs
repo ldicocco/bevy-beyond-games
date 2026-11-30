@@ -6,6 +6,7 @@
 
 use bevy::asset::uuid::Uuid;
 use bevy::camera::NormalizedRenderTarget;
+use bevy::ecs::system::SystemParam;
 use bevy::picking::PickingSystems;
 use bevy::picking::pointer::{
     Location, PointerAction, PointerButton, PointerId, PointerInput, PointerLocation,
@@ -69,17 +70,28 @@ fn spawn_demo_pointer(mut commands: Commands) {
     commands.spawn((DEMO_POINTER, Name::new("Demo pointer")));
 }
 
+/// What the player needs to find named entities on screen.
+#[derive(SystemParam)]
+struct ScreenView<'w, 's> {
+    window: Single<'w, 's, Entity, With<PrimaryWindow>>,
+    camera: Single<'w, 's, (&'static Camera, &'static GlobalTransform)>,
+    targets: Query<'w, 's, (&'static Name, &'static GlobalTransform)>,
+}
+
 // ANCHOR: play_script
 fn play_script(
     mut state: ResMut<DemoState>,
     time: Res<Time>,
-    window: Single<Entity, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform)>,
-    targets: Query<(&Name, &GlobalTransform)>,
+    screen: ScreenView,
     pointers: Query<(Entity, &PointerId)>,
     mut input: MessageWriter<PointerInput>,
     mut commands: Commands,
 ) {
+    let ScreenView {
+        window,
+        camera,
+        targets,
+    } = screen;
     let now = time.elapsed_secs();
     let (camera, camera_transform) = *camera;
     // The virtual pointer lives on the primary window, like the mouse.

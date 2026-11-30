@@ -220,7 +220,7 @@ fn keep_console_focus(
         *field = None;
         return Ok(());
     }
-    match ctx.memory(|memory| memory.focused()) {
+    match ctx.memory(egui::Memory::focused) {
         // While the user types, the focused widget is the console's field.
         Some(id) => *field = Some(id),
         None if ctx.input(|input| input.key_pressed(egui::Key::Enter)) => {

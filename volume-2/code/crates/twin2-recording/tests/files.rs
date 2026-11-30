@@ -264,7 +264,7 @@ fn sources_group_the_signals_by_what_fed_them() {
     let source = |name: &str, kind: &str, tags: &[&str]| RecordedSource {
         name: name.to_string(),
         kind: kind.to_string(),
-        tags: tags.iter().map(|t| t.to_string()).collect(),
+        tags: tags.iter().map(ToString::to_string).collect(),
     };
     assert_eq!(
         recording.sources(),

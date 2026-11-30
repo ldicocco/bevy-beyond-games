@@ -174,18 +174,17 @@ impl Plugin for PhotoModePlugin {
 }
 // ANCHOR_END: plugin
 
+/// An entity drawn with a `StandardMaterial`.
+type WithStandardMaterial = With<MeshMaterial3d<StandardMaterial>>;
+
 // ANCHOR: rays_for_presentation
 /// Every mesh of the presentation layer joins the ray-traced scene. The
 /// scene for rays is opt-in: it ignores render layers and contains exactly
 /// the entities with `RaytracingMesh3d`, so the engineering drawing, which
 /// would otherwise block light, stays out.
-#[allow(clippy::type_complexity)]
 fn rays_for_presentation(
     mut commands: Commands,
-    entities: Query<
-        (Entity, &Mesh3d, Option<&RenderLayers>),
-        With<MeshMaterial3d<StandardMaterial>>,
-    >,
+    entities: Query<(Entity, &Mesh3d, Option<&RenderLayers>), WithStandardMaterial>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     let presentation = RenderLayers::layer(PRESENTATION);

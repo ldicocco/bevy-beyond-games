@@ -107,5 +107,5 @@ fn close_view(
     *transform = Transform::from_translation(focus + rotation * Vec3::Z * radius)
         .looking_at(focus, Vec3::Y);
     controller.current_motion = motion::CurrentMotion::Stationary;
-    controller.last_anchor_depth = -radius as f64;
+    controller.last_anchor_depth = f64::from(-radius);
 }

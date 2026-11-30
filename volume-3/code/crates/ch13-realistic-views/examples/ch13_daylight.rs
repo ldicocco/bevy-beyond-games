@@ -48,8 +48,10 @@ fn main() {
     let out_dir = std::env::args()
         .skip_while(|a| a != "--out")
         .nth(1)
-        .map(PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join("bevy-beyond-games-ch13"));
+        .map_or_else(
+            || std::env::temp_dir().join("bevy-beyond-games-ch13"),
+            PathBuf::from,
+        );
     std::fs::create_dir_all(&out_dir).expect("cannot create the output directory");
 
     App::new()

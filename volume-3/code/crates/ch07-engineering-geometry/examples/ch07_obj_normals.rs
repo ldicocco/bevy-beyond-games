@@ -109,7 +109,7 @@ fn spawn_view(
         Camera3d::default(),
         Transform::from_translation(eye).looking_at(target, Vec3::Y),
         PanOrbitCamera::default()
-            .with_initial_anchor_depth((eye - target).length() as f64),
+            .with_initial_anchor_depth(f64::from((eye - target).length())),
     ));
     commands.spawn((
         DirectionalLight {

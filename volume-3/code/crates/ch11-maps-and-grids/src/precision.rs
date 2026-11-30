@@ -7,7 +7,7 @@ use bevy::prelude::Resource;
 /// The gap between `x` and the next larger `f32`: the finest step that a
 /// coordinate near `x` can take. Computed in `f64`, where the gap is exact.
 pub fn f32_spacing(x: f32) -> f64 {
-    x.next_up() as f64 - x as f64
+    f64::from(x.next_up()) - f64::from(x)
 }
 
 /// The same for `f64`.
@@ -20,7 +20,7 @@ pub fn f64_spacing(x: f64) -> f64 {
 pub fn f32_move(x: f64, step: f64) -> f64 {
     let from = x as f32;
     let to = (x + step) as f32;
-    to as f64 - from as f64
+    f64::from(to) - f64::from(from)
 }
 // ANCHOR_END: spacing
 
@@ -62,7 +62,7 @@ pub struct GridPos {
 impl GridPos {
     /// From map coordinates in `f64`, as a survey or a CAD file gives them.
     pub fn from_map(map: DVec3) -> Self {
-        let edge = CELL_EDGE as f64;
+        let edge = f64::from(CELL_EDGE);
         let cell = (map / edge).floor();
         Self {
             cell: cell.as_i64vec3(),

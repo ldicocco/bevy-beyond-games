@@ -1314,7 +1314,7 @@ fn follow_clock(
 ) {
     let (clock, run, speed) = line.into_inner();
     if *run == RunState::Running {
-        view.seconds += time.delta_secs_f64() * speed.0 as f64;
+        view.seconds += time.delta_secs_f64() * f64::from(speed.0);
     }
     if clock.seconds != view.last_received {
         view.last_received = clock.seconds;
@@ -1657,7 +1657,7 @@ for (index, speed) in [1.0, 10.0].into_iter().enumerate() {
     let seconds = window.as_secs_f64();
     let traffic: Traffic = relay.traffic().since(&traffic_before);
     let updates = viewer.world().resource::<Probe>().clock_updates - updates_before;
-    results.updates_per_s[index] = updates as f64 / seconds;
+    results.updates_per_s[index] = f64::from(updates) / seconds;
     results.down_bytes_per_s[index] = traffic.down_wire() as f64 / seconds;
     results.up_bytes_per_s[index] = traffic.up_wire() as f64 / seconds;
     results.down_packets_per_s[index] = traffic.down_packets as f64 / seconds;
@@ -1920,14 +1920,14 @@ fn play_back(
     let mut clock = match playback.clock {
         Some(clock) => clock + time.delta_secs_f64() / playback.period,
         None => match newest {
-            Some(tick) => tick as f64,
+            Some(tick) => f64::from(tick),
             None => return,
         },
     };
     if let Some(tick) = newest
         && tick > playback.newest
     {
-        let error = tick as f64 - clock;
+        let error = f64::from(tick) - clock;
         clock += if error.abs() > 2.0 {
             error
         } else {
@@ -1939,12 +1939,13 @@ fn play_back(
     let render = clock - playback.delay;
     for (mut snapshots, mut transform) in &mut parts {
         // Drop snapshots that playback has passed, keeping one before.
-        while snapshots.0.len() > 2 && (snapshots.0[1].0 as f64) <= render {
+        while snapshots.0.len() > 2 && f64::from(snapshots.0[1].0) <= render {
             snapshots.0.pop_front();
         }
         let blended = match (snapshots.0.front(), snapshots.0.get(1)) {
-            (Some((t0, a)), Some((t1, b))) if (*t0 as f64) <= render => {
-                let s = ((render - *t0 as f64) / (*t1 - *t0) as f64).clamp(0.0, 1.0);
+            (Some((t0, a)), Some((t1, b))) if f64::from(*t0) <= render => {
+                let s =
+                    ((render - f64::from(*t0)) / f64::from(*t1 - *t0)).clamp(0.0, 1.0);
                 Transform {
                     translation: a.translation.lerp(b.translation, s as f32),
                     rotation: a.rotation.slerp(b.rotation, s as f32),
@@ -2049,7 +2050,7 @@ pub fn fidelity(server: &Track, client: &Track) -> Fidelity {
     };
     let mean = |values: &[f32]| values.iter().sum::<f32>() / values.len().max(1) as f32;
     let best = (0..=60)
-        .map(|step| step as f64 * 0.005)
+        .map(|step| f64::from(step) * 0.005)
         .min_by(|a, b| mean(&errors(*a)).total_cmp(&mean(&errors(*b))))
         .unwrap_or(0.0);
     let mut at_best = errors(best);

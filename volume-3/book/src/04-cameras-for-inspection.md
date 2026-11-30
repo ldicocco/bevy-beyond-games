@@ -252,8 +252,9 @@ types:
 ```
 
 `PointerGate` is how a UI says whether the pointer is the 3D view's; without a UI it
-stays open. `OrbitPivot` and `CameraTap` come up below. The system takes the raw input,
-the cameras and a ray caster:
+stays open. `OrbitPivot` and `CameraTap` come up below. The system takes the raw input
+and the gate, bundled in a `SystemParam` struct like Chapter 2's `ViewData`, the cameras
+and a ray caster:
 
 ```rust
 {{#include ../../code/crates/ch04-cameras/src/input.rs:drive}}
@@ -654,7 +655,8 @@ controller:
 ```
 
 The window's UI is one system with a root `Ui`, as in Chapter 2: a hint at the bottom,
-the camera's panel on the right, and the 3D view in what is left:
+the camera's panel on the right, and the 3D view in what is left. `PanelData` is a
+`SystemParam` struct with the selection, the parts and the gesture log:
 
 ```rust
 {{#include ../../code/crates/ch04-cameras/examples/ch04_touch_orbit/ui.rs:window_ui}}

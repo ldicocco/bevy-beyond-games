@@ -1707,7 +1707,7 @@ impl Backoff {
     /// The wait after `failures` consecutive failed attempts (1, 2, ...).
     pub fn delay(&self, failures: u32) -> Duration {
         let exponent = failures.saturating_sub(1).min(32) as i32;
-        let delay = self.initial.as_secs_f64() * (self.factor as f64).powi(exponent);
+        let delay = self.initial.as_secs_f64() * f64::from(self.factor).powi(exponent);
         Duration::from_secs_f64(delay.min(self.max.as_secs_f64()))
     }
 }

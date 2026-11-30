@@ -65,8 +65,8 @@ fn three_points_at_least_and_not_on_one_line() {
     let line: Vec<ReferencePoint> = (0..4)
         .map(|i| ReferencePoint {
             name: "on a line",
-            scan: DVec3::X * i as f64,
-            hall: DVec3::Z * 2.0 * i as f64,
+            scan: DVec3::X * f64::from(i),
+            hall: DVec3::Z * 2.0 * f64::from(i),
         })
         .collect();
     assert_eq!(register(&line), Err(RegistrationError::Collinear));
@@ -82,7 +82,7 @@ fn a_bad_pick_stands_out_when_left_out() {
     let shift = frame.inverse().scale * 0.3;
     points[4].scan += DVec3::X * shift;
     let fit = register(&points).unwrap();
-    let worst = fit.residuals.iter().cloned().fold(0.0, f64::max);
+    let worst = fit.residuals.iter().copied().fold(0.0, f64::max);
     assert!(
         worst < 0.25,
         "the full fit hides it: worst residual {worst}"

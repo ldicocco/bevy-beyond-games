@@ -104,7 +104,7 @@ fn throughput_is_limited_by_the_bottleneck() {
     let mut app = test_app(config);
     run_hours(&mut app, 24.0);
     let k = kpis(&app);
-    let capacity = 3600.0 / slowest as f64;
+    let capacity = 3600.0 / f64::from(slowest);
     assert!(
         k.throughput_per_hour < capacity,
         "{} >= {capacity}",

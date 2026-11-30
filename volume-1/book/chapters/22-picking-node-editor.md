@@ -413,8 +413,7 @@ impl Command for Connect {
         // An input takes a single wire: a new connection replaces the old one.
         let old: Vec<Entity> = world
             .get::<IncomingEdges>(self.to)
-            .map(|edges| edges.iter().collect())
-            .unwrap_or_default();
+            .map_or_default(|edges| edges.iter().collect());
         for edge in old {
             world.despawn(edge);
         }
@@ -1091,19 +1090,23 @@ const SCRIPT: &[(f32, Action)] = &[
 
 The interesting part of the player is the bottom, where it writes ordinary pointer
 input. A `Move` carries the new location and the delta, a press or release only the
-button:
+button. Its `ScreenView` parameter is a custom `SystemParam`, like `Graph`, with the
+primary window, the camera and the named entities the pointer glides to:
 
 ```rust
 fn play_script(
     mut state: ResMut<DemoState>,
     time: Res<Time>,
-    window: Single<Entity, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform)>,
-    targets: Query<(&Name, &GlobalTransform)>,
+    screen: ScreenView,
     pointers: Query<(Entity, &PointerId)>,
     mut input: MessageWriter<PointerInput>,
     mut commands: Commands,
 ) {
+    let ScreenView {
+        window,
+        camera,
+        targets,
+    } = screen;
     let now = time.elapsed_secs();
     let (camera, camera_transform) = *camera;
     // The virtual pointer lives on the primary window, like the mouse.
@@ -1201,17 +1204,28 @@ panel shows details, and a label floats above the selected machine.
 Each machine is a root entity with `Machine` data and no mesh, and four child meshes:
 
 ```rust
-#[expect(clippy::too_many_arguments, reason = "a plain spawn helper")]
-fn spawn_machine(
-    commands: &mut Commands,
-    meshes: &mut Assets<Mesh>,
-    materials: &mut Assets<StandardMaterial>,
+/// One machine of the line: what it is, where it stands, and its color.
+struct MachineSpec {
     name: &'static str,
     kind: &'static str,
     parts_per_hour: u32,
     x: f32,
     color: Color,
+}
+
+fn spawn_machine(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+    spec: MachineSpec,
 ) {
+    let MachineSpec {
+        name,
+        kind,
+        parts_per_hour,
+        x,
+        color,
+    } = spec;
     let body = materials.add(StandardMaterial {
         base_color: color,
         perceptual_roughness: 0.6,

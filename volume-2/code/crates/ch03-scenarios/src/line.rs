@@ -591,20 +591,22 @@ fn advance_work(
     }
 }
 
+/// A station as `transfer_parts` reads and changes it.
+type TransferStation = (
+    Option<&'static Infeed>,
+    Option<&'static Outfeed>,
+    &'static StationParams,
+    &'static mut WorkSlot,
+    &'static mut StationStatus,
+    &'static mut CycleTimeRng,
+);
+
 /// Moves parts between stations and conveyors, downstream first, so that a
 /// station that takes a part frees room for its neighbor in the same tick.
-#[allow(clippy::type_complexity)]
 fn transfer_parts(
     mut commands: Commands,
     mut lines: Query<(&LineStations, &SimClock, &mut LineCounters)>,
-    mut stations: Query<(
-        Option<&Infeed>,
-        Option<&Outfeed>,
-        &StationParams,
-        &mut WorkSlot,
-        &mut StationStatus,
-        &mut CycleTimeRng,
-    )>,
+    mut stations: Query<TransferStation>,
     mut conveyors: Query<&mut Conveyor>,
 ) -> Result {
     for (line_stations, clock, mut counters) in &mut lines {

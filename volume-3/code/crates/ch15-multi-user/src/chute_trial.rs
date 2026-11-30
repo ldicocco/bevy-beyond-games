@@ -97,11 +97,13 @@ fn record_server(
     }
 }
 
-#[allow(clippy::type_complexity)]
+/// A chute part that a client mirrors from the server.
+type MirroredPart = (With<ChutePart>, With<Remote>);
+
 fn record_client(
     mut track: ResMut<Track>,
     map: Res<ServerEntityMap>,
-    parts: Query<(Entity, &Transform), (With<ChutePart>, With<Remote>)>,
+    parts: Query<(Entity, &Transform), MirroredPart>,
 ) {
     let t = track.start.elapsed().as_secs_f64();
     for (entity, transform) in &parts {
@@ -254,7 +256,7 @@ pub fn fidelity(server: &Track, client: &Track) -> Fidelity {
     };
     let mean = |values: &[f32]| values.iter().sum::<f32>() / values.len().max(1) as f32;
     let best = (0..=60)
-        .map(|step| step as f64 * 0.005)
+        .map(|step| f64::from(step) * 0.005)
         .min_by(|a, b| mean(&errors(*a)).total_cmp(&mean(&errors(*b))))
         .unwrap_or(0.0);
     let mut at_best = errors(best);
@@ -328,7 +330,7 @@ mod tests {
             start: Instant::now(),
             samples: (0..120)
                 .map(|frame| {
-                    let t = frame as f64 / 60.0;
+                    let t = f64::from(frame) / 60.0;
                     (t, entity, Vec3::new(position(t), 1.0, 0.0))
                 })
                 .collect(),

@@ -3,6 +3,7 @@
 //! or a click on the background clears the selection.
 
 use bevy::camera::primitives::Aabb;
+use bevy::ecs::system::SystemParam;
 use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
@@ -168,6 +169,16 @@ impl SelectionBox {
     }
 }
 
+/// What finds each machine's footprint on the screen: the camera, the
+/// machines, and the hierarchy and boxes of their parts.
+#[derive(SystemParam)]
+struct Footprints<'w, 's> {
+    camera: Single<'w, 's, (&'static Camera, &'static GlobalTransform), With<Camera3d>>,
+    machines: Query<'w, 's, (Entity, &'static GlobalTransform), With<Machine>>,
+    children: Query<'w, 's, &'static Children>,
+    parts: Query<'w, 's, (&'static GlobalTransform, &'static Aabb)>,
+}
+
 // ANCHOR: drag_box
 /// Shift and the primary button drag a rectangle; on release, every
 /// machine it selects is selected, in addition to the selection with
@@ -177,14 +188,17 @@ fn drag_box(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     window: Single<&Window, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
-    machines: Query<(Entity, &GlobalTransform), With<Machine>>,
+    footprints: Footprints,
     selection: Query<Entity, With<Selected>>,
-    children: Query<&Children>,
-    parts: Query<(&GlobalTransform, &Aabb)>,
     mut drag: ResMut<SelectionBox>,
     mut commands: Commands,
 ) {
+    let Footprints {
+        camera,
+        machines,
+        children,
+        parts,
+    } = footprints;
     let cursor = window.cursor_position();
     if buttons.just_pressed(MouseButton::Left)
         && boxes(&keys)

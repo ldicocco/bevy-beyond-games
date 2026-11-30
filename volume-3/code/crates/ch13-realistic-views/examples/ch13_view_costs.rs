@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 use bevy::anti_alias::taa::TemporalAntiAliasing;
 use bevy::app::ScheduleRunnerPlugin;
 use bevy::camera::RenderTarget;
+use bevy::ecs::system::SystemParam;
 use bevy::light::{AtmosphereEnvironmentMapLight, ShadowFilteringMethod};
 use bevy::log::{Level, LogPlugin};
 use bevy::pbr::{AtmosphereSettings, ContactShadows, ScreenSpaceAmbientOcclusion};
@@ -184,17 +185,29 @@ fn apply_step(
 }
 // ANCHOR_END: apply_step
 
-#[allow(clippy::too_many_arguments)]
+/// What the steps change: the presentation camera, the sun, the rectangular
+/// lights, and the image the cameras render into.
+#[derive(SystemParam)]
+struct StepScene<'w, 's> {
+    view: Query<'w, 's, Entity, With<View>>,
+    sun: Single<'w, 's, &'static mut DirectionalLight, With<Sun>>,
+    rect_lights: Query<'w, 's, &'static mut Visibility, With<RectLight>>,
+    target: Res<'w, Target>,
+}
+
 fn bench(
     mut commands: Commands,
     mut bench: ResMut<Bench>,
-    view: Query<Entity, With<View>>,
-    mut sun: Single<&mut DirectionalLight, With<Sun>>,
-    mut rect_lights: Query<&mut Visibility, With<RectLight>>,
-    target: Res<Target>,
+    scene: StepScene,
     adapter: Res<RenderAdapterInfo>,
     mut exit: MessageWriter<AppExit>,
 ) {
+    let StepScene {
+        view,
+        mut sun,
+        mut rect_lights,
+        target,
+    } = scene;
     if bench.frame == 0
         && let Some(view) = view.iter().next()
     {
@@ -215,7 +228,7 @@ fn bench(
         return;
     }
     let elapsed = bench.started.take().unwrap().elapsed().as_secs_f64();
-    let millis = elapsed * 1000.0 / MEASURED as f64;
+    let millis = elapsed * 1000.0 / f64::from(MEASURED);
     bench.results.push(millis);
     bench.step += 1;
     bench.frame = 0;

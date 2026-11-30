@@ -162,7 +162,7 @@ pub fn run(
         let seconds = window.as_secs_f64();
         let traffic: Traffic = relay.traffic().since(&traffic_before);
         let updates = viewer.world().resource::<Probe>().clock_updates - updates_before;
-        results.updates_per_s[index] = updates as f64 / seconds;
+        results.updates_per_s[index] = f64::from(updates) / seconds;
         results.down_bytes_per_s[index] = traffic.down_wire() as f64 / seconds;
         results.up_bytes_per_s[index] = traffic.up_wire() as f64 / seconds;
         results.down_packets_per_s[index] = traffic.down_packets as f64 / seconds;

@@ -76,7 +76,7 @@ pub fn handle_keys(
                 info!("{state} on day {}", series.today().day);
             }
             KeyCode::Char('n') | KeyCode::Right if pace.paused => pace.steps += 1,
-            KeyCode::Char('+') | KeyCode::Char('=') => {
+            KeyCode::Char('+' | '=') => {
                 pace.days_per_second = (pace.days_per_second * 2.0).min(640.0);
                 info!("speed {} days/s", pace.days_per_second);
             }

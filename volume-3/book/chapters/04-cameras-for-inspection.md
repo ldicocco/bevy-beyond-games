@@ -530,17 +530,25 @@ pub struct CameraTap {
 ```
 
 `PointerGate` is how a UI says whether the pointer is the 3D view's; without a UI it
-stays open. `OrbitPivot` and `CameraTap` come up below. The system takes the raw input,
-the cameras and a ray caster:
+stays open. `OrbitPivot` and `CameraTap` come up below. The system takes the raw input
+and the gate, bundled in a `SystemParam` struct like Chapter 2's `ViewData`, the cameras
+and a ray caster:
 
 ```rust
+/// The frame's input for the cameras: the fingers, the mouse buttons, the
+/// wheel, trackpad pinches and the window the cursor is in, with the gate.
+#[derive(SystemParam)]
+struct CameraInput<'w, 's> {
+    touches: Res<'w, Touches>,
+    buttons: Res<'w, ButtonInput<MouseButton>>,
+    wheel: MessageReader<'w, 's, MouseWheel>,
+    pinches: MessageReader<'w, 's, PinchGesture>,
+    window: Single<'w, 's, &'static Window, With<PrimaryWindow>>,
+    gate: Res<'w, PointerGate>,
+}
+
 fn drive_cameras(
-    touches: Res<Touches>,
-    buttons: Res<ButtonInput<MouseButton>>,
-    mut wheel: MessageReader<MouseWheel>,
-    mut pinches: MessageReader<PinchGesture>,
-    window: Single<&Window, With<PrimaryWindow>>,
-    gate: Res<PointerGate>,
+    input: CameraInput,
     views: Query<(Entity, &Camera), With<PanOrbitCamera>>,
     mut controllers: Query<(
         &Camera,
@@ -554,6 +562,14 @@ fn drive_cameras(
     mut log: MessageWriter<GestureEvent>,
     mut state: Local<DriveState>,
 ) {
+    let CameraInput {
+        touches,
+        buttons,
+        mut wheel,
+        mut pinches,
+        window,
+        gate,
+    } = input;
 ```
 
 It works in five steps. The first collects the contacts:
@@ -1638,7 +1654,8 @@ pub fn bench_camera() -> impl Bundle {
 ```
 
 The window's UI is one system with a root `Ui`, as in Chapter 2: a hint at the bottom,
-the camera's panel on the right, and the 3D view in what is left:
+the camera's panel on the right, and the 3D view in what is left. `PanelData` is a
+`SystemParam` struct with the selection, the parts and the gesture log:
 
 ```rust
 /// The panels, the 3D view in what they leave, and a small window floating
@@ -1659,10 +1676,13 @@ fn window_ui(
         With<BenchCamera>,
     >,
     mut look_to: MessageWriter<LookToTrigger>,
-    selected: Res<Selected>,
-    parts: Query<&Part>,
-    log: Res<GestureLog>,
+    panel: PanelData,
 ) -> Result {
+    let PanelData {
+        selected,
+        parts,
+        log,
+    } = panel;
     let ctx = contexts.ctx_mut()?.clone();
     let mut root = egui::Ui::new(
         ctx.clone(),

@@ -97,6 +97,16 @@ fn plan(at: Vec3) -> Vec2 {
 }
 
 // ANCHOR: build_delivery
+/// A station as `build_delivery` sees it: where it stands, whether it is a
+/// robot cell and whether it is delivered from already.
+type DeliveryStation = (
+    Entity,
+    &'static Station,
+    &'static Placement,
+    Has<RobotCell>,
+    Has<Delivery>,
+);
+
 /// Lays the track and parks the fleet when the robot cell has been built
 /// and the line has vehicles: at startup, after a rebuild and after a
 /// scenario is loaded. Everything goes with the last station.
@@ -104,7 +114,7 @@ fn build_delivery(
     mut commands: Commands,
     config: Res<LineConfig>,
     mut jobs: ResMut<Jobs>,
-    stations: Query<(Entity, &Station, &Placement, Has<RobotCell>, Has<Delivery>)>,
+    stations: Query<DeliveryStation>,
 ) {
     let Some(params) = config.vehicles else {
         return;

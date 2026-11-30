@@ -6,7 +6,7 @@ use ch02_workbench::trend::Trend;
 fn day_with_spike() -> Trend {
     let mut trend = Trend::with_capacity(86_400);
     for i in 0..86_400 {
-        let t = i as f64;
+        let t = f64::from(i);
         let value = if (50_000..50_002).contains(&i) {
             9.0
         } else {
@@ -79,7 +79,7 @@ fn the_envelope_runs_forward_in_time_and_keeps_the_extremes() {
         .fold(f64::NEG_INFINITY, f64::max);
     let lowest = (9_999..=60_001)
         .filter(|i| !(50_000..50_002).contains(i))
-        .map(|i| 2.0 + (i as f64 * 0.37).sin() * 0.1)
+        .map(|i| 2.0 + (f64::from(i) * 0.37).sin() * 0.1)
         .fold(f64::INFINITY, f64::min);
     assert_eq!(low, lowest);
     assert_eq!(high, 9.0);

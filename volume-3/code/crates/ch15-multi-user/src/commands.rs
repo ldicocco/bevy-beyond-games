@@ -7,6 +7,7 @@
 //! messages and say who sent them.
 
 use bevy::ecs::entity::MapEntities;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -190,17 +191,37 @@ impl Plugin for AuthorityPlugin {
 }
 // ANCHOR_END: authority
 
-#[allow(clippy::too_many_arguments)]
+/// The model the commands act on: the line's run state, speed, control and
+/// clock, its stations and its alarms.
+#[derive(SystemParam)]
+struct CommandedLine<'w, 's> {
+    line: Single<
+        'w,
+        's,
+        (
+            &'static mut RunState,
+            &'static mut SimSpeed,
+            &'static mut LineControl,
+            &'static SimClock,
+        ),
+    >,
+    stations: Query<'w, 's, (&'static mut Station, &'static mut StationStatus)>,
+    alarms: Query<'w, 's, (Entity, &'static Alarm)>,
+}
+
 fn apply_commands(
     mut commands: Commands,
     mut received: MessageReader<ReceivedCommand>,
     mut replies: MessageWriter<ReplyTo>,
     mut log: ResMut<CommandLog>,
     operators: Query<&Operator>,
-    line: Single<(&mut RunState, &mut SimSpeed, &mut LineControl, &SimClock)>,
-    mut stations: Query<(&mut Station, &mut StationStatus)>,
-    alarms: Query<(Entity, &Alarm)>,
+    model: CommandedLine,
 ) {
+    let CommandedLine {
+        line,
+        mut stations,
+        alarms,
+    } = model;
     let (mut run, mut speed, mut control, clock) = line.into_inner();
     // ANCHOR: apply_head
     for &ReceivedCommand { client, request } in received.read() {

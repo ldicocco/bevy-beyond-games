@@ -382,7 +382,7 @@ pub fn recording_view(ui: &mut egui::Ui, world: &mut World) {
         return;
     };
     let selected = world.resource::<SelectedStation>().0;
-    let selected = selected.and_then(|e| world.get::<Name>(e).map(|n| n.to_string()));
+    let selected = selected.and_then(|e| world.get::<Name>(e).map(ToString::to_string));
     let mut asked = Asked::default();
     let l = world.resource::<Localization>();
     controls(ui, l, &timeline, &mut asked);

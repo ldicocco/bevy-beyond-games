@@ -11,10 +11,10 @@ gateways, recordings and robots. Part IV closes the loop: a real controller driv
 the simulated plant, and the capstone assembles version 2 of Volume 1's
 production-line twin.
 
-**Status:** preliminary edition, being written. Chapters 1–17 and 19 are written;
-their crates support Bevy 0.20 or do not depend on Bevy, and the physics chapters use
-Avian 0.8, its release for Bevy 0.20. Chapter 18 is written but for one section,
-Copper, which waits for a release for Bevy 0.20.
+**Status:** preliminary edition, being written. Chapters 1–19 are written; their
+crates support Bevy 0.20 or do not depend on Bevy, and the physics chapters use Avian
+0.8, its release for Bevy 0.20. Chapter 18's Copper section runs Copper's default
+branch, which supports Bevy 0.20 while no release does yet.
 The capstone, Chapter 20, is written in a preliminary version, before the volume's
 cutoff for crates in mid-January 2027, so that Volume 3 can build on the twin: the
 `twin2-*` crates as it describes them are the twin's release 0.1.0, tagged

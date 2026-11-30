@@ -518,7 +518,8 @@ where the mouse input plugin feeds the mouse pointer:
 
 The interesting part of the player is the bottom, where it writes ordinary pointer
 input. A `Move` carries the new location and the delta, a press or release only the
-button:
+button. Its `ScreenView` parameter is a custom `SystemParam`, like `Graph`, with the
+primary window, the camera and the named entities the pointer glides to:
 
 ```rust
 {{#include ../../code/examples/examples/ch22_node_editor/demo.rs:play_script}}

@@ -680,7 +680,7 @@ fn apply_events(
             }
             "done" => {
                 // Despawning the order also removes it from `Assigned`.
-                for order in assigned.into_iter().flat_map(|a| a.iter()) {
+                for order in assigned.into_iter().flat_map(Assigned::iter) {
                     commands.entity(order).despawn();
                 }
                 *state = MachineState::Idle;

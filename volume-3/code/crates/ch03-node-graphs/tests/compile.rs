@@ -88,7 +88,7 @@ fn a_wire_to_a_missing_node_is_an_error_not_a_panic() {
     )"#;
     let file: files::GraphFile = ron::from_str(text).unwrap();
     let errors = compile(&file.graph).unwrap_err();
-    let messages: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
+    let messages: Vec<String> = errors.iter().map(ToString::to_string).collect();
     assert_eq!(
         messages,
         [
@@ -233,7 +233,7 @@ fn every_input_reads_the_slot_of_the_output_wired_to_it() {
 #[test]
 fn a_flag_wired_into_a_scalar_input_is_reported_at_the_input() {
     let errors = compile(&load("mixed_types.ron")).unwrap_err();
-    let messages: Vec<String> = errors.iter().map(|e| e.to_string()).collect();
+    let messages: Vec<String> = errors.iter().map(ToString::to_string).collect();
     assert_eq!(
         messages,
         [

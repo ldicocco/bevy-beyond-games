@@ -139,7 +139,7 @@ fn spawn_view(mut commands: Commands) {
         Camera3d::default(),
         Transform::from_translation(eye)
             .looking_at(Vec3::new(-0.15, 0.17, 0.0), Vec3::Y),
-        PanOrbitCamera::default().with_initial_anchor_depth(eye.length() as f64),
+        PanOrbitCamera::default().with_initial_anchor_depth(f64::from(eye.length())),
     ));
     // A grid of 100 mm, with a major line every meter.
     commands.spawn((

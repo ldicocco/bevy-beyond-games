@@ -245,17 +245,17 @@ pub(crate) fn add_station_boxes(
 }
 // ANCHOR_END: decorate_station
 
+/// A station whose size or pickability changed.
+type StationChanged = (With<Station>, Or<(Changed<Placement>, Changed<Pickable>)>);
+
+/// A station's box, which is not the station itself.
+type BoxOnly = (With<StationBox>, Without<Station>);
+
 /// A patched layout may change a station's size, and a view may change
 /// whether it is picked: its box follows both.
 pub(crate) fn follow_stations(
-    stations: Query<
-        (&Placement, Option<&Pickable>, &Children),
-        (With<Station>, Or<(Changed<Placement>, Changed<Pickable>)>),
-    >,
-    mut boxes: Query<
-        (&mut Transform, &mut Pickable),
-        (With<StationBox>, Without<Station>),
-    >,
+    stations: Query<(&Placement, Option<&Pickable>, &Children), StationChanged>,
+    mut boxes: Query<(&mut Transform, &mut Pickable), BoxOnly>,
 ) {
     for (placement, pickable, children) in &stations {
         for child in children {
@@ -291,16 +291,16 @@ pub(crate) fn decorate_conveyors(
     Ok(())
 }
 
+/// A belt's mesh, which is not a station.
+type BeltMesh = (With<Mesh3d>, Without<Station>);
+
 // ANCHOR: follow_placement
 /// A patched layout moves stations in place, with what stands for them,
 /// and every belt.
 pub(crate) fn follow_placements(
     moved: Query<(), Changed<Placement>>,
     mut stations: Query<(&Placement, &mut Transform), With<Station>>,
-    mut belts: Query<
-        (&FromStation, &ToStation, &mut Transform),
-        (With<Mesh3d>, Without<Station>),
-    >,
+    mut belts: Query<(&FromStation, &ToStation, &mut Transform), BeltMesh>,
 ) {
     if moved.is_empty() {
         return;

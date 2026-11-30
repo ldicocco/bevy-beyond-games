@@ -28,6 +28,7 @@ use avian3d::prelude::*;
 use bevy::camera::RenderTarget;
 use bevy::camera::primitives::Aabb;
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::picking::pointer::{
     Location, PointerAction, PointerButton, PointerId, PointerInput,
 };
@@ -203,7 +204,7 @@ fn spawn_view(
         Camera3d::default(),
         Transform::from_translation(eye).looking_at(target, Vec3::Y),
         PanOrbitCamera::default()
-            .with_initial_anchor_depth(eye.distance(target) as f64),
+            .with_initial_anchor_depth(f64::from(eye.distance(target))),
     ));
     // The floor is not pickable: a click on it reaches the window, which
     // clears the selection.
@@ -380,6 +381,26 @@ fn report_on_exit(mut exit: MessageReader<AppExit>, cost: Res<PickingCost>) {
     }
 }
 
+/// The machines the script points at, and what finds them on the screen:
+/// the camera, and the hierarchy and boxes of the machines' parts.
+#[derive(SystemParam)]
+struct ScriptTargets<'w, 's> {
+    camera: Single<'w, 's, (&'static Camera, &'static GlobalTransform), With<Camera3d>>,
+    machines: Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static Name,
+            &'static GlobalTransform,
+            &'static mut Status,
+        ),
+        With<Machine>,
+    >,
+    children: Query<'w, 's, &'static Children>,
+    parts: Query<'w, 's, (&'static GlobalTransform, &'static Aabb)>,
+}
+
 // ANCHOR: demo
 /// A pointer of the script's own: `PointerInput` messages are what Bevy's
 /// picking reads from the mouse, so the scripted click goes through the
@@ -387,13 +408,16 @@ fn report_on_exit(mut exit: MessageReader<AppExit>, cost: Res<PickingCost>) {
 fn play_demo(
     mut frame: Local<u32>,
     window: Single<Entity, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
-    machines: Query<(Entity, &Name, &GlobalTransform, &mut Status), With<Machine>>,
-    children: Query<&Children>,
-    parts: Query<(&GlobalTransform, &Aabb)>,
+    targets: ScriptTargets,
     mut pointer: MessageWriter<PointerInput>,
     mut commands: Commands,
 ) {
+    let ScriptTargets {
+        camera,
+        machines,
+        children,
+        parts,
+    } = targets;
     *frame += 1;
     let (camera, camera_transform) = *camera;
     let target = RenderTarget::Window(WindowRef::Entity(*window))

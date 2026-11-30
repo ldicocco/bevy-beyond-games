@@ -8,6 +8,7 @@
 
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{CameraOutputMode, Viewport};
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::render::render_resource::BlendState;
 use bevy_egui::{
@@ -201,7 +202,7 @@ fn follow_clock(
 ) {
     let (clock, run, speed) = line.into_inner();
     if *run == RunState::Running {
-        view.seconds += time.delta_secs_f64() * speed.0 as f64;
+        view.seconds += time.delta_secs_f64() * f64::from(speed.0);
     }
     if clock.seconds != view.last_received {
         view.last_received = clock.seconds;
@@ -262,19 +263,52 @@ fn clock_text(seconds: f64) -> String {
     format!("{:02}:{:04.1}", (seconds / 60.0) as u32, seconds % 60.0)
 }
 
-#[allow(clippy::too_many_arguments)]
+/// What the operator panel shows: who this client is, the line time, the
+/// desk's commands, and the mirrored line with its stations and alarms.
+#[derive(SystemParam)]
+struct PanelView<'w, 's> {
+    me: Res<'w, Me>,
+    view: Res<'w, ViewClock>,
+    desk: Res<'w, Desk>,
+    line: Query<
+        'w,
+        's,
+        (
+            &'static Line,
+            &'static RunState,
+            &'static SimSpeed,
+            &'static LineKpis,
+            &'static LineControl,
+        ),
+    >,
+    stations: Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static Station,
+            &'static StationStatus,
+            &'static StationStats,
+        ),
+    >,
+    alarms: Query<'w, 's, (Entity, &'static Alarm, Option<&'static Acknowledged>)>,
+}
+
 fn panel(
     mut contexts: EguiContexts,
-    me: Res<Me>,
-    view: Res<ViewClock>,
-    desk: Res<Desk>,
-    line: Query<(&Line, &RunState, &SimSpeed, &LineKpis, &LineControl)>,
-    stations: Query<(Entity, &Station, &StationStatus, &StationStats)>,
-    alarms: Query<(Entity, &Alarm, Option<&Acknowledged>)>,
+    shown: PanelView,
     mut issue: MessageWriter<Issue>,
     mut cameras: Query<&mut Camera, With<Camera3d>>,
     window: Query<&Window>,
 ) -> Result {
+    let PanelView {
+        me,
+        view,
+        desk,
+        line,
+        stations,
+        alarms,
+    } = shown;
     let ctx = contexts.ctx_mut()?.clone();
     let mut root = egui::Ui::new(
         ctx.clone(),
@@ -299,7 +333,7 @@ fn panel(
                 speed.0,
                 clock_text(view.seconds)
             ));
-            let per_hour = kpis.produced as f64 / view.seconds.max(1.0) * 3600.0;
+            let per_hour = f64::from(kpis.produced) / view.seconds.max(1.0) * 3600.0;
             ui.label(format!(
                 "{} finished, {per_hour:.0} per hour",
                 kpis.produced
@@ -417,7 +451,7 @@ fn panel(
     // (in the first frames the panel may not have its size yet).
     let free = root.available_rect_before_wrap();
     let scale = ctx.pixels_per_point();
-    let Some(size) = window.iter().next().map(|w| w.physical_size()) else {
+    let Some(size) = window.iter().next().map(Window::physical_size) else {
         return Ok(());
     };
     let position = UVec2::new((free.min.x * scale) as u32, (free.min.y * scale) as u32)

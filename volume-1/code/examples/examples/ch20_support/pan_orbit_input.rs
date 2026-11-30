@@ -13,6 +13,7 @@
 
 use bevy::camera::RenderTarget;
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 use bevy::math::DVec3;
 use bevy::picking::PickingSystems;
@@ -37,11 +38,17 @@ impl Plugin for PanOrbitMouseInput {
     }
 }
 
+/// This frame's raw mouse input: the buttons, wheel ticks and pointer moves.
+#[derive(SystemParam)]
+struct RawMouseInput<'w, 's> {
+    buttons: Res<'w, ButtonInput<MouseButton>>,
+    wheel: MessageReader<'w, 's, MouseWheel>,
+    pointer_inputs: MessageReader<'w, 's, PointerInput>,
+}
+
 // ANCHOR: drive
 fn drive_pan_orbit_cameras(
-    buttons: Res<ButtonInput<MouseButton>>,
-    mut wheel: MessageReader<MouseWheel>,
-    mut pointer_inputs: MessageReader<PointerInput>,
+    raw: RawMouseInput,
     mouse: Query<(&PointerId, &PointerLocation, &PointerInteraction)>,
     windows: Query<(), With<Window>>,
     primary_window: Query<Entity, With<PrimaryWindow>>,
@@ -55,6 +62,11 @@ fn drive_pan_orbit_cameras(
     // The camera currently driven by the mouse, if any.
     mut active: Local<Option<Entity>>,
 ) {
+    let RawMouseInput {
+        buttons,
+        mut wheel,
+        mut pointer_inputs,
+    } = raw;
     // 1. This frame's raw input: wheel ticks and mouse movement in logical pixels.
     let zoom: f32 = wheel
         .read()

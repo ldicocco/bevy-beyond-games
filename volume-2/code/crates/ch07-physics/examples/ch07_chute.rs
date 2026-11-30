@@ -20,6 +20,7 @@
 
 use avian3d::prelude::*;
 use bevy::color::palettes::tailwind;
+use bevy::ecs::system::SystemParam;
 use bevy::light::light_consts::lux;
 use bevy::prelude::*;
 use ch07_physics::LENGTH_UNIT;
@@ -132,19 +133,41 @@ fn interpolate_new_parts(
 }
 // ANCHOR_END: interpolation
 
+/// The settings of the physics step that the keys change.
+#[derive(SystemParam)]
+struct StepSettings<'w> {
+    fixed: ResMut<'w, Time<Fixed>>,
+    virt: ResMut<'w, Time<Virtual>>,
+    substeps: ResMut<'w, SubstepCount>,
+    interpolate: ResMut<'w, Interpolate>,
+}
+
+/// The debug layers the keys switch: Avian's gizmos and diagnostics panel.
+#[derive(SystemParam)]
+struct DebugLayers<'w> {
+    gizmos: ResMut<'w, GizmoConfigStore>,
+    diagnostics_ui: ResMut<'w, PhysicsDiagnosticsUiSettings>,
+}
+
 // ANCHOR: keys
 fn keys(
     mut commands: Commands,
     input: Res<ButtonInput<KeyCode>>,
-    mut fixed: ResMut<Time<Fixed>>,
-    mut virt: ResMut<Time<Virtual>>,
-    mut substeps: ResMut<SubstepCount>,
-    mut interpolate: ResMut<Interpolate>,
-    mut gizmos: ResMut<GizmoConfigStore>,
-    mut diagnostics_ui: ResMut<PhysicsDiagnosticsUiSettings>,
+    settings: StepSettings,
+    layers: DebugLayers,
     mut stats: ResMut<ChuteStats>,
     parts: Query<Entity, With<Part>>,
 ) {
+    let StepSettings {
+        mut fixed,
+        mut virt,
+        mut substeps,
+        mut interpolate,
+    } = settings;
+    let DebugLayers {
+        mut gizmos,
+        mut diagnostics_ui,
+    } = layers;
     for (key, hz) in [
         (KeyCode::Digit1, 16.0),
         (KeyCode::Digit2, 32.0),

@@ -46,7 +46,7 @@ fn spawn_camera(mut commands: Commands) {
         Transform::from_translation(eye).looking_at(target, Vec3::Y),
         // Orbit around the line when nothing is under the pointer.
         PanOrbitCamera::default()
-            .with_initial_anchor_depth(eye.distance(target) as f64),
+            .with_initial_anchor_depth(f64::from(eye.distance(target))),
     ));
 }
 

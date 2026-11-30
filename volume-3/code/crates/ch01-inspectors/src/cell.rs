@@ -512,16 +512,16 @@ fn unload_machines(
     }
 }
 
+/// A machine's slot, state and statistics, and its oven if it is one.
+type MachineClock = (
+    &'static WorkSlot,
+    &'static mut MachineState,
+    &'static mut MachineStats,
+    Option<(&'static Oven, &'static OvenTemperature)>,
+);
+
 /// Each machine's state, and the time it spent in it.
-fn count_time(
-    time: Res<Time>,
-    mut machines: Query<(
-        &WorkSlot,
-        &mut MachineState,
-        &mut MachineStats,
-        Option<(&Oven, &OvenTemperature)>,
-    )>,
-) {
+fn count_time(time: Res<Time>, mut machines: Query<MachineClock>) {
     let dt = time.delta_secs();
     for (slot, mut state, mut stats, oven) in &mut machines {
         let cold =

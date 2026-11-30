@@ -127,9 +127,10 @@ impl ExportJob {
                 .and_then(|i| args.get(i + 1))
                 .cloned()
         };
-        let out_dir = value_of("--out")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| std::env::temp_dir().join("bevy-beyond-games-ch24"));
+        let out_dir = value_of("--out").map_or_else(
+            || std::env::temp_dir().join("bevy-beyond-games-ch24"),
+            PathBuf::from,
+        );
         let figures = match value_of("--frames").and_then(|n| n.parse().ok()) {
             Some(frames) => animation_frames(frames),
             None => mode_figures(),
@@ -304,9 +305,7 @@ fn save_figure(readback: On<ReadbackComplete>, mut job: ResMut<ExportJob>) {
         .to_rgba8();
     rgba.save(&path).expect("cannot write the PNG file");
 
-    let kib = std::fs::metadata(&path)
-        .map(|m| m.len() / 1024)
-        .unwrap_or(0);
+    let kib = std::fs::metadata(&path).map_or(0, |m| m.len() / 1024);
     println!(
         "  [{}/{}] {}  {}  ({kib} KiB)",
         figure + 1,

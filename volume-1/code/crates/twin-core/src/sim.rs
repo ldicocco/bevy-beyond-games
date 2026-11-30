@@ -10,6 +10,7 @@ use std::f32::consts::TAU;
 use std::time::Duration;
 
 use bevy::app::FixedMain;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use rand::{Rng, RngExt};
 
@@ -171,6 +172,15 @@ pub(crate) fn advance_work(
 }
 // ANCHOR_END: advance_work
 
+/// The part bookkeeping of `transfer_parts`: each part's record, the serial
+/// counter for new parts and the messages for finished ones.
+#[derive(SystemParam)]
+pub(crate) struct PartRecords<'w, 's> {
+    parts: Query<'w, 's, &'static Part>,
+    serials: ResMut<'w, PartSerials>,
+    completed: MessageWriter<'w, PartCompleted>,
+}
+
 // ANCHOR: transfer_parts
 /// Moves parts between stations and conveyors. Stations are visited
 /// downstream first (in reverse line order) so that a station that takes a
@@ -188,10 +198,13 @@ pub(crate) fn transfer_parts(
         &mut StationRng,
     )>,
     mut conveyors: Query<&mut Conveyor>,
-    parts: Query<&Part>,
-    mut serials: ResMut<PartSerials>,
-    mut completed: MessageWriter<PartCompleted>,
+    records: PartRecords,
 ) -> Result {
+    let PartRecords {
+        parts,
+        mut serials,
+        mut completed,
+    } = records;
     let now = time.elapsed_secs_f64();
     for line_stations in &lines {
         for station in line_stations.iter().rev() {
@@ -283,7 +296,7 @@ mod tests {
     fn lognormal_has_requested_mean_and_cv() {
         let mut rng = ChaCha8Rng::seed_from_u64(1);
         let samples: Vec<f64> = (0..200_000)
-            .map(|_| sample_lognormal(&mut rng, 40.0, 0.25) as f64)
+            .map(|_| f64::from(sample_lognormal(&mut rng, 40.0, 0.25)))
             .collect();
         let mean = samples.iter().sum::<f64>() / samples.len() as f64;
         let var = samples.iter().map(|x| (x - mean).powi(2)).sum::<f64>()
@@ -298,9 +311,9 @@ mod tests {
         let mut rng = ChaCha8Rng::seed_from_u64(2);
         let n = 200_000;
         let mean = (0..n)
-            .map(|_| sample_exponential(&mut rng, 600.0) as f64)
+            .map(|_| f64::from(sample_exponential(&mut rng, 600.0)))
             .sum::<f64>()
-            / n as f64;
+            / f64::from(n);
         assert!((mean - 600.0).abs() < 6.0, "mean was {mean}");
     }
 

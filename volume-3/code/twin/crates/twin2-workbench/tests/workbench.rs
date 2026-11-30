@@ -31,7 +31,7 @@ fn views(role: Role) -> BTreeSet<String> {
 
 #[test]
 fn each_role_starts_with_its_own_layout() {
-    let set = |names: &[&str]| names.iter().map(|n| n.to_string()).collect();
+    let set = |names: &[&str]| names.iter().map(ToString::to_string).collect();
     assert_eq!(
         views(Role::Viewer),
         set(&["Alarms", "Scene", "Stations", "Trends"])
@@ -296,9 +296,10 @@ fn every_chord_runs_one_action_wherever_it_applies() {
         .collect();
     for (i, (context, chord, id)) in chords.iter().enumerate() {
         for (other_context, other_chord, other_id) in &chords[i + 1..] {
-            if chord == other_chord && !exclusive(*context, *other_context) {
-                panic!("{chord} runs both {id} and {other_id}");
-            }
+            assert!(
+                chord != other_chord || exclusive(*context, *other_context),
+                "{chord} runs both {id} and {other_id}"
+            );
         }
     }
 }

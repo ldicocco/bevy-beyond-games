@@ -738,10 +738,13 @@ pub(crate) fn transfer_parts(
         &mut StationRng,
     )>,
     mut conveyors: Query<&mut Conveyor>,
-    parts: Query<&Part>,
-    mut serials: ResMut<PartSerials>,
-    mut completed: MessageWriter<PartCompleted>,
+    records: PartRecords,
 ) -> Result {
+    let PartRecords {
+        parts,
+        mut serials,
+        mut completed,
+    } = records;
     let now = time.elapsed_secs_f64();
     for line_stations in &lines {
         for station in line_stations.iter().rev() {
@@ -801,6 +804,9 @@ pub(crate) fn transfer_parts(
     Ok(())
 }
 ```
+
+Its last parameter, `PartRecords`, is a custom `SystemParam` that bundles the part
+bookkeeping: the `Part` query, the `PartSerials` counter and the `PartCompleted` writer.
 
 Walk through it once:
 
@@ -897,7 +903,7 @@ pub(crate) fn log_failure(
 ) {
     let station = names
         .get(failed.entity)
-        .map_or("?".to_string(), |name| name.to_string());
+        .map_or("?".to_string(), Name::to_string);
     log.failures += 1;
     log.push(Alarm {
         at_s: time.elapsed_secs_f64(),
@@ -1681,7 +1687,7 @@ pub(crate) fn place_parts(
         let start = belt.translation - Vec3::X * travel / 2.0;
         let slot = 1.0 / conveyor.capacity.max(1) as f32;
         for (queue_position, carried) in conveyor.load.iter().enumerate() {
-            let elapsed = (now - carried.entered_at) / conveyor.transit_s as f64;
+            let elapsed = (now - carried.entered_at) / f64::from(conveyor.transit_s);
             // Parts accumulate at the end of the belt, one slot apart.
             let along = (elapsed.clamp(0.0, 1.0) as f32)
                 .min(1.0 - queue_position as f32 * slot);

@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 
 use bevy::camera_controller::pan_orbit_camera::extensions::look_to::LookToTrigger;
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
@@ -127,10 +128,19 @@ fn motion_name(motion: &CurrentMotion) -> &'static str {
         CurrentMotion::Momentum { .. } => "gliding",
         _ if motion.is_orbiting() => "orbiting",
         _ if motion.is_panning() => "panning",
-        _ => "zooming",
+        CurrentMotion::UserControlled { .. } => "zooming",
     }
 }
 // ANCHOR_END: readouts
+
+/// What the panel shows besides the camera: the selected part and the
+/// gesture log.
+#[derive(SystemParam)]
+struct PanelData<'w, 's> {
+    selected: Res<'w, Selected>,
+    parts: Query<'w, 's, &'static Part>,
+    log: Res<'w, GestureLog>,
+}
 
 // ANCHOR: window_ui
 /// The panels, the 3D view in what they leave, and a small window floating
@@ -151,10 +161,13 @@ fn window_ui(
         With<BenchCamera>,
     >,
     mut look_to: MessageWriter<LookToTrigger>,
-    selected: Res<Selected>,
-    parts: Query<&Part>,
-    log: Res<GestureLog>,
+    panel: PanelData,
 ) -> Result {
+    let PanelData {
+        selected,
+        parts,
+        log,
+    } = panel;
     let ctx = contexts.ctx_mut()?.clone();
     let mut root = egui::Ui::new(
         ctx.clone(),

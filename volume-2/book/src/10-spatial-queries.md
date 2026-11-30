@@ -651,7 +651,8 @@ ordinary pointer event:
 
 The jam window's panel then shows the selected part, its speed, how long it has rested,
 what holds it, and what it touches, from `Collisions`, the system parameter over Avian's
-contact graph:
+contact graph. The light barrier, the alarms and the feeder come bundled in a system
+parameter of the file's own, `JamState`:
 
 ```rust
 {{#include ../../code/crates/ch10-spatial-queries/examples/ch10_jam_watch.rs:show_panel}}
@@ -741,7 +742,9 @@ belt, which the discrete mode's `capacity` should be calibrated against.
 ### The jam watch
 
 The jam watch is the model's diagnosis of the chapter's funnel, applied to every belt of
-the line, four times a second:
+the line, four times a second. Its queries come in two system parameters of the same
+file: `Watched`, the conveyors, belts and parts it looks at, and `Lookout`, the spatial
+query with what it may see ahead of a part and the names to report it by:
 
 ```rust
 {{#include ../../code/crates/twin2-physics/src/watch.rs:watch_belts}}

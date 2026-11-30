@@ -175,7 +175,7 @@ fn draw_frames(
     for k in 0..=5 {
         let t = k as f32 / 5.0;
         let x = rect.min.x + rect.width() * t;
-        let value = x_min + (x_max - x_min) * t as f64;
+        let value = x_min + (x_max - x_min) * f64::from(t);
         gizmos.text_2d(
             vec2(x, rect.min.y - 8.0),
             &format!("{value:.0}"),
@@ -217,7 +217,7 @@ fn draw_series(
         // Readout: mark the sample nearest to the pointer.
         if let Some(cursor_x) = readout.0 {
             let data_x = x_min
-                + ((cursor_x - rect.min.x) / rect.width()) as f64 * (x_max - x_min);
+                + f64::from((cursor_x - rect.min.x) / rect.width()) * (x_max - x_min);
             if let Some(i) = nearest_index(&dataset.x, data_x) {
                 let point = vec2(to_x(dataset.x[i]), to_y(column.values[i]));
                 gizmos.circle_2d(point, 4.0, Color::WHITE);

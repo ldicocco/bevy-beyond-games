@@ -19,6 +19,7 @@
 
 use std::time::Duration;
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use ch06_signals::cell::{CellPlant, CellPlugin, CellSignals, STEP_S};
@@ -78,18 +79,28 @@ fn reached(time: &Time, t: f64) -> bool {
 }
 
 // ANCHOR: script
+/// The cell the scenario acts on: its signals, its plant and its simulation.
+#[derive(SystemParam)]
+struct Cell<'w, 's> {
+    signals: Res<'w, CellSignals>,
+    plant: Single<'w, 's, &'static mut CellPlant>,
+    sims: Query<'w, 's, &'static mut SimulatedSignal>,
+}
+
 /// The scenario: the recorder, two faults, the switch to replay, the end.
-#[allow(clippy::too_many_arguments)]
 fn script(
     time: Res<Time>,
-    signals: Res<CellSignals>,
+    cell: Cell,
     mut recorder: ResMut<Recorder>,
-    mut plant: Single<&mut CellPlant>,
-    mut sims: Query<&mut SimulatedSignal>,
     replays: Query<&ReplaySource>,
     mut commands: Commands,
     mut exit: MessageWriter<AppExit>,
 ) -> Result {
+    let Cell {
+        signals,
+        mut plant,
+        mut sims,
+    } = cell;
     let now = time.elapsed_secs_f64();
     if reached(&time, STEP_S) {
         println!(
@@ -173,7 +184,7 @@ fn print_commands(
     if !eventful || changed.to == CommandState::Failed(Failure::Replay) {
         return;
     }
-    let value = command.value.map(|v| v.to_string()).unwrap_or_default();
+    let value = command.value.map_or_default(|v| v.to_string());
     println!(
         "{t:6.2}  {} := {value}: {} -> {}",
         signal.tag, changed.from, changed.to

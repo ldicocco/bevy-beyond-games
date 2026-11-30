@@ -1281,7 +1281,9 @@ The footprint is generous. A crossing that passes near an L-shaped part, inside 
 but outside its shape, takes it; and a machine hidden behind another is selected by a
 rectangle over it, since nothing asks what the pointer could hit. Both are what CAD tools
 do too. The system that drags the rectangle reads the mouse directly, not picking,
-because a rectangle is about the screen, not about what lies under one point:
+because a rectangle is about the screen, not about what lies under one point. Its
+`Footprints` parameter is a `SystemParam` struct with the camera, the machines and the
+two queries that `machine_bounds` reads:
 
 ```rust
 /// Shift and the primary button drag a rectangle; on release, every
@@ -1292,14 +1294,17 @@ fn drag_box(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     window: Single<&Window, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
-    machines: Query<(Entity, &GlobalTransform), With<Machine>>,
+    footprints: Footprints,
     selection: Query<Entity, With<Selected>>,
-    children: Query<&Children>,
-    parts: Query<(&GlobalTransform, &Aabb)>,
     mut drag: ResMut<SelectionBox>,
     mut commands: Commands,
 ) {
+    let Footprints {
+        camera,
+        machines,
+        children,
+        parts,
+    } = footprints;
     let cursor = window.cursor_position();
     if buttons.just_pressed(MouseButton::Left)
         && boxes(&keys)
@@ -1756,7 +1761,8 @@ The program also shows what the chosen backend costs per frame. Avian's backend 
 itself, in `PhysicsPickingDiagnostics`. Bevy's does not, and a pair of systems around it
 would also count whatever the scheduler runs in between. But `MeshPickingPlugin` is two
 lines, a settings resource and one system, `update_hits`, so the crate adds them itself,
-with the clock around the call:
+with the clock around the call. `MeshBackend` is a `SystemParam` struct with the eight
+parameters of `update_hits`:
 
 ```rust
 /// Bevy's mesh backend, with a clock. `MeshPickingPlugin` adds a resource
@@ -1775,17 +1781,20 @@ impl Plugin for TimedMeshPickingPlugin {
 }
 
 fn timed_update_hits(
-    settings: Res<MeshPickingSettings>,
-    ray_map: Res<RayMap>,
-    cameras: Query<(&Camera, Has<MeshPickingCamera>, Option<&RenderLayers>)>,
-    pickables: Query<&Pickable>,
-    marked: Query<&Pickable>,
-    layers: Query<&RenderLayers>,
-    ray_cast: MeshRayCast,
-    hits: MessageWriter<PointerHits>,
+    backend: MeshBackend,
     mode: Res<PickingMode>,
     mut cost: ResMut<PickingCost>,
 ) {
+    let MeshBackend {
+        settings,
+        ray_map,
+        cameras,
+        pickables,
+        marked,
+        layers,
+        ray_cast,
+        hits,
+    } = backend;
     let start = Instant::now();
     update_hits(
         settings, ray_map, cameras, pickables, marked, layers, ray_cast, hits,
@@ -2032,7 +2041,9 @@ plugin with vertex extrusion as its default, and the chapter's plugins:
 ```
 
 The models are loaded from Chapter 7's assets directory (`AssetPlugin::file_path`), so
-the chapter keeps no copies of them. With `--demo`, a script plays a short session:
+the chapter keeps no copies of them. With `--demo`, a script plays a short session. Its
+`ScriptTargets` parameter is a `SystemParam` struct with the camera, the machines and the
+two queries that `machine_bounds` reads:
 
 ```rust
 /// A pointer of the script's own: `PointerInput` messages are what Bevy's
@@ -2041,13 +2052,16 @@ the chapter keeps no copies of them. With `--demo`, a script plays a short sessi
 fn play_demo(
     mut frame: Local<u32>,
     window: Single<Entity, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
-    machines: Query<(Entity, &Name, &GlobalTransform, &mut Status), With<Machine>>,
-    children: Query<&Children>,
-    parts: Query<(&GlobalTransform, &Aabb)>,
+    targets: ScriptTargets,
     mut pointer: MessageWriter<PointerInput>,
     mut commands: Commands,
 ) {
+    let ScriptTargets {
+        camera,
+        machines,
+        children,
+        parts,
+    } = targets;
     *frame += 1;
     let (camera, camera_transform) = *camera;
     let target = RenderTarget::Window(WindowRef::Entity(*window))

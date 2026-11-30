@@ -46,7 +46,7 @@ egui_dock = "0.21.1"            # Chapter 2; 0.22 needs egui 0.37
 egui_tiles = "0.17.1"           # Chapter 2; 0.18 needs egui 0.37
 egui_table = "0.10.0"           # Chapter 2; 0.11 needs egui 0.37
 egui_extras = "0.36.2"          # Chapter 2; 0.37 needs egui 0.37
-egui-snarl = "0.12.0"           # Chapter 3
+egui-snarl = "0.12.0"           # Chapter 3; 0.13 needs egui 0.37
 # ANCHOR_END: egui_family
 
 # Physics (Chapters 6 and 7): Avian 0.8, its release for Bevy 0.20, as in

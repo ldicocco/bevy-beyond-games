@@ -179,7 +179,7 @@ fn restore_layout(
             layout::default_layout()
         }
         Some(Ok(restored)) => {
-            let shown = path.as_deref().map(file_name).unwrap_or_default();
+            let shown = path.as_deref().map_or_default(file_name);
             log.add(now, "log-layout-restored", vec![("path", Arg::Text(shown))]);
             for name in restored.dropped {
                 log.add(now, "log-layout-dropped", vec![("view", Arg::Text(name))]);

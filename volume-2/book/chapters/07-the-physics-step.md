@@ -703,21 +703,29 @@ fn interpolate_new_parts(
 The keys change what this chapter has discussed while the chute runs. The digits set
 the fixed step to 16, 32, 64 or 128 Hz, the arrows change the substep count, `I`
 switches interpolation, `S` slows the virtual clock to a quarter of real time, and `D`,
-`C` and `T` switch the debug layer, the contacts and the diagnostics panel:
+`C` and `T` switch the debug layer, the contacts and the diagnostics panel. The
+resources they change come in two system parameters of the file's own, `StepSettings`
+and `DebugLayers`:
 
 ```rust
 fn keys(
     mut commands: Commands,
     input: Res<ButtonInput<KeyCode>>,
-    mut fixed: ResMut<Time<Fixed>>,
-    mut virt: ResMut<Time<Virtual>>,
-    mut substeps: ResMut<SubstepCount>,
-    mut interpolate: ResMut<Interpolate>,
-    mut gizmos: ResMut<GizmoConfigStore>,
-    mut diagnostics_ui: ResMut<PhysicsDiagnosticsUiSettings>,
+    settings: StepSettings,
+    layers: DebugLayers,
     mut stats: ResMut<ChuteStats>,
     parts: Query<Entity, With<Part>>,
 ) {
+    let StepSettings {
+        mut fixed,
+        mut virt,
+        mut substeps,
+        mut interpolate,
+    } = settings;
+    let DebugLayers {
+        mut gizmos,
+        mut diagnostics_ui,
+    } = layers;
     for (key, hz) in [
         (KeyCode::Digit1, 16.0),
         (KeyCode::Digit2, 32.0),
@@ -903,7 +911,7 @@ fn measure_contacts(collisions: Collisions, mut stats: ResMut<ChuteStats>) {
         .map(|point| point.penetration)
         .fold(0.0_f32, f32::max);
     stats.max_penetration = stats.max_penetration.max(deepest);
-    stats.penetration_sum += deepest as f64;
+    stats.penetration_sum += f64::from(deepest);
     stats.steps += 1;
 }
 ```
@@ -934,7 +942,7 @@ fn take_off_parts(
         let past_edge = position.x - chute_bottom().x;
         if part.left_chute_s.is_none() && past_edge > 0.0 {
             // The step overshot the edge: back up by the distance past it.
-            let crossed_s = now - (past_edge / linear.x) as f64;
+            let crossed_s = now - f64::from(past_edge / linear.x);
             part.left_chute_s = Some(crossed_s);
             stats.left_chute += 1;
             stats.chute_time_sum_s += crossed_s - part.released_s;
@@ -949,7 +957,7 @@ fn take_off_parts(
             let rested_since = now - part.resting_s;
             stats.taken_off += 1;
             stats.transit_sum_s += rested_since - part.released_s;
-            stats.rest_x_sum += position.x as f64;
+            stats.rest_x_sum += f64::from(position.x);
             commands.entity(entity).despawn();
         }
     }

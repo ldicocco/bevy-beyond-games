@@ -17,6 +17,7 @@
 //! Run with: `cargo run -p ch08-material-flow --example ch08_barrier_lab`
 
 use avian3d::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use ch08_material_flow::{
@@ -71,7 +72,7 @@ fn main() {
     app.cleanup();
     println!("-- part 1 meets barrier B1 at x = {B1_X:.3} m ({SPEED} m/s, 64 Hz)");
     println!("step  time [s]  front  back   overlaps  contacts  messages");
-    for _ in 0..(64 * 20 + 1) {
+    for _ in 0..=(64 * 20) {
         app.update();
     }
     let tally = app.world().resource::<Tally>();
@@ -243,21 +244,43 @@ fn script(
 }
 // ANCHOR_END: script
 
+/// The lab's two barriers and the part that is tracked past them.
+#[derive(SystemParam)]
+struct Lab<'w, 's> {
+    tracked: Query<'w, 's, &'static Position, With<Tracked>>,
+    b1: Single<
+        'w,
+        's,
+        (Entity, &'static CollidingEntities, &'static Barrier),
+        With<B1>,
+    >,
+    b2: Single<'w, 's, (Entity, &'static Barrier), With<B2>>,
+}
+
+/// The collision messages of the step.
+#[derive(SystemParam)]
+struct CollisionMessages<'w, 's> {
+    started: MessageReader<'w, 's, CollisionStart>,
+    ended: MessageReader<'w, 's, CollisionEnd>,
+}
+
 // ANCHOR: report
 /// After every step: the barriers' levels, the collision messages and what
 /// the observers saw, next to where part 1 actually is.
 fn report(
     physics: Res<Time<Physics>>,
-    mut started: MessageReader<CollisionStart>,
-    mut ended: MessageReader<CollisionEnd>,
+    messages: CollisionMessages,
     mut seen: ResMut<Observed>,
     mut tally: ResMut<Tally>,
     names: Query<&Name>,
-    tracked: Query<&Position, With<Tracked>>,
-    b1: Single<(Entity, &CollidingEntities, &Barrier), With<B1>>,
-    b2: Single<(Entity, &Barrier), With<B2>>,
+    lab: Lab,
     mut step: Local<u32>,
 ) {
+    let CollisionMessages {
+        mut started,
+        mut ended,
+    } = messages;
+    let Lab { tracked, b1, b2 } = lab;
     *step += 1;
     let now = physics.elapsed_secs_f64();
     let name = |e: Entity| names.get(e).map_or(format!("{e} (gone)"), Name::to_string);

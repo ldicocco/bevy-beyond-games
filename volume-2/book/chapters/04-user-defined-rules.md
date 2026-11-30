@@ -1642,7 +1642,7 @@ fn choose_part(
         .collect();
     let station_name = world
         .get::<Name>(station)
-        .map_or_else(String::new, |name| name.to_string());
+        .map_or_else(String::new, ToString::to_string);
     let question = Dispatch {
         station,
         station_name,

@@ -14,6 +14,7 @@
 
 use std::time::Duration;
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPlugin, EguiPrimaryContextPass, egui};
 use ch06_signals::cell::STEP_S;
@@ -143,18 +144,39 @@ fn apply_seek(world: &mut World) {
 }
 // ANCHOR_END: apply_seek
 
+/// What the panel shows: the replay's clock, timeline and source, the rows.
+#[derive(SystemParam)]
+struct ReplayView<'w, 's> {
+    clock: Res<'w, SignalClock>,
+    timeline: Res<'w, Timeline>,
+    replayed: Res<'w, Replayed>,
+    sources: Query<'w, 's, &'static ReplaySource>,
+    rows: Query<
+        'w,
+        's,
+        (
+            &'static Signal,
+            &'static Reading,
+            &'static History,
+            Option<&'static ActuatorCommand>,
+        ),
+    >,
+}
+
 /// The whole panel, rebuilt every frame.
-#[allow(clippy::too_many_arguments)]
 fn panel(
     mut contexts: EguiContexts,
+    view: ReplayView,
     mut time: ResMut<Time<Virtual>>,
-    clock: Res<SignalClock>,
-    timeline: Res<Timeline>,
-    replayed: Res<Replayed>,
-    sources: Query<&ReplaySource>,
-    rows: Query<(&Signal, &Reading, &History, Option<&ActuatorCommand>)>,
     mut seek_to: ResMut<SeekTo>,
 ) -> Result {
+    let ReplayView {
+        clock,
+        timeline,
+        replayed,
+        sources,
+        rows,
+    } = view;
     let ctx = contexts.ctx_mut()?;
     let offset = sources.get(replayed.source).map_or(0.0, |s| s.offset_s);
     let now = clock.now_s - offset; // recording time

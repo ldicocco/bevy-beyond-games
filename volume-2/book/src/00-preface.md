@@ -121,11 +121,11 @@ assumes the whole volume.
 
 ## The status of this edition
 
-This is a preliminary edition. Chapters 1–17 and 19 are written: their crates support
-Bevy 0.20 or do not depend on Bevy at all. Chapter 18 is written but for one section,
-Copper, which waits for a crate with a Bevy 0.20 release. That section appears as a
-**sketch**: a short plan, with the programs it will build, which says so on its first
-lines. The
+This is a preliminary edition. Chapters 1–19 are written: their crates support Bevy
+0.20 or do not depend on Bevy at all. One section is on unreleased code: Chapter 18's
+Copper section runs Copper's default branch, which supports Bevy 0.20 while no release
+does yet. It says so on its first lines, and it moves to the first release with the
+port, or stays on its commit if none comes before the cutoff. The
 capstone, Chapter 20, is written in a preliminary version, so that Volume 3 can build on
 the twin before this volume's cutoff for crates in mid-January 2027; it is checked
 whenever an earlier chapter changes, and revised after the cutoff.

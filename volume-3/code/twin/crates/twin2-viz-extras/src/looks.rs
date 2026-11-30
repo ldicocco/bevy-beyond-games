@@ -14,6 +14,7 @@
 use bevy::anti_alias::smaa::Smaa;
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{Exposure, Hdr};
+use bevy::ecs::system::SystemParam;
 use bevy::light::atmosphere::ScatteringMedium;
 use bevy::light::{
     Atmosphere, AtmosphereEnvironmentMapLight, CascadeShadowConfigBuilder,
@@ -195,16 +196,12 @@ fn read_lighting(
     }
 }
 
+/// One of Volume 2's lights, not on a render layer yet.
+type UnlayeredLight = (With<DirectionalLight>, Without<Sun>, Without<RenderLayers>);
+
 /// Volume 2's light lights the drawing: the scene's layer and the
 /// engineering layer.
-#[allow(clippy::type_complexity)]
-fn layer_volume2_lights(
-    lights: Query<
-        Entity,
-        (With<DirectionalLight>, Without<Sun>, Without<RenderLayers>),
-    >,
-    mut commands: Commands,
-) {
+fn layer_volume2_lights(lights: Query<Entity, UnlayeredLight>, mut commands: Commands) {
     for light in &lights {
         commands
             .entity(light)
@@ -218,20 +215,38 @@ fn place_sun(clock: Res<SkyClock>, mut sun: Single<&mut Transform, With<Sun>>) {
     }
 }
 
+/// The lights a look switches: the sun, Volume 2's lights, and the ambient
+/// light, with the brightness it had before the presentation dimmed it.
+#[derive(SystemParam)]
+struct LookLights<'w, 's> {
+    sun: Single<
+        'w,
+        's,
+        (&'static mut Visibility, &'static mut DirectionalLight),
+        With<Sun>,
+    >,
+    volume2_lights:
+        Query<'w, 's, &'static mut Visibility, (With<DirectionalLight>, Without<Sun>)>,
+    ambient: ResMut<'w, GlobalAmbientLight>,
+    saved_ambient: Local<'s, Option<f32>>,
+}
+
 // ANCHOR: apply_look
 /// Puts the look on the camera and switches the lights, whenever the look
 /// or the quality changes.
-#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn apply_look(
     look: Res<Look>,
     quality: Res<Quality>,
     camera: Single<(Entity, Ref<TwinSceneCamera>), With<Camera3d>>,
-    mut sun: Single<(&mut Visibility, &mut DirectionalLight), With<Sun>>,
-    mut volume2_lights: Query<&mut Visibility, (With<DirectionalLight>, Without<Sun>)>,
-    mut ambient: ResMut<GlobalAmbientLight>,
-    mut saved_ambient: Local<Option<f32>>,
+    lights: LookLights,
     mut commands: Commands,
 ) {
+    let LookLights {
+        mut sun,
+        mut volume2_lights,
+        mut ambient,
+        mut saved_ambient,
+    } = lights;
     let (camera, added) = *camera;
     if !(look.is_changed() || quality.is_changed() || added.is_added()) {
         return;

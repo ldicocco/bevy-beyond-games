@@ -25,7 +25,7 @@ enum V {
 fn eval(module: &Module, handle: ExprHandle, position: Vec3, free_stream: f32) -> V {
     let scalar = |h| match eval(module, h, position, free_stream) {
         V::S(x) => x,
-        other => panic!("expected a scalar, got {other:?}"),
+        other @ V::V3(_) => panic!("expected a scalar, got {other:?}"),
     };
     match module.get(handle).expect("handle of this module") {
         Expr::Literal(literal) => match literal.value {
@@ -82,11 +82,11 @@ fn the_gpu_expression_computes_the_cpu_formula() {
             let gpu = Vec2::new(
                 match eval(&module, u, at.extend(0.0), free_stream) {
                     V::S(x) => x,
-                    _ => unreachable!(),
+                    V::V3(_) => unreachable!(),
                 },
                 match eval(&module, v, at.extend(0.0), free_stream) {
                     V::S(x) => x,
-                    _ => unreachable!(),
+                    V::V3(_) => unreachable!(),
                 },
             );
             assert!((gpu - cpu).length() < 1e-6, "at {at}: {gpu} vs {cpu}");

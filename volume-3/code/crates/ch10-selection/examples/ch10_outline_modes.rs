@@ -180,7 +180,7 @@ fn spawn_view(
         Camera3d::default(),
         Transform::from_translation(eye).looking_at(target, Vec3::Y),
         PanOrbitCamera::default()
-            .with_initial_anchor_depth(eye.distance(target) as f64),
+            .with_initial_anchor_depth(f64::from(eye.distance(target))),
     ));
     commands.spawn((
         Mesh3d(meshes.add(Plane3d::default().mesh().size(5.0, 3.0))),

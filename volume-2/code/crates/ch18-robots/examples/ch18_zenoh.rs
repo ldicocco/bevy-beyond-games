@@ -10,6 +10,7 @@
 //!
 //! Run with: `cargo run -p ch18-robots --example ch18_zenoh`
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use ch18_robots::robot::{
     Robot, RobotKeys, client_of, connecting_peer, free_endpoint, listening_peer,
@@ -68,17 +69,29 @@ fn spawn_robot_link(
 }
 // ANCHOR_END: spawn_link
 
+/// The signal layer as the script uses it: the index, the actuators'
+/// commands and the readings.
+#[derive(SystemParam)]
+struct SignalAccess<'w, 's> {
+    index: Res<'w, SignalIndex>,
+    commands: Query<'w, 's, &'static mut ActuatorCommand>,
+    readings: Query<'w, 's, (&'static Signal, &'static Reading)>,
+}
+
 // ANCHOR: script
 fn script(
     clock: Res<SignalClock>,
     time: Res<Time>,
-    index: Res<SignalIndex>,
+    signals: SignalAccess,
     mut setup: ResMut<Setup>,
     runtime: Res<IoRuntime>,
-    mut commands: Query<&mut ActuatorCommand>,
-    readings: Query<(&Signal, &Reading)>,
     mut exit: MessageWriter<AppExit>,
 ) -> Result {
+    let SignalAccess {
+        index,
+        mut commands,
+        readings,
+    } = signals;
     let now = clock.now_s;
     let reached = |t: f64| now >= t && now - time.delta_secs_f64() < t;
     let mut command = |tag: &str, value: Value| -> Result {

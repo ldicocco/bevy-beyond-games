@@ -261,7 +261,7 @@ impl Driver for OpcUaSource {
                         let variant = variant_like(engineering, connected.last.get(&i));
                         let write = WriteValue::value_attr(connected.nodes[i].clone(), variant);
                         let results = connected.session.write(&[write]).await?;
-                        let ok = results.first().is_some_and(|status| status.is_good());
+                        let ok = results.first().is_some_and(StatusCode::is_good);
                         session.send(DeviceUpdate::Ack { seq, ok }).await?;
                     }
                     // OPC UA has no heartbeat of its own beyond the session's

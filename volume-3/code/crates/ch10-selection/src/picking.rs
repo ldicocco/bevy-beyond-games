@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use avian3d::picking::{PhysicsPickingDiagnostics, PhysicsPickingSettings};
 use bevy::camera::visibility::RenderLayers;
+use bevy::ecs::system::SystemParam;
 use bevy::picking::PickingSystems;
 use bevy::picking::backend::PointerHits;
 use bevy::picking::backend::ray::RayMap;
@@ -69,6 +70,27 @@ impl PickingCost {
     }
 }
 
+/// The parameters of Bevy's `update_hits`, in its order.
+#[derive(SystemParam)]
+struct MeshBackend<'w, 's> {
+    settings: Res<'w, MeshPickingSettings>,
+    ray_map: Res<'w, RayMap>,
+    cameras: Query<
+        'w,
+        's,
+        (
+            &'static Camera,
+            Has<MeshPickingCamera>,
+            Option<&'static RenderLayers>,
+        ),
+    >,
+    pickables: Query<'w, 's, &'static Pickable>,
+    marked: Query<'w, 's, &'static Pickable>,
+    layers: Query<'w, 's, &'static RenderLayers>,
+    ray_cast: MeshRayCast<'w, 's>,
+    hits: MessageWriter<'w, PointerHits>,
+}
+
 // ANCHOR: timing
 /// Bevy's mesh backend, with a clock. `MeshPickingPlugin` adds a resource
 /// and one system, `update_hits`; this plugin adds the same resource and a
@@ -86,17 +108,20 @@ impl Plugin for TimedMeshPickingPlugin {
 }
 
 fn timed_update_hits(
-    settings: Res<MeshPickingSettings>,
-    ray_map: Res<RayMap>,
-    cameras: Query<(&Camera, Has<MeshPickingCamera>, Option<&RenderLayers>)>,
-    pickables: Query<&Pickable>,
-    marked: Query<&Pickable>,
-    layers: Query<&RenderLayers>,
-    ray_cast: MeshRayCast,
-    hits: MessageWriter<PointerHits>,
+    backend: MeshBackend,
     mode: Res<PickingMode>,
     mut cost: ResMut<PickingCost>,
 ) {
+    let MeshBackend {
+        settings,
+        ray_map,
+        cameras,
+        pickables,
+        marked,
+        layers,
+        ray_cast,
+        hits,
+    } = backend;
     let start = Instant::now();
     update_hits(
         settings, ray_map, cameras, pickables, marked, layers, ray_cast, hits,

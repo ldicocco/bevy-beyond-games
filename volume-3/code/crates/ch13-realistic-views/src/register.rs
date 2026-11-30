@@ -237,7 +237,7 @@ fn symmetric_eigen<const N: usize>(mut a: [[f64; N]; N]) -> ([f64; N], [[f64; N]
                 let s = t * c;
                 // a = J^T a J, v = v J, with J the rotation in the (p, q)
                 // plane.
-                for row in a.iter_mut() {
+                for row in &mut a {
                     let (kp, kq) = (row[p], row[q]);
                     row[p] = c * kp - s * kq;
                     row[q] = s * kp + c * kq;
@@ -245,7 +245,7 @@ fn symmetric_eigen<const N: usize>(mut a: [[f64; N]; N]) -> ([f64; N], [[f64; N]
                 let (row_p, row_q) = (a[p], a[q]);
                 a[p] = std::array::from_fn(|k| c * row_p[k] - s * row_q[k]);
                 a[q] = std::array::from_fn(|k| s * row_p[k] + c * row_q[k]);
-                for row in v.iter_mut() {
+                for row in &mut v {
                     let (kp, kq) = (row[p], row[q]);
                     row[p] = c * kp - s * kq;
                     row[q] = s * kp + c * kq;

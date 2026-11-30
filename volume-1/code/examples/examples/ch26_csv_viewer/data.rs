@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use bevy::settings::SaveSettingsDeferred;
 use bevy::window::PrimaryWindow;
 
-use crate::{Toast, ViewerSettings};
+use crate::{Notifier, Toast, ViewerSettings};
 
 pub struct DataPlugin;
 
@@ -135,12 +135,12 @@ fn load_requested(
     mut requests: MessageReader<LoadCsv>,
     mut dataset: ResMut<Dataset>,
     mut settings: ResMut<ViewerSettings>,
-    mut toast: ResMut<Toast>,
+    notifier: Notifier,
     mut reveal: ResMut<crate::plot::Reveal>,
     mut window: Single<&mut Window, With<PrimaryWindow>>,
-    time: Res<Time>,
     mut commands: Commands,
 ) {
+    let Notifier { mut toast, time } = notifier;
     for LoadCsv(source) in requests.read() {
         let now = time.elapsed_secs();
         match load(source) {

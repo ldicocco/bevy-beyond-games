@@ -85,12 +85,11 @@ fn run(poll_ms: u64, hold_s: Option<f64>, seconds: f64, speed: f64) -> String {
     let log = app.world().resource::<CellLog>();
     let grips = log.grips_s.iter().filter(|t| **t >= FROM_S).count();
     let cycles = log.cycles_s(FROM_S);
-    let cycle = match cycles.len() {
-        0 => "-".to_string(),
-        _ => {
-            let (mean, _, min, max) = summary(&cycles);
-            format!("{mean:.2} ({min:.2} to {max:.2})")
-        }
+    let cycle = if cycles.is_empty() {
+        "-".to_string()
+    } else {
+        let (mean, _, min, max) = summary(&cycles);
+        format!("{mean:.2} ({min:.2} to {max:.2})")
     };
     let cell = match stopped {
         Some((at, Some(Cause::TimedOut(step)))) => {

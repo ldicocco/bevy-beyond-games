@@ -1,6 +1,7 @@
 //! The line built from the configuration, and what happens to it when a
 //! file changes: nothing, a patch, or a rebuild.
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy_common_assets::csv::LoadedCsv;
 use ch01_data_formats::files::{
@@ -96,15 +97,20 @@ fn spawn_line(commands: &mut Commands, plant: &PlantConfig, run: u32) {
 }
 // ANCHOR_END: spawn_line
 
+/// The asset events of a plant's three files, as one system parameter.
+#[derive(SystemParam)]
+struct PlantFileEvents<'w, 's> {
+    lines: MessageReader<'w, 's, AssetEvent<LineFile>>,
+    layouts: MessageReader<'w, 's, AssetEvent<LayoutFile>>,
+    tag_maps: MessageReader<'w, 's, AssetEvent<LoadedCsv<TagRow>>>,
+}
+
 // ANCHOR: recheck
 /// Re-checks the whole plant whenever one of its files was reloaded.
 /// An invalid edit changes nothing: the line keeps its last valid
 /// configuration until the files agree again.
-#[allow(clippy::too_many_arguments)]
 fn recheck_on_file_change(
-    mut line_events: MessageReader<AssetEvent<LineFile>>,
-    mut layout_events: MessageReader<AssetEvent<LayoutFile>>,
-    mut tag_events: MessageReader<AssetEvent<LoadedCsv<TagRow>>>,
+    mut events: PlantFileEvents,
     files: Res<PlantFiles>,
     assets: PlantAssets,
     asset_server: Res<AssetServer>,
@@ -113,19 +119,22 @@ fn recheck_on_file_change(
     mut handled: ResMut<HandledChanges>,
 ) {
     let mut modified = Vec::new();
-    if line_events
+    if events
+        .lines
         .read()
         .any(|event| event.is_modified(&files.line))
     {
         modified.push(files.line.id().untyped());
     }
-    if layout_events
+    if events
+        .layouts
         .read()
         .any(|event| event.is_modified(&files.layout))
     {
         modified.push(files.layout.id().untyped());
     }
-    if tag_events
+    if events
+        .tag_maps
         .read()
         .any(|event| event.is_modified(&files.tags))
     {

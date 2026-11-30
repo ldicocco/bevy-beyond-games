@@ -2,6 +2,8 @@
 //! a few commands, one key event per frame, and copies what the console
 //! shows to standard output.
 
+use std::collections::VecDeque;
+
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
@@ -34,7 +36,7 @@ const SCRIPT: &[(f32, &str)] = &[
 #[derive(Resource, Default)]
 struct Typing {
     next: usize,
-    queue: Vec<(KeyCode, Key, ButtonState)>,
+    queue: VecDeque<(KeyCode, Key, ButtonState)>,
 }
 
 fn type_script(
@@ -50,14 +52,15 @@ fn type_script(
         typing.next += 1;
         for c in text.chars() {
             let (code, key) = key_for(c);
-            typing.queue.push((code, key.clone(), ButtonState::Pressed));
-            typing.queue.push((code, key, ButtonState::Released));
+            typing
+                .queue
+                .push_back((code, key.clone(), ButtonState::Pressed));
+            typing.queue.push_back((code, key, ButtonState::Released));
         }
     }
-    if typing.queue.is_empty() {
+    let Some((key_code, logical_key, state)) = typing.queue.pop_front() else {
         return;
-    }
-    let (key_code, logical_key, state) = typing.queue.remove(0);
+    };
     // egui takes text only from messages addressed to its window.
     let text = match (&logical_key, state) {
         (Key::Character(c), ButtonState::Pressed) => Some(c.clone()),

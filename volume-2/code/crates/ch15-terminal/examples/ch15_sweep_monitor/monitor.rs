@@ -1,6 +1,7 @@
 //! The monitor: a Bevy app on the main thread that shows the sweep's
 //! progress. It simulates nothing; it only reads the workers' messages.
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -344,7 +345,7 @@ fn sparkline(infected: &[u32], days_per_char: usize) -> String {
 #[derive(Resource)]
 struct FrameAt {
     terminal: Terminal<TestBackend>,
-    finished: Vec<usize>,
+    finished: VecDeque<usize>,
 }
 
 pub fn print_frames(
@@ -361,7 +362,7 @@ pub fn print_frames(
         ))
         .insert_resource(FrameAt {
             terminal,
-            finished: at,
+            finished: at.into(),
         })
         .add_systems(PostUpdate, print_frame)
         .run()
@@ -373,12 +374,12 @@ fn print_frame(
     mut exit: MessageWriter<AppExit>,
 ) {
     let finished = sweep.finished();
-    let Some(&next) = frames.finished.first() else {
+    let Some(&next) = frames.finished.front() else {
         exit.write(AppExit::Success);
         return;
     };
     if finished >= next {
-        frames.finished.remove(0);
+        frames.finished.pop_front();
         let Ok(frame) = frames.terminal.draw(|frame| render(frame, &sweep));
         println!("After {finished} finished runs:");
         print!("{}", buffer_to_text(frame.buffer));

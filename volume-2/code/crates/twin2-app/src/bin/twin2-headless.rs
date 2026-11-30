@@ -57,6 +57,7 @@
 //! `--cell-node LINK` (`serial:PATH`, `usb`, `pty:PATH` or `sim`) puts the
 //! ESP32 that controls the cell in the loop.
 
+use std::collections::VecDeque;
 use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -377,14 +378,12 @@ fn print_frames(
     size: (u16, u16),
 ) -> AppExit {
     app.world_mut().resource_mut::<DashboardRun>().started = Instant::now();
-    let mut pending: Vec<f64> = hours.to_vec();
+    let mut pending = hours.to_vec();
     pending.sort_by(f64::total_cmp);
+    let mut pending = VecDeque::from(pending);
     loop {
         let sim_s = run_time_s(app.world());
-        while let Some(&hour) = pending.first()
-            && sim_s >= hour * 3600.0
-        {
-            pending.remove(0);
+        while let Some(hour) = pending.pop_front_if(|hour| sim_s >= *hour * 3600.0) {
             println!("After {hour} h:");
             print!("{}", render_frame(app.world_mut(), size.0, size.1));
         }

@@ -821,7 +821,7 @@ fn the_timeline_shows_what_the_twin_recorded() {
     let mut stepped = RecordingTimeline::open(&file).unwrap();
     assert!(stepped.seek(at - 300.0).unwrap().jump);
     for second in 1..=300 {
-        assert!(!stepped.seek(at - 300.0 + second as f64).unwrap().jump);
+        assert!(!stepped.seek(at - 300.0 + f64::from(second)).unwrap().jump);
     }
     assert!(jumped.seek(at).unwrap().jump);
     assert_eq!(stepped.state, jumped.state);

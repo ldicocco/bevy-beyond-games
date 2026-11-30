@@ -114,7 +114,7 @@ fn compare_when_loaded(
         *params.p0() = Locale::new(id(requested)).with_default(id("en"));
         let localization = params.p1().build(&folder.0);
         let chain: Vec<String> =
-            localization.locales().map(|l| l.to_string()).collect();
+            localization.locales().map(ToString::to_string).collect();
         let chapter = chapter_localization(requested);
         println!(
             "{requested:<10} {:<20} {}",

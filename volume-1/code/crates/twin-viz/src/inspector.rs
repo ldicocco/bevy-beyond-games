@@ -135,7 +135,7 @@ pub(crate) fn spawn_station_label(
     names: Query<&Name>,
     mut commands: Commands,
 ) {
-    let name = names.get(add.entity).map_or("?".into(), |n| n.to_string());
+    let name = names.get(add.entity).map_or("?".into(), Name::to_string);
     commands.spawn((
         StationLabel(add.entity),
         Node {

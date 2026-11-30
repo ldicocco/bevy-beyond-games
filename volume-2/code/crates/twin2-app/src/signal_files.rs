@@ -163,7 +163,7 @@ pub fn add_signal_files(
 /// Chapter 6's recording: one source for every sensor in it.
 fn csv_replay(path: &Path) -> Result<Replay, String> {
     let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
-    let recording = Recording::read_csv(file).map_err(|e| e.to_string())?;
+    let recording = Recording::read_csv(file).map_err(|e| e.clone())?;
     let feeds = recording
         .samples
         .iter()

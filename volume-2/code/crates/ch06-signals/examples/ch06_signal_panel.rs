@@ -15,6 +15,7 @@
 //!
 //! Run with: `cargo run -p ch06-signals --example ch06_signal_panel`
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPlugin, EguiPrimaryContextPass, egui};
 use ch06_signals::cell::{CellPlant, CellPlugin, CellSignals};
@@ -179,26 +180,42 @@ fn feed_all(commands: &mut Commands, signals: &CellSignals, source: Entity) {
 }
 // ANCHOR_END: switch_source
 
+/// What the panel shows: the clock, the signals and their rows, the events.
+#[derive(SystemParam)]
+struct PanelView<'w, 's> {
+    time: Res<'w, Time<Virtual>>,
+    signals: Res<'w, CellSignals>,
+    log: Res<'w, EventLog>,
+    rows: Query<
+        'w,
+        's,
+        (
+            &'static Signal,
+            &'static Reading,
+            &'static History,
+            &'static FedBy,
+            Option<&'static ActuatorCommand>,
+        ),
+    >,
+    names: Query<'w, 's, &'static Name>,
+}
+
 /// The whole panel, rebuilt every frame from the signals.
-#[allow(clippy::too_many_arguments)]
 fn panel(
     mut contexts: EguiContexts,
-    time: Res<Time<Virtual>>,
-    signals: Res<CellSignals>,
+    view: PanelView,
     recorded: Res<Recorded>,
-    log: Res<EventLog>,
     mut plant: Single<&mut CellPlant>,
     mut sims: Query<&mut SimulatedSignal>,
-    rows: Query<(
-        &Signal,
-        &Reading,
-        &History,
-        &FedBy,
-        Option<&ActuatorCommand>,
-    )>,
-    names: Query<&Name>,
     mut commands: Commands,
 ) -> Result {
+    let PanelView {
+        time,
+        signals,
+        log,
+        rows,
+        names,
+    } = view;
     let ctx = contexts.ctx_mut()?;
     let now = time.elapsed_secs_f64();
     // egui 0.36 shows panels inside a `Ui`; this one covers the window.

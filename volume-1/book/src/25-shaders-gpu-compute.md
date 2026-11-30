@@ -616,7 +616,8 @@ assets) for the three handles, writes the extracted parameters into a fresh
 `UniformBuffer`, and creates the two bind groups with
 `BindGroupEntries::sequential`. Creating two bind groups and a small buffer every
 frame is cheap; a production version could keep them and rebuild only when the
-parameters change.
+parameters change. `CachedPipelines` is a custom `SystemParam` that pairs our
+`SimulationPipelines` with the `PipelineCache`; the dispatching system takes it too.
 
 ### Dispatching
 

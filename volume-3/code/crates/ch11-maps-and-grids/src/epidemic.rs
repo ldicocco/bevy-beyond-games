@@ -166,13 +166,13 @@ impl Epidemic {
     // ANCHOR: step
     /// One day: move, then recover and infect from the state after the move.
     pub fn step(&mut self) {
-        let (w, h) = (self.params.width as i64, self.params.height as i64);
+        let (w, h) = (i64::from(self.params.width), i64::from(self.params.height));
         for agent in &mut self.agents {
             // A random cell of the 3 x 3 neighborhood; the grid wraps around.
             let dx = self.rng.random_range(-1..=1i64);
             let dy = self.rng.random_range(-1..=1i64);
-            agent.x = (agent.x as i64 + dx).rem_euclid(w) as u32;
-            agent.y = (agent.y as i64 + dy).rem_euclid(h) as u32;
+            agent.x = (i64::from(agent.x) + dx).rem_euclid(w) as u32;
+            agent.y = (i64::from(agent.y) + dy).rem_euclid(h) as u32;
         }
         // The infectious agents per cell at the start of the day.
         let mut infectious = vec![0u32; self.counts.len()];

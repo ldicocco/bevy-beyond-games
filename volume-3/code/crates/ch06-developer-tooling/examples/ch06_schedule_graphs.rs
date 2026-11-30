@@ -152,20 +152,14 @@ fn main() {
 
 /// What one system reads and writes, from `schedule.graph`'s data.
 fn access(data: &Value, short_name: &str) -> String {
-    let components = data["components"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default();
+    let components = data["components"].as_array().map_or_default(Vec::as_slice);
     let name_of = |index: &Value| {
         let full = components[index.as_u64().unwrap_or(0) as usize]["name"]
             .as_str()
             .unwrap_or("?");
         short(full)
     };
-    let systems = data["systems"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default();
+    let systems = data["systems"].as_array().map_or_default(Vec::as_slice);
     let Some(system) = systems.iter().find(|s| {
         s["name"]
             .as_str()

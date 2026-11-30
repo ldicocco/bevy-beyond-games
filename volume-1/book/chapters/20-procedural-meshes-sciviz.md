@@ -265,12 +265,12 @@ degree six per channel, which is cheap enough to evaluate per vertex per frame:
 fn viridis(t: f32) -> [f32; 4] {
     const C: [[f32; 3]; 7] = [
         [0.277_727_3, 0.005_407_3, 0.334_099_8],
-        [0.105_093_0, 1.404_613_5, 1.384_590_2],
+        [0.105_093, 1.404_613_5, 1.384_590_2],
         [-0.330_861_8, 0.214_847_6, 0.095_095_2],
-        [-4.634_230_5, -5.799_101_0, -19.332_441],
-        [6.228_270_0, 14.179_933, 56.690_553],
-        [4.776_385_0, -13.745_145, -65.353_033],
-        [-5.435_456_0, 4.645_852_6, 26.312_435],
+        [-4.634_230_5, -5.799_101, -19.332_441],
+        [6.228_27, 14.179_933, 56.690_55],
+        [4.776_385, -13.745_145, -65.353_033],
+        [-5.435_456, 4.645_852_6, 26.312_435],
     ];
     let t = t.clamp(0.0, 1.0);
     // Horner's scheme, one channel at a time; the polynomial yields sRGB.
@@ -402,7 +402,7 @@ commands.spawn((
         .looking_at(Vec3::new(0.0, 0.4, 0.0), Vec3::Y),
     // Until the first pick hits something, orbit about a point this far ahead.
     PanOrbitCamera::default()
-        .with_initial_anchor_depth(camera_position.length() as f64),
+        .with_initial_anchor_depth(f64::from(camera_position.length())),
 ));
 ```
 
@@ -427,9 +427,7 @@ and before the controller moves the cameras:
 
 ```rust
 fn drive_pan_orbit_cameras(
-    buttons: Res<ButtonInput<MouseButton>>,
-    mut wheel: MessageReader<MouseWheel>,
-    mut pointer_inputs: MessageReader<PointerInput>,
+    raw: RawMouseInput,
     mouse: Query<(&PointerId, &PointerLocation, &PointerInteraction)>,
     windows: Query<(), With<Window>>,
     primary_window: Query<Entity, With<PrimaryWindow>>,
@@ -443,6 +441,11 @@ fn drive_pan_orbit_cameras(
     // The camera currently driven by the mouse, if any.
     mut active: Local<Option<Entity>>,
 ) {
+    let RawMouseInput {
+        buttons,
+        mut wheel,
+        mut pointer_inputs,
+    } = raw;
     // 1. This frame's raw input: wheel ticks and mouse movement in logical pixels.
     let zoom: f32 = wheel
         .read()
@@ -526,6 +529,9 @@ fn drive_pan_orbit_cameras(
     }
 }
 ```
+
+Its first parameter, `RawMouseInput`, is a struct that derives `SystemParam`: it bundles
+the mouse buttons with this frame's wheel and pointer messages.
 
 The structure is the controller's protocol in four steps: read the frame's raw
 input; end a motion when a button is released (the camera may keep gliding with

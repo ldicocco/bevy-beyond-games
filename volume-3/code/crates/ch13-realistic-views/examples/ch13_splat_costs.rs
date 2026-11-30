@@ -194,7 +194,7 @@ fn bench(
         return;
     }
     let mean = bench.times.iter().sum::<f64>() / bench.times.len() as f64;
-    let worst = bench.times.iter().cloned().fold(0.0, f64::max);
+    let worst = bench.times.iter().copied().fold(0.0, f64::max);
     let count = bench.count;
     bench.results.push((count, mean, worst));
     bench.step += 1;

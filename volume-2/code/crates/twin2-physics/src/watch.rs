@@ -18,12 +18,13 @@
 //! Required: `TwinPhysicsPlugin` and `PhysicalTransportPlugin`.
 
 use avian3d::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use twin2_core::prelude::*;
 use twin2_signals::prelude::*;
 
 use crate::flow::{Belt, FlowLayer};
-use crate::sensing::{DistanceSensor, SensingPlugin, ahead, distance_sensor};
+use crate::sensing::{BoxPose, DistanceSensor, SensingPlugin, ahead, distance_sensor};
 use crate::transport::{
     Fixture, FixtureKind, FixtureOf, GUIDE_HEIGHT, OnBelt, PART_SIZE, PhysicalBelt,
     TransportStats,
@@ -139,11 +140,14 @@ impl Plugin for LineWatchPlugin {
     }
 }
 
+/// A station that has no body yet.
+type Bodiless = (With<Station>, Without<StationBody>);
+
 /// Every station without a body gets one: at startup, after a rebuild,
 /// after a scenario is loaded.
 fn build_station_bodies(
     mut commands: Commands,
-    stations: Query<(Entity, &Placement), (With<Station>, Without<StationBody>)>,
+    stations: Query<(Entity, &Placement), Bodiless>,
 ) {
     for (station, placement) in &stations {
         commands.spawn(station_body(station, placement));
@@ -239,35 +243,60 @@ fn measure_lasers(
 }
 // ANCHOR_END: build_lasers
 
+/// A part on a belt as the jam watch sees it: where it is, how fast it
+/// moves, and whether it rests or is jammed already.
+type WatchedPart = (
+    &'static Part,
+    &'static Position,
+    &'static Rotation,
+    &'static LinearVelocity,
+    Option<&'static AtRest>,
+    Option<&'static Jammed>,
+);
+
+/// What the jam watch looks at: the conveyors, their belts, and the parts
+/// on them.
+#[derive(SystemParam)]
+struct Watched<'w, 's> {
+    conveyors:
+        Query<'w, 's, (&'static Conveyor, &'static PhysicalBelt, &'static ToStation)>,
+    belts: Query<'w, 's, &'static Belt>,
+    parts: Query<'w, 's, WatchedPart, With<OnBelt>>,
+}
+
+/// What the jam watch can see ahead of a part, and what it calls it.
+#[derive(SystemParam)]
+struct Lookout<'w, 's> {
+    spatial: SpatialQuery<'w, 's>,
+    is_part: Query<'w, 's, (), With<Part>>,
+    fixtures: Query<'w, 's, &'static Fixture>,
+    names: Query<'w, 's, &'static Name>,
+}
+
 // ANCHOR: watch_belts
 /// The jam watch, four times a second. On a running belt, every part that
 /// has not arrived and rests is asked what lies right ahead of it. A part:
 /// it queues. The belt's stop: it waits there. Anything else, or nothing,
 /// for a second: it is jammed, and the alarm says where and by what, once.
-#[allow(clippy::too_many_arguments)]
 fn watch_belts(
     mut commands: Commands,
     line: Single<(&SimClock, &LineRun, &mut AlarmLog)>,
-    spatial: SpatialQuery,
-    conveyors: Query<(&Conveyor, &PhysicalBelt, &ToStation)>,
-    belts: Query<&Belt>,
-    parts: Query<
-        (
-            &Part,
-            &Position,
-            &Rotation,
-            &LinearVelocity,
-            Option<&AtRest>,
-            Option<&Jammed>,
-        ),
-        With<OnBelt>,
-    >,
-    is_part: Query<(), With<Part>>,
-    fixtures: Query<&Fixture>,
-    names: Query<&Name>,
+    watched: Watched,
+    lookout: Lookout,
     mut stats: ResMut<TransportStats>,
     mut last_look_s: Local<f64>,
 ) {
+    let Watched {
+        conveyors,
+        belts,
+        parts,
+    } = watched;
+    let Lookout {
+        spatial,
+        is_part,
+        fixtures,
+        names,
+    } = lookout;
     let (clock, run, mut alarms) = line.into_inner();
     let now = clock.now_s;
     if now - *last_look_s < WATCH_EVERY_S && now >= *last_look_s {
@@ -299,10 +328,12 @@ fn watch_belts(
             let sees =
                 SpatialQueryFilter::from_mask([FlowLayer::Part, FlowLayer::Fixture])
                     .with_excluded_entities([entity]);
-            let hit = ahead(
-                &spatial, PART_SIZE, position.0, rotation.0, direction, GAP_M, SLIM_M,
-                &sees,
-            );
+            let body = BoxPose {
+                size: PART_SIZE,
+                center: position.0,
+                rotation: rotation.0,
+            };
+            let hit = ahead(&spatial, body, direction, GAP_M, SLIM_M, &sees);
             let explained = hit.is_some_and(|hit| {
                 is_part.contains(hit.entity)
                     || fixtures
@@ -328,7 +359,7 @@ fn watch_belts(
             let what = if by == entity {
                 "nothing ahead".to_string()
             } else {
-                names.get(by).map_or("?".into(), |n| n.to_string())
+                names.get(by).map_or("?".into(), ToString::to_string)
             };
             let before_stop = (belt.path.end - position.0).dot(*direction);
             let station = names.get(to.0).map_or("?".into(), Name::to_string);

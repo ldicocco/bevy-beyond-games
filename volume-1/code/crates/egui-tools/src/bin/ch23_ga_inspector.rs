@@ -17,6 +17,7 @@ use std::collections::VecDeque;
 
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{CameraOutputMode, Viewport};
+use bevy::ecs::system::SystemParam;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 use bevy::render::render_resource::BlendState;
@@ -368,17 +369,30 @@ fn draw_vectors(
 }
 
 // ANCHOR: inspector_ui
-#[expect(clippy::too_many_arguments, reason = "a UI system touches many things")]
+/// Everything the inspector shows and edits.
+#[derive(SystemParam)]
+struct Inspected<'w, 's> {
+    vectors: Query<'w, 's, (&'static mut VectorA, &'static mut Name)>,
+    planes: Query<'w, 's, &'static mut PlaneB>,
+    rotor: ResMut<'w, Rotor>,
+    display: ResMut<'w, Display>,
+    history: Res<'w, History>,
+    plane_updates: Res<'w, PlaneUpdates>,
+}
+
 fn inspector_ui(
     mut contexts: EguiContexts,
-    mut vectors: Query<(&mut VectorA, &mut Name)>,
-    mut planes: Query<&mut PlaneB>,
-    mut rotor: ResMut<Rotor>,
-    mut display: ResMut<Display>,
-    history: Res<History>,
-    plane_updates: Res<PlaneUpdates>,
+    inspected: Inspected,
     mut camera: Single<&mut Camera, With<WorldCamera>>,
 ) -> Result {
+    let Inspected {
+        mut vectors,
+        mut planes,
+        mut rotor,
+        mut display,
+        history,
+        plane_updates,
+    } = inspected;
     let ctx = contexts.ctx_mut()?;
     // egui 0.36 shows panels inside a `Ui`; this one covers the window.
     let mut root = egui::Ui::new(

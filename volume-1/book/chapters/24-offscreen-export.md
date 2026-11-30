@@ -747,9 +747,7 @@ fn save_figure(readback: On<ReadbackComplete>, mut job: ResMut<ExportJob>) {
         .to_rgba8();
     rgba.save(&path).expect("cannot write the PNG file");
 
-    let kib = std::fs::metadata(&path)
-        .map(|m| m.len() / 1024)
-        .unwrap_or(0);
+    let kib = std::fs::metadata(&path).map_or(0, |m| m.len() / 1024);
     println!(
         "  [{}/{}] {}  {}  ({kib} KiB)",
         figure + 1,

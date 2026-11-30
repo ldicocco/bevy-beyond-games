@@ -604,7 +604,7 @@ impl Shortcuts {
             .map(|(_, spec, chords)| {
                 (
                     spec.id.to_owned(),
-                    chords.iter().map(|c| c.to_string()).collect(),
+                    chords.iter().map(ToString::to_string).collect(),
                 )
             })
             .collect();

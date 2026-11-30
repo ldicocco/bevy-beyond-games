@@ -86,8 +86,7 @@ pub fn field_options<T: Reflect + TypePath>(
         .unwrap_or_else(|| panic!("{} has no field {field}", T::type_path()));
     let mut all = registration
         .data::<ReflectInspectorOptions>()
-        .map(|data| data.0.clone())
-        .unwrap_or_default();
+        .map_or_default(|data| data.0.clone());
     all.insert(Target::Field(index), options);
     registration.insert(ReflectInspectorOptions(all));
 }
@@ -164,7 +163,7 @@ pub fn station_tab(world: &mut World, ui: &mut egui::Ui) {
         ui.label(text(world, "inspector-none"));
         return;
     };
-    let Some(name) = world.get::<Name>(station).map(|n| n.to_string()) else {
+    let Some(name) = world.get::<Name>(station).map(ToString::to_string) else {
         ui.label(text(world, "inspector-gone"));
         return;
     };

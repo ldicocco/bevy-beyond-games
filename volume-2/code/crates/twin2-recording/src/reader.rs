@@ -148,8 +148,7 @@ impl McapRecording {
         let counts = summary
             .stats
             .as_ref()
-            .map(|s| s.channel_message_counts.clone())
-            .unwrap_or_default();
+            .map_or_default(|s| s.channel_message_counts.clone());
         let mut signals: Vec<RecordedSignal> = summary
             .channels
             .values()

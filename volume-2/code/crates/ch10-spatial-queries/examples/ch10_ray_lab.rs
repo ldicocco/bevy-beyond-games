@@ -30,7 +30,7 @@ use ch10_spatial_queries::{
 use rand::{RngExt, SeedableRng};
 use twin2_physics::flow::{Barrier, FlowLayer, barrier};
 use twin2_physics::sensing::{
-    RayBarrier, SensingSystems, ahead, ray_barrier, spot_is_free,
+    BoxPose, RayBarrier, SensingSystems, ahead, ray_barrier, spot_is_free,
 };
 
 const HOUSING: PartKind = PartKind::Housing;
@@ -156,7 +156,7 @@ fn record_beams(
     mut rows: ResMut<Rows>,
     mut stamps: ResMut<Stamps>,
 ) {
-    let edge = |interrupted: bool| if interrupted { 0 } else { 1 };
+    let edge = |interrupted: bool| usize::from(!interrupted);
     stamps.ray[edge(ray.interrupted)] = ray.changed_at_s;
     stamps.collider[edge(collider.interrupted)] = collider.changed_at_s;
     let center = part.x;
@@ -419,17 +419,13 @@ fn look_ahead(
     for (entity, name, position, rotation) in &parts {
         // Everything but the part itself.
         let sees = SpatialQueryFilter::from_excluded_entities([entity]);
-        let hit = ahead(
-            &spatial,
+        let body = BoxPose {
             size,
-            position.0,
-            rotation.0,
-            Dir3::X,
-            0.02,
-            slim,
-            &sees,
-        )
-        .map(|hit| (names.get(hit.entity).unwrap().to_string(), hit.distance));
+            center: position.0,
+            rotation: rotation.0,
+        };
+        let hit = ahead(&spatial, body, Dir3::X, 0.02, slim, &sees)
+            .map(|hit| (names.get(hit.entity).unwrap().to_string(), hit.distance));
         found.push((name.to_string(), hit));
     }
     found.sort_by(|a, b| a.0.cmp(&b.0));

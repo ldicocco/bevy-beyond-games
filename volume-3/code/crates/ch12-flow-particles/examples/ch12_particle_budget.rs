@@ -217,7 +217,7 @@ fn step(
         let megabytes = count as f32 * 48.0 / 1.0e6;
         println!(
             "{count:>9}   {:9.2} ms {:8.2} ms   {megabytes:6.0} MB{}",
-            bench.total.as_secs_f64() * 1000.0 / MEASURE as f64,
+            bench.total.as_secs_f64() * 1000.0 / f64::from(MEASURE),
             bench.worst.as_secs_f64() * 1000.0,
             if ready { "" } else { "   (effect not ready)" }
         );

@@ -110,7 +110,7 @@ fn run(seed: u64, hours: f64, file: &Path) -> Result<(), String> {
     moved(&format!("to the first breakdown, {}", clock_text(first)), m);
     let mut steps = (0, Duration::ZERO);
     for second in 1..=60 {
-        let m = timeline.seek(first + second as f64).map_err(to_err)?;
+        let m = timeline.seek(first + f64::from(second)).map_err(to_err)?;
         steps = (steps.0 + m.samples, steps.1 + m.took);
     }
     println!(
@@ -141,7 +141,7 @@ fn run(seed: u64, hours: f64, file: &Path) -> Result<(), String> {
     let last_hour = (end / 3600.0) as u32;
     let mut hours = Vec::new();
     for hour in 0..=last_hour {
-        let at = (hour as f64 * 3600.0).min(end);
+        let at = (f64::from(hour) * 3600.0).min(end);
         let best = (0..3)
             .map(|_| {
                 timeline.seek(end).map_err(to_err)?;

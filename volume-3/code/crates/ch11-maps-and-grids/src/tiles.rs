@@ -119,13 +119,16 @@ pub fn tile_center(
 /// A cell's color: the mix of its agents' compartments, susceptible in pale
 /// blue, infected in red, recovered in dark green; an empty cell is dark.
 pub fn cell_color(counts: &CellCounts) -> Color {
-    let n = counts.total() as f32;
+    let n = f32::from(counts.total());
     if n == 0.0 {
         return Color::srgb(0.10, 0.11, 0.13);
     }
-    let s = LinearRgba::from(Color::srgb(0.62, 0.72, 0.85)) * counts.susceptible as f32;
-    let i = LinearRgba::from(Color::srgb(0.90, 0.16, 0.12)) * counts.infected as f32;
-    let r = LinearRgba::from(Color::srgb(0.16, 0.42, 0.25)) * counts.recovered as f32;
+    let s =
+        LinearRgba::from(Color::srgb(0.62, 0.72, 0.85)) * f32::from(counts.susceptible);
+    let i =
+        LinearRgba::from(Color::srgb(0.90, 0.16, 0.12)) * f32::from(counts.infected);
+    let r =
+        LinearRgba::from(Color::srgb(0.16, 0.42, 0.25)) * f32::from(counts.recovered);
     Color::from((s + i + r) * (1.0 / n))
 }
 // ANCHOR_END: cell_color
@@ -134,7 +137,7 @@ pub fn cell_color(counts: &CellCounts) -> Color {
 pub fn zone_color(zone: Zone, location: Option<&Location>) -> Color {
     match (zone, location) {
         (Zone::Rack, Some(l)) => {
-            let fill = l.pallets as f32 / l.capacity as f32;
+            let fill = f32::from(l.pallets) / f32::from(l.capacity);
             Color::srgb(0.30, 0.34, 0.40).mix(&Color::srgb(0.95, 0.66, 0.20), fill)
         }
         (Zone::Wall, _) => Color::srgb(0.20, 0.21, 0.24),

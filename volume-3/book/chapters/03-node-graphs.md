@@ -59,7 +59,8 @@ application it runs wherever `bevy_egui` gives you a `Ui`, the same as the panel
 Volume 1, Chapter 23. That has a cost you met there for `egui_plot`, and in Chapter 2
 for the docking and table crates: the crate must use the same egui version as
 `bevy_egui`, or the build contains two copies of egui whose types do not mix.
-Version 0.12 uses egui 0.36, like `bevy_egui` 0.43. The chapter's crate,
+Version 0.12 uses egui 0.36, like `bevy_egui` 0.43; 0.13, released on 26 November
+2026, needs egui 0.37 and waits until `bevy_egui` moves. The chapter's crate,
 `code/crates/ch03-node-graphs/`, adds it with the one feature this chapter needs:
 
 ```toml

@@ -54,20 +54,31 @@ fn entry(
     }
 }
 
+/// What the menu bar offers and marks: the user's role, the open views,
+/// and the look with its quality.
+pub struct MenuState<'a> {
+    pub role: Role,
+    pub dock: &'a DockState<View>,
+    pub look: Look,
+    pub quality: Quality,
+}
+
 // ANCHOR: menu_bar
 /// The menu bar. A viewer gets no entries that change the line; an operator
 /// runs it and saves scenarios; an engineer also loads them and restarts.
-#[allow(clippy::too_many_arguments)]
 pub fn menu_bar(
     ui: &mut egui::Ui,
     l: &Localization,
     shortcuts: &Shortcuts,
-    role: Role,
-    dock: &DockState<View>,
-    look: Look,
-    quality: Quality,
+    state: MenuState,
     choices: &mut Vec<MenuChoice>,
 ) {
+    let MenuState {
+        role,
+        dock,
+        look,
+        quality,
+    } = state;
     let operator = role >= Role::Operator;
     let engineer = role >= Role::Engineer;
     egui::MenuBar::new().ui(ui, |ui| {

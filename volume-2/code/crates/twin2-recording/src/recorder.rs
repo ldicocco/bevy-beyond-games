@@ -201,7 +201,7 @@ fn write_entries(
     let mut chunk_from: Option<f64> = None;
     let mut end_s = 0.0_f64;
     let mut dropped = 0;
-    for message in queue.iter() {
+    for message in &queue {
         let entry = match message {
             ToThread::Entry(entry) => entry,
             ToThread::Finish { dropped: count } => {
@@ -250,7 +250,7 @@ pub fn start_recording(
         .map(|(signal, mounted, fed_by)| {
             let station = mounted
                 .and_then(|m| world.get::<Name>(m.0))
-                .map_or(String::new(), |name| name.to_string());
+                .map_or(String::new(), ToString::to_string);
             let (source, kind) = describe_source(world, fed_by.map(|f| f.0));
             (
                 tag_row(signal, &station),
@@ -263,7 +263,7 @@ pub fn start_recording(
     let links: Vec<LinkEvent> = links
         .iter(world)
         .map(|(status, name)| LinkEvent {
-            link: name.map_or(String::new(), |n| n.to_string()),
+            link: name.map_or(String::new(), ToString::to_string),
             from: Link(status.state),
             to: Link(status.state),
             attempt: status.attempt,
@@ -347,7 +347,7 @@ fn describe_source(world: &World, source: Option<Entity>) -> (String, &'static s
     };
     let name = world
         .get::<Name>(source)
-        .map_or_else(|| source.to_string(), |n| n.to_string());
+        .map_or_else(|| source.to_string(), ToString::to_string);
     let kind = source_kind(
         world.get::<SimulationSource>(source).is_some(),
         world.get::<ReplaySource>(source).is_some(),
@@ -399,7 +399,7 @@ fn record_samples(
             let source = fed_by.and_then(|f| sources.get(f.0).ok().map(|s| (f.0, s)));
             let (name, kind) = match source {
                 Some((entity, (name, sim, replay, link))) => (
-                    name.map_or_else(|| entity.to_string(), |n| n.to_string()),
+                    name.map_or_else(|| entity.to_string(), ToString::to_string),
                     source_kind(sim, replay, link),
                 ),
                 None => (String::new(), "other"),
@@ -471,7 +471,7 @@ fn record_links(
     };
     let link = names
         .get(changed.entity)
-        .map_or_else(|_| changed.entity.to_string(), |n| n.to_string());
+        .map_or_else(|_| changed.entity.to_string(), ToString::to_string);
     recorder.pending_links.push(LinkEvent {
         link,
         from: Link(changed.from),

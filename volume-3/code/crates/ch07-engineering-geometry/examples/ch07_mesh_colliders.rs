@@ -17,6 +17,7 @@ use std::time::Instant;
 
 use avian3d::prelude::*;
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use ch04_cameras::input::CameraInputPlugin;
 use ch07_engineering_geometry::collider::describe;
@@ -193,21 +194,31 @@ fn shaft(fixture: Entity, at: Vec3) -> impl Bundle {
     )
 }
 
+/// A V-block whose collider is built, on a rigid body.
+type BuiltFixture = (With<VBlockCollider>, With<RigidBody>);
+
+/// The asset stores the shafts' mesh and material go into.
+#[derive(SystemParam)]
+struct ShaftAssets<'w> {
+    meshes: ResMut<'w, Assets<Mesh>>,
+    materials: ResMut<'w, Assets<StandardMaterial>>,
+}
+
 /// Half a second after the fixtures have bodies, a shaft falls onto each;
 /// [R] drops them again.
 fn drop_shafts(
     mut commands: Commands,
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
-    fixtures: Query<
-        (Entity, &GlobalTransform),
-        (With<VBlockCollider>, With<RigidBody>),
-    >,
+    fixtures: Query<(Entity, &GlobalTransform), BuiltFixture>,
     shafts: Query<Entity, With<Shaft>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    assets: ShaftAssets,
     mut drop_at: Local<Option<f32>>,
 ) {
+    let ShaftAssets {
+        mut meshes,
+        mut materials,
+    } = assets;
     if fixtures.iter().count() < 3 {
         return;
     }
@@ -279,7 +290,7 @@ fn spawn_view(mut commands: Commands) {
     commands.spawn((
         Camera3d::default(),
         Transform::from_translation(eye).looking_at(Vec3::new(0.0, 0.06, 0.0), Vec3::Y),
-        PanOrbitCamera::default().with_initial_anchor_depth(eye.length() as f64),
+        PanOrbitCamera::default().with_initial_anchor_depth(f64::from(eye.length())),
     ));
     commands.spawn((
         DirectionalLight {

@@ -102,7 +102,7 @@ fn main() {
             hour.delivered,
             hour.mean_wait_s,
             100.0 * hour.moving,
-            wall_s / STEPS as f64 * 1e6
+            wall_s / f64::from(STEPS) * 1e6
         );
     }
 }

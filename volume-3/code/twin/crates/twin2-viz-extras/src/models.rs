@@ -12,6 +12,7 @@
 
 use avian3d::prelude::*;
 use bevy::camera::visibility::RenderLayers;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use twin2_core::prelude::*;
 
@@ -105,13 +106,12 @@ impl Plugin for StationModelsPlugin {
     }
 }
 
+/// A station without materials of its own yet.
+type WithoutMaterials = (With<Station>, Without<StationMaterials>);
+
 /// Every new station gets its own status and lamp materials.
-#[allow(clippy::type_complexity)]
 fn give_materials(
-    stations: Query<
-        (Entity, &StationStatus),
-        (With<Station>, Without<StationMaterials>),
-    >,
+    stations: Query<(Entity, &StationStatus), WithoutMaterials>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut commands: Commands,
 ) {
@@ -132,29 +132,48 @@ fn give_materials(
     }
 }
 
+/// Where a station's look comes from: the view configuration, the models
+/// and their colliders, the asset server that loads them, and the shared
+/// meshes and materials.
+#[derive(SystemParam)]
+struct LookSources<'w> {
+    view: Option<Res<'w, TwinView>>,
+    configs: Res<'w, Assets<TwinViewConfig>>,
+    models: Res<'w, Assets<CadModel>>,
+    colliders: Res<'w, Assets<PartCollider>>,
+    asset_server: Res<'w, AssetServer>,
+    assets: Res<'w, LookAssets>,
+}
+
+/// A station, its materials, how it is dressed and its children (among
+/// them its look).
+type StationToDress = (
+    Entity,
+    &'static Name,
+    &'static Placement,
+    &'static StationMaterials,
+    Option<&'static Dressed>,
+    Option<&'static Children>,
+);
+
 // ANCHOR: dress
 /// Puts the right look below every station: its model once the model and
 /// the view configuration are loaded, boxes until then, and again when the
 /// station's size or model changes.
-#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn dress_stations(
     mut commands: Commands,
-    view: Option<Res<TwinView>>,
-    configs: Res<Assets<TwinViewConfig>>,
-    models: Res<Assets<CadModel>>,
-    colliders: Res<Assets<PartCollider>>,
-    asset_server: Res<AssetServer>,
-    assets: Res<LookAssets>,
-    stations: Query<(
-        Entity,
-        &Name,
-        &Placement,
-        &StationMaterials,
-        Option<&Dressed>,
-        Option<&Children>,
-    )>,
+    sources: LookSources,
+    stations: Query<StationToDress>,
     looks: Query<(), With<StationLook>>,
 ) {
+    let LookSources {
+        view,
+        configs,
+        models,
+        colliders,
+        asset_server,
+        assets,
+    } = sources;
     let config = view.as_ref().and_then(|view| configs.get(&view.0));
     for (station, name, placement, materials, dressed, children) in &stations {
         let model = config

@@ -201,18 +201,18 @@ struct Highlight(Handle<StandardMaterial>);
 #[derive(Component)]
 struct Unselected(Handle<StandardMaterial>);
 
+/// A part's material, and the one it had before it was selected.
+type PartMaterial = (
+    Entity,
+    &'static mut MeshMaterial3d<StandardMaterial>,
+    Option<&'static Unselected>,
+);
+
 /// The selected part wears the highlight; the others their own material.
 fn highlight_selected(
     selected: Res<Selected>,
     highlight: Res<Highlight>,
-    mut parts: Query<
-        (
-            Entity,
-            &mut MeshMaterial3d<StandardMaterial>,
-            Option<&Unselected>,
-        ),
-        With<Part>,
-    >,
+    mut parts: Query<PartMaterial, With<Part>>,
     mut commands: Commands,
 ) {
     if !selected.is_changed() {

@@ -6,6 +6,7 @@
 
 use std::time::Duration;
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use ch02_workbench::cell::{
     Alarms, DeviceClock, Quantity, Reading, SAMPLE_S, Selected, Sensor, Sensors,
@@ -182,6 +183,25 @@ fn run_commands(
 }
 // ANCHOR_END: run_commands
 
+/// The cell as the commands read it: its alarms, its stations with their
+/// sensors and places, and the sensors' readings.
+#[derive(SystemParam)]
+struct CellView<'w, 's> {
+    alarms: Res<'w, Alarms>,
+    stations: Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static Station,
+            &'static StationState,
+            &'static Sensors,
+            Option<&'static Transform>,
+        ),
+    >,
+    sensors: Query<'w, 's, (&'static Sensor, &'static Reading)>,
+}
+
 /// Carries out the commands that act on the selection, the view and the
 /// alarms. The file and dialog commands belong to the user interface, which
 /// reads the same messages.
@@ -191,16 +211,13 @@ fn cell_commands(
     mut orbit: ResMut<Orbit>,
     mut acknowledged: ResMut<Acknowledged>,
     mut clipboard: ResMut<Clipboard>,
-    alarms: Res<Alarms>,
-    stations: Query<(
-        Entity,
-        &Station,
-        &StationState,
-        &Sensors,
-        Option<&Transform>,
-    )>,
-    sensors: Query<(&Sensor, &Reading)>,
+    cell: CellView,
 ) {
+    let CellView {
+        alarms,
+        stations,
+        sensors,
+    } = cell;
     for request in requests.read() {
         match request.command {
             CellCommand::Acknowledge => {

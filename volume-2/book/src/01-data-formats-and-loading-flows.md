@@ -726,8 +726,10 @@ checked configuration, with stations and conveyors as children of a line entity:
 {{#include ../../code/crates/ch01-data-formats/examples/ch01_loading_flow/line.rs:spawn_line}}
 ```
 
-A system in `Ready` follows the three files. When one of the plant's handles was
-modified, it checks the whole plant again, with the files as they are now:
+A system in `Ready` follows the three files through their asset events, which
+`PlantFileEvents` bundles into one `SystemParam`, as `PlantAssets` bundles their
+storages. When one of the plant's handles was modified, it checks the whole plant again,
+with the files as they are now:
 
 ```rust
 {{#include ../../code/crates/ch01-data-formats/examples/ch01_loading_flow/line.rs:recheck}}

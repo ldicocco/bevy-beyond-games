@@ -5,6 +5,7 @@ use std::sync::atomic::Ordering;
 
 use bevy::{
     core_pipeline::schedule::camera_driver,
+    ecs::system::SystemParam,
     prelude::*,
     render::{
         Render, RenderApp, RenderStartup, RenderSystems,
@@ -124,17 +125,27 @@ fn init_pipelines(
 #[derive(Resource)]
 struct SimulationBindGroups([BindGroup; 2]);
 
+/// Our pipelines and the cache that compiles them: both systems below need the pair.
+#[derive(SystemParam)]
+struct CachedPipelines<'w> {
+    pipelines: Res<'w, SimulationPipelines>,
+    pipeline_cache: Res<'w, PipelineCache>,
+}
+
 // ANCHOR: prepare_bind_groups
 fn prepare_bind_groups(
     mut commands: Commands,
-    pipelines: Res<SimulationPipelines>,
-    pipeline_cache: Res<PipelineCache>,
+    cached: CachedPipelines,
     gpu_images: Res<RenderAssets<GpuImage>>,
     images: Res<SimulationImages>,
     params: Res<SimulationParams>,
     render_device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
 ) {
+    let CachedPipelines {
+        pipelines,
+        pipeline_cache,
+    } = cached;
     let (Some(a), Some(b), Some(display)) = (
         gpu_images.get(&images.state_a),
         gpu_images.get(&images.state_b),
@@ -173,14 +184,17 @@ struct SimulationState {
 // ANCHOR: run_simulation
 fn run_simulation(
     mut render_context: RenderContext,
-    pipeline_cache: Res<PipelineCache>,
-    pipelines: Res<SimulationPipelines>,
+    cached: CachedPipelines,
     bind_groups: Option<Res<SimulationBindGroups>>,
     params: Res<SimulationParams>,
     control: Res<SimulationControl>,
     steps: Res<StepCounter>,
     mut state: ResMut<SimulationState>,
 ) {
+    let CachedPipelines {
+        pipelines,
+        pipeline_cache,
+    } = cached;
     let Some(bind_groups) = bind_groups else {
         return;
     };

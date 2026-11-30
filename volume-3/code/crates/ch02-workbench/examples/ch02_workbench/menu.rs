@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::settings::SaveSettingsDeferred;
 use bevy_egui::egui;
@@ -34,6 +35,16 @@ pub enum MenuAction {
 pub struct MenuActions(pub Vec<MenuAction>);
 // ANCHOR_END: menu_action
 
+/// What the menu actions send: dialogs to open, recent files chosen, the
+/// request to quit, and commands (saving the settings).
+#[derive(SystemParam)]
+pub struct MenuOutput<'w, 's> {
+    dialogs: MessageWriter<'w, OpenDialog>,
+    chosen: MessageWriter<'w, FileChosen>,
+    exit: MessageWriter<'w, AppExit>,
+    commands: Commands<'w, 's>,
+}
+
 pub fn apply_menu_actions(
     mut actions: ResMut<MenuActions>,
     mut layout: ResMut<Layout>,
@@ -41,11 +52,14 @@ pub fn apply_menu_actions(
     mut requested: ResMut<RequestedLanguage>,
     clock: Res<DeviceClock>,
     mut log: ResMut<ActivityLog>,
-    mut dialogs: MessageWriter<OpenDialog>,
-    mut chosen: MessageWriter<FileChosen>,
-    mut exit: MessageWriter<AppExit>,
-    mut commands: Commands,
+    output: MenuOutput,
 ) {
+    let MenuOutput {
+        mut dialogs,
+        mut chosen,
+        mut exit,
+        mut commands,
+    } = output;
     for action in actions.0.drain(..) {
         match action {
             MenuAction::Dialog(request) => {

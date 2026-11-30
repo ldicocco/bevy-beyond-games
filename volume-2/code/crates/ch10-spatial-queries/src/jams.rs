@@ -22,7 +22,7 @@ use bevy::prelude::*;
 use bevy_rand::prelude::ChaCha8Rng;
 use rand_distr::{Distribution, Exp};
 use twin2_physics::flow::{Belt, FlowLayer};
-use twin2_physics::sensing::{RayBarrier, ahead, ray_barrier, spot_is_free};
+use twin2_physics::sensing::{BoxPose, RayBarrier, ahead, ray_barrier, spot_is_free};
 use twin2_signals::prelude::*;
 use twin2_signals::seeds::stream_rng;
 
@@ -343,16 +343,12 @@ fn watch_parts(
             continue;
         }
         let sees = SpatialQueryFilter::from_excluded_entities([entity]);
-        let hit = ahead(
-            &spatial,
-            kind.size(),
-            position.0,
-            rotation.0,
-            Dir3::X,
-            0.01,
-            0.004,
-            &sees,
-        );
+        let body = BoxPose {
+            size: kind.size(),
+            center: position.0,
+            rotation: rotation.0,
+        };
+        let hit = ahead(&spatial, body, Dir3::X, 0.01, 0.004, &sees);
         // `AtRest` counts the time a rest has gone unexplained: behind
         // another part, it starts again with every look.
         let queued = hit.is_some_and(|hit| is_part.contains(hit.entity));
@@ -371,9 +367,9 @@ fn watch_parts(
         let what = if by == entity {
             "nothing ahead".to_string()
         } else {
-            names.get(by).map_or("?".into(), |n| n.to_string())
+            names.get(by).map_or("?".into(), ToString::to_string)
         };
-        let name = names.get(entity).map_or("?".into(), |n| n.to_string());
+        let name = names.get(entity).map_or("?".into(), ToString::to_string);
         commands.trigger(JamDetected {
             entity: *funnel,
             at_s: now,

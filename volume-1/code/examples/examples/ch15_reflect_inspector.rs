@@ -150,7 +150,7 @@ fn dump_entity(world: &World, entity: Entity, registry: &TypeRegistry) {
     let name = entity_ref.get::<Name>().map_or("?", |n| n.as_str());
     println!("{name} ({entity}):");
     // The archetype knows which components the entity has (as `ComponentId`s).
-    for component_id in entity_ref.archetype().components().iter() {
+    for component_id in entity_ref.archetype().components() {
         let Some(type_id) = world
             .components()
             .get_info(*component_id)

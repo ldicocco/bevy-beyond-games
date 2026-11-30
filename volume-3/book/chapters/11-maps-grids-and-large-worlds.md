@@ -62,7 +62,7 @@ at any coordinate is one subtraction away. The chapter's crate,
 /// The gap between `x` and the next larger `f32`: the finest step that a
 /// coordinate near `x` can take. Computed in `f64`, where the gap is exact.
 pub fn f32_spacing(x: f32) -> f64 {
-    x.next_up() as f64 - x as f64
+    f64::from(x.next_up()) - f64::from(x)
 }
 
 /// The same for `f64`.
@@ -75,7 +75,7 @@ pub fn f64_spacing(x: f64) -> f64 {
 pub fn f32_move(x: f64, step: f64) -> f64 {
     let from = x as f32;
     let to = (x + step) as f32;
-    to as f64 - from as f64
+    f64::from(to) - f64::from(from)
 }
 ```
 
@@ -123,7 +123,7 @@ fn vehicle() {
     println!("frame   true (m)   f32 world (m)   f32 local (m)");
     let (mut world_values, mut local_values) = (Vec::new(), Vec::new());
     for frame in 0..=120 {
-        let north = HALL.y + frame as f64 / 60.0;
+        let north = HALL.y + f64::from(frame) / 60.0;
         let map = DVec3::new(HALL.x, north, HALL.z);
         // Straight into a Transform, in Bevy's axes (north is -Z).
         let world = -(north as f32);
@@ -135,8 +135,8 @@ fn vehicle() {
             println!(
                 "{frame:>5} {:>10.4} {:>15.4} {:>15.4}",
                 north - HALL.y,
-                -(world as f64) - HALL.y,
-                -local as f64,
+                -f64::from(world) - HALL.y,
+                f64::from(-local),
             );
         }
     }
@@ -251,7 +251,7 @@ for (label, origin) in [
     println!(
         "{label:<20} {:>21.4}   {}",
         seen.length(),
-        length((seen - exact).length() as f64)
+        length(f64::from((seen - exact).length()))
     );
 }
 ```
@@ -320,7 +320,7 @@ pub struct GridPos {
 impl GridPos {
     /// From map coordinates in `f64`, as a survey or a CAD file gives them.
     pub fn from_map(map: DVec3) -> Self {
-        let edge = CELL_EDGE as f64;
+        let edge = f64::from(CELL_EDGE);
         let cell = (map / edge).floor();
         Self {
             cell: cell.as_i64vec3(),
@@ -649,13 +649,13 @@ on average and the colors mix. Its day is one function:
 ```rust
 /// One day: move, then recover and infect from the state after the move.
 pub fn step(&mut self) {
-    let (w, h) = (self.params.width as i64, self.params.height as i64);
+    let (w, h) = (i64::from(self.params.width), i64::from(self.params.height));
     for agent in &mut self.agents {
         // A random cell of the 3 x 3 neighborhood; the grid wraps around.
         let dx = self.rng.random_range(-1..=1i64);
         let dy = self.rng.random_range(-1..=1i64);
-        agent.x = (agent.x as i64 + dx).rem_euclid(w) as u32;
-        agent.y = (agent.y as i64 + dy).rem_euclid(h) as u32;
+        agent.x = (i64::from(agent.x) + dx).rem_euclid(w) as u32;
+        agent.y = (i64::from(agent.y) + dy).rem_euclid(h) as u32;
     }
     // The infectious agents per cell at the start of the day.
     let mut infectious = vec![0u32; self.counts.len()];
@@ -739,13 +739,16 @@ for recovered:
 /// A cell's color: the mix of its agents' compartments, susceptible in pale
 /// blue, infected in red, recovered in dark green; an empty cell is dark.
 pub fn cell_color(counts: &CellCounts) -> Color {
-    let n = counts.total() as f32;
+    let n = f32::from(counts.total());
     if n == 0.0 {
         return Color::srgb(0.10, 0.11, 0.13);
     }
-    let s = LinearRgba::from(Color::srgb(0.62, 0.72, 0.85)) * counts.susceptible as f32;
-    let i = LinearRgba::from(Color::srgb(0.90, 0.16, 0.12)) * counts.infected as f32;
-    let r = LinearRgba::from(Color::srgb(0.16, 0.42, 0.25)) * counts.recovered as f32;
+    let s =
+        LinearRgba::from(Color::srgb(0.62, 0.72, 0.85)) * f32::from(counts.susceptible);
+    let i =
+        LinearRgba::from(Color::srgb(0.90, 0.16, 0.12)) * f32::from(counts.infected);
+    let r =
+        LinearRgba::from(Color::srgb(0.16, 0.42, 0.25)) * f32::from(counts.recovered);
     Color::from((s + i + r) * (1.0 / n))
 }
 ```

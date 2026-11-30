@@ -181,14 +181,14 @@ pub fn state_color(state: StationState) -> Color {
     }
 }
 
+/// A station whose state changed, or whose material just arrived.
+type NeedsColor = Or<(
+    Changed<StationState>,
+    Added<MeshMaterial3d<StandardMaterial>>,
+)>;
+
 fn color_stations(
-    stations: Query<
-        (&StationState, &MeshMaterial3d<StandardMaterial>),
-        Or<(
-            Changed<StationState>,
-            Added<MeshMaterial3d<StandardMaterial>>,
-        )>,
-    >,
+    stations: Query<(&StationState, &MeshMaterial3d<StandardMaterial>), NeedsColor>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     for (state, material) in &stations {

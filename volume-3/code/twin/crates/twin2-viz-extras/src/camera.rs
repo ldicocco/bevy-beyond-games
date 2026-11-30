@@ -11,6 +11,7 @@
 
 use bevy::camera_controller::pan_orbit_camera::SyncCameraPosition;
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::input::InputSystems;
 use bevy::input::gestures::PinchGesture;
 use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
@@ -93,7 +94,7 @@ fn spawn_camera(mut commands: Commands) {
         Camera3d::default(),
         Transform::from_translation(eye).looking_at(target, Vec3::Y),
         PanOrbitCamera::default()
-            .with_initial_anchor_depth(eye.distance(target) as f64),
+            .with_initial_anchor_depth(f64::from(eye.distance(target))),
         PitchLimits {
             min: 0.03,
             max: 1.55,
@@ -113,18 +114,24 @@ struct DriveState {
     zooming: bool,
 }
 
+/// Chapter 4's input for the cameras: the fingers, the mouse buttons, the
+/// wheel, trackpad pinches and the window the cursor is in, with the gate.
+#[derive(SystemParam)]
+struct CameraInput<'w, 's> {
+    touches: Res<'w, Touches>,
+    buttons: Res<'w, ButtonInput<MouseButton>>,
+    wheel: MessageReader<'w, 's, MouseWheel>,
+    pinches: MessageReader<'w, 's, PinchGesture>,
+    window: Single<'w, 's, &'static Window, With<PrimaryWindow>>,
+    gate: Res<'w, PointerGate>,
+}
+
 // ANCHOR: drive
 /// Chapter 4's `drive_cameras` for the one camera of the twin's view: the
 /// frame's contacts become gestures, gestures start, feed and end the
 /// controller's motions, and the wheel and trackpad pinches zoom.
-#[allow(clippy::too_many_arguments)]
 fn drive_camera(
-    touches: Res<Touches>,
-    buttons: Res<ButtonInput<MouseButton>>,
-    mut wheel: MessageReader<MouseWheel>,
-    mut pinches: MessageReader<PinchGesture>,
-    window: Single<&Window, With<PrimaryWindow>>,
-    gate: Res<PointerGate>,
+    input: CameraInput,
     camera: Single<
         (&Camera, &GlobalTransform, &Projection, &mut PanOrbitCamera),
         With<TwinSceneCamera>,
@@ -132,6 +139,14 @@ fn drive_camera(
     mut ray_cast: MeshRayCast,
     mut state: Local<DriveState>,
 ) {
+    let CameraInput {
+        touches,
+        buttons,
+        mut wheel,
+        mut pinches,
+        window,
+        gate,
+    } = input;
     let (camera, transform, projection, mut controller) = camera.into_inner();
     // 1. This frame's contacts: every finger, or else the mouse while a
     //    button is held. The secondary buttons pan.
@@ -341,7 +356,7 @@ fn set_views(
     *transform = Transform::from_translation(focus + rotation * Vec3::Z * radius)
         .looking_at(focus, Vec3::Y);
     controller.current_motion = motion::CurrentMotion::Stationary;
-    controller.last_anchor_depth = -radius as f64;
+    controller.last_anchor_depth = f64::from(-radius);
 }
 // ANCHOR_END: views
 

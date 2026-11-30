@@ -315,7 +315,7 @@ fn run_serial(config: SimConfig, controls: Arc<Controls>) {
             link = None; // the port disappears with its cable
             *controls.port.lock().unwrap() = None;
         }
-        let received = link.as_mut().map(PtyLink::receive).unwrap_or_default();
+        let received = link.as_mut().map_or_default(PtyLink::receive);
         core.scan(&controls, received, &mut out);
         for message in out.drain(..) {
             if let Some(link) = link.as_mut() {

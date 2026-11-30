@@ -236,7 +236,7 @@ fn spawn_as_instances(app: &mut App, snapshot: DynamicWorld) {
     let handle = world.resource_mut::<Assets<DynamicWorld>>().add(snapshot);
     world.add_observer(
         |ready: On<WorldInstanceReady>, children: Query<&Children>| {
-            let count = children.get(ready.entity).map_or(0, |c| c.len());
+            let count = children.get(ready.entity).map_or(0, Children::len);
             println!("instance ready under {}: {count} root entity", ready.entity);
         },
     );

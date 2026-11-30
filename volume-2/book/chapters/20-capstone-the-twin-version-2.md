@@ -5,8 +5,9 @@
 > written before the volume's cutoff for crates in mid-January 2027, so that Volume 3
 > can build on the twin now: the `twin2-*` crates as it describes them are the twin's
 > release 0.1.0, tagged `volume-2-twin-0.1.0` in the book's repository. One section of
-> an earlier chapter still waits for a crate, Chapter 18's Copper; it adds no piece to
-> the twin, and neither did Chapter 12's mobile robots, written on 27 October. Whenever
+> an earlier chapter runs on unreleased code, Chapter 18's Copper (written on 29
+> November on Copper's default branch); it adds no piece to the twin, and neither did
+> Chapter 12's mobile robots, written on 27 October. Whenever
 > a chapter of this volume changes, this one is checked with it, and the twin's final
 > release follows the cutoff. Since 18 November, the workspace's twin reads its rule
 > files in Rune instead of Rhai, after `bevy_mod_scripting` 0.24 (Chapter 4); the

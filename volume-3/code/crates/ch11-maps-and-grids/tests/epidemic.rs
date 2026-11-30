@@ -28,11 +28,11 @@ fn every_agent_is_counted_once() {
         let mut cells = 0u32;
         for y in 0..100 {
             for x in 0..100 {
-                cells += model.counts(x, y).total() as u32;
+                cells += u32::from(model.counts(x, y).total());
             }
         }
         assert_eq!(cells, agents);
-        assert_eq!(model.totals().total() as u32, agents);
+        assert_eq!(u32::from(model.totals().total()), agents);
     }
 }
 

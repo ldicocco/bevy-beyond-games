@@ -15,6 +15,7 @@
 use std::f32::consts::TAU;
 
 use bevy::camera::primitives::Aabb;
+use bevy::ecs::system::SystemParam;
 use bevy::math::Affine3A;
 use bevy::picking::hover::Hovered;
 use bevy::picking::pointer::PointerButton;
@@ -144,21 +145,18 @@ fn make_machine(add: On<Add<Station>>, mut commands: Commands) {
     commands.entity(add.entity).insert(Machine);
 }
 
+/// What a machine's highlight is derived from, and the highlight.
+type HighlightSources = (
+    &'static Hovered,
+    Has<Selected>,
+    Option<&'static StationAlarm>,
+    &'static mut Highlight,
+);
+
 // ANCHOR: derive
 /// Every machine's highlight, every frame, written only when it differs: a
 /// `Changed` filter would miss a removed `Selected` or alarm.
-#[allow(clippy::type_complexity)]
-fn derive_highlights(
-    mut machines: Query<
-        (
-            &Hovered,
-            Has<Selected>,
-            Option<&StationAlarm>,
-            &mut Highlight,
-        ),
-        With<Machine>,
-    >,
-) {
+fn derive_highlights(mut machines: Query<HighlightSources, With<Machine>>) {
     for (hovered, selected, alarm, mut highlight) in &mut machines {
         highlight.set_if_neq(Highlight::of(hovered.get(), selected, alarm));
     }
@@ -527,25 +525,55 @@ pub struct SelectionBox {
     pub end: Vec2,
 }
 
+/// The input that drags the rectangle: the mouse buttons, the keys, the
+/// gate and the window the cursor is in.
+#[derive(SystemParam)]
+struct DragInput<'w, 's> {
+    buttons: Res<'w, ButtonInput<MouseButton>>,
+    keys: Res<'w, ButtonInput<KeyCode>>,
+    gate: Res<'w, PointerGate>,
+    window: Single<'w, 's, &'static Window, With<PrimaryWindow>>,
+}
+
+/// What finds each machine's footprint on the screen (Chapter 10): the
+/// camera, the machines, and the hierarchy and boxes of their parts.
+#[derive(SystemParam)]
+struct Footprints<'w, 's> {
+    camera: Single<'w, 's, (&'static Camera, &'static GlobalTransform), With<Camera3d>>,
+    machines: Query<
+        'w,
+        's,
+        (Entity, &'static GlobalTransform, &'static Station),
+        With<Machine>,
+    >,
+    children: Query<'w, 's, &'static Children>,
+    parts: Query<'w, 's, (&'static GlobalTransform, &'static Aabb)>,
+}
+
 // ANCHOR: drag_box
 /// Shift and the primary button drag a rectangle; on release, every machine
 /// whose box lies inside it (dragged left to right) or that it touches
 /// (right to left) is selected (Chapter 10).
-#[allow(clippy::too_many_arguments)]
 fn drag_box(
-    buttons: Res<ButtonInput<MouseButton>>,
-    keys: Res<ButtonInput<KeyCode>>,
-    gate: Res<PointerGate>,
-    window: Single<&Window, With<PrimaryWindow>>,
-    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
-    machines: Query<(Entity, &GlobalTransform, &Station), With<Machine>>,
+    input: DragInput,
+    footprints: Footprints,
     marked: Query<Entity, With<Selected>>,
-    children: Query<&Children>,
-    parts: Query<(&GlobalTransform, &Aabb)>,
     mut drag: ResMut<SelectionBox>,
     mut primary: ResMut<SelectedStation>,
     mut commands: Commands,
 ) {
+    let DragInput {
+        buttons,
+        keys,
+        gate,
+        window,
+    } = input;
+    let Footprints {
+        camera,
+        machines,
+        children,
+        parts,
+    } = footprints;
     let cursor = window.cursor_position();
     // The gate may be open for another view of the workbench (the
     // schematic's tab): a box starts only over the 3D view.

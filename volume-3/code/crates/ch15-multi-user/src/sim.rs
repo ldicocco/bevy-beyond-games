@@ -53,7 +53,6 @@ fn advance_clock(time: Res<Time>, line: Single<(&RunState, &mut SimClock)>) {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn run_stations(
     mut commands: Commands,
     mut rng: ResMut<LineRng>,
@@ -147,7 +146,7 @@ fn run_stations(
                 let scatter = rng.0.random_range(0.9..1.2);
                 slot.part = Some(part);
                 *status = StationStatus::Working {
-                    until_s: now + (station.cycle_s * scatter) as f64,
+                    until_s: now + f64::from(station.cycle_s * scatter),
                 };
             }
         }

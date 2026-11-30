@@ -22,6 +22,7 @@
 
 use avian3d::prelude::*;
 use bevy::color::palettes::tailwind;
+use bevy::ecs::system::SystemParam;
 use bevy::light::light_consts::lux;
 use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
@@ -228,8 +229,17 @@ fn spawn_panel(mut commands: Commands) {
     ));
 }
 
+/// The funnel's side of the panel: the light barrier and its reading, the
+/// alarms, and the feeder.
+#[derive(SystemParam)]
+struct JamState<'w, 's> {
+    eye: Res<'w, EyeLogic>,
+    readings: Query<'w, 's, &'static Reading>,
+    alarms: Res<'w, Alarms>,
+    feeder: Res<'w, JamFeeder>,
+}
+
 // ANCHOR: show_panel
-#[allow(clippy::too_many_arguments)]
 fn show_panel(
     mut text: Single<&mut Text, With<Panel>>,
     physics: Res<Time<Physics>>,
@@ -243,11 +253,14 @@ fn show_panel(
     )>,
     collisions: Collisions,
     names: Query<&Name>,
-    eye: Res<EyeLogic>,
-    readings: Query<&Reading>,
-    alarms: Res<Alarms>,
-    feeder: Res<JamFeeder>,
+    jam: JamState,
 ) {
+    let JamState {
+        eye,
+        readings,
+        alarms,
+        feeder,
+    } = jam;
     let now = physics.elapsed_secs_f64();
     let mut panel = String::new();
     if let Ok(reading) = readings.get(eye.signal) {
@@ -270,13 +283,13 @@ fn show_panel(
             if let Some(stuck) = stuck {
                 let by = names
                     .get(stuck.by)
-                    .map_or("nothing".into(), |n| n.to_string());
+                    .map_or("nothing".into(), ToString::to_string);
                 panel += &format!("  stuck, held by {by}\n");
             }
             // Avian's contact graph: every collider this part touches now.
             let mut touching: Vec<String> = collisions
                 .entities_colliding_with(entity)
-                .map(|other| names.get(other).map_or("?".into(), |n| n.to_string()))
+                .map(|other| names.get(other).map_or("?".into(), ToString::to_string))
                 .collect();
             touching.sort();
             touching.dedup();

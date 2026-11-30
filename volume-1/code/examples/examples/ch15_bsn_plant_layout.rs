@@ -10,7 +10,7 @@
 //! Run with: `cargo run --example ch15_bsn_plant_layout`
 
 use bevy::{
-    ecs::template::EntityTemplate,
+    ecs::{system::SystemParam, template::EntityTemplate},
     prelude::*,
     scene::{Ready, ScenePlugin},
 };
@@ -159,7 +159,7 @@ fn plant() -> impl SceneList {
         #LineA
         Line
         on(|ready: On<Ready>, children: Query<&Children>| {
-            let n = children.get(ready.entity).map_or(0, |c| c.len());
+            let n = children.get(ready.entity).map_or(0, Children::len);
             println!("Ready<LineA>: {n} children are in place");
         })
         Children [
@@ -199,7 +199,7 @@ fn main() {
         .init_resource::<NextAssetTag>()
         // A global observer for comparison: `Add` runs top-down, before children exist.
         .add_observer(|add: On<Add<Line>>, children: Query<&Children>| {
-            let n = children.get(add.entity).map_or(0, |c| c.len());
+            let n = children.get(add.entity).map_or(0, Children::len);
             println!("Add<Line>: {n} children so far");
         })
         // `.spawn()` turns a function returning a scene (list) into a system.
@@ -209,17 +209,32 @@ fn main() {
 }
 // ANCHOR_END: main
 
+/// Named entities without a parent: the roots of the printed layout.
+type LayoutRoot = (Without<ChildOf>, Without<MountedOn>, With<Name>);
+
+/// What printing the layout needs: its roots, a query over every component the
+/// printout shows, and the work instructions.
+#[derive(SystemParam)]
+struct LayoutTree<'w, 's> {
+    roots: Query<'w, 's, Entity, LayoutRoot>,
+    world_dump: Query<'w, 's, EntityDump>,
+    instructions: Res<'w, Assets<WorkInstruction>>,
+}
+
 // ANCHOR: script
 fn script(
     mut frame: Local<u32>,
     mut commands: Commands,
     lines: Query<Entity, With<Line>>,
     stations: Query<(Entity, &Name), With<Station>>,
-    world_dump: Query<EntityDump>,
-    roots: Query<Entity, (Without<ChildOf>, Without<MountedOn>, With<Name>)>,
-    instructions: Res<Assets<WorkInstruction>>,
+    tree: LayoutTree,
     mut exit: MessageWriter<AppExit>,
 ) {
+    let LayoutTree {
+        roots,
+        world_dump,
+        instructions,
+    } = tree;
     *frame += 1;
     match *frame {
         1 => {
@@ -327,10 +342,10 @@ fn print_tree(
         line += &format!(" Sensor (alarm above {} C)", s.alarm_above_c);
     }
     println!("{line}");
-    for sensor in sensors.into_iter().flat_map(|s| s.iter()) {
+    for sensor in sensors.into_iter().flat_map(Sensors::iter) {
         print_tree(sensor, depth + 2, dump, instructions);
     }
-    for child in children.into_iter().flat_map(|c| c.iter()) {
+    for child in children.into_iter().flat_map(Children::iter) {
         print_tree(child, depth + 1, dump, instructions);
     }
 }

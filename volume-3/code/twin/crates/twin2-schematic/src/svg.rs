@@ -241,15 +241,12 @@ impl Builder<'_> {
                     let opacity = opacity * g.opacity().get();
                     match g.id().strip_prefix("part-") {
                         Some(name) if layer.name.is_none() => {
-                            let pivot = g
-                                .abs_bounding_box()
-                                .map(|r| {
-                                    Vec2::new(
-                                        r.x() + r.width() / 2.0,
-                                        r.y() + r.height() / 2.0,
-                                    )
-                                })
-                                .unwrap_or(layer.pivot);
+                            let pivot = g.abs_bounding_box().map_or(layer.pivot, |r| {
+                                Vec2::new(
+                                    r.x() + r.width() / 2.0,
+                                    r.y() + r.height() / 2.0,
+                                )
+                            });
                             let mut part = Layer::new(Some(name.to_string()), pivot);
                             self.walk(g, opacity, &mut part, parts);
                             parts.push(part);
@@ -572,15 +569,18 @@ pub struct SymbolMesh {
     pub material: Handle<ColorMaterial>,
 }
 
-#[allow(clippy::type_complexity)]
+/// A symbol, its meshes once they are spawned, and the render layers and
+/// pickability its meshes copy.
+type SymbolEntity = (
+    Entity,
+    &'static Symbol,
+    Option<&'static SymbolSpawned>,
+    Option<&'static RenderLayers>,
+    Option<&'static Pickable>,
+);
+
 fn spawn_symbols(
-    symbols: Query<(
-        Entity,
-        &Symbol,
-        Option<&SymbolSpawned>,
-        Option<&RenderLayers>,
-        Option<&Pickable>,
-    )>,
+    symbols: Query<SymbolEntity>,
     mut events: MessageReader<AssetEvent<VectorSymbol>>,
     assets: Res<Assets<VectorSymbol>>,
     mut materials: ResMut<Assets<ColorMaterial>>,

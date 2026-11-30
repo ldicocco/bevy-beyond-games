@@ -388,8 +388,7 @@ fn alarms(ui: &mut egui::Ui, world: &mut World) {
     let log = logs
         .iter(world)
         .next()
-        .map(|log| log.recent.clone())
-        .unwrap_or_default();
+        .map_or_default(|log| log.recent.clone());
     let l = world.resource::<Localization>();
     let mut issue = None;
     if active.is_empty() {
@@ -455,8 +454,7 @@ fn signals(ui: &mut egui::Ui, world: &mut World) {
     let selected = world.resource::<SelectedStation>().0;
     let mounted: Vec<Entity> = selected
         .and_then(|s| world.get::<MountedSignals>(s))
-        .map(|m| m.iter().collect())
-        .unwrap_or_default();
+        .map_or_default(|m| m.iter().collect());
     let mut rows: Vec<(String, String, Quality)> = mounted
         .iter()
         .filter_map(|e| {
@@ -464,7 +462,7 @@ fn signals(ui: &mut egui::Ui, world: &mut World) {
             let reading = world.get::<Reading>(*e)?;
             let value = match reading.value {
                 Value::Bool(b) => b.to_string(),
-                ref other => format!("{:.2} {}", other.to_f64(), signal.unit),
+                Value::Number(x) => format!("{x:.2} {}", signal.unit),
             };
             Some((signal.tag.clone(), value, reading.quality))
         })

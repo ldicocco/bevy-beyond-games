@@ -1000,14 +1000,17 @@ step per dispatch.
 ```rust
 fn prepare_bind_groups(
     mut commands: Commands,
-    pipelines: Res<SimulationPipelines>,
-    pipeline_cache: Res<PipelineCache>,
+    cached: CachedPipelines,
     gpu_images: Res<RenderAssets<GpuImage>>,
     images: Res<SimulationImages>,
     params: Res<SimulationParams>,
     render_device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
 ) {
+    let CachedPipelines {
+        pipelines,
+        pipeline_cache,
+    } = cached;
     let (Some(a), Some(b), Some(display)) = (
         gpu_images.get(&images.state_a),
         gpu_images.get(&images.state_b),
@@ -1042,21 +1045,25 @@ assets) for the three handles, writes the extracted parameters into a fresh
 `UniformBuffer`, and creates the two bind groups with
 `BindGroupEntries::sequential`. Creating two bind groups and a small buffer every
 frame is cheap; a production version could keep them and rebuild only when the
-parameters change.
+parameters change. `CachedPipelines` is a custom `SystemParam` that pairs our
+`SimulationPipelines` with the `PipelineCache`; the dispatching system takes it too.
 
 ### Dispatching
 
 ```rust
 fn run_simulation(
     mut render_context: RenderContext,
-    pipeline_cache: Res<PipelineCache>,
-    pipelines: Res<SimulationPipelines>,
+    cached: CachedPipelines,
     bind_groups: Option<Res<SimulationBindGroups>>,
     params: Res<SimulationParams>,
     control: Res<SimulationControl>,
     steps: Res<StepCounter>,
     mut state: ResMut<SimulationState>,
 ) {
+    let CachedPipelines {
+        pipelines,
+        pipeline_cache,
+    } = cached;
     let Some(bind_groups) = bind_groups else {
         return;
     };

@@ -271,7 +271,7 @@ fn dump_entity(world: &World, entity: Entity, registry: &TypeRegistry) {
     let name = entity_ref.get::<Name>().map_or("?", |n| n.as_str());
     println!("{name} ({entity}):");
     // The archetype knows which components the entity has (as `ComponentId`s).
-    for component_id in entity_ref.archetype().components().iter() {
+    for component_id in entity_ref.archetype().components() {
         let Some(type_id) = world
             .components()
             .get_info(*component_id)
@@ -917,7 +917,7 @@ fn spawn_as_instances(app: &mut App, snapshot: DynamicWorld) {
     let handle = world.resource_mut::<Assets<DynamicWorld>>().add(snapshot);
     world.add_observer(
         |ready: On<WorldInstanceReady>, children: Query<&Children>| {
-            let count = children.get(ready.entity).map_or(0, |c| c.len());
+            let count = children.get(ready.entity).map_or(0, Children::len);
             println!("instance ready under {}: {count} root entity", ready.entity);
         },
     );
@@ -1022,7 +1022,7 @@ fn main() {
         .init_resource::<NextAssetTag>()
         // A global observer for comparison: `Add` runs top-down, before children exist.
         .add_observer(|add: On<Add<Line>>, children: Query<&Children>| {
-            let n = children.get(add.entity).map_or(0, |c| c.len());
+            let n = children.get(add.entity).map_or(0, Children::len);
             println!("Add<Line>: {n} children so far");
         })
         // `.spawn()` turns a function returning a scene (list) into a system.
@@ -1097,7 +1097,7 @@ fn plant() -> impl SceneList {
         #LineA
         Line
         on(|ready: On<Ready>, children: Query<&Children>| {
-            let n = children.get(ready.entity).map_or(0, |c| c.len());
+            let n = children.get(ready.entity).map_or(0, Children::len);
             println!("Ready<LineA>: {n} children are in place");
         })
         Children [
@@ -1348,7 +1348,9 @@ internal parts or validating a layout.
 
 The main system of the example prints the spawned hierarchy, triggers an alarm on the
 oven, and spawns two more stations at run time: one through a scene, one through a
-plain bundle, for comparison.
+plain bundle, for comparison. Its `LayoutTree` parameter is a struct that derives
+`SystemParam`: it bundles the two queries and the asset collection that printing the
+tree needs, so the signature stays short.
 
 ```rust
 fn script(
@@ -1356,11 +1358,14 @@ fn script(
     mut commands: Commands,
     lines: Query<Entity, With<Line>>,
     stations: Query<(Entity, &Name), With<Station>>,
-    world_dump: Query<EntityDump>,
-    roots: Query<Entity, (Without<ChildOf>, Without<MountedOn>, With<Name>)>,
-    instructions: Res<Assets<WorkInstruction>>,
+    tree: LayoutTree,
     mut exit: MessageWriter<AppExit>,
 ) {
+    let LayoutTree {
+        roots,
+        world_dump,
+        instructions,
+    } = tree;
     *frame += 1;
     match *frame {
         1 => {

@@ -326,7 +326,7 @@ fn take_off_parts(
         let past_edge = position.x - chute_bottom().x;
         if part.left_chute_s.is_none() && past_edge > 0.0 {
             // The step overshot the edge: back up by the distance past it.
-            let crossed_s = now - (past_edge / linear.x) as f64;
+            let crossed_s = now - f64::from(past_edge / linear.x);
             part.left_chute_s = Some(crossed_s);
             stats.left_chute += 1;
             stats.chute_time_sum_s += crossed_s - part.released_s;
@@ -341,7 +341,7 @@ fn take_off_parts(
             let rested_since = now - part.resting_s;
             stats.taken_off += 1;
             stats.transit_sum_s += rested_since - part.released_s;
-            stats.rest_x_sum += position.x as f64;
+            stats.rest_x_sum += f64::from(position.x);
             commands.entity(entity).despawn();
         }
     }
@@ -372,7 +372,7 @@ fn measure_contacts(collisions: Collisions, mut stats: ResMut<ChuteStats>) {
         .map(|point| point.penetration)
         .fold(0.0_f32, f32::max);
     stats.max_penetration = stats.max_penetration.max(deepest);
-    stats.penetration_sum += deepest as f64;
+    stats.penetration_sum += f64::from(deepest);
     stats.steps += 1;
 }
 // ANCHOR_END: measure_contacts

@@ -256,7 +256,9 @@ The viewer shows an overlay while a file hovers and turns a drop into a load req
 
 `LoadCsv` is a message of the viewer's own. Startup, drops and the clipboard all go
 through it, so there is one place that loads, reports errors and updates the window
-title, the notification and the "last file" setting:
+title, the notification and the "last file" setting. Its `Notifier` parameter, a custom
+`SystemParam` defined in `main.rs`, holds the `Toast` resource and the clock that
+stamps it; the keyboard handler below takes it too:
 
 ```rust
 {{#include ../../code/examples/examples/ch26_csv_viewer/data.rs:load}}

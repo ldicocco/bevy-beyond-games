@@ -81,9 +81,11 @@ them. Chapter numbers are per volume: "Volume 2, Chapter 6", or in tables "Vol. 
 - **Readiness on 22 October:** Avian 0.8, its release for Bevy 0.20, came out on 20
   October. Volume 2's physics chapters, its Chapter 19 and Volume 3's Chapters 6 and 7,
   written on the merge commit of its port, build the release since that day, rerun
-  against it (Section 7.3, Appendix C). Volume 2 waits for Copper, for Chapter 18's
+  against it (Section 7.3, Appendix C). Volume 2 waited for Copper, for Chapter 18's
   Copper section only: Chapter 18 was written on 23 October up to that section, with
-  Zenoh and ROS 2 (Appendix C). Chapter 12, written on 22 October with track-guided
+  Zenoh and ROS 2, and the section on 29 November on Copper's default branch, which
+  moved to Bevy 0.20 on 25 November; it moves to a release if one comes before the
+  cutoff and stays on its commit otherwise (decision 45; Appendix C). Chapter 12, written on 22 October with track-guided
   vehicles and the twin's tote carriers, waited for a navigation crate for its
   free-navigation section; `bevy_landmass` 0.13.0 and the Recast crates came on 26 and
   27 October, and the section was written on 27 October (Appendix C). Its other
@@ -196,7 +198,8 @@ before its cutoff, and 40 the same day, a preview chapter on real-time ray traci
 Volume 3's Chapter 14, which renumbered the two chapters after it; 41 on 27 October,
 the Raspberry Pi examples on a Pi 4 with trixie; 42 on 12 November, Volume 3 without
 Vello, which revises 3; 43 the same day, Rust 1.99.1 as the minimum; 44 on 18
-November, `bevy_mod_scripting` 0.24 with Lua and Rune. The remaining questions are in
+November, `bevy_mod_scripting` 0.24 with Lua and Rune; 45 on 29 November, Volume 2,
+Chapter 18's Copper section kept on its commit at the cutoff. The remaining questions are in
 Section 13. Chapter numbers below are the current ones, per volume.
 
 | # | Decision |
@@ -243,6 +246,7 @@ Section 13. Chapter numbers below are the current ones, per volume.
 | 42 | **Volume 3 is written as if Vello will not be available before publishing** (12 November, the author's direction: `bevy_vello` had no sign of work toward Bevy 0.20, its last push on 21 August). Volume 3, Chapter 9 becomes *Symbols and Annotations*: SVG symbols through an asset loader of its own over `usvg` and lyon's tessellator (as Chapter 7 wrote its own STL and OBJ loaders), labels as glyph outlines or as `Text2d` rasterized again per zoom level, dimension lines, leaders and keys, and `resvg` for what a mesh cannot show; it describes `bevy_vello` from its last release (0.14.0, Bevy 0.19). The twin's schematic (`twin2-schematic`) draws its symbols the same way. **If a release of `bevy_vello` for Bevy 0.20, or another Vello integration for it, comes before publishing, Chapter 9, the schematic's symbols and annotations, and decision 3 are reconsidered**; the readiness checks keep watching `linebender/bevy_vello` (Appendix B). `bevy_svg` stays out (Section 5.4). |
 | 43 | **Rust 1.99.1 is the minimum** for the code of all three volumes (12 November, the author's request): every desktop workspace declares `rust-version = "1.99.1"` (1.97.1 before, Bevy 0.20.1's own minimum), and what that unlocks is taken: `rerun` 0.43 in Volume 2, Chapter 17, and `str::strip_circumfix` (1.98) in three parsers. The ESP32 firmware keeps an older minimum (1.95), as the author confirmed the same day: Espressif's toolchains from 1.99.0.0 on, 1.100.0.0 included, cannot link `esp-hal` 1.2 firmware, so the firmware stays on 1.98.1.0, and Cargo refuses a `rust-version` newer than the compiler; `twin2-messages`, which the firmware builds by path, declares 1.95 too. |
 | 44 | **`bevy_mod_scripting` 0.24, with Lua and Rune** (18 November, the author's decision): 0.24.0 (12 November) removed the Rhai backend and added Rune. Volume 2, Chapter 4 compares Lua with Rune instead of Rhai, and the twin's rule files (`twin2-control`, `twin2-app`'s plants) are Rune files (`.rn`); the host keeps the narrow door (Rune's default modules have no clock, files or random numbers; its builtins cannot be removed, but without `BMSPlugin`'s core functions the `bms` namespace has no `world`) and sets Rune's instruction budget around each call. The release 0.1.0 (`volume-2-twin-0.1.0`), which Volume 3 and `decisions-in-the-loop` build, keeps 0.23 and Rhai. |
+| 45 | **Volume 2, Chapter 18's Copper section stays on its commit** (29 November, the author's decision): if no Copper release has the Bevy 0.20 port by Volume 2's cutoff in mid-January 2027, the section is published on Copper's default branch at the commit it was written on (`838db1d2`), not dropped. It is the second exception to Section 10's "only released crates", after Volume 3, Chapter 14, and a milder one: the book's code depends on nothing of Copper's, and only the section's commands check out the commit in Copper's repository. A release with the port before publishing still moves the section to it. |
 
 Decision 7 was refined the same day: its first wording refactored Volume 1's own twin
 crates, which would have changed the 40 code regions Volume 1's Chapter 27 includes.
@@ -281,7 +285,8 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
 - `bevy_svg` drops out: `bevy_vello` renders SVG files itself (through `vello_svg`).
   `bevy_svg`, which tessellates SVG with lyon, stays the fallback if `bevy_vello`
   misses 0.20, but it is itself still on 0.19 with no 0.20 work, so it is not a safe
-  one (Section 10).
+  one (Section 10). (It was released for 0.20 on 29 November, 0.20.0; decision 42 keeps
+  it out.)
 - In the schematic view of Volume 3's capstone, lyon draws the line elements as pickable entities
   and Vello draws standard symbols (SVG) and the annotation layer (Section 9.5).
 - Neither crate has any 0.20 work yet, so the vector chapters carry two risks instead
@@ -595,7 +600,7 @@ means no 0.20 work was found in the repository.
 |---|---|---|---|
 | Reflection inspector | `bevy-inspector-egui` | Ch. 15, 23 | 0.20 (0.38.0, 17 Oct, on `bevy_egui` 0.43) |
 | Tool layout | `egui_dock` or `egui_tiles`, `egui_table`, `egui_plot`, `egui_extras` | Ch. 23, 26 | all egui 0.36, same as `bevy_egui` 0.43.1 (`egui_extras` 0.37, `egui_plot` 0.38, `egui_tiles` 0.18, `egui_table` 0.11 and `egui_dock` 0.22 need egui 0.37: keep the releases for 0.36 until `bevy_egui` moves; on 20 Oct it had only Dependabot's PR #508) |
-| Node graphs | `egui-snarl` | Ch. 22 | egui 0.36 |
+| Node graphs | `egui-snarl` | Ch. 22 | egui 0.36 (0.12; 0.13 of 26 Nov needs egui 0.37: keep 0.12 until `bevy_egui` moves) |
 | Reproducible randomness | `bevy_rand` (with `bevy_prng`) | Ch. 11 | 0.20 |
 | Async ecosystems | `bevy_tokio_tasks`, `bevy_defer`, `bevy_http_client` | Ch. 13 | 0.20 |
 | MQTT, OPC UA, Modbus, serial | see Section 8.7 | Ch. 13, 17 | mostly independent of Bevy |
@@ -605,7 +610,7 @@ means no 0.20 work was found in the repository.
 | Developer console | `bevy_console` 0.19.0, on `bevy_egui` 0.43; Volume 3, Chapter 6 works around three faults (its `ConsoleCommand` parameter declares no access, the ordering is configured in the wrong schedule, the log layer leaves NUL bytes) | Ch. 14 | 0.20 |
 | Schedule graphs | `bevy_mod_debugdump` | Ch. 6 | 0.20 (0.17.0, 17 Oct) |
 | Vector graphics | `bevy_vector_shapes` | Ch. 18, 19 | 0.20 |
-| Paths, diagrams, SVG | `bevy_prototype_lyon`; SVG symbols through `usvg` and lyon, `resvg` for the rest (decision 42; `bevy_vello` was decision 3's choice); `bevy_svg` out | Ch. 18, 19, 22 | lyon 0.20 (0.18.0, 10 Nov; Volume 3, Chapters 8 and 9 on it since 12 Nov); `usvg` and `resvg` 0.50.0 (11 Nov) do not depend on Bevy; Vello and `bevy_svg` not yet (on 0.19) |
+| Paths, diagrams, SVG | `bevy_prototype_lyon`; SVG symbols through `usvg` and lyon, `resvg` for the rest (decision 42; `bevy_vello` was decision 3's choice); `bevy_svg` out | Ch. 18, 19, 22 | lyon 0.20 (0.18.0, 10 Nov; Volume 3, Chapters 8 and 9 on it since 12 Nov); `usvg` and `resvg` 0.50.0 (11 Nov) do not depend on Bevy; Vello not yet (on 0.19); `bevy_svg` 0.20.0 (29 Nov), out all the same |
 | Selection outlines | `bevy_mod_outline` | Ch. 22 | 0.20 (0.14.0, 7 Nov, the owner's port #81); Volume 3, Chapter 10's outline section on it since 12 Nov |
 | Pan-orbit camera | `bevy_panorbit_camera` | Ch. 20 | 0.20 (0.36.0, 20 Oct, from a contributor's PR #148; on `bevy_egui` 0.43) (Section 11) |
 | Physics | `avian3d`, `avian2d` (decision 2) | Ch. 9, 11, 12, 22, 27 | 0.20 (0.8.0, 20 Oct) |
@@ -652,7 +657,7 @@ a real gap.
 | Crate | Reason |
 |---|---|
 | `bevy_rapier2d`, `bevy_rapier3d` | decision 2 (Avian); mentioned only as the alternative in Volume 2, Chapter 7 |
-| `bevy_svg` | decision 3: `bevy_vello` renders SVG itself; fallback if `bevy_vello` misses 0.20, though itself still on 0.19. Since decision 42 Volume 3, Chapter 9 tessellates SVG with its own loader, which is what `bevy_svg` does; it stays out |
+| `bevy_svg` | decision 3: `bevy_vello` renders SVG itself; fallback if `bevy_vello` misses 0.20, though itself on 0.19 until 0.20.0 (29 November). Since decision 42 Volume 3, Chapter 9 tessellates SVG with its own loader, which is what `bevy_svg` does; it stays out |
 | `bevy_spatial` | Bevy 0.16, last release May 2025; Avian's spatial queries cover neighbor search (Volume 2, Chapter 10) |
 | `bevy_urdf` | Bevy 0.16 (leaves a gap for robot models; `urdf-rs` plus a custom loader is an option; Volume 2, Chapter 9 builds its robot from Avian joints directly) |
 | `oxidized_navigation`, `big-brain` | Bevy 0.15 |
@@ -1085,7 +1090,7 @@ matter more than any plugin.
 | Raspberry Pi | `gpiocdev` with `gpiocdev-embedded-hal` (GPIO), `linux-embedded-hal` (I²C, SPI) | decision 19; `linux-embedded-hal`'s own GPIO pins build on the older `gpio-cdev`; `rppal` is archived |
 | Shared messages | `postcard`, `serde` | |
 | Other buses and devices | `socketcan` (CAN on Linux, for example a CAN HAT on the Pi), `ethercrab` (EtherCAT), `hidapi`, `nusb`, `btleplug` | sections, not chapters |
-| Robotics | `zenoh`, Copper (`cu29`); for ROS 2 interoperability, Zenoh or `ros2-client` (pure Rust), not `r2r` or `rclrs`, which need a ROS 2 installation (decision 16) | Copper's demo robot (`cu_rp_balancebot`) runs on Raspberry Pi drivers, or in a Bevy and Avian simulation, or as a deterministic replay of its logs; Copper is on Bevy 0.19 |
+| Robotics | `zenoh`, Copper (`cu29`); for ROS 2 interoperability, Zenoh or `ros2-client` (pure Rust), not `r2r` or `rclrs`, which need a ROS 2 installation (decision 16) | Copper's demo robot (`cu_rp_balancebot`) runs on Raspberry Pi drivers, or in a Bevy and Avian simulation, or as a deterministic replay of its logs; Copper's releases are on Bevy 0.19, its default branch on 0.20.1 since 25 November 2026 |
 | Recording | `mcap` (the log format of Foxglove and ROS 2), `parquet` | |
 | Sensor data outside Bevy | `rerun` | the "when not to use Bevy" comparison in Chapter 17 |
 | Units | `uom` | |
@@ -1558,9 +1563,11 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
 
 - **Only released crates.** Published code depends only on crates.io releases for
   0.20 (for crates without a Bevy dependency, on their current releases). PR branches
-  and forks are for drafting. The one exception is by design: Volume 3, Chapter 14, a
+  and forks are for drafting. Two exceptions are by design: Volume 3, Chapter 14, a
   preview on Bevy at a commit of its pull request #26306 (decision 40), which moves to
-  Bevy 0.21 when that is released.
+  Bevy 0.21 when that is released; and Volume 2, Chapter 18's Copper section, which
+  stays on the Copper commit it was written on if no release has the port by the cutoff
+  (decision 45; the book's code does not depend on Copper).
 - **One crate per chapter** in the volume's own Cargo workspace (decisions 9 and 30),
   as `tools/AUTHORING.md` already recommends for code
   with extra dependencies, plus the `twin2-*` crates (Section 9.6). A crate that falls
@@ -1580,8 +1587,10 @@ Volume 2 targets Bevy 0.20, and so does Volume 3 (decision 29).
   the capstone, in a preliminary version (decision 35), with `twin2-compare`, and the
   twin's release 0.1.0 for Volume 3 (decision 36; Appendix C). **On 27 October** Chapter
   12's navigation section, on `bevy_landmass` 0.13.0 and the Recast crates (Appendix C).
-  **Ready next in Volume 2:** none; Chapter 18's Copper section waits for its crate
-  (table below), and Chapter 20 is revised after the January cutoff.
+  **On 29 November** Chapter 18's Copper section, on Copper's default branch (Appendix
+  C). **Ready next in Volume 2:** none; the Copper section moves to Copper's first
+  release with the port (table below), and Chapter 20 is revised after the January
+  cutoff.
   **Done for Volume 3 on 16 October:** Chapters 2 to 5 are written; **on 19 October:**
   Chapters 1, 6, 7 and 12 (Appendix C). **On 20 October** Chapter 4's turntable section
   and its two programs, at `bevy_panorbit_camera` 0.36.0 (Appendix C). **On 22 October**
@@ -1622,7 +1631,7 @@ Volume 2's chapters waiting for crates, on 19 October (Avian's rows on 20 Octobe
 |---|---|---|---|
 | 7–11 Physics | Avian | released on 20 Oct (0.8.0); Chapters 7–11, written on the port's merge commit, moved to it and were rerun (Section 7.3) | none needed |
 | 12 Vehicles | `vleue_navigator` or `bevy_landmass` | `bevy_landmass` 0.13.0 released on 27 Oct with `landmass_rerecast` 0.4.0, after Recast's `bevy_rerecast` 0.6.0 and `avian_rerecast` 0.7.0 of 26 Oct (all ported and published by landmass's author); the section written on 27 Oct with landmass and Recast, `vleue_navigator` described from its source (0.17.0 for Bevy 0.20 came that evening, but cannot share Volume 2's lock file with landmass) | none needed |
-| 18 Robots | Copper (`cu29`) | main on Bevy 0.19.1 and Avian 0.7: #1508 (merged 15 Oct) moved it to 0.19.1, not 0.20; no 0.20 PR (checked 23 Oct). The chapter is written on 23 Oct with its fallback, up to the Copper section | Zenoh, with the ROS 2 sections, written; only Copper's section is lost |
+| 18 Robots | Copper (`cu29`) | the default branch on Bevy 0.20.1 and Avian 0.8.0 since 25 Nov (#1711), no release (1.3.3 is on 0.19). The chapter was written on 23 Oct up to the Copper section, and the section on 29 Nov on the default branch at `838db1d2`; it uses no dependency of the book, only commands in Copper's repository | the section stays on Copper's commit `838db1d2` (decision 45) |
 | 19 Virtual commissioning | Avian, for the physical mode; OpenPLC polling Modbus devices | written on 19 Oct on the merge commit, moved to Avian 0.8.0 on 20 Oct; OpenPLC Runtime 4.3.1 polls the twin as a remote device (verified) | the discrete mode only; OpenPLC as Modbus server, the twin as client |
 
 Volume 3's chapters waiting for crates, on 19 October (Avian's and the camera's rows on 20 October, the rows of Chapters 2, 7, 9, 10, 11, 12, 13 and 15 on 22 October). Chapter 1's
@@ -1802,8 +1811,9 @@ mid-January 2027 (decision 8), Volume 3 in spring 2027 (decision 29). Sections 1
 10.1 have the details.
 
 **In short.** Volume 2: 18 of 20 chapters are ready, three of them (13, 14 and 16) but
-for Draft boxes that need runs on real hardware; Chapter 18 waits for Copper, and the
-capstone, Chapter 20, is preliminary until the cutoff. Volume 3: 13 of 16 are ready
+for Draft boxes that need runs on real hardware; Chapter 18's Copper section is written
+on Copper's default branch and moves to a release if one comes (decision 45), and the capstone, Chapter 20, is
+preliminary until the cutoff. Volume 3: 13 of 16 are ready
 (Chapter 9 since 12 November, without Vello, decision 42); 11 waits in two sections, 14 is a preview on an
 unreleased Bevy, and the capstone, Chapter 16, is preliminary until the cutoff. **Ready
 to write now:** nothing in Volume 2; in Volume 3, the optional twin pieces that need no
@@ -1831,7 +1841,7 @@ hall).
 | 15 Terminal dashboards | ready since 27 October: `--measure` run on a Raspberry Pi 4 with trixie (decision 41) | nothing | |
 | 16 Raspberry Pi at the edge | ready but for four Draft boxes, which ask for a Pi 4 with trixie only (decision 41); on the author's Pi 4, on trixie since 27 October: the binaries, I²C and SPI on, the `--list` part of the GPIO box filled | GPIO and I²C wired (a light barrier, a relay module, an SHT40), the panel benchmark on the Touch Display and on HDMI, a CAN HAT and a second CAN device, `twin2-edge` as a service for a shift with the S3 at a station | |
 | 17 Recording and replay | ready | nothing | |
-| 18 Robots | written but for its Copper section (Zenoh and ROS 2 in full, 23 October) | Copper: `cu29` 1.3.1 and `cu-bevymon` 1.3.0 on Bevy 0.19.1, master too; no 0.20 pull request | the section is dropped at the January cutoff; the chapter stands without it |
+| 18 Robots | written (Zenoh and ROS 2, 23 October; Copper, 29 November, on Copper's default branch at `838db1d2`) | Copper: a release with the port (`cu29` 1.3.3 is on Bevy 0.19; master on Bevy 0.20.1 and Avian 0.8 since 25 November, #1711) | the section stays on its commit (decision 45) |
 | 19 Virtual commissioning | ready, on Avian 0.8.0, with OpenPLC Runtime 4.3.1 | nothing | |
 | 20 Capstone | preliminary (decision 35, 25 October): the twin's release 0.1.0, tagged `volume-2-twin-0.1.0` | the January cutoff, then a revision: Copper if it comes (it adds no twin piece), the Draft boxes once filled, any crate update; then the twin's final release, 1.0.0 | |
 
@@ -2076,7 +2086,7 @@ counts are from 15 October.
 | `bevy_obj` | 0.20.0 | 2026-10-25 | Bevy 0.20 | released: on issue #39 (2026-10-20) the maintainer offered to merge a port and release it; a contributor's PR #40 was merged and released on 2026-10-25 (21:10 and 21:13 UTC), the source of 0.19.0 with new version numbers |
 | `bevy_stl` | 0.18.0 | 2026-01-16 | Bevy 0.18 | main tracks Bevy's git main from January |
 | `bevy_tokio_tasks` | 0.20.0 | 2026-10-09 | Bevy 0.20 | released |
-| `bevy_replicon` | 0.45.6 | 2026-11-19 | Bevy 0.20 | released; 0.45.3 and 0.45.4 on 2026-10-25, a change-collection speed-up and a fix, taken on 2026-10-29 with Bevy 0.20.1 (the book was on 0.45.2); 0.45.5, fixes for disabled clients, which the book does not disable, compatible and not taken; 0.45.6, a faster change collection and deprioritized mutations kept on insertion or removal (Chapter 15 sets no priorities), compatible and not taken (transports in A.2; `bevy_replicon_renet` 0.21.0 released 2026-10-31) |
+| `bevy_replicon` | 0.45.8 | 2026-11-24 | Bevy 0.20 | released; 0.45.3 and 0.45.4 on 2026-10-25, a change-collection speed-up and a fix, taken on 2026-10-29 with Bevy 0.20.1 (the book was on 0.45.2); 0.45.5, fixes for disabled clients, which the book does not disable, compatible and not taken; 0.45.6, a faster change collection and deprioritized mutations kept on insertion or removal (Chapter 15 sets no priorities), compatible and not taken; 0.45.7 and 0.45.8 (to 2026-11-24), compatible and not taken (transports in A.2; `bevy_replicon_renet` 0.21.0 released 2026-10-31) |
 | `lightyear` | 0.31.0 | 2026-10-21 | Bevy 0.20 | released: the owner's #1804 (merged 2026-10-21 04:18 UTC, release #1805 at 04:35); the draft #1779 was closed. Replicates through `bevy_replicon` 0.45.2 (since 0.30, which used 0.44.1); Avian 0.8 through `lightyear_avian3d`; depends on `aeronet_io` 0.22.0-rc.1 |
 | `bevy_ratatui` | 0.13.0 | 2026-10-12 | Bevy 0.20 | released |
 | `bevy_mod_scripting` | 0.24.0 | 2026-11-12 | Bevy 0.20 | released; 0.24.0 removes the Rhai backend (#640), adds Rune, and rewrites the bindings; Volume 2, Chapter 4 and `twin2-control` on it since 2026-11-18 (decision 44) |
@@ -2105,7 +2115,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_enhanced_input` | 0.27.2 | 2026-10-26 | Bevy 0.20 |
 | `bevy_flair` | 0.9.0 | 2026-10-14 | Bevy 0.20 |
 | `bevy_fluent` | 0.16.0 | 2026-10-26 | Bevy 0.20 (`fluent` 0.16.1, so `fluent-bundle` 0.15) |
-| `bevy_gaussian_splatting` | 9.0.0 | 2026-10-25 | Bevy 0.20 |
+| `bevy_gaussian_splatting` | 9.0.1 | 2026-11-28 | Bevy 0.20 |
 | `bevy_hanabi` | 0.20.0 | 2026-11-01 | Bevy 0.20 |
 | `bevy_http_client` | 0.12.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_hui` | 0.8.0 | 2026-10-11 | Bevy 0.20 |
@@ -2127,7 +2137,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `aeronet` | 0.22.0 | 2026-10-29 | Bevy 0.20 |
 | `aeronet_replicon` | 0.22.0 | 2026-10-29 | Bevy 0.20, `bevy_replicon` 0.45.4 |
 | `egui_extras` | 0.37.0 | 2026-10-15 | egui 0.37 (0.36.2, from 2026-09-08, is the one for egui 0.36) |
-| `egui-snarl` | 0.12.0 | 2026-08-26 | egui 0.36 |
+| `egui-snarl` | 0.13.0 | 2026-11-26 | egui 0.37 (0.12.0, 2026-08-26, is the one for egui 0.36, which the book keeps) |
 | `egui_dock` | 0.22.0 | 2026-11-20 | egui 0.37 (0.21.1, from 2026-08-06, is the one for egui 0.36) |
 | `egui_table` | 0.11.0 | 2026-10-19 | egui 0.37 (0.10.0, from 2026-08-05, is the one for egui 0.36) |
 | `egui_tiles` | 0.18.0 | 2026-10-19 | egui 0.37 (0.17.1, from 2026-08-18, is the one for egui 0.36) |
@@ -2137,10 +2147,10 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_mod_reqwest` | 0.23.0 | 2026-11-14 | Bevy 0.20 |
 | `bevy_serial` | 0.13.0 | 2026-11-13 | Bevy 0.20 |
 | `bevy_lunex` | 0.7.0 | 2026-08-31 | Bevy 0.19 |
-| `bevy_seedling` | 0.8.0 | 2026-08-09 | Bevy 0.19 |
+| `bevy_seedling` | 0.9.0 | 2026-11-24 | Bevy 0.20 |
 | `bevy_slippy_tiles` | 0.12.0 | 2026-08-17 | Bevy 0.19 |
-| `bevy_svg` | 0.19.0 | 2026-06-28 | Bevy 0.19 |
-| `bevy_trait_query` | 0.19.0 | 2026-06-22 | Bevy 0.19 |
+| `bevy_svg` | 0.20.0 | 2026-11-29 | Bevy 0.20 (out all the same, decision 42) |
+| `bevy_trait_query` | 0.20.0 | 2026-11-24 | Bevy 0.20 |
 | `bevy_vello` | 0.14.0 | 2026-08-21 | Bevy 0.19 |
 | `transform-gizmo-bevy` | 0.11.0 | 2026-08-17 | Bevy 0.19 |
 | `vleue_navigator` | 0.17.0 | 2026-10-27 | Bevy 0.20, Avian 0.8; on `polyanya` 0.18 and `geo` 0.33, which cannot share a lock file with `bevy_landmass` 0.13 (`geo` 0.31) |
@@ -2204,7 +2214,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `bevy_event_bus` | 1.2.0 | 2026-07-05 | 39 | 0.19 |
 | `bevy-sensor` | 0.8.2 | 2026-06-23 | 144 | 0.18 |
 | `bevy-hid` | 0.1.3 | 2026-01-16 | 18 | 0.18 |
-| `cu29` (Copper) | 1.3.3 | 2026-11-19 | 12,615 | 0.19 (`bevy_reflect`) |
+| `cu29` (Copper) | 1.3.3 | 2026-11-19 | 12,615 | 0.19 (`bevy_reflect`); master on Bevy 0.20.1 and Avian 0.8 since 2026-11-25 (#1711, `cdfb08ec`), unreleased |
 | `cu-bevymon` | 1.3.0 | 2026-10-15 | 278 | 0.19 |
 | `serialport` | 4.10.1 | 2026-09-08 | 3,502,750 | — |
 | `tokio-serial` | 5.5.0 | 2026-06-15 | 1,801,603 | — |
@@ -2218,13 +2228,13 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `open62541` | 0.12.1 | 2026-10-22 | 136,382 | — |
 | `tokio-modbus` | 0.17.0 | 2025-10-22 | 385,412 | — |
 | `rmodbus` | 0.13.0 | 2026-11-02 | 37,772 | — |
-| `esp-hal` | 1.2.2 | 2026-09-18 | 183,939 | — |
+| `esp-hal` | 1.2.3 | 2026-11-26 | 183,939 | — (the firmware stays on 1.2.2: 1.2.3's images stop at boot in esp32sim, Appendix C, 26 November) |
 | `esp-rtos` | 0.4.0 | 2026-08-26 | 82,135 | — |
 | `esp-hal-embassy` (replaced by `esp-rtos`) | 0.9.1 | 2025-10-14 | 29,531 | — |
 | `esp-generate` | 2.0.0 | 2026-10-27 | 4,757 | — |
 | `esp-radio` | 1.0.0-beta.1 | 2026-09-16 | 62,088 | — |
-| `esp-idf-svc` (not used, decision 17) | 0.53.0 | 2026-09-15 | 78,556 | — |
-| `esp-idf-hal` (not used, decision 17) | 0.47.0 | 2026-09-15 | 87,074 | — |
+| `esp-idf-svc` (not used, decision 17) | 0.54.2 | 2026-11-26 | 78,556 | — |
+| `esp-idf-hal` (not used, decision 17) | 0.48.0 | 2026-11-23 | 87,074 | — |
 | `embassy-executor` | 0.10.0 | 2026-03-20 | 856,939 | — |
 | `embassy-net` | 0.9.1 | 2026-04-16 | 191,764 | — |
 | `embassy-sync` | 0.8.0 | 2026-03-20 | 2,010,891 | — |
@@ -2234,7 +2244,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `embedded-tls` | 0.19.0 | 2026-06-01 | 55,388 | — |
 | `heapless` | 0.9.4 | 2026-11-18 | 50,071,687 | — |
 | `espflash` | 4.7.0 | 2026-10-29 | 305,027 | — |
-| `postcard` | 1.1.3 | 2025-07-24 | 30,090,440 | — |
+| `postcard` | 1.2.0 | 2026-11-21 | 30,090,440 | — (2.0.0-rc.1, a pre-release, 2026-11-27) |
 | `gpiocdev` | 0.8.0 | 2025-11-19 | 346,167 | — |
 | `linux-embedded-hal` | 0.5.0 | 2026-08-24 | 402,427 | — |
 | `rppal` (archived) | 0.22.1 | 2024-12-11 | 295,076 | — |
@@ -2248,7 +2258,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `rclrs` | 0.8.0 | 2026-09-23 | 38,419 | — |
 | `ros2-client` | 0.12.1 | 2026-10-26 | 80,831 | — |
 | `mcap` | 0.26.0 | 2026-10-19 | 2,140,765 | — |
-| `parquet` | 60.1.0 | 2026-10-28 | 20,298,514 | — |
+| `parquet` | 60.2.0 | 2026-11-21 | 20,298,514 | — |
 | `rerun` | 0.43.2 | 2026-11-13 | 551,529 | — (0.41 and later need Rust 1.98; Volume 2, Chapter 17 on 0.43.1 since 12 November, decision 43) |
 | `uom` | 0.38.0 | 2026-02-14 | 2,817,417 | — |
 | `cargo-zigbuild` | 0.24.1 | 2026-11-04 | 1,702,605 | — |
@@ -2287,6 +2297,315 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   it as such.
 
 ## Appendix C. Refresh log
+
+### 30 November 2026: a second idiomatic-Rust pass over the three volumes
+
+Asked for by the author on 29 November, while the `async-executor` check (the entry
+below) was running: more idiomatic Rust, planned so as not to collide with it. The pass
+was made in a separate git worktree at the last commit (`c51123e`), one volume per
+review, the three in parallel, and applied to the working tree only after
+the check's captures, so that those captures ran on unchanged code; the patch (157
+files) applied without conflict next to the uncommitted Copper section. The firmware and
+the twin's 0.1.0 export were not touched. Decision 7 holds for Volume 1: style and text,
+no behavior.
+
+- **Parameter structs instead of long parameter lists.** Systems with many parameters
+  now take `#[derive(SystemParam)]` structs, destructured on the function's first line so
+  that the printed bodies read as before: 7 in Volume 1 (`PartRecords` in `twin-core`,
+  `LayoutTree`, `RawMouseInput`, `ScreenView`, `CachedPipelines`, `Notifier`,
+  `Inspected`), 16 in Volume 2 (among them `PlantFileEvents` in Chapter 1 and
+  `twin2-scenarios`, `StepSettings` and `DebugLayers` in Chapter 7, `JamState`, and
+  `Watched` and `Lookout` in `twin2-physics`), 18 in Volume 3 (among them `CameraInput`
+  in Chapter 4 and `twin2-viz-extras`, `Footprints`, `MeshBackend` and `ScriptTargets` in
+  Chapter 10, `CommandedLine` in Chapter 15). Plain functions got structs too:
+  `twin2-physics::sensing::ahead` takes a `BoxPose` (size, center, rotation),
+  `ch22_pick_3d`'s `spawn_machine` a `MachineSpec`, and `twin2-workbench::menu_bar` a
+  `MenuState`, the pass's one change to a library's public API (*decisions-in-the-loop*
+  uses `twin2-commands`, not the workbench). Long query types got names: 3 type aliases
+  in Volume 1, 8 in Volume 2, 17 in Volume 3. Of the 23 `too_many_arguments` and 20
+  `type_complexity` allowances (some attributes allow both), none and 4 remain; the four
+  are on systems the book prints (Volume 3's `hover`, `build_outline_text`,
+  `apply_denoiser`, `rays_for_hall`), where a struct would change the listing more than
+  it helps.
+- **The right collection.** `VecDeque` for the queues kept in `Vec`s: Volume 2's
+  `ch16_panel_bench` trend, and the frames still to print in `ch15_sweep_monitor` and in
+  `twin2-headless`'s dashboard; Volume 3's `ch06_console` key queue and Chapter 6's belts. On a
+  belt, `pop_front_if` through `Mut<Belt>` would have marked the component changed on
+  every check, so the belt keeps `front()` and `pop_front()`, which touch it only when a
+  part leaves.
+- **Lossless conversions and method paths.** `f64::from` and its kin instead of `as`
+  (10 lines in Volume 1, 12 in Volume 2, 54 in Volume 3); method paths instead of
+  closures (`Name::to_string`, `Children::len`); `map_or`, `map_or_else`, `is_some_and`
+  and `let ... else` where they fit; `StatusCode::is_good` in the OPC UA source; float
+  literals in Volume 1's `ch20_heat_surface` cut to the digits an `f32` keeps (the same
+  values).
+- **Text changed:** a sentence introducing each new parameter struct of a printed
+  system: Volume 1, Chapters 15, 20, 22, 25, 26 and 27; Volume 2, Chapters 1, 7 and 10;
+  Volume 3, Chapters 4 and 10. Printed listings changed in Volume 1's Chapters 15, 20,
+  22 and 24–28, Volume 2's Chapters 1, 4, 5, 7, 10, 12, 13, 15, 17 and 18, and Volume
+  3's Chapters 1, 2, 4–6, 9–12, 15 and 16.
+- **Left as they are:** clippy's default lints still report 15 `type_complexity`
+  warnings (11 in Volume 1, 3 in Volume 2, 1 in Volume 3), every one on a printed
+  system; of the extra lints the pass ran, closures that would need long paths or new
+  imports, the wildcard arms of `twin2-protocols`' message matches and the
+  `single_match_else` rewrites, which read worse; the `large_enum_variant` allowances on
+  `no_std` messages.
+- **Checks:** every program of the three volumes captured again on the refactored code
+  and compared with the capture of the same day on unchanged code (the entry below):
+  Volume 1, 42 of 54 the same; Volume 2, 55 of 85; Volume 3, 35 of 71. Every other
+  difference is of a kind that two runs of unchanged code show too: timings, frame
+  numbers and the column widths that follow them, the order of asynchronous lines, the
+  real-time protocol and network logs, `ch19_soft_plc`'s rows, particles and the
+  ray-traced views. Against the book's committed screenshots, the refactored programs'
+  match as often as the two earlier captures' did (Volume 2: 10 of 16 pixel for pixel,
+  as after the update; Volume 3: 14 of 28, against 14 and 16), with `ch04_turntable`
+  back in mid-orbit (below). `cargo test` in the 47 packages the
+  pass touched: 1,048 tests (179, 469 and 400), all passing, the emulated ESP32 test
+  included. `cargo fmt --check` in the five workspaces; `build_book.py check` and `all`
+  for the three volumes.
+- **For the author:** Cargo 1.100 reports three workspace dependencies of Volume 2 as
+  unused (`anyhow`, `bevy_tokio_tasks`, `heapless`); the manifest is printed, so they
+  stay until the author decides. The `ch04_turntable` race of the entry below showed
+  again: the same code missed the script's start in one capture and caught it in the
+  next.
+
+### 30 November 2026: `async-executor` 1.14.1 in the lock files
+
+The update that the readiness check of 29 November proposed (below), approved by the
+author the same day, with one exception: the twin's 0.1.0 export keeps its lock file as
+released. `cargo update -p async-executor` moved 1.14.0 to 1.14.1 in five lock files,
+those of Volumes 1, 2 and 3 and of Volume 3's `twin` and `preview` workspaces; each
+changed by that version and its checksum, and no other package moved.
+`volume-3/code/twin/volume-2-twin-0.1.0/Cargo.lock` still pins 1.14.0, and none of the
+export's 522 files changed. No chapter names the version.
+
+- **Method:** the output baseline of the 21 November reviews, rebuilt: every program of
+  the three volumes captured on the old lock files (Volume 2 from 18:21 UTC on
+  29 November, then Volumes 1 and 3), the lock files updated, every program captured
+  again and compared with the first capture, text byte for byte and screenshots pixel
+  for pixel; then `cargo test` in every package. Debug information was off
+  (`CARGO_PROFILE_DEV_DEBUG=0`): with it, Volume 2's builds alone take about 250 GB.
+- **Volume 1:** of 54 programs, 41 print the same; the 13 others differ in wall times,
+  frame counts, log stamps, `ch16_csv_dataset`'s load order and `ch22_pick_3d`'s
+  screenshot, the noise of the 21 November entry. The tests of all 8 packages pass.
+- **Volume 2:** of 85 programs, 51 print the same; the 34 others differ in timing
+  columns, the real-time protocol logs (Chapters 13, 14, 16, 18 and 19) and live values
+  in panels. Three screenshots of the first capture were black, taken while other builds
+  loaded the machine; the second capture's copies match the book's committed
+  screenshots (two pixel for pixel, `ch12_mobile_robots` within 399 bytes). Two of the
+  second capture failed the same way and were taken again on the same code. The tests
+  of all 32 packages pass, the emulated ESP32 test included.
+- **Volume 3:** of 71 programs, 33 print the same; the 38 others differ in timing
+  columns, frame numbers, log stamps, the asset `TypeId`s in `ch07_bevy_obj`'s expected
+  error (they change with any rebuild of the dependency graph), the order of two
+  asynchronous loads in `ch07_custom_loader`, Chapter 15's real-time networking, and
+  screenshots: particles, the ray-traced views, two black ones in the first capture
+  (`ch12_cleanroom` and `ch12_cylinder_flow`, whose second copies are close to the
+  book's), and `ch04_turntable` (below). The tests of all 21 packages pass.
+- **For the author:** `ch04_turntable --demo` and `ch04_touch_orbit --demo` start their
+  touch scripts only if the 3D view has been placed at frame 10 exactly (`*frame ==
+  START && let Some(rect) = view.rect`). When the first egui pass comes late, the script
+  never starts; the second capture's `ch04_turntable` shows the camera at Home at frame
+  245, not in mid-orbit as the book's screenshot does. Starting at the first frame from
+  10 at which the view is placed would remove the race; neither function is printed.
+  Not changed, since it changes what the demos do.
+
+### 29 November 2026: Volume 2, Chapter 18's Copper section
+
+The author approved building and running Copper's code (the readiness check below asked).
+The section is written on Copper's default branch at `838db1d2` (29 November, 17:12 UTC;
+Bevy 0.20.1, Avian 0.8.0), as decision 1 and Section 10 allow while drafting. As the
+sketch planned, it walks through Copper's own example, `cu_rp_balancebot`, with commands
+run in a checkout of Copper's repository: nothing in the book's workspaces depends on
+Copper, and no lock file changed.
+
+- **Written** (about 2,240 words of prose, 2,790 with listings): the task graph in RON
+  and the runtime `copper_runtime` generates from it; the three task traits and
+  `merge_pids`' `process` (payloads as `Option`, the time of validity); CopperLists,
+  keyframes (`Freezable`), interned text logs, monitors, and `Reflect` as the reason
+  Copper follows Bevy's releases; the balance bot in Bevy with `cu_bevymon` (Ratatui into
+  a texture); simulation mode (`SimStep`, `SimOverride`), with Bevy owning the clock (a
+  mock clock set to `Time<Physics>`) and the schedule (one iteration per `FixedUpdate`);
+  the log reader; resimulation, compared with the recording through `jq` and `diff`, and
+  a what-if with a changed gain, open loop; a table of Chapter 11's, Chapter 17's and
+  Copper's replays; Copper's Zenoh and ROS 2 bridges. Also: the chapter's header note,
+  introduction and goals, two "when not to use" items, three pitfalls, two summary items
+  and a fifth exercise (the ROS 2 exercise is now the sixth); the preface, Volume 2's
+  README and the capstone's note.
+- **Measured** on the Apple M4 Pro, with the output capture of the entry above paused
+  (SIGSTOP) during the timed runs:
+  - The scene's assets, 140 MB from Copper's server on the first run (`balancebot.glb`
+    22.9 MB, `skybox.ktx2` 67.1 MB, `diffuse_map.ktx2` 50.3 MB), in 47 s.
+  - Release build of `balancebot-bevymon`, 30 s: 1,863 CopperLists at 64.26 Hz,
+    simulated time 0.45 to 29.55 s (real time), 19 keyframes, 354,803 bytes used. Debug
+    build: 1,209 CopperLists, the first at 7.375 s of simulated time (the scene loads
+    slowly), the last at 26.25 s. Under the capture's builds (load average 200 to 300)
+    the release build recorded 0.55 to 12.09 s and the debug build 7.5 s of iterations
+    in 30 s; the chapter says only that simulated time falls behind on a busy machine.
+  - Resimulation of the release run: all 1,863 CopperLists identical in payloads and
+    times of validity (481 of 481 for an earlier debug run); the processing times differ
+    in 7,451 of 11,178 messages.
+  - `balpos_pid`'s `kp` 0.015 to 0.03, through a `copperconfig.ron` in the working
+    directory: `balpos_pid`'s and `merge_pids`' outputs differ in 1,532 of 1,863
+    CopperLists; the 331 equal ones all read 3,072 counts, the setpoint.
+  - The fifth exercise, checked: `railpos_pid`'s `kd` 0.8 to 0 changes the merged power
+    in 665 of 1,863 resimulated CopperLists, while the closed-loop simulation lets the
+    cart wander from −0.095 to 0.275 m and the rod fall (down to 998 counts), against
+    −0.019 to 0.002 m and 3,070 to 3,075 counts with the original file.
+  - A message type in `cnx` that does not match the task's output is a compile error at
+    `#[copper_runtime]` (E0277, naming the task, and E0308).
+  - Debug build of the simulation from cold, 1 min 19 s, in a scratch target directory
+    that reached 33 GB with the debug, release and `debug-optimized` builds.
+- **Findings:**
+  - The README's plain `cargo run` (console monitor, `cu_consolemon`) recorded no
+    CopperList when started without a terminal (the window closed and the process had to
+    be killed) or under `script`'s pseudo-terminal (the log kept a temporary end marker).
+    The `bevymon` build has no such problem. Not investigated further, not reported.
+  - Release builds of the example write no text log (`debug!` is compiled out); the
+    resimulation's `debug-optimized` profile keeps it.
+  - The runtime reads `copperconfig.ron` from the working directory when it is there,
+    and the copy compiled into the binary otherwise (`build_config_load_stmt` in
+    `cu29_derive`), so task configurations change without a rebuild.
+  - `cu-zenoh-sink` is deprecated in favor of `cu-zenoh-bridge`. `cu-ros2-bridge`'s type
+    hashes for `JointState` and `Twist` (a table from the Jazzy IDL) equal the chapter's.
+  - Copper's README and `cu_bevymon`'s link the balance bot to
+    `copper-project/extra-examples`, which does not exist (404 on 29 November); the
+    example is still in the main repository. If it moves before a release, the section's
+    commands change.
+- **Not done:** `cu-ros2-bridge` against ROS 2 (Copper's CI runs it against Lyrical); a
+  screenshot of the split view (`tools/screenshot.py` needs the book's `screenshots`
+  feature, which Copper's binary does not have); the browser build (`just web`, Trunk).
+- **Decided the same day (decision 45):** asked whether Section 10's rule should drop
+  the section at the January cutoff if no Copper release has the port, the author chose
+  to keep it on its commit, since the book depends on nothing of Copper's. The chapter's
+  notes and the preface say so.
+- **Book sources:** the chapters in `book/chapters/` are generated from `book/src/` by
+  `build_book.py md`. The 26 November entry's change to Volume 3, Chapter 3 had been made
+  in the generated file only; it is now in `volume-3/book/src/03-node-graphs.md` too,
+  and `md` for Volumes 2 and 3 regenerates exactly the edited chapters.
+- **Changed in the plan:** Sections 1, 8.7, 10 and 10.2.
+
+### 29 November 2026: readiness checked
+
+The crates of Appendix A and the waiting chapters' repositories, checked again at about
+18:09 UTC with Appendix B's method: crates.io for the 155 rows of Appendix A, and for the
+crates without a 0.20 release, commits, pull requests and issues since 12:52 UTC on 26
+November (the last readiness check). Also checked: Bevy's releases and pull request
+#26306, esp32sim, esp-hal, `xtensa-lx-rt`, `espflash`, `esp-generate` and Espressif's
+Rust toolchain.
+
+- **Nothing new became ready. Volume 2, Chapter 18's Copper section, ready since 26
+  November, was not written yet**: it needed Copper's balance-bot example built and run
+  from Copper's repository, which waited for the author's go-ahead; given the same day,
+  the section followed (the entry above). Copper's master moved 20 commits past the port's merge (`cdfb08ec`), to
+  `838db1d2` (29 November, 17:12 UTC): typed teleoperation channels on the telemetry
+  link, a latching dead-man example, a proposed clock synchronization, fixes to the
+  unified log. It is still on Bevy 0.20.1 and Avian 0.8.0 (`rust-version` 1.98). No
+  release: `cu29` 1.3.3 and `cu-bevymon` 1.3.0 are still the newest.
+- **`async-executor` 1.14.0 is yanked, and every lock file of the book has it.** 1.14.0
+  (15 February) brought a use-after-free when a `Waker` fires during `Executor::drop`
+  (its issue #163); 1.14.1 (2 November) reverts the change behind it (#164), and 1.14.0
+  was yanked. Bevy reaches it through `bevy_tasks`. The lock files of Volumes 1, 2 and 3,
+  of Volume 3's `preview` and `twin` workspaces, and of the twin's 0.1.0 export pin
+  1.14.0. A committed lock file still builds with a yanked version; a fresh resolution
+  takes 1.14.1. Found through `bevy_gaussian_splatting` 9.0.1, which moved to 1.14.1
+  for this reason; Appendix A has no row for it. Updated on 30 November in every lock
+  file but the export's, with every program's output checked (that day's entry).
+- **`bevy_svg` 0.20.0 (29 November, Bevy 0.20)**, with the port merged in October (#63),
+  gradients (#65) and the origin baked into the mesh (#67). Decision 42 keeps it out
+  (Section 5.4): Volume 3, Chapter 9's loader does what it does. Sections 2.1, 5.1 and
+  5.4 now give the release.
+- **Released, used by the book, compatible, not taken:** `bevy_gaussian_splatting` 9.0.1
+  (28 November): the radix sort's reset in its shader fixed (#241, an `atomicStore`)
+  and the new `async-executor`; Volume 3, Chapter 13 keeps 9.0.0.
+- **Released, in no chapter:** `esp-idf-svc` 0.54.2 (decision 17); `postcard`
+  2.0.0-rc.1 (27 November), a pre-release; the book stays on 1.x.
+- **esp32sim: no release.** 17 commits on main (devices stacked on a board, the BMP280 in
+  sleep mode, the author's #396, an ESP32-S31 GPIO fix; the author's #392, the S31's
+  timer groups, is open). CPENABLE's fix (#373) is still only on main, so the workspace
+  stays at `v0.4.0` with `enable_fpu`.
+- **esp-hal: no release after 1.2.3.** `xtensa-lx-rt` is still at 0.23.0, so the retry of
+  1.2.3 (26 November) still waits. Espressif's newest toolchain is still 1.100.0.0;
+  `espflash` 4.7.0, `esp-generate` 2.0.0.
+- **Activity, not released:** `ros2-client` #88 (open: announce REP-2016 type hashes on
+  DDS endpoints, which would change Chapter 18's note that the type hash shows as
+  `INVALID` over DDS) and #86; Avian #1115 (no panic when a collider built by a
+  constructor is despawned in the frame it is built; Volume 3, Chapter 7 never does
+  that) and #1116 (`move_and_slide`, which no chapter uses); `egui-snarl` #106 (egui
+  0.37, a contributor's); renet: five issues on `renetcode`'s packet handling, opened by
+  one reporter on 29 November and closed by the maintainer an hour later, without a
+  comment or a commit.
+- **Unchanged:** `bevy_obj`, `bevy_stl`, lyon, Vello (no commit since 21 August),
+  `bevy_mod_outline`, `big_space`, `bevy_slippy_tiles`, `vleue_navigator`, Hanabi,
+  `bevy_mod_openxr`, `bevy_framepace`, `seldom_state`, `bevy_behave`, `bevy_egui`,
+  `egui_dock`. Bevy's newest is 0.20.1, and #26306 is still open at `1d8c5af` with no
+  review or milestone, so Volume 3, Chapter 14 stays as it is.
+- **Changed in the plan:** Appendix A (four rows), Sections 2.1, 5.1 and 5.4 (`bevy_svg`).
+
+### 26 November 2026: readiness checked
+
+The crates of Appendix A and the waiting chapters' repositories, checked again at about
+12:52 UTC with Appendix B's method: crates.io for the 155 rows of Appendix A, and for the
+crates without a 0.20 release, commits, pull requests and issues since 12:40 UTC on 21
+November (the last readiness check). Also checked: Bevy's releases and pull request
+#26306, esp32sim's releases and pull requests, esp-hal, `espflash`, `esp-generate` and
+Espressif's Rust toolchain.
+
+- **Ready: Volume 2, Chapter 18's Copper section.** Copper's pull request #1711 ("Port
+  the workspace to Bevy 0.20 and Avian 0.8", by its maintainer) was merged on 25
+  November at 19:54 UTC (`cdfb08ec`, still master's head at the check). It moves the
+  workspace to Bevy 0.20.1 and Avian 0.8.0, including `cu_rp_balancebot`'s simulation
+  (its drag events) and `cu_bevymon`. No release has it (`cu29` 1.3.3 of 19 November
+  is on Bevy 0.19). Decision 1 allows a git dependency on a merged port while drafting,
+  as Volume 2's physics chapters had on Avian's and Volume 3, Chapter 12 on Hanabi's; the
+  section can be written now and moved to the release once there is one.
+- **esp-hal 1.2.3 (26 November), not taken.** It backports #6497 ("Fix Xtensa startup
+  code depending on `global_asm!` order") as #6943, whose changelog says ESP32-S3 binaries
+  now link with the rustc 1.99 Xtensa toolchain, the reason the firmware stays on `esp`
+  1.98.1.0 (decision 43). Tried in a scratch build: with 1.2.3, all six firmware builds
+  (`ch14-node` serial, MQTT and BLE, `twin2-node`, `twin2-cell` with `pins` and `loop`)
+  link without warnings on `esp` 1.100.0.0. But the images do not run: with esp32sim
+  0.4.0, `ch14_emulated_node` on the new `node.bin` and the `--bare` run of the new
+  `cell.bin` print the boot ROM's and bootloader's lines and then stop with `the chip
+  stopped: Simcall(1073742467)`, a `simcall` executed at 0x40000383 in ROM, so the
+  application jumps astray at startup. The same happens with esp-hal 1.2.3 on `esp`
+  1.98.1.0, so it is the crate, not the compiler. The backport's other half, the fix to
+  `Reset` in `xtensa-lx-rt`, is not released (its newest is 0.23.0 of 24 August), and
+  1.2.3 changed only esp-hal in the lock file. Not tried on the board (not attached).
+  The firmware's lock file was put back to 1.2.2; the firmware, its images and outputs
+  are unchanged, and `rust-toolchain.toml`'s comment still holds. Retry when
+  `xtensa-lx-rt` has a release with the fix.
+- **esp32sim: CPENABLE fixed on main, not released.** Pull request #373 was merged on 23
+  November (`2bc98adc`) and closed #349; esp32sim's newest release is still 0.4.0, so the
+  workspace stays at `v0.4.0` and `emu::Esp32s3::enable_fpu` stays until a release has the
+  fix. Main is busy (about 100 commits: Wi-Fi station and host forwarding on the S3,
+  USB-OTG and SDMMC on the S3, scripted-run options `--exit-on` and `--timeout`); issue
+  #387 offers an AI-written fork's features.
+- **Released, egui 0.37, not usable yet:** `egui-snarl` 0.13.0 (26 November, egui 0.37).
+  `bevy_egui` is still on egui 0.36, so the workspace keeps 0.12.0; its comment and Volume
+  3, Chapters 2 and 3 now say that 0.13 needs egui 0.37 (Section 5.1 too). All six egui
+  crates of Volume 3 now have a newest release for egui 0.37.
+- **Released, used by the book, compatible, not taken:** `bevy_replicon` 0.45.7 and
+  0.45.8 (to 24 November); `postcard` 1.2.0 (21 November; both lock files stay on 1.1.3,
+  so the firmware images are unchanged).
+- **Released, in no chapter:** `bevy_seedling` 0.9.0 and `bevy_trait_query` 0.20.0 (24
+  November, Bevy 0.20); `parquet` 60.2.0; `esp-idf-svc` 0.54.1 and `esp-idf-hal` 0.48.0
+  (decision 17).
+- **Vello: old pull requests closed, no 0.20 work.** A maintainer closed six old pull
+  requests on 23 November (#211 to #224); master's last commit is still of 21 August, and
+  the workspace is on Bevy 0.19. Nothing for the author to reconsider (decision 42).
+- **Activity, not released:** Avian pull request #1114 (stale contact pairs after a
+  collider is reparented; the books never reparent colliders); Hanabi #586 and #588;
+  `bevy_mod_openxr` #212 (Bevy 0.20 and `openxrs` 0.22, open since 9 October, updated 24
+  November, not merged); `bevy_mod_outline` #84 (FXAA and SMAA with `multi_threaded`);
+  `bevy_svg` #67; `bevy_egui` issue #516.
+- **Unchanged:** `bevy_obj`, `bevy_stl`, lyon, `big_space`, `bevy_slippy_tiles`,
+  `vleue_navigator`, `bevy_framepace`, `seldom_state`, `bevy_behave`, `egui_dock`, renet,
+  `ros2-client`. Bevy's newest is 0.20.1, and #26306 is open at `1d8c5af` with no review or
+  milestone (no update since 25 October), so Volume 3, Chapter 14 stays as it is.
+  `espflash` 4.7.0, `esp-generate` 2.0.0; Espressif's newest toolchain is still 1.100.0.0.
+- **Changed in the plan:** Appendix A (the rows above), Section 5.1 (`egui-snarl`), the
+  status row of Volume 2, Chapter 18.
 
 ### 22 November 2026: example-only libraries as dev-dependencies
 

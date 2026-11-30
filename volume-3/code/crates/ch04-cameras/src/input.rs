@@ -9,6 +9,7 @@
 
 use bevy::camera_controller::pan_orbit_camera::SyncCameraPosition;
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::input::InputSystems;
 use bevy::input::gestures::PinchGesture;
 use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
@@ -84,13 +85,20 @@ struct DriveState {
 }
 
 // ANCHOR: drive
+/// The frame's input for the cameras: the fingers, the mouse buttons, the
+/// wheel, trackpad pinches and the window the cursor is in, with the gate.
+#[derive(SystemParam)]
+struct CameraInput<'w, 's> {
+    touches: Res<'w, Touches>,
+    buttons: Res<'w, ButtonInput<MouseButton>>,
+    wheel: MessageReader<'w, 's, MouseWheel>,
+    pinches: MessageReader<'w, 's, PinchGesture>,
+    window: Single<'w, 's, &'static Window, With<PrimaryWindow>>,
+    gate: Res<'w, PointerGate>,
+}
+
 fn drive_cameras(
-    touches: Res<Touches>,
-    buttons: Res<ButtonInput<MouseButton>>,
-    mut wheel: MessageReader<MouseWheel>,
-    mut pinches: MessageReader<PinchGesture>,
-    window: Single<&Window, With<PrimaryWindow>>,
-    gate: Res<PointerGate>,
+    input: CameraInput,
     views: Query<(Entity, &Camera), With<PanOrbitCamera>>,
     mut controllers: Query<(
         &Camera,
@@ -104,6 +112,14 @@ fn drive_cameras(
     mut log: MessageWriter<GestureEvent>,
     mut state: Local<DriveState>,
 ) {
+    let CameraInput {
+        touches,
+        buttons,
+        mut wheel,
+        mut pinches,
+        window,
+        gate,
+    } = input;
     // ANCHOR_END: drive
     // ANCHOR: contacts
     // 1. This frame's contacts: every finger, or else the mouse while a

@@ -331,6 +331,9 @@ and before the controller moves the cameras:
 {{#include ../../code/examples/examples/ch20_support/pan_orbit_input.rs:drive}}
 ```
 
+Its first parameter, `RawMouseInput`, is a struct that derives `SystemParam`: it bundles
+the mouse buttons with this frame's wheel and pointer messages.
+
 The structure is the controller's protocol in four steps: read the frame's raw
 input; end a motion when a button is released (the camera may keep gliding with
 momentum); start a motion when a button is pressed or the wheel turns, with an

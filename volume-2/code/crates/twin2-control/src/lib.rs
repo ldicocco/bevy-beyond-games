@@ -123,8 +123,7 @@ pub fn settle_rules(app: &mut App) {
         let world = app.world();
         let named = world
             .get_resource::<LineConfig>()
-            .map(router::rule_files)
-            .unwrap_or_default();
+            .map_or_default(router::rule_files);
         let log = world.resource::<RuleLog>();
         if named.iter().all(|path| log.get(path).is_some()) && rules_settled(world) {
             break;

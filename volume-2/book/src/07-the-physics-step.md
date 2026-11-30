@@ -476,7 +476,9 @@ second system gives new parts `TransformInterpolation` while interpolation is on
 The keys change what this chapter has discussed while the chute runs. The digits set
 the fixed step to 16, 32, 64 or 128 Hz, the arrows change the substep count, `I`
 switches interpolation, `S` slows the virtual clock to a quarter of real time, and `D`,
-`C` and `T` switch the debug layer, the contacts and the diagnostics panel:
+`C` and `T` switch the debug layer, the contacts and the diagnostics panel. The
+resources they change come in two system parameters of the file's own, `StepSettings`
+and `DebugLayers`:
 
 ```rust
 {{#include ../../code/crates/ch07-physics/examples/ch07_chute.rs:keys}}

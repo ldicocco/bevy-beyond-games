@@ -137,17 +137,16 @@ pub fn frame(size: Vec2, selected: bool) -> Shape {
         .build()
 }
 
+/// A station without a drawing yet.
+type Undrawn = (With<Station>, Without<Drawings>);
+
 // ANCHOR: draw_stations
 /// Every station without a drawing gets one: a rounded rectangle of its
 /// footprint, filled white and tinted by a material of its own in the
 /// status color, with its frame, name and utilization as children. The
 /// body is pickable: mesh picking needs the marker (`require_markers`).
-#[allow(clippy::type_complexity)]
 fn draw_stations(
-    stations: Query<
-        (Entity, &Name, &Placement, &StationStatus),
-        (With<Station>, Without<Drawings>),
-    >,
+    stations: Query<(Entity, &Name, &Placement, &StationStatus), Undrawn>,
     mut materials: ResMut<Assets<ColorMaterial>>,
     mut commands: Commands,
 ) {
@@ -190,16 +189,15 @@ fn draw_stations(
 }
 // ANCHOR_END: draw_stations
 
+/// A station drawing whose symbol has not been looked up yet.
+type SymbolNotLookedUp = (With<StationDrawing>, Without<SymbolLookedUp>);
+
 // ANCHOR: symbols
 /// Once the view configuration is loaded, every station drawing gets the
 /// symbol of its station's type above its body, loaded monochrome so that
 /// materials of its own color it.
-#[allow(clippy::type_complexity)]
 fn add_symbols(
-    drawings: Query<
-        (Entity, &DrawingOf),
-        (With<StationDrawing>, Without<SymbolLookedUp>),
-    >,
+    drawings: Query<(Entity, &DrawingOf), SymbolNotLookedUp>,
     stations: Query<(&Name, &Placement)>,
     view: Option<Res<TwinView>>,
     configs: Res<Assets<TwinViewConfig>>,

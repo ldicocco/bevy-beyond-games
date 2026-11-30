@@ -133,7 +133,7 @@ fn setup(
     commands.spawn((
         Camera3d::default(),
         Transform::from_translation(eye).looking_at(Vec3::ZERO, Vec3::Y),
-        PanOrbitCamera::default().with_initial_anchor_depth(eye.length() as f64),
+        PanOrbitCamera::default().with_initial_anchor_depth(f64::from(eye.length())),
         // Bloom (which requires an HDR camera) makes bright lines glow.
         Bloom::NATURAL,
     ));

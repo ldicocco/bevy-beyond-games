@@ -3,6 +3,7 @@
 //! `TwinCommand`s for the desk, which the authority checks; the others
 //! change only this window: its view, its selection, its dialogs.
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use twin2_commands::prelude::*;
 use twin2_core::prelude::*;
@@ -47,10 +48,19 @@ pub enum WorkbenchAction {
 #[derive(Resource, Default)]
 pub struct ShortcutsWindow(pub bool);
 
+/// What the actions send: commands for the desk, views for the camera,
+/// file dialogs, and the request to quit.
+#[derive(SystemParam)]
+pub(crate) struct ActionOutput<'w> {
+    issue: MessageWriter<'w, Issue>,
+    views: MessageWriter<'w, SetView>,
+    dialogs: MessageWriter<'w, OpenDialog>,
+    exit: MessageWriter<'w, AppExit>,
+}
+
 // ANCHOR: apply
 /// Carries out the actions: commands for the twin through the desk, the
 /// rest here.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_actions(
     mut actions: MessageReader<WorkbenchAction>,
     line: Option<Single<(&RunState, &SimSpeed)>>,
@@ -58,11 +68,14 @@ pub(crate) fn apply_actions(
     mut selected: ResMut<SelectedStation>,
     mut look: ResMut<Look>,
     mut shortcuts: ResMut<ShortcutsWindow>,
-    mut issue: MessageWriter<Issue>,
-    mut views: MessageWriter<SetView>,
-    mut dialogs: MessageWriter<OpenDialog>,
-    mut exit: MessageWriter<AppExit>,
+    output: ActionOutput,
 ) {
+    let ActionOutput {
+        mut issue,
+        mut views,
+        mut dialogs,
+        mut exit,
+    } = output;
     let line = line.map(|line| (*line.0, line.1.0));
     for action in actions.read() {
         let command = match (action, line) {

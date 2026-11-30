@@ -203,7 +203,7 @@ fn decorate(
                 ..default()
             })),
         ));
-        if body.is_some_and(|b| b.is_dynamic()) {
+        if body.is_some_and(RigidBody::is_dynamic) {
             entity_commands.insert(TransformInterpolation);
         }
     }

@@ -324,6 +324,9 @@ The transfer system is the heart of the line:
 {{#include ../../code/crates/twin-core/src/sim.rs:transfer_parts}}
 ```
 
+Its last parameter, `PartRecords`, is a custom `SystemParam` that bundles the part
+bookkeeping: the `Part` query, the `PartSerials` counter and the `PartCompleted` writer.
+
 Walk through it once:
 
 - It iterates the line's stations *in reverse*: downstream first. When Drill takes

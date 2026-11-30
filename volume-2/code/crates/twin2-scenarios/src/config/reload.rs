@@ -5,6 +5,7 @@
 //! patched or rebuilt line. A loaded scenario (Chapter 3) writes the same
 //! resource and takes the same path through the core.
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy_common_assets::csv::LoadedCsv;
 use twin2_core::prelude::*;
@@ -25,14 +26,19 @@ pub struct PlantReloaded {
     pub outcome: Result<(), Problems>,
 }
 
+/// The asset events of a plant's three files, as one system parameter.
+#[derive(SystemParam)]
+pub(crate) struct PlantFileEvents<'w, 's> {
+    lines: MessageReader<'w, 's, AssetEvent<LineFile>>,
+    layouts: MessageReader<'w, 's, AssetEvent<LayoutFile>>,
+    tag_maps: MessageReader<'w, 's, AssetEvent<LoadedCsv<TagRow>>>,
+}
+
 // ANCHOR: follow_files
 /// Re-checks the whole plant whenever one of its files was reloaded. An
 /// invalid edit changes nothing; a valid one becomes the new `LineConfig`.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn follow_plant_files(
-    mut line_events: MessageReader<AssetEvent<LineFile>>,
-    mut layout_events: MessageReader<AssetEvent<LayoutFile>>,
-    mut tag_events: MessageReader<AssetEvent<LoadedCsv<TagRow>>>,
+    mut events: PlantFileEvents,
     files: Res<PlantFiles>,
     assets: PlantAssets,
     asset_server: Res<AssetServer>,
@@ -47,13 +53,13 @@ pub(crate) fn follow_plant_files(
         return;
     };
     let mut modified = Vec::new();
-    if line_events.read().any(|e| e.is_modified(line)) {
+    if events.lines.read().any(|e| e.is_modified(line)) {
         modified.push(line.id().untyped());
     }
-    if layout_events.read().any(|e| e.is_modified(layout)) {
+    if events.layouts.read().any(|e| e.is_modified(layout)) {
         modified.push(layout.id().untyped());
     }
-    if tag_events.read().any(|e| e.is_modified(tags)) {
+    if events.tag_maps.read().any(|e| e.is_modified(tags)) {
         modified.push(tags.id().untyped());
     }
     if modified.is_empty() {

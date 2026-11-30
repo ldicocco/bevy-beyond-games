@@ -71,7 +71,7 @@ fn move_parts(
     let step = speed * STEP_S;
     let distance = model.distance_m;
     let mut arrived = Vec::new();
-    for travelled in model.travelled_m.iter_mut() {
+    for travelled in &mut model.travelled_m {
         let before = *travelled;
         *travelled += step;
         if before < distance && *travelled >= distance {

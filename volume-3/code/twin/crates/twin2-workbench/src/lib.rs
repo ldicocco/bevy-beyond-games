@@ -325,16 +325,13 @@ fn workbench(world: &mut World) {
         let look = *world.resource::<Look>();
         let quality = *world.resource::<Quality>();
         egui::Panel::top("menu").show(&mut root, |ui| {
-            menu::menu_bar(
-                ui,
-                localization,
-                shortcuts,
+            let state = menu::MenuState {
                 role,
-                &layout.dock,
+                dock: &layout.dock,
                 look,
                 quality,
-                &mut choices,
-            );
+            };
+            menu::menu_bar(ui, localization, shortcuts, state, &mut choices);
         });
         if let Some(line) = &line {
             egui::Panel::top("run").show(&mut root, |ui| {
@@ -399,7 +396,7 @@ fn line_summary(world: &mut World) -> Option<LineSummary> {
         holder: control.and_then(|c| c.holder.clone()),
         now_s: clock.now_s - line_run.started_at_s,
         kpis: kpis.clone(),
-        scenario: scenario.map(|s| s.message.clone()).unwrap_or_default(),
+        scenario: scenario.map_or_default(|s| s.message.clone()),
     })
 }
 

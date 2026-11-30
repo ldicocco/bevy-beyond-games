@@ -18,6 +18,7 @@
 //! Raspberry Pi Touch Display's), `--no-vsync` (frames as fast as they can
 //! be made, where the window system allows it).
 
+use std::collections::VecDeque;
 use std::time::Instant;
 
 use bevy::prelude::*;
@@ -116,9 +117,9 @@ fn print_results(results: &[(View, Stats)]) {
 #[derive(Component)]
 struct Tile(usize);
 
-/// The trend: a value per frame, drawn with gizmos.
+/// The trend: the last 300 values, one per frame, drawn with gizmos.
 #[derive(Resource, Default)]
-struct Trend(Vec<f32>);
+struct Trend(VecDeque<f32>);
 
 // ANCHOR: panel_2d
 fn spawn_panel(mut commands: Commands) {
@@ -174,9 +175,11 @@ fn update_panel(
             Color::srgb(0.7, 0.5, 0.1)
         };
     }
-    trend.0.push((f / 9.0).sin() * 0.6 + (f / 3.7).cos() * 0.2);
+    trend
+        .0
+        .push_back((f / 9.0).sin() * 0.6 + (f / 3.7).cos() * 0.2);
     if trend.0.len() > 300 {
-        trend.0.remove(0);
+        trend.0.pop_front();
     }
     let (w, h) = (window.width(), window.height());
     let points = trend.0.iter().enumerate().map(|(i, v)| {

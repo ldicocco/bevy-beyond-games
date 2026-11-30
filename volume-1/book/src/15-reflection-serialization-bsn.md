@@ -813,7 +813,9 @@ internal parts or validating a layout.
 
 The main system of the example prints the spawned hierarchy, triggers an alarm on the
 oven, and spawns two more stations at run time: one through a scene, one through a
-plain bundle, for comparison.
+plain bundle, for comparison. Its `LayoutTree` parameter is a struct that derives
+`SystemParam`: it bundles the two queries and the asset collection that printing the
+tree needs, so the signature stays short.
 
 ```rust
 {{#include ../../code/examples/examples/ch15_bsn_plant_layout.rs:script}}

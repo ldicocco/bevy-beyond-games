@@ -521,7 +521,9 @@ The footprint is generous. A crossing that passes near an L-shaped part, inside 
 but outside its shape, takes it; and a machine hidden behind another is selected by a
 rectangle over it, since nothing asks what the pointer could hit. Both are what CAD tools
 do too. The system that drags the rectangle reads the mouse directly, not picking,
-because a rectangle is about the screen, not about what lies under one point:
+because a rectangle is about the screen, not about what lies under one point. Its
+`Footprints` parameter is a `SystemParam` struct with the camera, the machines and the
+two queries that `machine_bounds` reads:
 
 ```rust
 {{#include ../../code/crates/ch10-selection/src/select.rs:drag_box}}
@@ -709,7 +711,8 @@ The program also shows what the chosen backend costs per frame. Avian's backend 
 itself, in `PhysicsPickingDiagnostics`. Bevy's does not, and a pair of systems around it
 would also count whatever the scheduler runs in between. But `MeshPickingPlugin` is two
 lines, a settings resource and one system, `update_hits`, so the crate adds them itself,
-with the clock around the call:
+with the clock around the call. `MeshBackend` is a `SystemParam` struct with the eight
+parameters of `update_hits`:
 
 ```rust
 {{#include ../../code/crates/ch10-selection/src/picking.rs:timing}}
@@ -808,7 +811,9 @@ plugin with vertex extrusion as its default, and the chapter's plugins:
 ```
 
 The models are loaded from Chapter 7's assets directory (`AssetPlugin::file_path`), so
-the chapter keeps no copies of them. With `--demo`, a script plays a short session:
+the chapter keeps no copies of them. With `--demo`, a script plays a short session. Its
+`ScriptTargets` parameter is a `SystemParam` struct with the camera, the machines and the
+two queries that `machine_bounds` reads:
 
 ```rust
 {{#include ../../code/crates/ch10-selection/examples/ch10_select_cell.rs:demo}}

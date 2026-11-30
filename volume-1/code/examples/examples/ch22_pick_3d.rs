@@ -166,32 +166,41 @@ fn setup_scene(
             Color::srgb_u8(239, 68, 68),
         ),
     ];
-    for (name, kind, rate, x, color) in machines {
-        spawn_machine(
-            &mut commands,
-            &mut meshes,
-            &mut materials,
+    for (name, kind, parts_per_hour, x, color) in machines {
+        let spec = MachineSpec {
             name,
             kind,
-            rate,
+            parts_per_hour,
             x,
             color,
-        );
+        };
+        spawn_machine(&mut commands, &mut meshes, &mut materials, spec);
     }
 }
 
 // ANCHOR: spawn_machine
-#[expect(clippy::too_many_arguments, reason = "a plain spawn helper")]
-fn spawn_machine(
-    commands: &mut Commands,
-    meshes: &mut Assets<Mesh>,
-    materials: &mut Assets<StandardMaterial>,
+/// One machine of the line: what it is, where it stands, and its color.
+struct MachineSpec {
     name: &'static str,
     kind: &'static str,
     parts_per_hour: u32,
     x: f32,
     color: Color,
+}
+
+fn spawn_machine(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+    spec: MachineSpec,
 ) {
+    let MachineSpec {
+        name,
+        kind,
+        parts_per_hour,
+        x,
+        color,
+    } = spec;
     let body = materials.add(StandardMaterial {
         base_color: color,
         perceptual_roughness: 0.6,

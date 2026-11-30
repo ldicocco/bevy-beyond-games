@@ -70,7 +70,7 @@ fn the_chain_runs_through_every_matching_language_to_the_default() {
     let (mut app, folder) = load_folder(&workbench_assets(), |_| {}, |_| {});
     let chain = |app: &mut App, requested| {
         let l = localization(app, &folder, requested);
-        l.locales().map(|l| l.to_string()).collect::<Vec<_>>()
+        l.locales().map(ToString::to_string).collect::<Vec<_>>()
     };
     assert_eq!(chain(&mut app, "de-CH"), ["de", "en"]);
     assert_eq!(chain(&mut app, "fr"), ["en"]);
@@ -85,7 +85,7 @@ fn a_regional_file_comes_before_its_language() {
     let chain: Vec<String> = locale
         .fallback_chain(available.iter())
         .iter()
-        .map(|l| l.to_string())
+        .map(ToString::to_string)
         .collect();
     assert_eq!(chain, ["de-AT", "de", "en"]);
 }

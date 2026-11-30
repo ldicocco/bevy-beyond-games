@@ -285,7 +285,7 @@ pub(crate) fn publish_image(
                 tag: signal.tag.clone(),
                 equipment: mounted
                     .and_then(|m| names.get(m.0).ok())
-                    .map_or(String::new(), |name| name.to_string()),
+                    .map_or(String::new(), ToString::to_string),
                 kind: signal.kind,
                 value: signal.value,
                 unit: signal.unit.clone(),

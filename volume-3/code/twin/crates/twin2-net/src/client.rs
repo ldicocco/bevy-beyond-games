@@ -207,14 +207,14 @@ fn play_back(
     let mut clock = match playback.clock {
         Some(clock) => clock + time.delta_secs_f64() / playback.period,
         None => match newest {
-            Some(tick) => tick as f64,
+            Some(tick) => f64::from(tick),
             None => return,
         },
     };
     if let Some(tick) = newest
         && tick > playback.newest
     {
-        let error = tick as f64 - clock;
+        let error = f64::from(tick) - clock;
         clock += if error.abs() > 2.0 {
             error
         } else {
@@ -225,12 +225,13 @@ fn play_back(
     playback.clock = Some(clock);
     let render = clock - playback.delay;
     for (mut snapshots, mut transform) in &mut parts {
-        while snapshots.0.len() > 2 && (snapshots.0[1].0 as f64) <= render {
+        while snapshots.0.len() > 2 && f64::from(snapshots.0[1].0) <= render {
             snapshots.0.pop_front();
         }
         let blended = match (snapshots.0.front(), snapshots.0.get(1)) {
-            (Some((t0, a)), Some((t1, b))) if (*t0 as f64) <= render => {
-                let s = ((render - *t0 as f64) / (*t1 - *t0) as f64).clamp(0.0, 1.0);
+            (Some((t0, a)), Some((t1, b))) if f64::from(*t0) <= render => {
+                let s =
+                    ((render - f64::from(*t0)) / f64::from(*t1 - *t0)).clamp(0.0, 1.0);
                 Transform {
                     translation: a.translation.lerp(b.translation, s as f32),
                     rotation: a.rotation.slerp(b.rotation, s as f32),
