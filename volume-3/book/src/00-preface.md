@@ -115,8 +115,8 @@ loads its translations with a loader of its own over `fluent-bundle`, for the sa
 reason, and runs `bevy_fluent`, released for Bevy 0.20 on 26 October, next to it. Chapter
 9 loads SVG symbols with a loader of its own over `usvg` and lyon's tessellator, and
 rasterizes with `resvg`, because `bevy_vello`, the vector renderer the plan had chosen,
-had no Bevy 0.20 release and no work toward one; if it gets one, the chapter will be
-revisited. Chapter
+had no Bevy 0.20 release when the chapter was written; when 0.15.0 came, on 7 December,
+the chapter added a section that draws the same symbols with it. Chapter
 11 is written up to the crates that had none: its sections on `big_space` and map tiles
 remain sketches. Chapter 13 uses nothing but Bevy, except in its last
 section, on scanned halls, which draws a stand-in scan made in code with

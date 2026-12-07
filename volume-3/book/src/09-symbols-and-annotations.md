@@ -14,12 +14,15 @@ when an operator zooms in, dimension lines and notes, a legend and a scale bar. 
 twin's schematic needs both halves.
 
 The plan for this chapter was a vector renderer, Vello, through the `bevy_vello` crate.
-It had no release for Bevy 0.20 when this edition was written, and no work toward one,
-so the chapter takes the other road, which needs no Bevy crate besides the one Chapter 8
+It had no release for Bevy 0.20 when the chapter was written, and no work toward one,
+so the chapter took another road, which needs no Bevy crate besides the one Chapter 8
 already uses: `usvg` parses and simplifies SVG files, lyon's tessellator turns their
 paths into meshes, and `resvg` rasterizes what a mesh cannot show. None of the three
 depends on Bevy, and you will see that the road has advantages of its own: the symbols
 are ordinary meshes, so they layer, pick and recolor exactly like Chapter 8's shapes.
+`bevy_vello` was released for Bevy 0.20 on 7 December 2026, and the chapter now takes
+both roads: the meshes first, since the twin's schematic is built on them, and then the
+same symbols and labels drawn by Vello, with what that changes and what it costs.
 
 **In this chapter you will learn:**
 
@@ -32,7 +35,8 @@ are ordinary meshes, so they layer, pick and recolor exactly like Chapter 8's sh
 - why `Text2d` blurs under a zoomed camera, and two ways to keep labels sharp
 - when to rasterize instead, with `resvg`, and what that costs
 - how to draw annotations in world space and keys in screen space
-- what Vello would change, and when this chapter's tools are enough
+- how to draw the same symbols and labels with Vello, where Vello's drawings stand
+  among Bevy's, and what a frame costs either way
 
 ## Three ways to draw a vector drawing
 
@@ -45,8 +49,9 @@ between three kinds of tools.
 - A **vector renderer** keeps the drawing as a list and rasterizes it every frame, at
   exactly the size it covers on the screen. Vello does this on the GPU, in compute
   shaders: you give it a *scene*, a recording of fill, stroke, clip and glyph commands,
-  and it computes each pixel's coverage. Every feature of the drawing survives, and the
-  result is sharp at any zoom, because the zoom is part of every frame's work.
+  and it computes each pixel's coverage. Every feature the renderer supports survives,
+  gradients included, and the result is sharp at any zoom, because the zoom is part of
+  every frame's work.
 - A **tessellator** turns each path into triangles once, as Chapter 8 showed with lyon.
   The GPU then draws those triangles like any mesh, at any size. Straight edges stay
   straight at any zoom; curves stay within the tessellation's tolerance; edges are
@@ -59,16 +64,16 @@ between three kinds of tools.
 
 | Tool | Becomes pixels | Sharp under zoom | SVG features | In Bevy, a symbol is |
 |---|---|---|---|---|
-| Vello | every frame, on the GPU | yes | almost all | part of one canvas |
+| Vello | every frame, on the GPU | yes | most; not filters, masks or patterns | drawn over its camera's meshes |
 | lyon (tessellation) | every frame, from fixed triangles | yes, within a tolerance | paths, fills, strokes | a mesh entity |
 | resvg (rasterization) | once, on the CPU | up to its resolution | all | a sprite with an image |
 
 The last column matters as much as the others, and it is where this chapter's road
 differs most from Vello's. A tessellated symbol is a `Mesh2d` like Chapter 8's shapes:
 it sorts by `z` among them, mesh picking hits its triangles, and a material tints it.
-How `bevy_vello` places its drawings among Bevy's own is the question decision 3 of the
-plan asked first; the section on Vello at the end of this chapter answers it from the
-crate's last release.
+How `bevy_vello` places its drawings among Bevy's own is the question the plan asked
+first about using both; the section on Vello near the end of this chapter answers it,
+with the chapter's symbols drawn both ways.
 
 ## SVG, simplified by usvg
 
@@ -306,7 +311,8 @@ redundant cue, which is good practice for a drawing that some readers see withou
 ### Parts that move
 
 The plan for this chapter animated symbols with Lottie files, animations exported from
-design tools, which `bevy_vello` renders through `velato`. A mesh-based symbol has a
+design tools, which `bevy_vello` plays through `velato` (its `lottie` feature, which this
+chapter leaves off). A mesh-based symbol has a
 simpler mechanism, and in a twin a better one: a part is an entity centered on its
 pivot, so turning it is a rotation of its transform, driven by the model:
 
@@ -337,7 +343,7 @@ are all drawn in Bevy's transparent 2D phase and sorted by their `z` (Chapter 8)
 annotated line puts each symbol 0.3 above its station's body, in front of the station's
 frame (0.1) and name (0.2), and a part goes 0.001 above its symbol's body. There is no layer of its
 own to fit in between, which is the question a vector renderer raises (the section on
-Vello).
+Vello shows its answer).
 
 ## Text that stays sharp
 
@@ -435,6 +441,9 @@ edge in principle. Under zoom the choice is clear:
   They zoom without limit, rotate with the drawing, sort and pick like the rest of it,
   and cost a few microseconds per character when they change.
 
+Vello's `VelloText2d` is a fourth way, sharp at any zoom like outlines and laid out
+again in every frame; the section on Vello shows it and measures it.
+
 ## When a mesh is not enough: resvg
 
 The tank in the figure is the case tessellation cannot handle: a metal gradient across
@@ -471,6 +480,8 @@ is 4 MiB each, and the tank's blur takes 34 ms, two frames. Rasterizing again at
 zoom step, as `SharpText` does, works for a few images; the [R] key of the symbol sheet
 does it for the cell's saw, which comes out as sharp as the mesh. For a drawing of
 hundreds of symbols, keep rasterized images for what needs them and tessellate the rest.
+Vello, at the end of the chapter, draws the tank's gradients at any zoom, but not its
+shadow.
 
 ## Annotations
 
@@ -663,44 +674,254 @@ a new mesh; a change of a belt's load rebuilds only its slots, and only when the
 changes; every station type of the view configuration has a symbol that loads with no
 approximation; and a click on a symbol selects its station.
 
-## Vello, when it comes
+## Vello beside the meshes
 
 `bevy_vello` is the integration of Vello with Bevy, from the Linebender project, which
-maintains Vello, usvg and resvg too. Its last release, 0.14.0 of 21 August 2026, is on
-Bevy 0.19 and Vello 0.9; Vello itself has reached 0.12 since. If a release for Bevy 0.20
-comes before this edition is printed, this chapter will be revisited; until then, here
-is what it offers, from that release's source.
+maintains Vello, usvg and resvg too. Its release for Bevy 0.20, 0.15.0, came on
+7 December 2026, with Vello 0.12. The chapter adds it to its crate with two features,
+`svg` for files and `text` for labels, and leaves `lottie` and `picking` off:
 
-- **Scenes as components.** `VelloScene2d` holds a Vello scene in world space and
-  `UiVelloScene` one inside a UI node; a system builds the scene with kurbo shapes and
-  peniko brushes, which the crate re-exports.
-- **Files and text.** With the `svg` feature, `VelloSvg2d` and `UiVelloSvg` show SVG
-  files through `vello_svg`, which also parses with usvg; with `lottie`, `VelloLottie2d`
-  plays Lottie animations through `velato`; with `text`, `VelloText2d` lays text out
-  with parley. Vello renders all of them every frame at the size they cover: no
-  tessellation tolerance, no atlas, gradients included.
-- **One canvas.** Every scene is rendered into one image, sorted by `z` among
-  themselves, and that image is drawn by a single full-window quad with a material of
-  its own, `VelloCanvasMaterial`. Vello's drawings therefore cannot interleave with
-  Bevy's meshes one by one: all of them stand together at the canvas's place in Bevy's
-  2D order. A schematic that used both lyon and Vello would be drawn in bands, Vello's
-  symbols all above or all below lyon's elements.
-- **Picking by bounding box.** Its `picking` feature hits an entity's axis-aligned
+```toml
+{{#include ../../code/crates/ch09-symbols/Cargo.toml:vello_crates}}
+```
+
+On Linux, the `text` feature finds system fonts through fontconfig, which the build
+links: install `libfontconfig1-dev` (Debian, Ubuntu) or `fontconfig-devel` (Fedora)
+first. macOS and Windows need nothing.
+
+`VelloPlugin` renders, and a camera shows Vello's drawings if it carries `VelloView`. The
+drawings are components on entities with a transform, like Bevy's own:
+
+- **`VelloScene2d`** holds a Vello scene, built by a system with kurbo shapes and peniko
+  brushes, which the crate re-exports. `UiVelloScene` holds one inside a UI node.
+- **`VelloSvg2d`** shows a `VelloSvg` asset, an SVG file encoded once as a scene by
+  `vello_svg`, centered on its entity, and given a bounding box.
+- **`VelloText2d`** lays out a text with parley, in a `VelloFont`, and draws the glyphs
+  as outlines.
+- **`VelloLottie2d`**, with `lottie`, plays a Lottie animation through `velato`.
+- With `picking`, a pointer hits an entity's axis-aligned bounding box.
+
+Vello renders all of them every frame at the size they cover: no tessellation tolerance,
+no atlas, gradients included. The rest of this section draws the chapter's symbols and
+labels with it, and shows what that keeps, what it loses, where the drawings stand among
+the meshes, and what a frame costs.
+
+### Three loaders for one file
+
+The chapter's mesh loader reads `.svg` files, and so does `bevy_vello`'s, and so does a
+third, below. Bevy
+chooses among loaders of one extension by the asset type the handle asks for, so
+`asset_server.load::<VectorSymbol>` and `asset_server.load::<VelloSvg>` on one file give
+two assets, one per loader. Two loaders of the *same* asset type for one extension would
+conflict, and need a `.meta` file per asset to choose.
+
+`bevy_vello`'s loader parses with `usvg::Options::default()`, whose font database is
+empty. The inspection symbol's letters "QC" then have no font, and they vanish, with a
+warning in the log ("No match for 'Fira Mono'"). The chapter therefore loads symbols for
+Vello as an asset of its own, parsed with the book's font, as the mesh loader parses:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/src/vello.rs:asset}}
+```
+
+`vello_svg` 0.12 brings its own usvg, 0.48, beside the chapter's 0.50. Both use fontdb
+0.24, so the book's font database serves both, and the chapter's `BookFonts` resource is
+shared by the two loaders. A test checks what the font changes: the inspection symbol
+has one more path with it, the outlines of "QC":
+
+```rust
+{{#include ../../code/crates/ch09-symbols/tests/vello.rs:font_test}}
+```
+
+Vello draws more of SVG than a mesh can, but not everything. `vello_svg` skips filters
+and masks without a word, leaves embedded images to its sink, which a scene ignores, and
+marks a pattern with a translucent red box. The loader looks for them and reports them,
+as the mesh loader reports its approximations:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/src/vello.rs:omissions}}
+```
+
+```rust
+{{#include ../../code/crates/ch09-symbols/src/vello.rs:loader}}
+```
+
+Of the chapter's symbols, only the tank is reported: its gradients Vello draws exactly,
+and its shadow, a blur filter, it leaves out.
+
+### One ink, one scene
+
+A Vello scene is a recording of drawing commands, and `vello_svg` writes into anything
+that implements its `RenderSink` trait: a scene does, and so can a type of your own. The
+chapter's `Inked` sink sits between the two and replaces every paint with one ink,
+keeping its opacity, which is what `monochrome` and a material's color do for a mesh:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/src/vello.rs:inked}}
+```
+
+```rust
+{{#include ../../code/crates/ch09-symbols/src/vello.rs:scene}}
+```
+
+A scene cannot be tinted after it is encoded, so a red symbol is a scene of its own. The
+obvious component for a scene made in code is `VelloScene2d`, one per entity. It is also
+the expensive one. `bevy_vello` copies every `VelloScene2d` into the render world in every
+frame, and with 5,000 symbols that copy took a frame from 6.2 ms to 10.3 ms. A
+`VelloSvg` is an asset, which the render world reaches by its handle. So
+`VelloSymbol2d`, the component a symbol entity carries, keeps one `VelloSvg` per symbol
+and ink and gives each entity a `VelloSvg2d` with it, as meshes share a material:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/src/vello.rs:shared}}
+```
+
+A file that is saved again, with hot reloading, drops every scene made from it, and each
+entity gets a new one. A test loads the washer through the asset server and checks the
+sharing:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/tests/vello.rs:scene_test}}
+```
+
+### Labels
+
+`VelloText2d` takes a `VelloFont` handle, and here the crate has a trap. `VelloFont` has
+a constructor, `VelloFont::new`, that takes the font's bytes, and the chapter compiles
+the book's font in already. A label in a font made that way draws nothing: only the
+crate's font loader registers a font with parley, the layout engine. So the font is
+loaded from its file, the same file the chapter compiles in:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/src/vello.rs:label}}
+```
+
+### Where Vello's drawings stand
+
+`ch09_vello_sheet` draws the symbols three ways, and the symbol sheet's framed cell twice
+as large again, with Vello beside the meshes:
+
+```sh
+cargo run -p ch09-symbols --example ch09_vello_sheet
+```
+
+Both cameras get `VelloView`:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/examples/ch09_vello_sheet.rs:cameras}}
+```
+
+The three rows load each file three times, and the handle's type picks the loader:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/examples/ch09_vello_sheet.rs:rows}}
+```
+
+The cell puts the saw in it twice, as a mesh and as a Vello scene, side by side at
+`z` = 0, and in front of each a translucent blue square at `z` = 5, a mesh like the
+frame and the labels around it:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/examples/ch09_vello_sheet.rs:cell}}
+```
+
+![Left, at a zoom of 1, the six symbols in three rows. The meshes, first, draw the tank flat and gray. The second row, through bevy_vello's own loader, draws the tank's gradients but not its shadow, and the inspection symbol without its letters "QC". The third row, through the chapter's loader, has "QC" and draws the washer in red ink. Below, the framed cell. Right, the cell four times as large: the mesh saw lies under its blue square, while the Vello saw stands above its own; the label "Mill 87.5 %" is sharp both as outlines and as Vello text.](../images/screens/ch09_vello_sheet.png)
+
+The second row shows the two losses of `bevy_vello`'s loader that the chapter's loader
+repairs or reports: the inspection symbol has lost its letters, and the tank its shadow,
+which the third row cannot bring back either. The tank's gradients, which a mesh cannot
+hold, are back in both.
+
+The cell answers the question the plan asked first. The blue square in front of the mesh
+saw covers it, as `z` says. The square in front of the Vello saw does not: the saw is
+drawn over it, though the square's `z` is 5 and the saw's 0. `bevy_vello` renders a
+camera's Vello drawings into a texture of its own, the size of the camera's viewport, and
+draws that texture over the camera's image after Bevy's 2D pass, which has drawn every
+mesh of the camera, sorted by `z`, and before post-processing. Vello's drawings are
+sorted by `z` among themselves, and stand above all of the camera's meshes. A
+schematic that used both would be drawn in two bands: the meshes, then everything Vello
+draws. A selection frame, a highlight or a slot of the conveyor drawn as a mesh would
+lie under every Vello symbol.
+
+What must stand in front of Vello's drawings needs a later camera, as the twin's
+schematic already has one camera after another (the section on the twin), or Bevy UI,
+which a camera draws after its 2D pass and Vello's texture. Within one camera there is no
+`z` that puts a mesh in front of a Vello drawing.
+
+The right view's labels are the second answer. Zoomed four times, the Vello label is as
+sharp as the outline label, with no atlas level to choose: parley lays it out, and Vello
+draws its glyphs at the size they cover, every frame. With [Z] the right view zooms to
+2, 4 or 8 times, and both stay sharp at every zoom.
+
+### What a frame costs
+
+The mesh road pays when a symbol loads and when a label changes; Vello pays in every
+frame, at the size the drawings cover. `ch09_vello_costs` puts 100 to 5,000 symbols and
+100 or 1,000 labels in a grid that fills the view, as meshes and by Vello. It renders
+offscreen at 1280 by 720 pixels with four samples per pixel, without a window, which
+would pace the frames to the display, and waits for the GPU at the end of every frame,
+as Chapter 12's particle budget does, so that a frame's time includes the GPU's work:
+
+```sh
+cargo run -p ch09-symbols --example ch09_vello_costs
+```
+
+```text
+drawn              count   frame time: mean    worst
+nothing                0        1.33 ms     1.61 ms
+symbols, meshes      100        1.41 ms     1.93 ms
+symbols, Vello       100        2.20 ms     2.65 ms
+symbols, meshes     1000        1.48 ms     1.87 ms
+symbols, Vello      1000        2.74 ms     3.40 ms
+symbols, meshes     5000        2.00 ms     2.85 ms
+symbols, Vello      5000        6.23 ms     6.71 ms
+labels, outlines     100        1.50 ms     1.90 ms
+labels, Vello        100        2.44 ms     3.00 ms
+labels, outlines    1000        2.33 ms     2.94 ms
+labels, Vello       1000        6.37 ms     7.67 ms
+```
+
+The figures are from the M4 Pro the book was measured on, the mean of 120 frames after 60
+of warm-up; three runs agreed within 0.15 ms in the means, 0.25 ms for 1,000 Vello labels.
+Vello costs about 0.9 ms a frame before it draws anything, its compute passes and the
+canvas, and then about 0.8 µs per symbol per frame. A mesh symbol costs about 0.1 µs:
+5,000 symbols take 0.7 ms as meshes and 4.9 ms through Vello. Labels differ more:
+`VelloText2d` is laid out by parley in every frame, about 4.4 µs per label per frame,
+5 ms a frame for 1,000 of them. An outline label costs about 0.9 µs per frame once it is
+built; its price is the 8 to 17 µs per character it takes to build, paid when the text
+changes. A value that changes every frame costs Vello nothing more; one that changes
+once a second is far cheaper as outlines.
+
+None of it is much for a schematic of a few hundred elements: Vello's frame stays under
+3 ms up to a thousand symbols. The difference grows with the drawing, and with the zoom
+too: Vello's work follows the area its drawings cover, while a mesh's barely changes.
+
+### Which road for the schematic
+
+The twin's schematic stays on meshes, for four reasons this section measured or showed:
+
+- **Layering.** The schematic's selection frame, the conveyors' slots and the status
+  fills are meshes that must stand in front of or behind a symbol, by `z`. With Vello
+  every symbol would stand above all of them.
+- **Parts that move.** A Vello symbol is one scene; turning the saw's blade would need a
+  sink that writes each part into a scene of its own, and an entity per part, which is
+  the mesh loader again with Vello's encoding in place of lyon's.
+- **Picking.** Mesh picking hits a symbol's triangles; `bevy_vello`'s picking, its
   bounding box.
+- **Cost.** Every frame against once, at a size of drawing where neither matters yet.
 
-For a view that is mostly a vector drawing, with gradients, rich text and animations
-made by designers, Vello is the better tool, and its compute-shader approach scales to
-drawings far larger than this chapter's. For a schematic whose symbols are line art on
-top of model elements that must be picked and recolored one by one, the meshes of this
-chapter fit at least as well.
+Vello is the better tool for what the meshes cannot do: gradients and drawings made by
+designers, a view that is mostly vector artwork, text that stays sharp at any zoom
+without atlas levels, and Lottie animations. With both in one program, draw the model's
+elements as meshes, and give Vello what lies above them all, or a camera of its own.
 
 ## When not to use these tools
 
 **Elements with identity and state.** A station's body, a conveyor, a sensor: those are
 lyon shapes on the model's entities (Chapter 8). A symbol decorates them.
 
-**Drawings that are mostly gradients, blurs and images.** Rasterize them with resvg, at
-the resolution the view needs, or wait for a vector renderer.
+**Drawings that are mostly gradients, blurs and images.** Draw the gradients with Vello;
+rasterize blurs and images with resvg, at the resolution the view needs.
 
 **Labels at a fixed screen size.** `Text2d` or UI text is simpler and has the best small
 text.
@@ -722,7 +943,17 @@ that; a text atlas of your own, or values shown in a table, do.
 - **Loading SVG files with the system's fonts.** Labels then depend on the machine. Give
   usvg the fonts the drawing needs, and nothing else.
 - **Assuming every SVG feature survives.** Gradients, filters, masks, clip paths and
-  images do not become triangles. Read the loader's warnings, or rasterize.
+  images do not become triangles, and Vello skips filters and masks too. Read the
+  loaders' warnings, or rasterize.
+- **Loading symbols with `bevy_vello`'s SVG loader.** It parses without fonts, and the
+  text in a drawing vanishes. Parse with the fonts the drawing needs, as the chapter's
+  `VelloSymbol` loader does.
+- **Putting a mesh in front of Vello with `z`.** Vello draws over every mesh of its
+  camera, whatever their `z`. Use a later camera, or UI.
+- **Making a `VelloFont` with `new`.** Its labels draw nothing; load the font through the
+  asset server.
+- **A `VelloScene2d` per entity for many copies of a drawing.** Every one is copied to the
+  render world in every frame; share a `VelloSvg` asset instead.
 - **Tinting a colored symbol.** A material multiplies the vertex colors: black stays
   black. Load symbols you want to recolor with `monochrome`.
 - **Rotating a part around the wrong point.** A part turns around its pivot, the middle
@@ -737,7 +968,8 @@ that; a text atlas of your own, or values shown in a table, do.
 
 - A vector renderer rasterizes a drawing every frame at its size; a tessellator turns it
   into triangles once; a rasterizer into an image once. Only the first two stay sharp
-  under any zoom, and only the first two can keep every SVG feature.
+  under any zoom; a rasterizer keeps every SVG feature, Vello all but filters, masks and
+  patterns, a tessellator paths and flat colors.
 - usvg simplifies an SVG file to groups and paths, with styles, references, transforms
   and text resolved; give it the fonts the drawing needs.
 - The chapter's loader tessellates the paths with lyon into a body and named parts, with
@@ -751,6 +983,10 @@ that; a text atlas of your own, or values shown in a table, do.
   time and memory growing with the square of the size.
 - Annotations in the drawing are lyon shapes and outline text in world space; keys are
   Bevy UI in screen space; a scale bar follows the projection's scale.
+- `bevy_vello` 0.15 draws the same symbols and labels, with gradients and sharp text at
+  any zoom, for about 0.9 ms a frame plus 0.8 µs per symbol and 4.4 µs per label. Parse
+  its symbols with your fonts, share one scene per symbol and ink, and remember that it
+  draws over every mesh of its camera.
 
 ## Exercises
 
@@ -776,3 +1012,15 @@ that; a text atlas of your own, or values shown in a table, do.
    drag, so that its value updates as the stations move.
    *Hint:* `Dimension` redraws on `Changed<Dimension>`; Volume 1, Chapter 22 drags
    entities.
+
+6. **Parts for Vello.** Turn the saw's blade in a Vello symbol: write a `RenderSink` that
+   sends what lies inside a `part-*` group into a scene of its own, and give each part an
+   entity, centered on its pivot as the mesh loader does.
+   *Hint:* `RenderSink` has two more methods, `begin_group` and `end_group`, which
+   `vello_svg` calls around every group; a usvg group has an `id` and an
+   `abs_bounding_box`.
+
+7. **A frame in front.** Draw a selection frame around a Vello symbol that stands in
+   front of it.
+   *Hint:* a second camera with a higher `order`, the same projection and transform, no
+   clear color, and a render layer of its own for the frame.

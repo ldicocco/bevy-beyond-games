@@ -1,6 +1,6 @@
 [package]
 name = "ch09-symbols"
-description = "Symbols and annotations: SVG symbols tessellated with lyon, text as outlines, annotations, and resvg for the rest (Chapter 9)"
+description = "Symbols and annotations: SVG symbols tessellated with lyon, text as outlines, annotations, resvg for the rest, and the same drawings through Vello (Chapter 9)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -20,6 +20,12 @@ resvg = { version = "0.50.0", default-features = false, features = ["text"] }
 # the annotations: 0.18 is the release line for Bevy 0.20.
 bevy_prototype_lyon = "0.18.0"
 # ANCHOR_END: crates
+# ANCHOR: vello_crates
+# Vello, the GPU vector renderer, through its Bevy integration: 0.15 is the
+# release line for Bevy 0.20. `svg` brings `vello_svg`, with a usvg of its
+# own (0.48); `text` brings parley, which lays labels out.
+bevy_vello = { version = "0.15.0", features = ["svg", "text"] }
+# ANCHOR_END: vello_crates
 serde = { workspace = true }
 thiserror = "2.0"
 

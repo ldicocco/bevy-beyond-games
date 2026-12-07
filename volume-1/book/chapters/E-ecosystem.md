@@ -152,7 +152,7 @@ schematic views. **`bevy_vector_shapes`** draws antialiased shapes (lines, recta
 discs, arcs) in an immediate-mode style. **`bevy_vello`** renders whole vector scenes,
 including SVG files and Lottie animations, with the GPU renderer Vello. Volume 3 uses
 lyon for a schematic view of the twin, with standard symbols from SVG files tessellated
-into meshes too, since `bevy_vello` had no release for Bevy 0.20 when it was written.
+into meshes too, and draws the same symbols with `bevy_vello` 0.15 to compare the two.
 
 ### Selection and highlighting
 

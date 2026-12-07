@@ -106,11 +106,13 @@ jobs:
             /usr/local/share/powershell /usr/local/share/chromium /opt/microsoft /opt/google
           df -h .
       - name: Install Bevy's Linux dependencies
+        # libfontconfig1-dev: bevy_vello's text feature (Volume 3, Chapter 9)
+        # finds system fonts through fontconfig.
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             g++ pkg-config libx11-dev libasound2-dev libudev-dev libxkbcommon-x11-0 \
-            libwayland-dev libxkbcommon-dev libdbus-1-dev
+            libwayland-dev libxkbcommon-dev libdbus-1-dev libfontconfig1-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:

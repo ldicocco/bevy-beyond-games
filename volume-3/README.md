@@ -37,7 +37,8 @@ section uses `bevy_ecs_tilemap` 0.20.0, released on 21 October; its sections on
 released for Bevy 0.20 (lyon on 10 November). Chapter 9 loads SVG symbols with its own
 loader over `usvg` and lyon's tessellator, and rasterizes with `resvg` (both 0.50, which
 do not depend on Bevy), because `bevy_vello`, the vector renderer the plan had chosen,
-had no Bevy 0.20 release; it describes `bevy_vello` from its last release. The twin's
+had no Bevy 0.20 release then; it draws the same symbols and labels with `bevy_vello`
+0.15, released on 7 December, and measures both. The twin's
 schematic uses the same loader, behind the feature `schematic` of `twin2-studio`. Chapter 10 picks Chapter 7's models by
 their triangles and by Avian's colliders, and highlights them with gizmos and materials
 and with outlines from `bevy_mod_outline` 0.14, released for Bevy 0.20 on 7 November.

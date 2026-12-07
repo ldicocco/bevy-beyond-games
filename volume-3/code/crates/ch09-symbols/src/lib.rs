@@ -4,13 +4,15 @@
 //! through an asset loader of the chapter's own, over `usvg` and lyon's
 //! tessellator (`svg`); text becomes outlines or is rasterized again for the
 //! zoom (`text`); dimension lines and leaders are lyon shapes with labels
-//! (`annotate`); and `resvg` rasterizes what a tessellator cannot draw
-//! (`raster`).
+//! (`annotate`); `resvg` rasterizes what a tessellator cannot draw
+//! (`raster`); and `bevy_vello` draws the same symbols and labels with Vello,
+//! a vector renderer (`vello`).
 
 pub mod annotate;
 pub mod raster;
 pub mod svg;
 pub mod text;
+pub mod vello;
 
 use std::sync::Arc;
 
@@ -24,6 +26,10 @@ pub use svg::{
 };
 pub use text::{
     OutlineCost, OutlineText, SharpText, TextPlugin, ZoomLevel, ZoomTarget,
+};
+pub use vello::{
+    VelloLabelFont, VelloSymbol, VelloSymbol2d, VelloSymbolPlugin, symbol_scene,
+    vello_label,
 };
 
 // ANCHOR: fonts

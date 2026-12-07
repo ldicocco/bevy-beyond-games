@@ -679,13 +679,16 @@ the plan gave up on its crate and took a fallback too.
   October and released on 1 November (twenty-four days), and the piece was built the
   next day. It is behind a cargo feature, so the tool measured in this chapter has no
   flows.
-- **The schematic** waited for Vello, which never came. Lyon's release came on 10
-  November (thirty-three days), and on 12 November, with no sign of a port of
-  `bevy_vello`, Chapter 9 drew the symbols as meshes through a loader of its own over
-  `usvg`, which does not depend on Bevy, and the piece was built the same day, behind
-  the feature `schematic`. The copied loader is 664 of its 2,330 lines. Should
-  `bevy_vello` be released for Bevy 0.20 before this edition is printed, the plan
-  reconsiders the choice.
+- **The schematic** waited for Vello. Lyon's release came on 10 November
+  (thirty-three days), and on 12 November, with no sign of a port of `bevy_vello`,
+  Chapter 9 drew the symbols as meshes through a loader of its own over `usvg`, which
+  does not depend on Bevy, and the piece was built the same day, behind the feature
+  `schematic`. The copied loader is 664 of its 2,330 lines. `bevy_vello` 0.15 came on
+  7 December, twenty-five days later. Chapter 9 now draws the symbols with it too, and
+  the schematic stays on meshes: Vello draws over every mesh of its camera, so the
+  selection frame and the conveyors' slots could not stand in front of a symbol, and
+  its symbols cannot turn their parts. Waiting would have cost the piece nearly a
+  month, and given it a renderer it does not use.
 
 The trade in one sentence: hand-built code is yours to keep current; a crate is someone
 else's, and you wait for it. The tool waited for nothing it needed, because every

@@ -900,9 +900,10 @@ The rest has an appearance and a meaning but no state: a standard symbol for eac
 of station, labels, dimension lines, a legend. Someone designed it, often in a drawing
 program, and it should be loaded from a file and stay sharp at any zoom. Hence the rule
 for the twin's schematic: **lyon for what the model has, symbols and annotations for what
-the drawing says.** The plan gave the second half to Vello, a vector renderer; it had no
-release for Bevy 0.20, and Chapter 9 draws symbols from SVG files as meshes instead,
-tessellated by the same lyon, so that both halves sort, pick and recolor alike.
+the drawing says.** The plan gave the second half to Vello, a vector renderer. Chapter 9
+draws symbols from SVG files as meshes, tessellated by the same lyon, so that both halves
+sort, pick and recolor alike, and then draws them with Vello too, to show what each
+road gives.
 
 ## Putting it together: the line schematic
 
