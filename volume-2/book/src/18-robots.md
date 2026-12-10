@@ -1,19 +1,5 @@
 # Robots: Zenoh, Copper and ROS 2
 
-> [!NOTE]
-> **Written, 23 October and 29 November 2026.** Part III, sixth chapter: robots as
-> devices; Zenoh as a source of the signal layer, with liveliness as the link and
-> queries as commands; the robot as an entity hierarchy; ROS 2 in one section; and
-> exchanging messages with ROS 2 through `ros2-client` on DDS and through Zenoh by
-> hand, tested against ROS 2 Lyrical (23 October). The Copper section (29 November)
-> runs Copper's default branch at commit `838db1d2`, which supports Bevy 0.20 since 25
-> November; no release has the port yet. The section moves to the first release that
-> does; if none comes by Volume 2's cutoff in mid-January 2027, it stays on that commit
-> (plan, decision 45). Builds on Volume 1, Chapters 8 (relationships and hierarchies)
-> and 18 (transforms), and on Chapters 5 (the I/O layer), 6 (signals), 7 (the physics
-> step), 9 (the robot cell), 12 (vehicles), 13 (protocols) and 17 (recording and
-> replay).
-
 Robots bring their own software. A robot arm in a cell comes with its controller,
 an automated guided vehicle with its navigation stack, and a research robot in a
 laboratory often runs ROS 2. A Bevy application meets them the way it meets every
@@ -419,14 +405,6 @@ exercise.
 
 ## Copper
 
-> [!NOTE]
-> **On Copper's default branch.** Copper's releases, up to `cu29` 1.3.3 of 19 November
-> 2026, are built on Bevy 0.19. Its default branch moved to Bevy 0.20.1 and Avian 0.8.0
-> on 25 November (pull request #1711), and this section runs that branch at commit
-> `838db1d2` of 29 November. Nothing in the chapter's crate depends on Copper: the
-> commands run in a checkout of Copper's repository. They move to the first release that
-> has the port, or stay on this commit if none comes before this volume is published.
-
 Copper (`cu29`, Apache-2.0) is a runtime for robot software, written in Rust. It treats
 a robot the way Chapter 6 treats signals. A robot's software is a fixed *task graph*,
 declared in a configuration file: sources that read sensors, tasks that compute, sinks
@@ -439,7 +417,9 @@ hardware, the graph runs on a Raspberry Pi with its drivers. In simulation, it r
 against a Bevy application, where simulated sensors and motors replace the drivers. In
 *resimulation*, the log of an earlier run feeds the graph again and reproduces it. That
 is the twin's promise, on a smaller scale and with a stricter guarantee. The chapter
-walks through Copper's own example rather than a copy of it.
+walks through Copper's own example rather than a copy of it, in a checkout of Copper's
+repository at its release 1.4.0 (9 December 2026, on Bevy 0.20.1 and Avian 0.8.0);
+nothing in the chapter's crate depends on Copper.
 
 ### A graph, declared and generated
 
@@ -556,8 +536,8 @@ with an empty message, abandon the CopperList, or shut the program down.
 
 Tasks also derive `Reflect`, from `bevy_reflect`, which Copper uses to show their state
 while debugging. That is why a robot runtime with no screen at all follows Bevy's
-releases: `cu29` 1.3.3 depends on `bevy_reflect` 0.19, and only the default branch on
-0.20.
+releases: `cu29` 1.3 depends on `bevy_reflect` 0.19, and 1.4, which came two months
+after Bevy 0.20, on 0.20.
 
 ### The balance bot in Bevy
 
@@ -566,10 +546,16 @@ The simulation is a binary of the same example. In a terminal:
 ```sh
 git clone https://github.com/copper-project/copper-rs
 cd copper-rs
-git checkout 838db1d2
+git checkout v1.4.0
 cd examples/cu_rp_balancebot
 cargo run --release --no-default-features --features bevymon --bin balancebot-bevymon
 ```
+
+While it compiles, Copper's runtime macro asks Copper's server, at most once a day,
+whether a critical update was announced for this version, and prints the notice if
+there is one; there was none for this chapter's builds. Builds with
+`CARGO_NET_OFFLINE=true` do not ask, and `cu29`'s feature
+`disable-critical-update-checks` turns the check off.
 
 The first run downloads the scene from Copper's server into `assets/`: the robot as a
 glTF model (23 MB), a sky box and a diffuse map (67 and 50 MB). The window shows the
@@ -580,16 +566,16 @@ dragging with the mouse pushes the cart or the rod.
 
 The monitor is the example's choice of `AppMonitor`, made with a Cargo feature. Without
 `bevymon`, the README's plain `cargo run` gets `cu_consolemon`, the same monitor as a
-Ratatui interface in the terminal, which needs an interactive terminal; started from a
-script, it recorded nothing in this chapter's runs. `cu_bevymon` draws that Ratatui
-interface into a Bevy texture through a software backend: the Ratatui of Chapter 15,
-with a texture where the terminal was.
+Ratatui interface in the terminal; started without a terminal, from a script, it draws
+nothing, but the simulation runs and the log is written all the same. `cu_bevymon`
+draws that Ratatui interface into a Bevy texture through a software backend: the
+Ratatui of Chapter 15, with a texture where the terminal was.
 
 `--release` matters more here than in this book's workspaces. Copper's workspace does
 not optimize dependencies in debug builds, as Volume 1, Appendix A taught this book's
 workspaces to, so a debug build runs Bevy and Avian unoptimized. On an Apple M4 Pro, a
 debug build's first iteration came 7.4 simulated seconds after the start, while the scene
-loaded, against half a second for the release build, which then ran in real time: 1,863
+loaded, against half a second for the release build, which then ran in real time: 1,879
 iterations in 30 seconds.
 
 ### Who owns the clock and the schedule
@@ -690,9 +676,9 @@ fsck`). The 30-second run of the release build, abridged:
 ```text
 The log checked out OK.
         === Statistics ===
-  Total time       -> 28.976 s
-  # of CL          -> 1,863
-  CL rate          -> 64.26 Hz
+  Total time       -> 29.238 s
+  # of CL          -> 1,879
+  CL rate          -> 64.23 Hz
   # of Keyframes   -> 19
 ```
 
@@ -700,9 +686,9 @@ Release builds compile `debug!` out, so the text log is a debug build's. Read ba
 `extract-text-log` and the index, it starts with the controllers' first iteration:
 
 ```text
-7.375 s [Debug]: Component merge_pids: Error during process: {cause: None, message: Safety mode [balance].}
-7.375 s [Debug]: Process: IGNORE decision from monitoring. Component 'merge_pids' errored out during process. The runtime will continue with a forced empty message.
-7.375 s [Debug]: Component motor: Error during process: {cause: None, message: Safety Mode.}
+7.438 s [Debug]: Component merge_pids: Error during process: {cause: None, message: Safety mode [balance].}
+7.438 s [Debug]: Process: IGNORE decision from monitoring. Component 'merge_pids' errored out during process. The runtime will continue with a forced empty message.
+7.438 s [Debug]: Component motor: Error during process: {cause: None, message: Safety Mode.}
 ```
 
 A PID controller needs two samples for a time step, so its first iteration outputs
@@ -742,7 +728,7 @@ done
 diff balance.jsonl balanceresim.jsonl && echo identical
 ```
 
-For the release build's run, all 1,863 CopperLists were identical: every sensor
+For the release build's run, all 1,879 CopperLists were identical: every sensor
 reading, controller output, merged power and time of validity. The processing times
 differ in two thirds of the messages, as measurements of another run should.
 
@@ -751,8 +737,8 @@ The more useful question is what a change would have done. The runtime reads
 compiled into the binary otherwise, so a task's configuration can change without a
 rebuild (the graph cannot: its types are compiled in). With the balance controller's `kp`
 doubled to 0.03, the resimulation of the same log gave different outputs from the
-balance controller, and so from the merger, in 1,532 of the 1,863 CopperLists; the other
-331 had the rod exactly at its setpoint, where a gain changes nothing (the first of them
+balance controller, and so from the merger, in 1,541 of the 1,879 CopperLists; the other
+338 had the rod exactly at its setpoint, where a gain changes nothing (the first of them
 is the iteration without an output). The sensor readings
 did not change at all. They cannot: they come from the log. Resimulation is open loop.
 It shows what the new controller would have commanded in the old situation, not how the
@@ -1235,9 +1221,11 @@ the cell's other signals. The third exercise does it for one joint.
   simulated time, which falls behind the wall clock when frames are slow: with other
   builds loading the machine, a 30-second run of the release build recorded 12
   simulated seconds.
-- **Copper's console monitor without a terminal.** The default monitor is a terminal
-  interface; started from a script, the balance bot recorded nothing. Run it in a
-  terminal, or build the `bevymon` feature, which draws the monitor in the window.
+- **Killing a Copper program instead of stopping it.** The log is closed when the
+  program stops. A killed program leaves a temporary end marker, and the log reader
+  refuses the file ("its writer has not closed it cleanly"). Stop the simulation with
+  Ctrl-C or by closing its window. In this chapter's scripts, a simulation started in
+  the background ignored the interrupt until job control was on (`set -m` in bash).
 - **Comparing Copper logs byte for byte.** The processing times are measurements and
   differ between a run and its resimulation; compare payloads and times of validity.
 - **Sending raw Zenoh to `rmw_zenoh` without the attachment**, or with the wrong type
@@ -1270,7 +1258,7 @@ the cell's other signals. The third exercise does it for one joint.
   system replaces the drivers, sets the robot's clock to physics time and runs one
   iteration per fixed step.
 - Copper's resimulation feeds the recorded sensor readings back to the live controllers.
-  It reproduced all 1,863 CopperLists of a 30-second run exactly; with a changed gain it
+  It reproduced all 1,879 CopperLists of a 30-second run exactly; with a changed gain it
   shows the new commands, open loop, while the sensors stay as recorded.
 - ROS 2 is middleware with a large ecosystem; its messages are CDR, whose field order a
   `serde` struct reproduces. Lyrical uses Fast DDS by default and offers `rmw_zenoh`.

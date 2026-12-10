@@ -4,10 +4,10 @@
 > **Preliminary, 25 October 2026.** Part IV, second and last chapter. This chapter is
 > written before the volume's cutoff for crates in mid-January 2027, so that Volume 3
 > can build on the twin now: the `twin2-*` crates as it describes them are the twin's
-> release 0.1.0, tagged `volume-2-twin-0.1.0` in the book's repository. One section of
-> an earlier chapter runs on unreleased code, Chapter 18's Copper (written on 29
-> November on Copper's default branch); it adds no piece to the twin, and neither did
-> Chapter 12's mobile robots, written on 27 October. Whenever
+> release 0.1.0, tagged `volume-2-twin-0.1.0` in the book's repository. Chapter 18's
+> Copper section (written on 29 November, on Copper 1.4.0 since 10 December) adds no
+> piece to the twin, and neither did Chapter 12's mobile robots, written on 27
+> October. Whenever
 > a chapter of this volume changes, this one is checked with it, and the twin's final
 > release follows the cutoff. Since 18 November, the workspace's twin reads its rule
 > files in Rune instead of Rhai, after `bevy_mod_scripting` 0.24 (Chapter 4); the
@@ -782,7 +782,8 @@ kept it workable.
   crates (`chNN-*`) teach with small examples; the twin's crates keep what the twin
   needs, and the chapter's text shows the twin's version in its last section.
 - **No piece needs a crate that might miss a Bevy release, unless the piece is
-  optional.** Copper has no Bevy 0.20 release yet, and the twin does without it.
+  optional.** Copper's release for Bevy 0.20 came two months after Bevy's, and the
+  twin does without it.
   Chapter 12's mobile robots, whose crates came nineteen days after Bevy, stay in the
   chapter's crate, and the twin's vehicles keep their track. A crate that misses the
   cutoff takes its piece out of the twin, not the twin out of the book.
@@ -822,8 +823,8 @@ its own. The final release, after the cutoff, is 1.0.0.
   cell's sequence, and calibrate the discrete mode from it (Chapter 11).
 - **When you cannot afford to follow Bevy.** Twelve crates and the firmware's move with
   each Bevy release, and every third-party crate in them must move too (Chapter 18's
-  missing section shows what that means, and Chapter 12's mobile robots waited nineteen
-  days for theirs). A twin that must run unchanged for years is safer as a smaller
+  Copper section waited two months for Copper's release, and Chapter 12's mobile robots
+  nineteen days for theirs). A twin that must run unchanged for years is safer as a smaller
   program.
 
 ## What Volume 3 adds
