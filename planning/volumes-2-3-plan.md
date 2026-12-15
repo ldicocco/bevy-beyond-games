@@ -2152,7 +2152,7 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `moonshine-save` | 0.8.0 | 2026-10-11 | Bevy 0.20 |
 | `aeronet` | 0.22.0 | 2026-10-29 | Bevy 0.20 |
 | `aeronet_replicon` | 0.22.0 | 2026-10-29 | Bevy 0.20, `bevy_replicon` 0.45.4 |
-| `egui_extras` | 0.38.0 | 2026-12-01 | egui 0.38 (0.36.2, from 2026-09-08, is the one for egui 0.36) |
+| `egui_extras` | 0.38.1 | 2026-12-15 | egui 0.38 (0.36.2, from 2026-09-08, is the one for egui 0.36) |
 | `egui-snarl` | 0.13.0 | 2026-11-26 | egui 0.37 (0.12.0, 2026-08-26, is the one for egui 0.36, which the book keeps) |
 | `egui_dock` | 0.23.0 | 2026-12-02 | egui 0.38 (0.21.1, from 2026-08-06, is the one for egui 0.36; 0.22.0 is on egui 0.37) |
 | `egui_table` | 0.12.0 | 2026-12-02 | egui 0.38 (0.10.0, from 2026-08-05, is the one for egui 0.36; 0.11.0 is on egui 0.37) |
@@ -2314,6 +2314,36 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   checked like the others.
 
 ## Appendix C. Refresh log
+
+### 15 December 2026: readiness checked again
+
+The crates of Appendix A and the waiting chapters' repositories, checked again at about
+16:45 UTC on 15 December with Appendix B's method, since about 23:05 UTC on 14 December
+(the last readiness check): crates.io for the 155 rows of Appendix A, and commits, pull
+requests and issues in the waiting repositories, `esp-hal`, `espflash` and
+`esp-generate`. Nothing has become ready.
+
+- **Released, not used by the book:** `egui_extras` 0.38.1 (15 December), on egui 0.38;
+  the book's egui is 0.36.
+- **Merged, not released, for the firmware:** `esp-hal` #7104 (15 December, closes
+  #7089) gives the S3's `.rotext_dummy` section the `READONLY` type under GNU ld, so the
+  linker no longer warns about a writable and executable segment. Once it ships in a
+  release (it is on `main`, not backported to 1.3.x yet), the firmware's
+  `-Wl,--no-warn-rwx-segments` in `.cargo/config.toml` and its comment can go.
+  Backports to 1.3.x are open (#7100, the RTC timer read with one update write; #7108,
+  the systimer alarm's overflow; #7109). `espflash` #1159 (15 December): with
+  `--non-interactive` in the background or without a terminal, `monitor` reads no keys,
+  which concerns scripted runs like this session's; not released (4.7.0 is the newest).
+  `espflash` #1151 (`monitor --no-reset`) is open; it would let a monitor attach to the
+  S3's USB port without resetting the chip.
+- **Not released:** `bevy_vello` 0.16.0's release pull request #264 still open, no
+  commits; esp32sim no commits, pull requests #490 and #505 (the S31's CLINT) open, no
+  release after 0.4.0. Hanabi, Avian and Copper: new issues and pull requests, no
+  commits.
+- **Unchanged:** the other waiting repositories. Bevy's newest is 0.20.1, and #26306 is
+  still open at `1d8c5af` with no review or milestone. `esp-generate` 2.0.0 and
+  Espressif's 1.100.0.0 are unchanged.
+- **Changed in the plan:** Appendix A (1 row).
 
 ### 15 December 2026: the firmware on `esp-hal` 1.3.0, the radio links on a board
 
