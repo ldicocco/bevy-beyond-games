@@ -68,7 +68,7 @@ linker for Xtensa:
 
 ```sh
 cargo install espup --locked
-espup install --toolchain-version 1.98.1.0
+espup install --toolchain-version 1.100.0.0
 . ~/export-esp.sh      # in every shell that builds the firmware
 ```
 
@@ -79,21 +79,23 @@ firmware's `rust-toolchain.toml` selects the toolchain:
 {{#include ../../code/firmware/rust-toolchain.toml}}
 ```
 
-The newer releases, 1.99.0.0 and 1.100.0.0, cannot link firmware built with `esp-hal`
-1.2, not even `esp-generate`'s unmodified template ("dangerous relocation: l32r: literal
-placed after use"), so the chapter stays on 1.98.1.0. That is also why the firmware's
-crates, and `twin2-messages`, which they share with the application, declare an older
-`rust-version` than the rest of the book's code (1.95 against 1.99.1): Cargo refuses to
-build a crate whose `rust-version` is newer than the compiler.
+`esp-hal` 1.3 needs Rust 1.100, hence Espressif's release 1.100.0.0. (That release and
+1.99.0.0 could not link firmware built with `esp-hal` 1.2, not even `esp-generate`'s
+unmodified template: "dangerous relocation: l32r: literal placed after use". With 1.3
+they link.) So the firmware's workspace declares a newer `rust-version` than the rest of
+the book's code, 1.100 against 1.99.1. Its logic crates and `twin2-messages`, which the
+application's workspace builds too, declare 1.95: Cargo refuses to build a crate whose
+`rust-version` is newer than the compiler.
 
 > [!NOTE]
 > The **ESP32-S31**, in mass production since July 2026, is the S3's successor, with
 > RISC-V cores that upstream stable Rust builds (`riscv32imafc-unknown-none-elf`), and
-> `esp-hal` 1.2 already knows it. With the versions this chapter pins, the firmware's
-> serial and MQTT builds compile for it unchanged, but for the chip feature and the
-> target. `esp-radio`'s beta does not offer Bluetooth on it yet. `espflash` 4.6 built
-> it a bootloader that could not map `esp-hal`'s images; 4.7.0, released on 29 October
-> 2026, has the fixed one.
+> `esp-hal` already knows it. With the versions this chapter pins, the firmware's
+> builds compile for it with the chip feature and the target changed, Bluetooth LE
+> included; the serial builds also need the S31's USB pins, GPIO34 (D+) and GPIO33
+> (D-), instead of the S3's GPIO20 and GPIO19. `espflash` 4.6 built it a bootloader
+> that could not map `esp-hal`'s images; 4.7.0, released on 29 October 2026, has the
+> fixed one.
 
 The pins below are free on the S3: none is a strapping pin read at reset (GPIO0, 3, 45
 and 46), a USB pin (GPIO19 and 20), a UART0 pin (GPIO43 and 44), or a pin of the
@@ -186,9 +188,11 @@ every Embassy firmware enables `unstable`; so do `esp-radio` and the USB serial 
 
 ### One tested combination
 
-`esp-radio` is still a beta, 1.0.0-beta.1, and its API may change before 1.0, so the
-firmware pins exactly the combination `esp-generate` 1.4.0 produced for the S3 on 23
-October 2026, with the chip set once, in the workspace:
+`esp-radio` is still a release candidate, 1.0.0-rc.0, and its API may change before
+1.0, so the firmware pins one tested combination, with the chip set once, in the
+workspace: the crates `esp-generate` 1.4.0 chose for the S3 on 23 October 2026, moved by
+hand to Espressif's releases of 8 and 10 December 2026 (`esp-hal` 1.3.0, `esp-rtos`
+0.5.0, `esp-radio` 1.0.0-rc.0), which `esp-generate` 2.0.0 predates:
 
 ```toml
 {{#include ../../code/firmware/Cargo.toml:versions}}
@@ -200,8 +204,9 @@ and the chapter keeps the template's combination. The firmware's lock file pins 
 other crate.
 
 > [!NOTE]
-> **Changed in `esp-rtos` 0.4:** `esp_rtos::start` takes the `FROM_CPU_INTR0`
-> peripheral directly. Version 0.3 took a software interrupt from
+> **Changed in `esp-rtos` 0.5:** `esp_rtos::start` takes the timer alone, because
+> `esp_hal::init` now sets up the interrupts between the cores. Version 0.4 also took
+> the `FROM_CPU_INTR0` peripheral, and 0.3 a software interrupt from
 > `SoftwareInterruptControl::new(peripherals.SW_INTERRUPT).software_interrupt0`, as
 > many examples online still show.
 
@@ -217,7 +222,18 @@ The firmware's `main`, in `code/firmware/ch14-node/src/main.rs`:
 takes its pins by value, so two drivers cannot own the same pin. The relay comes first,
 low. `esp_rtos::start` turns the current context into the scheduler's main task, on
 timer group 0, and from then on Embassy's tasks run. The watchdog is armed last,
-because starting a radio takes a while. Without a board, `espflash save-image` shows
+because starting a radio takes a while.
+
+The scan task does not run on `main`'s executor but on one of its own, which
+`main` starts last: an `InterruptExecutor` runs its tasks inside a software interrupt
+(`FROM_CPU_INTR2`, since `esp-hal` keeps the first two for itself), above every thread
+of the scheduler, the radios' included. That is the board's lesson, not the
+emulator's. With the scan task on `main`'s executor, the Wi-Fi build never got online:
+joining a WPA2 network derives the key from the password, 4,096 rounds of HMAC-SHA1
+in the radio's supplicant thread, which held the CPU long enough that the scan task
+missed the watchdog's 500 ms, and the chip reset about once a second. A longer timeout
+would have hidden it; a scan task that runs above the radios keeps the rules and the
+watchdog on time while the radio works. Without a board, `espflash save-image` shows
 what would be flashed:
 
 ```sh
@@ -230,11 +246,11 @@ espflash save-image --chip esp32s3 \
 Chip type:         esp32s3
 Merge:             false
 Skip padding:      false
-App/part. size:    133,680/4,128,768 bytes, 3.24%
+App/part. size:    133,616/4,128,768 bytes, 3.24%
 ```
 
-The serial firmware takes 133 KB of flash and about 15 KB of static RAM; the Wi-Fi build
-takes 565 KB, with the radio's binary drivers, plus its 64 KB heap. With a board on
+The serial firmware takes 134 KB of flash and about 13 KB of static RAM; the Wi-Fi build
+takes 545 KB, with the radio's binary drivers, plus its 64 KB heap. With a board on
 USB, `cargo run --release` flashes it and shows the log; without one, the section
 "Without a board" runs this image in an emulator. The serial build logs on UART0, so
 its log is on the board's UART port, which `espflash` can flash through too. On the
@@ -253,7 +269,7 @@ Crystal frequency: 40 MHz
 Flash size:        8MB
 Features:          WiFi, BLE, Embedded Flash
 MAC address:       74:4d:bd:71:44:9c
-App/part. size:    133,680/8,323,072 bytes, 1.61%
+App/part. size:    133,616/8,323,072 bytes, 1.61%
 ```
 
 After a reset, the UART port shows the boot ROM, the bootloader, and then the
@@ -270,7 +286,7 @@ I (76) boot:  2 factory          factory app      00 00 00010000 007f0000
 ...
 I (141) boot: Loaded app from partition at offset 0x10000
 I (141) boot: Disabling RNG early entropy source...
-INFO - bench-1: up at 156931 us
+INFO - bench-1: up at 157020 us
 ```
 
 The bootloader is the one `espflash` puts in every image, built from ESP-IDF, and the
@@ -315,7 +331,9 @@ which drops a message when the outbox is full: Chapter 5's `WhenFull::DropNewest
 here because the node repeats every point at least once a second. A slow link, or no
 application at all, can never stall the rules. The scan also feeds the hardware
 watchdog: if the task ever stops, the chip resets after 500 ms and starts again with
-the relay off.
+the relay off. Since the task runs above the other tasks and the radios' threads, a
+busy radio cannot hold it up; what is left for the watchdog is the fault it is there
+for, a firmware that hangs.
 
 ## The node's logic, without hardware
 
@@ -503,14 +521,17 @@ controller:
 ```
 
 The node's first byte is a zero, which ends whatever came before, once the host has read
-what came before. The controller's buffer holds 64 bytes, the boot ROM's text can still
-fill it when no program has opened the port, and `esp-hal`'s asynchronous write puts
-bytes into it without checking for room (`esp-hal` issue #6587, fixed on its main
-branch on 29 October 2026 by #6630, after 1.2.2, the release this firmware uses): on a
-board, the zero was lost that way, and
-the node's first frame arrived glued to the bootloader's last line. `flush` waits until
-the host has taken what was there. A host that opens the port after the node booted can
-then get two `Hello`s, the boot's and the answer to `Describe`; the device source takes
+what came before. The controller's buffer holds 64 bytes, and the boot ROM's text can
+still fill it when no program has opened the port; `esp-hal`'s asynchronous write waits
+for room, so the zero waits until the host has taken that text. (Up to `esp-hal` 1.2.2,
+the write did not wait, issue #6587, and on a board the zero was lost: the node's first
+frame arrived glued to the bootloader's last line. 1.3.0 has the fix, #6630.) A write
+only fills the buffer, though. The controller sends a packet when the buffer is full,
+or when the firmware says the data is complete, which is what `flush_async` does,
+waiting until the host has taken it; so the send task flushes after every frame.
+Without that, since `esp-hal` 1.3, a frame waits in the buffer for the next ones to fill
+it, and in the emulator below the node's messages came out up to a second late. A host
+that opens the port after the node booted can get two `Hello`s, the boot's and the answer to `Describe`; the device source takes
 the second as a restart and learns the clock's offset again, which costs nothing that
 early. (On macOS, the `serialport` crate empties the port's buffers as it opens it,
 which drops what the node sent before, if it has arrived by then.) The log must not
@@ -860,11 +881,66 @@ its Wi-Fi sends nothing, and the will follows 7.5 s later.) The node, without
 heartbeats, drops the relay within a second. When the cable is back, the node publishes
 `online`, the link reconnects, and the device source sends the command again.
 
-> [!IMPORTANT]
-> **Draft:** Flash the MQTT firmware (`WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_BROKER`
-> set, Mosquitto 2 on the broker's machine), run `mosquitto_sub -v -t 'plant/#'`
-> there, and copy the first lines it prints here (`plant/status/bench-1 online`,
-> then the binary readings), together with the node's log of its Wi-Fi connection.
+On a board, the Wi-Fi build is flashed with the network and the broker compiled in,
+Mosquitto 2 runs on a Mac on the same network, and `mosquitto_sub` prints every
+message under `plant/` with its payload in hex, since most payloads are binary. The
+subscription was started first, and the board then reset:
+
+```sh
+WIFI_SSID=... WIFI_PASSWORD=... MQTT_BROKER=192.168.8.13 \
+    cargo run --release --no-default-features --features mqtt
+mosquitto_sub -h 192.168.8.13 -t 'plant/#' -F '%t %x'
+```
+
+```text
+plant/status/bench-1 6f66666c696e65
+plant/status/bench-1 6f6e6c696e65
+plant/bench-1/hello 00010762656e63682d31cfca120607626172726965720005706172747300...
+plant/bench-1/barrier 01000000cfca1200
+plant/bench-1/parts 01010100cfca1200
+plant/bench-1/temp 01020100cfca1202
+plant/bench-1/humidity 01030100cfca1202
+plant/bench-1/relay 01040000cfca1200
+plant/bench-1/interlock 01050102cfca1200
+...
+plant/bench-1/barrier 01000000b9f9bd0300
+plant/bench-1/parts 01010100b9f9bd0300
+...
+```
+
+The first line is the previous boot's last will, `offline` in ASCII: the reset cut the
+node off without a word, and the broker published the will 7.5 s later, when the
+keepalive ran out. The second is the new session's `online`, then the retained
+`Hello` (shortened here), and then the readings, each the serial line's `postcard`
+message without the frame: `01` a reading, `02` point 2, the temperature, `01 00`
+`Int(0)`, `cf ca 12` the node's time as a variable-length integer, 304,463 µs, and
+`02` its quality, `Bad`, since nothing is wired to the board. The interlock says 1,
+no heartbeat, as no application is running. The first readings are stamped 0.3 s
+and 1.3 s, although the node took about 7 s to get online: they waited in the
+outbox, which holds 16 messages, and the scan task dropped the rest while the outbox
+was full. The next reading, stamped 7.3 s, is the current one, and from then on the
+broker receives eight messages a second. The node's log, on the chip's USB port,
+shows how it got there (the network's name and the access point's address are
+left out):
+
+```text
+INFO - IPv4: DOWN
+INFO - bench-1: up at 291144 us
+WARN - Wi-Fi: Failed(DisconnectedInfo { ssid: "...", bssid: [...], reason: AuthenticationExpired, rssi: -59 })
+INFO - link_up = true
+INFO - IPv4: DOWN
+INFO - Wi-Fi: connected to ...
+INFO - MQTT: connected to 192.168.8.13
+```
+
+The first attempt to join failed on every boot with this access point, its
+authentication timing out; the Wi-Fi task waits two seconds and tries again, and the
+second attempt succeeds. (The node is up later than the serial build, after 291 ms,
+because the radio starts first.) The `IPv4` and `link_up` lines come from
+`embassy-net`, which logs a lost address at its info level and a new one only at
+debug, so the address that DHCP hands out does not show. The station and the broker in
+this run share a home network, without TLS; a plant gives them a segment of their own,
+as said above.
 
 ### Bluetooth LE
 
@@ -888,7 +964,7 @@ the three links carry the same ones.
 On the ESP32, `esp-radio` provides the Bluetooth controller as a byte stream of HCI
 packets, the standard interface between a controller and a host stack, and
 `trouble-host` is the host. The firmware's `ble_task` (in `link_ble.rs`) builds the
-stack, advertises the node's name, accepts a connection, and then runs two loops until
+stack, advertises the node's name and service, accepts a connection, and then runs two loops until
 the central leaves: one turns writes to `commands` into messages for the scan task,
 the other turns the outbox into notifications. On each new connection, the node drops
 the messages that waited in the outbox and describes itself afresh.
@@ -901,16 +977,41 @@ writes heartbeats and a command, with the same `NodeMap` as the other links:
 {{#include ../../code/crates/ch14-esp32/examples/ch14_ble_node.rs:connect}}
 ```
 
-A computer has no simulated Bluetooth radio, so the book's checks only build this
+The scan asks for the service, so the node's advertisement must carry its UUID, next
+to the name: macOS reports only the peripherals that advertise the service a scan asks
+for. A computer has no simulated Bluetooth radio, so the book's checks only build this
 program (`// harness: build-only`); `btleplug` builds on macOS, on Windows, and on
 Linux with BlueZ's D-Bus headers. Pairing and encryption (`trouble-host`'s `security`
 feature) are left out, as is ESP-NOW, Espressif's connectionless protocol between
 ESP32s.
 
-> [!IMPORTANT]
-> **Draft:** Flash the Bluetooth firmware, run
-> `cargo run -p ch14-esp32 --example ch14_ble_node` on a computer with Bluetooth
-> nearby, and copy its output here (the `Hello` line, a few readings, `ack 1: true`).
+Flashed to a DevKitC-1 with nothing wired to it, the Bluetooth build is found from a Mac
+within a second:
+
+```sh
+cargo run -p ch14-esp32 --example ch14_ble_node
+```
+
+```text
+bench-1: protocol 1, 6 points
+bench-1/temp              0 at    9.250 s (node time)
+bench-1/humidity          0 at    9.250 s (node time)
+bench-1/barrier    false at    9.252 s (node time)
+bench-1/parts             0 at    9.252 s (node time)
+bench-1/temp              0 at    9.252 s (node time)
+bench-1/humidity          0 at    9.252 s (node time)
+bench-1/relay      false at    9.252 s (node time)
+bench-1/interlock         3 at    9.252 s (node time)
+...
+ack 1: false
+...
+```
+
+Every point arrives each second, and the temperature and humidity twice, once from the
+refresh and once from the sensor task. Without its SHT40, the node measures nothing:
+temperature and humidity are 0, with a bad quality, and the interlock says 3, a sensor
+fault, so the node refuses the relay (`ack 1: false`), as the section "The node keeps
+itself safe" explains. With the sensor wired, the command is accepted.
 
 ## The node keeps itself safe
 
@@ -1073,10 +1174,11 @@ cargo run -p ch14-esp32 --example ch14_emulated_node -- firmware/node.bin
   0.007  node:  hello, protocol 1, bench-1
          points: barrier parts temp humidity relay interlock
   0.007  node:  interlock: no heartbeat
-  0.007  log:   INFO - bench-1: up at 7145 us
+  0.007  log:   WARN - Ignoring out-of-range RC_FAST_CLK frequency: 38400375 Hz
+  0.007  log:   INFO - bench-1: up at 7117 us
   0.009  node:  interlock: sensor fault
-         frame: 0a 01 02 01 e0 d7 02 9a 86 01 01 00 (12 bytes)
-         decoded: point 2, Int(22000) at 17178 us, Good
+         frame: 0a 01 02 01 e0 d7 02 f9 85 01 01 00 (12 bytes)
+         decoded: point 2, Int(22000) at 17145 us, Good
   0.017  node:  interlock: none
   1.500  app:   write 1: relay := Bool(true)
   1.501  node:  relay on at 22.0 degC
@@ -1107,7 +1209,10 @@ a message needs a frame's way through the USB port and the next scan. (The node'
 times, such as when the barrier settled, count from its boot, 7 ms after power-on.) The
 other differences come from the firmware. The bytes
 before the first zero are the boot ROM's text on the USB port, which the deframer drops,
-as the section "Frames on a serial line" said it would. The firmware's first scan, at
+as the section "Frames on a serial line" said it would. The log's warning is the
+emulator's: `esp-hal` 1.3 measures the chip's internal 17.5 MHz oscillator against the
+crystal as it starts, esp32sim's answer is out of range, and `esp-hal` keeps the nominal
+frequency; a board does not print it. The firmware's first scan, at
 7 ms, comes before its receive task has read the heartbeat waiting in the port, so it
 starts with no heartbeat and only then with a sensor fault; and the sensor task
 measures at once, so the fault clears after 17 ms rather than after a second.
@@ -1120,31 +1225,33 @@ low, the ROM and the bootloader run again, and the firmware's `Hello` arrives wi
 the session:
 
 ```text
- 0.01  log:  INFO - bench-1: up at 7145 us
+ 0.01  log:  WARN - Ignoring out-of-range RC_FAST_CLK frequency: 38400375 Hz
+ 0.01  log:  INFO - bench-1: up at 7117 us
  0.02  link bench-1: Connecting -> Connected
- 0.03  bench.temp: bad (device) -> good
- 0.03  bench.humidity: bad (device) -> good
+ 0.02  bench.temp: bad (device) -> good
+ 0.02  bench.humidity: bad (device) -> good
  1.50  app: relay on
  1.50  bench.relay command 1: pending -> sent
  1.52  node: relay on
  1.51  bench.relay command 1: sent -> acknowledged
  1.51  bench.relay command 1: acknowledged -> confirmed
- 3.01  app: application time = node time -0.010 s
-         bench.barrier     false bool  at  3.00 s, arrived  3.00 s, good
-         bench.parts           1 count at  3.00 s, arrived  3.00 s, good
-         bench.temp        26.76 degC  at  3.01 s, arrived  3.01 s, good
-         bench.humidity    37.19 %RH   at  3.01 s, arrived  3.01 s, good
-         bench.relay        true bool  at  3.00 s, arrived  3.00 s, good
-         bench.interlock       0 code  at  3.00 s, arrived  3.00 s, good
+ 3.01  app: application time = node time -0.004 s
+         bench.barrier     false bool  at  3.00 s, arrived  3.01 s, good
+         bench.parts           1 count at  3.00 s, arrived  3.01 s, good
+         bench.temp        23.67 degC  at  3.00 s, arrived  3.01 s, good
+         bench.humidity    42.09 %RH   at  3.00 s, arrived  3.01 s, good
+         bench.relay        true bool  at  3.00 s, arrived  3.01 s, good
+         bench.interlock       0 code  at  3.00 s, arrived  3.01 s, good
  3.51  app: (someone presses the node's reset button)
  3.52  node: relay off
- 3.53  log:  INFO - bench-1: up at 7146 us
- 3.55  bench.temp: good -> bad (device)
- 3.55  bench.humidity: good -> bad (device)
- 3.55  bench.relay feedback is now false, but the command says true
- 3.55  bench.temp: bad (device) -> good
- 3.55  bench.humidity: bad (device) -> good
- 5.01  app: application time = node time +3.513 s
+ 3.53  log:  WARN - Ignoring out-of-range RC_FAST_CLK frequency: 38400375 Hz
+ 3.53  log:  INFO - bench-1: up at 7118 us
+ 3.56  bench.temp: good -> bad (device)
+ 3.56  bench.humidity: good -> bad (device)
+ 3.56  bench.relay feedback is now false, but the command says true
+ 3.56  bench.temp: bad (device) -> good
+ 3.56  bench.humidity: bad (device) -> good
+ 5.01  app: application time = node time +3.519 s
  5.01  app: relay on, again
  5.01  bench.relay command 2: pending -> sent
  5.03  node: relay on
@@ -1159,7 +1266,8 @@ timing: the emulator counts instructions, not cache misses or flash wait states 
 node is up 7 ms after power-on there, 157 ms on the board), and the timer group's
 watchdog, which the scan task feeds, never fires in it. Nor does it show
 the radios: esp32sim's Wi-Fi and Bluetooth were developed with ESP-IDF's firmware, and
-the chapter runs only the serial build in it. And the wiring, the relay module and the
+the chapter runs only the serial build in it; the Wi-Fi build's watchdog resets,
+described with `main`, showed only on the board. And the wiring, the relay module and the
 sensor's pull-ups remain the board's to prove.
 
 ## The twin, version 2
@@ -1308,8 +1416,9 @@ line, with the node on the Pi's broker (`@mqtt:...`).
 - An ESP32 node samples, debounces and decides with deadlines next to the machine, and
   keeps its outputs in a defined state when the application or the link goes away.
 - The firmware is `no_std` with Embassy: `esp-hal` for the peripherals, `esp-rtos` for
-  the scheduler, `esp-radio` (a beta, pinned) for the radios, tasks and channels sized
-  at compile time. `esp-generate` starts a project; `espflash` flashes it.
+  the scheduler, `esp-radio` (a release candidate, pinned) for the radios, tasks and
+  channels sized at compile time. `esp-generate` starts a project; `espflash` flashes
+  it.
 - The node's logic sees the hardware through one trait (`NodeIo`), so the same code
   runs on the board, in a simulation and in tests; Chapter 19 adds the twin, for a node
   that controls a cell.

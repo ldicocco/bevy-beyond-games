@@ -587,10 +587,10 @@ espflash save-image --chip esp32s3 --merge \
 ```
 
 ```text
-App/part. size:    115,200/4,128,768 bytes, 2.79%
+App/part. size:    115,744/4,128,768 bytes, 2.80%
 ```
 
-The build with pins is 120,032 bytes. With `--merge`, the image holds the whole flash,
+The build with pins is 118,608 bytes. With `--merge`, the image holds the whole flash,
 bootloader included, which is what Chapter 14's emulator of the ESP32-S3 runs: the
 binary in the loop without the chip. `ch14_emulated_node --serve` puts the emulated
 chip's USB port on a pseudo-terminal, and `--bare` leaves its pins and I²C bus
@@ -603,9 +603,11 @@ cargo run -p ch14-esp32 --example ch14_emulated_node -- --serve --bare firmware/
 
 ```text
 firmware/cell.bin on /dev/ttys000
+ 0.01  log:  WARN - Ignoring out-of-range RC_FAST_CLK frequency: 38400375 Hz
  0.01  log:  INFO - cell-ctl: inputs from the twin
 ```
 
+The warning comes from the emulator, as in Chapter 14; a board does not print it.
 `ch19_serve_cell` takes it with `--node-at LINK`, where `LINK` is any of the headless
 twin's `--cell-node` links:
 
@@ -622,7 +624,7 @@ line1-commissioning, physical mode, real time; the ESP32's firmware in the loop,
   90.0 s:   7 grips,  16 packed, cycle 4.23 s (4.08 to 4.39)
 whole run:
   90.0 s:  18 grips,  16 packed, cycle 4.82 s (4.08 to 8.12)
-link: 4277 writes, round trip 2.43 ms (median), 3.53 ms (99 %), 4.72 ms at most
+link: 4277 writes, round trip 2.22 ms (median), 3.44 ms (99 %), 4.40 ms at most
 ```
 
 The compiled firmware runs the cell as its logic did on the computer, within the
@@ -646,7 +648,7 @@ link cell-node: Connecting -> Connected
  300.0 s:   6 grips,  64 packed, cycle 4.42 s (4.20 to 4.59)
 whole run:
  300.0 s:  65 grips,  64 packed, cycle 4.52 s (3.89 to 8.12)
-link: 13719 writes, round trip 1.01 ms (median), 2.26 ms (99 %), 4.45 ms at most
+link: 13728 writes, round trip 1.19 ms (median), 2.25 ms (99 %), 4.90 ms at most
 ```
 
 The last line is the link's round trip, from the twin's `Write` to the node's `Ack`,
@@ -654,7 +656,7 @@ over every write of the run. Most of it is the node's own wait: it takes its mes
 once per scan, every 2 ms, so a write waits a millisecond on average before the node
 sees it. The USB port adds too little to tell apart from that wait: the simulated logic,
 behind a pseudo-terminal on the same computer, answered in 1.37 ms (median) over 90 s,
-and the emulated chip above in 2.43 ms, because the emulator runs the chip's clock in
+and the emulated chip above in 2.22 ms, because the emulator runs the chip's clock in
 software. All three are small against the latency budget: the twin applies a write at
 its next step, 8 ms later on average, and OpenPLC's master polled every 50 ms. In the
 loop, the node sees the plant almost as a controller wired to the cell would.

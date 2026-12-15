@@ -37,9 +37,12 @@ use embassy_time::{Duration, Instant, Ticker, Timer};
 use esp_backtrace as _;
 use esp_hal::clock::CpuClock;
 use esp_hal::gpio::{Input, InputConfig, Pull};
+use esp_hal::interrupt::Priority;
 use esp_hal::peripherals::TIMG1;
 use esp_hal::timer::timg::{MwdtStage, TimerGroup, Wdt};
+use esp_rtos::embassy::InterruptExecutor;
 use log::info;
+use static_cell::StaticCell;
 use twin2_messages::{HostMessage, NodeMessage};
 use twin2_node_logic::{LIMITS, NodeIo, StationNode};
 
@@ -54,6 +57,10 @@ pub const NODE_NAME: &str = match option_env!("NODE_NAME") {
 
 pub static INBOX: Channel<CriticalSectionRawMutex, HostMessage, 8> = Channel::new();
 pub static OUTBOX: Channel<CriticalSectionRawMutex, NodeMessage, 16> = Channel::new();
+
+/// The scan task runs above every thread, as in Chapter 14's node, so that
+/// the Wi-Fi's threads cannot hold up the scan or the watchdog.
+static SCAN_EXECUTOR: StaticCell<InterruptExecutor<2>> = StaticCell::new();
 
 // ANCHOR: station_io
 /// Two inputs, both switching to ground with the internal pull-up: the exit
@@ -111,10 +118,15 @@ async fn main(spawner: Spawner) -> ! {
     };
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     #[cfg(feature = "serial")]
-    link_serial::start(&spawner, peripherals.USB_DEVICE);
+    link_serial::start(
+        &spawner,
+        peripherals.USB_DEVICE,
+        peripherals.GPIO20,
+        peripherals.GPIO19,
+    );
     #[cfg(feature = "mqtt")]
     link_mqtt::start(&spawner, peripherals.WIFI);
 
@@ -123,7 +135,10 @@ async fn main(spawner: Spawner) -> ! {
     watchdog.enable();
     info!("{NODE_NAME}: up at {} us", io.now_us());
     let node = StationNode::new(NODE_NAME, LIMITS);
-    spawner.spawn(scan_task(node, io, watchdog).expect("scan task"));
+    let scan = SCAN_EXECUTOR
+        .init(InterruptExecutor::new(peripherals.FROM_CPU_INTR2))
+        .start(Priority::Priority1);
+    scan.spawn(scan_task(node, io, watchdog).expect("scan task"));
     loop {
         Timer::after(Duration::from_secs(3600)).await;
     }

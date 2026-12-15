@@ -384,11 +384,13 @@ crates, which would have changed the 40 code regions Volume 1's Chapter 27 inclu
   OpenPLC's runtime also runs on a Raspberry Pi, which could put the PLC on Chapter
   16's board (check with the current version).
 - **14:** the reference board is the ESP32-S3-DevKitC-1. Its Xtensa cores need
-  Espressif's toolchain, installed with `espup` (pinned to 1.98.1.0: 1.99.0.0 and
-  1.100.0.0 cannot link `esp-hal` 1.2 firmware; so the firmware's `rust-version` stays
-  1.95, decision 43); the S31's RISC-V cores build with upstream stable Rust.
-  With the pinned crates the serial and MQTT builds already compile for the S31;
-  Bluetooth waits for `esp-radio`; flashing needs `espflash` 4.7.0 (29 October). The C3
+  Espressif's toolchain, installed with `espup` (pinned to 1.100.0.0 since 15
+  December, for `esp-hal` 1.3; the firmware workspace's `rust-version` is 1.100, its
+  logic crates and `twin2-messages` keep 1.95 because the application's workspace
+  builds them on 1.99.1, decision 43); the S31's RISC-V cores build with upstream
+  stable Rust. With the pinned crates every build compiles for the S31, Bluetooth LE
+  included, once the serial builds name the S31's USB pins (GPIO34 and GPIO33);
+  flashing needs `espflash` 4.7.0 (29 October). The C3
   and C6 builds were dropped.
 - **15:** firmware means ESP32 only, so `embassy-rp` and the Pico drop out. The Pi
   chapters assume a Linux board of the Pi 4 or Pi 5 class; their examples run on a Pi 4
@@ -2086,7 +2088,7 @@ counts are from 15 October.
 
 | Crate | Newest release | Date | Targets | 0.20 work on GitHub |
 |---|---|---|---|---|
-| `bevy_egui` | 0.43.1 | 2026-10-10 | Bevy 0.20 | released; a Dependabot PR for egui 0.37 (#508, 2026-10-19) was closed unmerged on 2026-12-07 and replaced by one for egui 0.38 (#517); main on egui 0.36 |
+| `bevy_egui` | 0.43.2 | 2026-12-11 | Bevy 0.20 | released (0.43.2 updates textures in place, #507; the lock files stay on 0.43.1); a Dependabot PR for egui 0.37 (#508, 2026-10-19) was closed unmerged on 2026-12-07 and replaced by one for egui 0.38 (#517); main on egui 0.36 |
 | `bevy-inspector-egui` | 0.38.0 | 2026-10-17 | Bevy 0.20 | released (on `bevy_egui` 0.43, egui 0.36) |
 | `egui_plot` | 0.39.0 | 2026-12-01 | egui 0.38 | 0.37.0 (2026-08-05) is the one for egui 0.36, which matches `bevy_egui` 0.43; 0.38.0 (2026-10-19) is on egui 0.37 |
 | `avian2d` / `avian3d` | 0.8.0 | 2026-10-20 | Bevy 0.20 | released: the merged port (#1084, commit `1070759b`) plus seven PRs, contact clustering (#1089) reverted before the release (#1091); the 0.8 milestone keeps four open items, #958 and #817 among them; issue #1082 still open |
@@ -2140,9 +2142,9 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `bevy_prng` | 0.16.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_renet` | 6.0.0 | 2026-10-30 | Bevy 0.20 (`bevy_app`, `bevy_ecs`) |
 | `bevy_replicon_example_backend` | 0.45.0 | 2026-10-11 | Bevy 0.20 ("intended only for examples") |
-| `bevy_replicon_quinnet` | 0.22.0 | 2026-11-16 | Bevy 0.20, `bevy_replicon` 0.45 (`bevy_quinnet` 0.23, which it re-exports) |
+| `bevy_replicon_quinnet` | 0.22.1 | 2026-12-12 | Bevy 0.20, `bevy_replicon` 0.45 (`bevy_quinnet` 0.23, which it re-exports; 0.23.1 of 2026-12-12 fixes connection handling) |
 | `bevy_replicon_renet` | 0.21.1 | 2026-12-01 | Bevy 0.20, `bevy_replicon` 0.45 |
-| `bevy_replicon_renet2` | 1.0.1 | 2026-11-15 | Bevy 0.20, `bevy_replicon` 0.45 |
+| `bevy_replicon_renet2` | 1.0.2 | 2026-12-12 | Bevy 0.20, `bevy_replicon` 0.45 |
 | `bevy_rerecast` | 0.6.1 | 2026-11-13 | Bevy 0.20 |
 | `bevy_tweening` | 0.17.0 | 2026-11-01 | Bevy 0.20 |
 | `landmass_rerecast` | 0.4.0 | 2026-10-27 | Bevy 0.20, `bevy_landmass` 0.13, `bevy_rerecast` 0.6 |
@@ -2244,11 +2246,11 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `open62541` | 0.12.1 | 2026-10-22 | 136,382 | — |
 | `tokio-modbus` | 0.17.0 | 2025-10-22 | 385,412 | — |
 | `rmodbus` | 0.13.0 | 2026-11-02 | 37,772 | — |
-| `esp-hal` | 1.3.0 | 2026-12-08 | 267,189 | — (the firmware stays on 1.2.2: 1.2.3's images stop at boot in esp32sim, Appendix C, 26 November; 1.3.0 needs Rust 1.100 and `esp-radio` has no release for it yet, Appendix C, 10 December) |
-| `esp-rtos` | 0.5.0 | 2026-12-08 | 154,065 | — (for `esp-hal` 1.3; the firmware stays on 0.4.0) |
+| `esp-hal` | 1.3.0 | 2026-12-08 | 267,189 | — (the firmware on 1.3.0 since 15 December, with Espressif's toolchain 1.100.0.0, Appendix C) |
+| `esp-rtos` | 0.5.0 | 2026-12-08 | 154,065 | — (for `esp-hal` 1.3; the firmware's since 15 December) |
 | `esp-hal-embassy` (replaced by `esp-rtos`) | 0.9.1 | 2025-10-14 | 29,531 | — |
 | `esp-generate` | 2.0.0 | 2026-10-27 | 4,757 | — |
-| `esp-radio` | 1.0.0-beta.1 | 2026-09-16 | 62,088 | — |
+| `esp-radio` | 1.0.0-rc.0 | 2026-12-10 | 134,971 | — (for `esp-hal` 1.3, Rust 1.100; the firmware's, pinned exactly, since 15 December) |
 | `esp-idf-svc` (not used, decision 17) | 0.54.2 | 2026-11-26 | 78,556 | — |
 | `esp-idf-hal` (not used, decision 17) | 0.48.0 | 2026-11-23 | 87,074 | — |
 | `embassy-executor` | 0.10.0 | 2026-03-20 | 856,939 | — |
@@ -2260,7 +2262,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `embedded-tls` | 0.19.0 | 2026-06-01 | 55,388 | — |
 | `heapless` | 0.9.4 | 2026-11-18 | 50,071,687 | — |
 | `espflash` | 4.7.0 | 2026-10-29 | 305,027 | — |
-| `postcard` | 1.2.0 | 2026-11-21 | 30,090,440 | — (2.0.0-rc.2, a pre-release, 2026-11-29) |
+| `postcard` | 1.2.0 | 2026-11-21 | 56,476,861 | — (2.0.0-rc.5, a pre-release, 2026-12-13) |
 | `gpiocdev` | 0.8.0 | 2025-11-19 | 346,167 | — |
 | `linux-embedded-hal` | 0.5.0 | 2026-08-24 | 402,427 | — |
 | `rppal` (archived) | 0.22.1 | 2024-12-11 | 295,076 | — |
@@ -2268,16 +2270,16 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `ethercrab` | 0.7.1 | 2026-03-23 | 19,817 | — |
 | `hidapi` | 2.6.7 | 2026-08-27 | 1,765,002 | — |
 | `nusb` | 0.2.9 | 2026-10-24 | 742,796 | — |
-| `btleplug` | 0.13.5 | 2026-10-10 | 422,184 | — |
+| `btleplug` | 0.13.6 | 2026-12-14 | 709,613 | — |
 | `zenoh` | 1.10.2 | 2026-10-28 | 1,473,777 | — |
 | `r2r` | 0.9.7 | 2026-09-13 | 68,198 | — |
 | `rclrs` | 0.8.0 | 2026-09-23 | 38,419 | — |
 | `ros2-client` | 0.12.1 | 2026-10-26 | 80,831 | — |
 | `mcap` | 0.26.0 | 2026-10-19 | 2,140,765 | — |
 | `parquet` | 60.2.0 | 2026-11-21 | 20,298,514 | — |
-| `rerun` | 0.45.0 | 2026-12-03 | 551,529 | — (0.41 and later need Rust 1.98; Volume 2, Chapter 17 on 0.43.1 since 12 November, decision 43) |
+| `rerun` | 0.46.1 | 2026-12-11 | 714,147 | — (0.41 and later need Rust 1.98; Volume 2, Chapter 17 on 0.43.1 since 12 November, decision 43) |
 | `uom` | 0.38.0 | 2026-02-14 | 2,817,417 | — |
-| `cargo-zigbuild` | 0.24.1 | 2026-11-04 | 1,702,605 | — |
+| `cargo-zigbuild` | 0.25.0 | 2026-12-13 | 2,109,549 | — |
 | `cross` | 0.2.5 | 2023-02-04 | 341,322 | — |
 
 ## Appendix B. Method
@@ -2312,6 +2314,233 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   checked like the others.
 
 ## Appendix C. Refresh log
+
+### 15 December 2026: the firmware on `esp-hal` 1.3.0, the radio links on a board
+
+The author approved the move of the readiness check below and connected the S3
+(DevKitC-1, rev v0.2), first by its UART port, then by its USB port. Flashing through
+the UART port (WCH CH343) failed as Chapter 14 says ("The bootloader returned an error"),
+with the flash stub and without it, while `espflash board-info --no-stub` worked. The board
+runs below went through the USB port alone, except the serial build's boot log, which
+was read through UART once the author had both ports connected.
+
+- **Moved:** `esp-hal` `~1.3.0`, `esp-rtos` 0.5.0, `esp-bootloader-esp-idf` 0.7.0,
+  `esp-println` 0.19.0, `esp-backtrace` 0.21.0, `esp-alloc` 0.12.0, `esp-radio`
+  `=1.0.0-rc.0`; Embassy, `trouble-host` 0.7 and `bt-hci` 0.9 unchanged. The lock file
+  is the one the trial below resolved. Espressif's toolchain 1.100.0.0 (`espup install
+  --toolchain-version 1.100.0.0` in the chapter and `rust-toolchain.toml`); the
+  firmware workspace's `rust-version` 1.100; the logic crates and `twin2-messages` keep
+  1.95, since the application's workspace builds them on 1.99.1. On this Mac the
+  toolchain `esp` is still 1.98.1.0, which Volume 3's published copy of the twin 0.1.0
+  needs, so the builds ran with `cargo +esp-1.100`.
+- **Code:** the trial's changes (`UsbSerialJtag::new` with GPIO20 and GPIO19 and a
+  `Config`, `read_async`, `esp_rtos::start(timer)`, a `flush_async` after every frame),
+  and the first `flush` in the three `send_task`s removed (#6630 is in 1.3.0). All seven
+  builds (the six, and the cell with pins) build without warnings and pass clippy;
+  `cargo fmt` reflowed the `link_serial::start` calls.
+- **Bug fixed, older than the move: the Bluetooth node could not be found.** Its
+  advertisement held the flags and the name, not the service's UUID, although
+  `advertise`'s comment said so. `ch14_ble_node` scans for the service, and macOS reports
+  only peripherals that advertise it, so the scan found nothing. A scan without a filter
+  saw "bench-1" with no services. `link_ble.rs` now advertises
+  `CompleteServiceUuids128` (`SERVICE_UUID`, the service's UUID in little-endian byte
+  order) before the name, 30 of 31 bytes, and the chapter says why.
+- **Sizes** (espflash 4.1.0): serial node 133,264 bytes (133,680), with the interrupt
+  executor 133,616 (3.24 %, "134 KB" in the text), Wi-Fi node 544,752, with the
+  credentials and the interrupt executor 545,424 (565 KB in the text, now 545 KB), robot cell 115,744 in the loop (115,200) and
+  118,608 with pins (120,032); static RAM (`.data` and `.bss`) 13,400 bytes, about 13 KB
+  (14,996, "about 15 KB", on 1.2.2).
+- **Emulated** (esp32sim v0.4.0): `cargo test --release -p ch14-esp32` passes with the
+  new `node.bin`; `ch14_emulated_node` prints the same lines twice. Chapter 14's two
+  blocks were replaced: the RC_FAST_CLK warning after every boot (explained in the text
+  as the emulator's, and noted in Chapter 19), the boot at 7117 µs (was 7145; 7110
+  before the interrupt executor), the first reading at 17145 µs (frame `f9 85`), and in the real-time session hundredths of a second (relay on at
+  1.51, was 1.50; node time +3.517 s, was +3.513). Chapter 19's emulated cell, 90 s,
+  load average about 3, twice: the chapter's grips, parts and cycles to the hundredth;
+  4,276 and 4,277 writes, round trip 2.20 and 2.22 ms median, 3.50 and 3.44 ms at 99 %,
+  7.28 and 4.40 ms at most. The second run replaced the chapter's (2.43, 3.53, 4.72), and
+  its "2.43 ms" in the text became 2.22.
+- **On the board, serial:** `ch14_serial_node --usb` against a board with nothing wired:
+  readings arrive 10 ms after their stamp, and the relay commands are rejected (sensor
+  fault). The flush after every frame works on silicon too. Chapter 14's draft for this
+  run asks for the SHT40 and the relay wired, so it stays a draft. The flash block's
+  size is the new one (133,616/8,323,072 bytes, 1.61%, with the interrupt executor). Its boot log was taken again
+  later with both ports connected (flashed through USB, reset and read through UART),
+  twice alike: the same lines, the app loaded at 140 ms (was 141) and the node up at
+  156,949 µs (was 156,931); with the interrupt executor, twice alike again, 141 ms and
+  157,020 µs, so "up 157 ms after the reset" holds. The board is left with that serial
+  build.
+- **On the board, Bluetooth LE:** after the fix, `ch14_ble_node` finds the node within
+  a second, reads the `Hello` and gets every point once a second; with no sensor, the
+  interlock says 3 and `ack 1: false`. Chapter 14's draft was replaced by that run, with
+  a paragraph on the bare board; with the sensor wired, the command would be accepted
+  (not seen). The BLE build logs "up at 243207 us" and no RC_FAST_CLK warning, so the
+  warning is esp32sim's alone.
+- **On the board, Chapter 19's cell:** the `loop` build in the loop for 5 minutes,
+  twice, prints the chapter's lines to the hundredth (grips, parts, cycles). The link:
+  13,724 and 13,728 writes, round trip 1.29 and 1.19 ms median, 2.26 and 2.25 ms at 99
+  %, 18.57 and 4.90 ms at most (the chapter had 13,719, 1.01, 2.26 and 4.45). The
+  second run replaced the chapter's line; its point stands, since the simulated logic
+  answered in 1.37 ms. A run between the two without resetting the board stopped at
+  6.6 s "with a part waiting", the controller state the chapter warns about, and does
+  not count. The build with pins is refused as the chapter shows.
+- **The MQTT firmware had never run on a board; fixed with option (a).** On the
+  board, the node was reset by its watchdog (`TG1WDT_SYS_RST`) about once a second,
+  before Wi-Fi came up, with `esp-hal` 1.3.0 and, built from `HEAD` in a scratch copy
+  with `esp` 1.98.1.0, with 1.2.2 alike (25 resets in 25 s). The saved PCs were in the
+  Wi-Fi supplicant's SHA-1 (`hmac_sha1_vector`, `SHA1Transform`): turning the WPA2
+  passphrase into its key (PBKDF2, 4,096 rounds of HMAC-SHA1) takes the CPU for over
+  half a second, at a thread priority above the main task, which ran Embassy's
+  executor and the scan task that feeds the 500 ms watchdog. Of the three fixes offered
+  ((a) the scan task on `esp-rtos`'s interrupt executor, keeping 500 ms; (b) arming the
+  watchdog later or a longer timeout; (c) a precomputed key), the author chose (a):
+  "Run the scan task at a higher priority, keep 500 ms".
+  - **Code:** in `ch14-node` and `twin2-node`, a `static SCAN_EXECUTOR:
+    StaticCell<InterruptExecutor<2>>` on `FROM_CPU_INTR2` (`esp-hal` reserves
+    `FROM_CPU_INTR0` and `1` for its inter-processor calls), started at
+    `Priority::Priority1` last in `main`, which spawns the scan task on it and then
+    sleeps. `twin2-cell` has no radio and is unchanged. All builds (the seven, and
+    `twin2-node`'s MQTT build) pass clippy without warnings; `cargo fmt --check` passes.
+  - **On the board:** the MQTT build with the author's network compiled in (built in a
+    scratch target folder, deleted afterwards; the repository's dep-info files hold only
+    one-letter placeholders) ran for 45 s with no reset, and again for the chapter's
+    capture: the first attempt to join ends `AuthenticationExpired` on every boot, the
+    retry connects, and Mosquitto 2.1.4 receives eight messages a second. The Bluetooth
+    build with the interrupt executor works as before (a new capture replaced the
+    chapter's block: readings at 9.250 and 9.252 s, interlock 3, `ack 1: false`).
+  - **The 7-second silence after connecting**, seen with the 10 s watchdog, came back
+    twice in two runs while `espflash monitor` (4.1.0) read the chip's USB port, and in
+    none of three runs with a passive reader on that port or none at all, so it is put
+    down to the monitor on the Mac, not the node. Not in the chapter; worth a look if a
+    reader reports it with `cargo run`, which monitors through that port.
+  - **Text:** Chapter 14's MQTT draft is replaced by the board run (`mosquitto_sub -F
+    '%t %x'`: the previous boot's will, `online`, the `Hello` shortened, the readings
+    decoded byte by byte; the readings stamped 0.3 and 1.3 s that waited in the outbox
+    while the node got online; the node's log with the network's name and the access
+    point's address left out). A paragraph after `main` explains the interrupt executor
+    and the board's resets; the scan task's paragraph and "Without a board" say what the
+    watchdog is left for and that the resets showed only on the board.
+- **The S31** (no board; upstream Rust 1.100, `riscv32imafc-unknown-none-elf`, chip
+  feature `esp32s31`): the MQTT and Bluetooth LE builds compile, the serial builds once
+  they name the S31's USB pins, GPIO34 (D+) and GPIO33 (D-). Chapter 14's note and
+  Section 2.1 say so; `esp-radio`'s release candidate offers Bluetooth on it.
+- **Text:** Chapter 14 (toolchain, the S31 note, "One tested combination", the note on
+  `esp-rtos` 0.5, sizes, the paragraph on the first zero and the flush, the advertising,
+  the emulated blocks, the BLE run, the summary's "release candidate"); Chapter 19
+  (sizes, the warning, the emulated run); Chapter 20's table (`twin2-node` 838 lines, was
+  809; `twin2-cell` 1,060, was 1,046; together 41,940, was 41,897). `build_book.py check` and `md`
+  for Volume 2. `planning/esp32sim-upstream.md` keeps its 1.2.2 history.
+- **Unused workspace dependencies removed:** the default Rust here is now 1.100.1,
+  whose cargo warned about three unused workspace dependencies in
+  `volume-2/code/Cargo.toml` on every `cargo run` there: `anyhow` (used by no crate),
+  `bevy_tokio_tasks` and `heapless` (their crates declare their own). At the author's
+  request the three lines were removed; `cargo check --workspace --all-targets` passes
+  without warnings and the lock file is unchanged. The book's output blocks show the
+  programs' output, not cargo's, so no text changes.
+- **On this Mac:** Mosquitto 2.1.4 installed with Homebrew (run by hand for the test, not
+  as a service, and stopped); the target `riscv32imafc-unknown-none-elf` added to the
+  1.100 toolchain.
+
+### 15 December 2026: readiness checked
+
+The crates of Appendix A and the waiting chapters' repositories, checked again at about
+23:05 UTC on 14 December with Appendix B's method: crates.io for the 155 rows of
+Appendix A, and for the crates without a 0.20 release, commits, pull requests and issues
+since 08:30 UTC on 10 December (the last readiness check). Also checked: Bevy's releases
+and pull request #26306, esp32sim, `esp-hal`, `esp-radio`, `espflash`, `esp-generate`
+and Espressif's Rust toolchain.
+
+- **Ready to retry, tried outside the repository, waiting for the board: `esp-hal` 1.3.0
+  with `esp-radio` 1.0.0-rc.0 (10 December).** The release the 10 December entry waited
+  for: `esp-radio` 1.0.0-rc.0 requires `esp-hal` `~1.3.0` and Rust 1.100 (1.0.0-beta.2
+  is yanked). The trial copied the firmware workspace and `twin2-messages` to a scratch
+  folder and moved them to `esp-hal` 1.3.0, `esp-rtos` 0.5.0, `esp-bootloader-esp-idf`
+  0.7.0, `esp-println` 0.19.0, `esp-backtrace` 0.21.0, `esp-alloc` 0.12.0 and
+  `esp-radio` `=1.0.0-rc.0`, on Espressif's toolchain 1.100.0.0. Embassy, `trouble-host`
+  0.7 and `bt-hci` 0.9 stay (`esp-radio` asks for `bt-hci` `^0.9`).
+  - **Builds:** all six builds (Chapter 14's serial, MQTT and Bluetooth LE nodes, the
+    twin's serial and MQTT nodes, the robot cell's controller) build and link without
+    warnings. The radio links needed no change. The serial links needed four, in the three
+    `link_serial.rs` files: `UsbSerialJtag::new(usb, GPIO20, GPIO19, Config::default())`,
+    which returns a `Result`; `read_async` instead of `read` (the driver's inherent `read`
+    is now blocking and shadows `embedded-io-async`'s; a read can fail in its type,
+    never in fact, so `let ... else { continue }`); `flush_async` instead of `flush`; and
+    a `flush_async` after every frame (next item). `esp_rtos::start` takes the timer
+    alone, in the three `main.rs` files.
+  - **The whole seconds of 10 December came from the firmware, not from esp32sim.**
+    `esp-hal` 1.2.2's `write_async` set `WR_DONE` after every 64-byte chunk, so each frame
+    left at once. In 1.3.0 a write only fills the controller's buffer, and `flush_async`
+    sends it, as `embedded-io`'s `Write` allows. `send_task` never flushed after a frame,
+    so the frames waited until the buffer filled. A chip would do the same, because the
+    controller sends a packet on `WR_DONE` or on a full buffer. With a flush after every
+    frame, `ch14_emulated_node` on esp32sim v0.4.0 prints the chapter's lines, with three
+    differences: a new warning line before "up at", the boot at 7112 µs (was 7145), and
+    the first reading at 17143 µs (was 17178), with its frame's bytes. The 33 boot lines
+    are unchanged. esp32sim's main (`09d66784`, with the author's #480, TIMG `USE_XTAL`,
+    merged 10 December) gives the same lines with 32 boot lines and the boot at 7102 µs.
+    The book's current image prints the chapter's lines on main too, so #480 changes
+    nothing for this firmware.
+  - **The warning:** "Ignoring out-of-range RC_FAST_CLK frequency: 38400375 Hz". `esp-hal`
+    1.3's clock tree calibrates RC_FAST_CLK (17.5 MHz nominal, 8.75 to 26.25 MHz
+    accepted) against the crystal. esp32sim's answer is out of range, so `esp-hal` keeps
+    the nominal value. It is harmless, but it would appear in Chapter 14's and 19's
+    emulated logs after every boot. It is a model gap in esp32sim, with no issue there;
+    reporting it is the author's call. Whether a board prints it is not checked.
+  - **Other runs:** `ch14_serial_node --emulated` tells the chapter's session, the
+    chip's own reset included. The differences are the warning after each boot, the boot
+    at 7112 and 7113 µs, and hundredths of a second in a real-time run. The robot cell's
+    controller (feature `loop`, merged image) in the loop with `ch19_serve_cell --node-at
+    pty:... --minutes 1.5` gives the chapter's grips, packed parts and cycle times to the
+    hundredth. It made 4,275 writes (4,277 in the chapter), with a round trip of 2.06 ms
+    median, 3.20 ms at 99 % and 4.43 ms at most (2.43, 3.53 and 4.72 in the chapter). The
+    load average was 13 to 45 (other sessions' `xelatex` and esp32sim runs), so these
+    are not measurements.
+  - **`esp-hal` #6587's fix (#6630) is in 1.3.0.** Without the `flush` at the start of
+    `send_task` the run is the same, the boot at 7110 µs, so that workaround and its
+    paragraph in Chapter 14 can go with the move. Until then, the paragraph's "after
+    1.2.2, the release this firmware uses" still holds.
+  - **Sizes** (espflash 4.1.0): serial node 133,376 bytes (133,680 in the chapter),
+    Wi-Fi node 544,752 (565 KB), robot cell in the loop 115,840 (115,200).
+  - **Not tried:** the radio links and anything on the board. No board was on USB, and
+    the 10 December entry asked for a run on the board. A move would change: the
+    firmware's toolchain (`espup install --toolchain-version 1.100.0.0`) and `rust-version`
+    (1.95 to 1.100; `twin2-messages` can keep 1.95); Chapter 14's listings, its note on
+    `esp-rtos` 0.4, the `versions` anchor's comment, the emulated outputs, the sizes and
+    the `flush` paragraph; and Chapter 19's sizes and runs. Volume 3's copy of the Volume
+    2 twin 0.1.0 stays as published. The repository is unchanged.
+- **Released, used by the book, compatible, not taken:** `bevy_egui` 0.43.2 (11
+  December; textures updated in place, #507), `bevy_replicon_quinnet` 0.22.1 and
+  `bevy_quinnet` 0.23.1 (12 December; connection fixes), `bevy_replicon_renet2` 1.0.2
+  (12 December), `btleplug` 0.13.6 (14 December; CoreBluetooth leaks fixed, among them a
+  thread for every `Manager::adapters()` call).
+- **Released, used by the book, newer, not taken:** `rerun` 0.46.0 and 0.46.1 (10 and
+  11 December; Rust 1.98). Its breaking changes are in gRPC ports, dataframe queries,
+  Rerun DB and the Python API, and none touches the calls of Chapter 17's example.
+  Chapter 17 stays on 0.43.1; moving is the author's call, as with 0.45.0 on 10
+  December. `cargo-zigbuild` 0.25.0 (13 December): fixes (Zig's signals, an old ARM
+  header workaround skipped on new Zig, `+toolchain` honored); Chapter 16 names no
+  version.
+- **Pre-releases, not taken:** `postcard` 2.0.0-rc.3 and rc.5 (13 December).
+- **Not released:** `bevy_vello`: release pull request #264 is now for 0.16.0, with
+  diagnostics renamed to metrics (#269, breaking) and the performance work (#266, #267
+  merged); #271 (rendering on Vello GPU) open. Chapter 9 stays on 0.15.0.
+  `bevy_slippy_tiles`: nothing since the merge of 8 December, 0.12.0 still the newest;
+  Volume 3, Chapter 11's slippy-tiles half still waits (the author's call, as on 10
+  December). esp32sim: 37 commits on main (`09d66784`), among them #480, which closed the
+  author's #479; new open issue #504 (the S31 with `esp-hal` 1.3); no release after
+  0.4.0, so the workspace stays at `v0.4.0` with `enable_fpu`. Hanabi: 4 commits (a sort
+  pass's debug group, bound textures in property bind groups, public gradient
+  functions, lints). Copper's master: 21 commits toward 1.5 (messages to future
+  CopperLists), no release. Avian: pull requests #1118 (`f64` transforms far from the
+  origin) and #1120, no commits. renet: issue #207 (security of the reference
+  implementation), no commits. egui-snarl: pull request #109 (egui 0.38), from a
+  contributor.
+- **Unchanged:** `bevy_obj`, `bevy_stl`, lyon, `bevy_svg`, `bevy_mod_outline`,
+  `big_space`, `vleue_navigator`, `bevy_mod_openxr`, `bevy_framepace`, `seldom_state`,
+  `bevy_behave`, `egui_dock`, `ros2-client`. Bevy's newest is 0.20.1, and #26306 is still
+  open at `1d8c5af` with no review or milestone, so Volume 3, Chapter 14 stays as it is.
+  `espflash` 4.7.0, `esp-generate` 2.0.0 and Espressif's 1.100.0.0 are unchanged.
+- **Changed in the plan:** Appendix A (9 rows).
 
 ### 10 December 2026: Volume 2, Chapter 18's Copper section on Copper 1.4.0
 

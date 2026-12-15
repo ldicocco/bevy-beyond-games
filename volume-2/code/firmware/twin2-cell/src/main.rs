@@ -118,8 +118,8 @@ async fn main(spawner: Spawner) -> ! {
     let io = CellBoard::default();
 
     let timg0 = TimerGroup::new(p.TIMG0);
-    esp_rtos::start(timg0.timer0, p.FROM_CPU_INTR0);
-    link_serial::start(&spawner, p.USB_DEVICE);
+    esp_rtos::start(timg0.timer0);
+    link_serial::start(&spawner, p.USB_DEVICE, p.GPIO20, p.GPIO19);
 
     let mut watchdog = TimerGroup::new(p.TIMG1).wdt;
     watchdog.set_timeout(MwdtStage::Stage0, esp_hal::time::Duration::from_millis(500));

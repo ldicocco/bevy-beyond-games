@@ -912,10 +912,10 @@ every Rust file of the crate, its tests included, counted the way Volume 1's 2,6
 | `twin2-viz` | Volume 1's view as plugins, the signal panel, the physical view | 1, 3, 6, 8–10, 20 | 2,170 |
 | `twin2-app` | the binaries, the terminal dashboard, the options, `twin2-compare` | 1, 3, 4, 6, 8–17, 19, 20 | 6,201 |
 | `twin2-edge` | the headless binary for a Raspberry Pi | 16 | 207 |
-| `twin2-node`, `-logic` | the station node's firmware (in `code/firmware/`) | 14 | 809 |
-| `twin2-cell`, `-logic` | the robot cell's control firmware (in `code/firmware/`) | 19 | 1,046 |
+| `twin2-node`, `-logic` | the station node's firmware (in `code/firmware/`) | 14 | 838 |
+| `twin2-cell`, `-logic` | the robot cell's control firmware (in `code/firmware/`) | 19 | 1,060 |
 
-Together, 41,897 lines and 326 tests, where Volume 1's twin had 2,656 lines. The
+Together, 41,940 lines and 326 tests, where Volume 1's twin had 2,656 lines. The
 growth is the volume's subject, not bloat: every row is a capability with its own
 chapter, and every crate can be used without the ones that depend on it. Three rules
 kept it workable.

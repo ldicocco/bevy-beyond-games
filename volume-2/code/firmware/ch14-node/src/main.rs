@@ -44,9 +44,12 @@ use esp_backtrace as _;
 use esp_hal::clock::CpuClock;
 use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull};
 use esp_hal::i2c::master::{Config as I2cConfig, I2c};
+use esp_hal::interrupt::Priority;
 use esp_hal::peripherals::TIMG1;
 use esp_hal::timer::timg::{MwdtStage, TimerGroup, Wdt};
+use esp_rtos::embassy::InterruptExecutor;
 use log::info;
+use static_cell::StaticCell;
 use twin2_messages::{HostMessage, NodeMessage};
 
 use crate::board::BoardIo;
@@ -65,6 +68,11 @@ pub static INBOX: Channel<CriticalSectionRawMutex, HostMessage, 8> = Channel::ne
 /// Messages for the application, from the scan task to the link.
 pub static OUTBOX: Channel<CriticalSectionRawMutex, NodeMessage, 16> = Channel::new();
 // ANCHOR_END: channels
+
+/// The scan task's executor: it runs in a software interrupt, above every
+/// thread, so the radios' threads cannot hold up the scan or the watchdog.
+/// (`FROM_CPU_INTR0` and `1` are `esp-hal`'s own.)
+static SCAN_EXECUTOR: StaticCell<InterruptExecutor<2>> = StaticCell::new();
 
 // ANCHOR: scan_task
 /// The node's heart: every 2 ms, take the application's messages, scan the
@@ -104,7 +112,7 @@ async fn main(spawner: Spawner) -> ! {
 
     // The scheduler, on timer group 0; Embassy runs on top of it.
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     let i2c = I2c::new(peripherals.I2C0, I2cConfig::default())
         .expect("I2C configuration")
@@ -114,7 +122,12 @@ async fn main(spawner: Spawner) -> ! {
     spawner.spawn(board::climate_task(i2c).expect("climate task"));
 
     #[cfg(feature = "serial")]
-    link_serial::start(&spawner, peripherals.USB_DEVICE);
+    link_serial::start(
+        &spawner,
+        peripherals.USB_DEVICE,
+        peripherals.GPIO20,
+        peripherals.GPIO19,
+    );
     #[cfg(feature = "mqtt")]
     link_mqtt::start(&spawner, peripherals.WIFI);
     #[cfg(feature = "ble")]
@@ -130,7 +143,10 @@ async fn main(spawner: Spawner) -> ! {
     let io = BoardIo { barrier, relay };
     info!("{NODE_NAME}: up at {} us", io.now_us());
     let node = Node::new(NODE_NAME, LIMITS);
-    spawner.spawn(scan_task(node, io, watchdog).expect("scan task"));
+    let scan = SCAN_EXECUTOR
+        .init(InterruptExecutor::new(peripherals.FROM_CPU_INTR2))
+        .start(Priority::Priority1);
+    scan.spawn(scan_task(node, io, watchdog).expect("scan task"));
     loop {
         Timer::after(Duration::from_secs(3600)).await;
     }

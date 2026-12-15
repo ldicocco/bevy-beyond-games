@@ -1,8 +1,8 @@
 # The ESP32-S3's Xtensa cores need Espressif's fork of Rust, which `espup`
 # installs as the toolchain `esp`: `espup install --toolchain-version
-# 1.98.1.0`, then `. ~/export-esp.sh` in each shell. (1.99.0.0 and 1.100.0.0
-# cannot link `esp-hal` 1.2 firmware: "dangerous relocation: l32r: literal
-# placed after use".) Upstream stable Rust builds only the RISC-V members of the family,
-# such as the ESP32-S31.
+# 1.100.0.0`, then `. ~/export-esp.sh` in each shell. (`esp-hal` 1.3 needs
+# Rust 1.100; 1.99.0.0 and 1.100.0.0 could not link `esp-hal` 1.2 firmware.)
+# Upstream stable Rust builds only the RISC-V members of the family, such
+# as the ESP32-S31.
 [toolchain]
 channel = "esp"

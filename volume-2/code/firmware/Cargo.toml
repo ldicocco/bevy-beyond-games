@@ -26,36 +26,39 @@ default-members = ["ch14-node", "ch14-node-logic"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-# Older than the application's 1.99.1: Espressif's toolchain is pinned to
-# 1.98.1.0 (`rust-toolchain.toml`), and Cargo refuses to build a crate
-# whose `rust-version` is newer than the compiler.
-rust-version = "1.95"
+# What `esp-hal` 1.3 and `esp-radio` 1.0.0-rc.0 require, and Espressif's
+# toolchain 1.100.0.0 (`rust-toolchain.toml`) provides. The logic crates
+# and `twin2-messages` also build in the application's workspace, on Rust
+# 1.99.1, and declare their own, older `rust-version`.
+rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 publish = false
 
 # ANCHOR: versions
-# One tested combination, as `esp-generate` 1.4.0 produced it for the
-# ESP32-S3 on 23 October 2026. `esp-radio` is a beta whose API may change
-# before 1.0, so it is pinned exactly. So is `trouble-host`: the template
-# still selects 0.7 (with `bt-hci` 0.9), although 0.8 is out. `Cargo.lock`
+# One tested combination: the layout `esp-generate` 1.4.0 produced for the
+# ESP32-S3 on 23 October 2026, with Espressif's crates moved by hand to
+# their releases of 8 and 10 December 2026 (`esp-hal` 1.3.0). `esp-radio`
+# is a release candidate whose API may change before 1.0, so it is pinned
+# exactly. So is `trouble-host`: the template selects 0.7 (with `bt-hci`
+# 0.9, which `esp-radio` still asks for), although 0.8 is out. `Cargo.lock`
 # pins everything else. Every Espressif crate names the chip, `esp32s3`.
 [workspace.dependencies]
-esp-hal = { version = "~1.2.2", features = ["esp32s3", "unstable", "log-04"] }
-esp-rtos = { version = "0.4.0", features = ["esp32s3", "embassy", "log-04"] }
-esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3", "log-04"] }
-esp-println = { version = "0.18.0", default-features = false, features = [
+esp-hal = { version = "~1.3.0", features = ["esp32s3", "unstable", "log-04"] }
+esp-rtos = { version = "0.5.0", features = ["esp32s3", "embassy", "log-04"] }
+esp-bootloader-esp-idf = { version = "0.7.0", features = ["esp32s3", "log-04"] }
+esp-println = { version = "0.19.0", default-features = false, features = [
     "esp32s3",
     "log-04",
     "critical-section",
     "colors",
 ] }
-esp-backtrace = { version = "0.20.0", features = [
+esp-backtrace = { version = "0.21.0", features = [
     "esp32s3",
     "panic-handler",
     "println",
 ] }
-esp-alloc = { version = "0.11.0", features = ["esp32s3"] }
-esp-radio = { version = "=1.0.0-beta.1", features = ["esp32s3", "unstable", "log-04"] }
+esp-alloc = { version = "0.12.0", features = ["esp32s3"] }
+esp-radio = { version = "=1.0.0-rc.0", features = ["esp32s3", "unstable", "log-04"] }
 embassy-executor = { version = "0.10.0", features = ["log"] }
 embassy-time = { version = "0.5.1", features = ["log"] }
 embassy-sync = "0.8.0"

@@ -41,6 +41,11 @@ struct NodeService {
 }
 // ANCHOR_END: gatt
 
+/// The service's UUID in the advertisement, so that a central can scan for
+/// it: the same UUID as above, in the radio's byte order (little-endian).
+const SERVICE_UUID: [u8; 16] =
+    0x8a2b1000_1d5e_4c86_9b1a_2f6c3e5d7a01_u128.to_le_bytes();
+
 pub fn start(spawner: &Spawner, bt: BT<'static>) {
     // The Bluetooth controller allocates its buffers: give it a heap.
     esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: 64 * 1024);
@@ -107,6 +112,7 @@ async fn advertise<'values, 'server, C: Controller>(
     let len = AdStructure::encode_slice(
         &[
             AdStructure::Flags(LE_GENERAL_DISCOVERABLE | BR_EDR_NOT_SUPPORTED),
+            AdStructure::CompleteServiceUuids128(&[SERVICE_UUID]),
             AdStructure::CompleteLocalName(NODE_NAME.as_bytes()),
         ],
         &mut data,
