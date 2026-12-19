@@ -91,7 +91,7 @@ fn connect_encrypted(url: &str, pki: &std::path::Path) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         let mut event_loop = event_loop.spawn();
         let outcome = tokio::select! {
-            _ = session.wait_for_connection() => Ok(()),
+            true = session.wait_for_connection() => Ok(()),
             status = &mut event_loop => Err(format!("{status:?}")),
             _ = tokio::time::sleep(Duration::from_secs(3)) => Err("timed out".into()),
         };

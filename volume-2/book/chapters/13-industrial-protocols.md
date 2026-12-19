@@ -72,7 +72,7 @@ sparkplug-rs = "0.5.1"
 ```
 
 The versions are those of the workspace: `rumqttc` 0.25.1 and `rumqttd` 0.20.0 for
-MQTT, `async-opcua` 0.19.0 for OPC UA, `tokio-modbus` 0.17.0 for Modbus, and
+MQTT, `async-opcua` 0.20.0 for OPC UA, `tokio-modbus` 0.17.0 for Modbus, and
 `sparkplug-rs` 0.5.1.
 
 ## A machine on the network
@@ -1546,7 +1546,7 @@ server then samples each item at the interval the client asked for, queues the
 changes, and sends them in one notification per *publishing interval*. Data flows
 from server to client without polling, with the timestamps of the source.
 
-`async-opcua` 0.19 implements both sides in Rust. It continues the `opcua` crate,
+`async-opcua` 0.20 implements both sides in Rust. It continues the `opcua` crate,
 whose last release was in January 2024; `open62541` 0.12 is the alternative, safe
 bindings to the widely used C library of the same name, for a feature `async-opcua`
 lacks or a stack the plant's vendor has already certified, at the cost of a C build.
@@ -1564,6 +1564,9 @@ fn build(
 ) -> Result<(opcua::server::Server, Namespace), DriverError> {
     let addr = self.local_addr()?;
     let url = format!("opc.tcp://{addr}/");
+    // Trusting a client means moving its certificate here from
+    // `rejected/`; the stack reads the directory but does not create it.
+    std::fs::create_dir_all(self.pki_dir.join("trusted"))?;
     let mut builder = ServerBuilder::new()
         .application_name("Bevy twin")
         .application_uri("urn:bevy-beyond-games:twin:server")
@@ -1587,9 +1590,10 @@ fn build(
             "twin",
         ));
     // async-opcua holds back a change that comes sooner than a monitored
-    // item's sampling interval after the previous one, and moves its
-    // source timestamp to the next sampling instant. The image already
-    // is the sampling: a client that asks for 0 gets every change.
+    // item's sampling interval after the previous one until the next
+    // sampling instant, and a further change in that time replaces it.
+    // The image already is the sampling: a client that asks for 0 gets
+    // every change.
     builder.limits_mut().subscriptions.min_sampling_interval_ms = 0.0;
     if self.encrypted {
         let users = [ANONYMOUS_USER_TOKEN_ID.to_string()];
@@ -1647,9 +1651,9 @@ node manager for the twin's namespace.
 `simple_node_manager` is `async-opcua`'s in-memory node manager: an address space
 that the application fills, and values it sets. Two lines deserve a comment.
 `min_sampling_interval_ms` is set to 0 because `async-opcua` otherwise holds back a
-change that follows the previous one sooner than the sampling interval and moves its
-source timestamp to the next sampling instant; the process image already *is* the
-sampling, once per step, so clients get every change with its own time. And the
+change that follows the previous one sooner than the sampling interval until the next
+sampling instant, and a further change in that time replaces it; the process image
+already *is* the sampling, once per step, so clients get every change when it happens. And the
 write callback runs while the node manager holds its address space's lock, so it only
 hands the write to a channel; touching the node manager from inside would deadlock.
 
@@ -1816,7 +1820,7 @@ client: ns=2;s=cell.stack_light  Boolean, read/write, Good
   ns=2;s=cell.oven_temp = 27.4  Good  source 0.5 s before server
   ns=2;s=cell.oven_temp = 41.5  Good  source 0.5 s before server
 client: write cell.stack_light := true -> Good
-client: write cell.heater := true -> BadUserAccessDenied
+client: write cell.heater := true -> BadNotWritable
   ns=2;s=cell.stack_light = true  Good  source 0.0 s before server
   ns=2;s=cell.oven_temp = 54.6  Good  source 0.5 s before server
   ns=2;s=cell.oven_temp = 67.1  Good  source 0.5 s before server
@@ -2645,19 +2649,23 @@ silences the machine's temperature transmitter. The screenshot is taken at 14 s:
 cargo run -p ch13-protocols --example ch13_protocol_panel
 ```
 
-![The protocol panel at 14 s, fed over Modbus: the oven plot shows the local simulation, then the machine's frozen temperature dashed as uncertain over MQTT, shaded as bad over OPC UA, and solid as good over Modbus; the belt speed is the same through every source.](../images/screens/ch13_protocol_panel.png)
+![The protocol panel at 14 s, fed over Modbus: the oven plot shows the local simulation, then its last value dashed as uncertain over MQTT and shaded as bad over OPC UA, because the machine's frozen readings are older, and the machine's frozen temperature solid as good over Modbus; the belt speed is the same through every source.](../images/screens/ch13_protocol_panel.png)
 
 The plot of the oven tells the chapter's story. Until 4 s the panel shows its own
-simulated oven, warming up from cold. Over MQTT it shows the machine's oven, near
-170 °C; the line stays flat until 5 s, because the publisher sends only changes and a
-silent transmitter changes nothing until its reading turns uncertain, two periods
-after its last sample. From then on the line is dashed: the publisher forwarded the
-machine's own verdict. Over OPC UA the stretch is shaded red, bad, the status code
-having followed the reading after five periods. Over Modbus the line is solid and
-green again, at the same frozen value. Nothing got better: Modbus has no quality, the
-server keeps answering with the last value it has, and the client, which can only
-judge whether its requests succeed, stamps every answer good. A dead transmitter
-behind Modbus looks like a very stable one.
+simulated oven, warming up from cold. Over MQTT the line does not jump to the machine's
+oven, near 170 °C: the machine's transmitter fell silent at 3 s, and the publisher
+sends only changes, so no new temperature comes. When the machine's reading turns
+uncertain, two periods after its last sample, the publisher does forward it with that
+verdict, but the value keeps its source timestamp, from before 3 s, and the panel
+already holds a newer reading, its own simulation's. A sample older than the current
+reading never replaces it (Chapter 6), so the panel keeps its value and judges it by
+the same rules: dashed, uncertain, from about 5.5 s, and over OPC UA, whose frozen
+value is just as old, shaded red, bad, from about 8.5 s. Neither protocol's verdict
+was needed; the timestamps alone were enough. Over Modbus the line is solid and green,
+at the machine's frozen value near 170 °C. Nothing got better: Modbus has no quality
+and no timestamps, the server keeps answering with the last value it has, and the
+client, which can only judge whether its requests succeed, stamps every answer good,
+at the time it arrives. A dead transmitter behind Modbus looks like a very stable one.
 
 That is the most important practical lesson about Modbus, and it has a standard
 remedy: devices that care publish a status word or a "value valid" bit next to their
@@ -2857,7 +2865,7 @@ Each protocol names the twin's signals by the conventions of this chapter:
   its station signals, and one per belt (`Conveyor 0 -> 1` and so on, the names of the
   twin's conveyor entities) with the `infeed_*` signals of the station it feeds. A
   variable's node id is its tag, `ns=2;s=drill.busy`; `drill.load` is writable on
-  `line1-plc`, `saw.load` answers `BadUserAccessDenied`.
+  `line1-plc`, `saw.load` answers `BadNotWritable`.
 - **Modbus**: the tag map's addresses, which Chapter 6 laid out in blocks per station:
   station *i* has discrete inputs `8i` to `8i+6`, coils `2i` (load) and `2i+1`
   (service), and input registers `4i` and `4i+1` (its good parts, a 32-bit counter)

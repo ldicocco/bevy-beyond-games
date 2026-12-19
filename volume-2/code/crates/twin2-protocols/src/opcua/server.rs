@@ -89,8 +89,9 @@ impl OpcUaServer {
         self
     }
 
-    /// Where the server keeps its certificate and trust lists. The stack
-    /// creates `trusted/` and `rejected/` there even without encryption.
+    /// Where the server keeps its certificate and trust lists: `trusted/`,
+    /// which the server creates, and `rejected/`, which the stack creates
+    /// when it first rejects a certificate.
     pub fn pki_dir(mut self, dir: impl Into<PathBuf>) -> Self {
         self.pki_dir = dir.into();
         self
@@ -132,6 +133,9 @@ impl OpcUaServer {
     ) -> Result<(opcua::server::Server, Namespace), DriverError> {
         let addr = self.local_addr()?;
         let url = format!("opc.tcp://{addr}/");
+        // Trusting a client means moving its certificate here from
+        // `rejected/`; the stack reads the directory but does not create it.
+        std::fs::create_dir_all(self.pki_dir.join("trusted"))?;
         let mut builder = ServerBuilder::new()
             .application_name("Bevy twin")
             .application_uri("urn:bevy-beyond-games:twin:server")
@@ -155,9 +159,10 @@ impl OpcUaServer {
                 "twin",
             ));
         // async-opcua holds back a change that comes sooner than a monitored
-        // item's sampling interval after the previous one, and moves its
-        // source timestamp to the next sampling instant. The image already
-        // is the sampling: a client that asks for 0 gets every change.
+        // item's sampling interval after the previous one until the next
+        // sampling instant, and a further change in that time replaces it.
+        // The image already is the sampling: a client that asks for 0 gets
+        // every change.
         builder.limits_mut().subscriptions.min_sampling_interval_ms = 0.0;
         if self.encrypted {
             let users = [ANONYMOUS_USER_TOKEN_ID.to_string()];

@@ -2122,8 +2122,8 @@ Grouped by the Bevy (or egui) version their newest release depends on.
 | `avian_rerecast` | 0.7.1 | 2026-11-13 | Bevy 0.20, Avian 0.8 |
 | `bevior_tree` | 0.12.0 | 2026-10-15 | Bevy 0.20 |
 | `bevy_asset_loader` | 0.28.1 | 2026-10-13 | Bevy 0.20 |
-| `bevy_brp_extras` | 0.24.0 | 2026-12-01 | Bevy 0.20.1 (the book keeps 0.23.0) |
-| `bevy_brp_mcp` | 0.24.0 | 2026-12-01 | Bevy 0.20.1 |
+| `bevy_brp_extras` | 0.24.1 | 2026-12-19 | Bevy 0.20.1 (the book keeps 0.23.0) |
+| `bevy_brp_mcp` | 0.24.1 | 2026-12-19 | Bevy 0.20.1 |
 | `bevy_common_assets` | 0.18.0 | 2026-10-09 | Bevy 0.20 |
 | `bevy_console` | 0.19.0 | 2026-10-10 | Bevy 0.20 |
 | `bevy_defer` | 0.19.0 | 2026-10-09 | Bevy 0.20 |
@@ -2241,7 +2241,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `rust-mqtt` | 0.6.0 | 2026-09-22 | 23,268 | — |
 | `minimq` | 0.13.6 | 2026-11-20 | 5,756 | — |
 | `sparkplug-rs` | 0.5.1 | 2025-06-12 | 8,825 | — |
-| `async-opcua` | 0.19.0 | 2026-07-18 | 104,584 | — |
+| `async-opcua` | 0.20.0 | 2026-12-19 | 176,915 | — (Volume 2 on 0.20.0 since 19 December; Volume 3's twin 0.1.0 keeps 0.19.0) |
 | `opcua` | 0.12.0 | 2024-01-01 | 10,512 | — |
 | `open62541` | 0.12.1 | 2026-10-22 | 136,382 | — |
 | `tokio-modbus` | 0.17.0 | 2025-10-22 | 385,412 | — |
@@ -2277,9 +2277,9 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `ros2-client` | 0.12.1 | 2026-10-26 | 80,831 | — |
 | `mcap` | 0.26.0 | 2026-10-19 | 2,140,765 | — |
 | `parquet` | 60.2.0 | 2026-11-21 | 20,298,514 | — |
-| `rerun` | 0.46.1 | 2026-12-11 | 714,147 | — (0.41 and later need Rust 1.98; Volume 2, Chapter 17 on 0.43.1 since 12 November, decision 43) |
+| `rerun` | 0.47.0 | 2026-12-16 | 750,539 | — (0.41 and later need Rust 1.98; Volume 2, Chapter 17 on 0.43.1 since 12 November, decision 43) |
 | `uom` | 0.38.0 | 2026-02-14 | 2,817,417 | — |
-| `cargo-zigbuild` | 0.25.0 | 2026-12-13 | 2,109,549 | — |
+| `cargo-zigbuild` | 0.25.1 | 2026-12-19 | 2,139,399 | — |
 | `cross` | 0.2.5 | 2023-02-04 | 341,322 | — |
 
 ## Appendix B. Method
@@ -2314,6 +2314,148 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   checked like the others.
 
 ## Appendix C. Refresh log
+
+### 19 December 2026: Volume 2 on `async-opcua` 0.20.0
+
+The author approved the move tried in the readiness check below ("yes, move to
+async-opcua 0.20").
+
+- **Moved:** `async-opcua` `0.20.0` in `volume-2/code/Cargo.toml`; the lock file is the
+  trial's (`cargo update -p async-opcua`: `rsa` 0.10, `x509-cert` 0.3, `der` 0.8,
+  `sha2` 0.11 and their RustCrypto neighbours; `serde_yaml` replaced by `yaml_serde`).
+  Volume 3's copy of the twin 0.1.0 keeps 0.19.0, as published.
+- **A write no one may make answers `BadNotWritable`:** the server checks a variable's
+  own access level before the user's (OPC UA Part 4), not `BadUserAccessDenied`.
+  `twin2-app`'s test `an_opcua_client_finds_stations_and_belts_and_writes_the_drill`
+  expects it for `saw.load`.
+- **`wait_for_connection` returns when the session ends** (#279): `false` when the
+  connection failed, where 0.19 waited until the event loop's own result came. In a
+  `select!` beside the event loop, `_ = session.wait_for_connection()` then took a
+  refused connection for an established one, which broke
+  `an_encrypted_endpoint_trusts_a_client_once_its_certificate_is_moved` (an untrusted
+  client "connected"). `OpcUaSource::connect` (`source.rs`) and the test's
+  `connect_encrypted` now match `true = session.wait_for_connection()`, so a `false`
+  disables that branch and the event loop's status is the error, as with 0.19.
+  `ch13_opcua` and `twin2-app`'s test call it alone and fail one call later on a refused
+  connection, as they did by hanging before; left as they are.
+- **`trusted/` is no longer created:** 0.20 dropped `CertificateStore::ensure_pki_path`,
+  which made `trusted/` and `rejected/` at start-up; `rejected/` now appears with the
+  first rejected certificate and `trusted/` never, so moving a certificate there (as
+  Chapter 13's Security section and the test do) failed with `NotFound`.
+  `OpcUaServer::build` creates `pki_dir/trusted` itself (`create_dir_all`, a comment
+  saying why), and `pki_dir`'s doc comment says who creates which directory.
+- **Deferred samples keep their source timestamp** (#305): a change sooner than the
+  sampling interval is still held to the next sampling instant, and a further change in
+  that time still replaces it, but it no longer gets that instant as its source time.
+  The server's comment on `min_sampling_interval_ms = 0.0` and the sentence in Chapter
+  13 that explains it no longer say the timestamp is moved; the setting stays.
+- **Checks:** the tests of every crate that depends on `async-opcua`, `ch13-protocols` or
+  `twin2-protocols` (`ch13-protocols`, `ch14-esp32`, `ch19-commissioning`, `twin2-app`,
+  `twin2-edge`, `twin2-protocols`) pass with `--no-fail-fast`; the encrypted test passed
+  five times in a row. Clippy on the three OPC UA crates reports only `twin2-physics`'s
+  older `type_complexity` warning (also in `ch10-spatial-queries`; Rust 1.100.1's clippy,
+  not this move). `cargo fmt --check` passes. `ch13_opcua` twice: the book's lines but
+  `write cell.heater := true -> BadNotWritable`.
+- **Text:** Chapter 13 (the version twice, the heater's status in the output, `saw.load`
+  in the list of names, the sentence on the sampling interval); Chapter 20's table
+  (`twin2-protocols` 6,231 lines, was 6,226; together 41,945, was 41,940; tests
+  unchanged). `build_book.py check` and `md` for Volume 2.
+- **The protocol panel's screenshot was not retaken; it no longer matches the book with
+  0.19 either, for two reasons found the same day (the author asked to look into it).**
+  - **Frames at 120 Hz.** The harness advances the panel's clock by 1/60 s a frame
+    (`fixed_frame_time`), and this Mac's built-in display now runs at 120 Hz (no
+    external monitor attached), so frame 840 is 14 s on the panel's clock but about 7 s
+    of real time; the machine and the three links run in real time, so the panel saw
+    half the values (Modbus 504, the book 987) and the belt speed went bad over MQTT.
+    With `tools/screenshot.py --realtime --frame 1680` the panel's clock is the wall
+    clock (14.4 s at the capture): the counts match the book (MQTT 1,745, Modbus 1,008)
+    and the belt speed is the same through every source, as the caption says.
+  - **The oven over MQTT, a change of 16 October (`6b2d665`, "general review"), one day
+    after the image (`6872582`).** `DeviceClock::map` used to take a device time earlier
+    than the last one for a restart and drop its offset; the review made it keep the
+    offset (out-of-order points are not restarts; `an_earlier_device_time_keeps_the_offset`).
+    The machine's frozen oven reading, republished as uncertain at about 5.3 s, carries
+    its measurement time from about 3 s: before the review it was re-dated to its
+    arrival and accepted, so the panel showed the machine's frozen 170 °C dashed; now it
+    keeps its time, is older than the simulation's last reading (the source switched at
+    4 s), and `layer.rs` refuses it ("a late sample never replaces a newer one"). The
+    panel's own oven then turns uncertain at about 5.5 s at the simulation's 55 °C, and
+    bad over OPC UA as before. A scratch copy with the old `map` reproduced the book's
+    image. Three real-time captures with today's code agree with each other.
+  - **So Chapter 13's text after the screenshot ("Over MQTT it shows the machine's oven,
+    near 170 °C ... the publisher forwarded the machine's own verdict") and the caption
+    describe the behaviour before the review.** Offered three ways (rewrite the text to
+    today's run; clear the reading when the panel switches sources; leave it open), the
+    author chose "Rewrite text to today's run".
+  - **Done:** the screenshot retaken with `--realtime --frame 1640` (t = 14.1 s; MQTT
+    1,742, OPC UA 1,178, Modbus 987 values) and the caption and the paragraph after it
+    rewritten: over MQTT the machine's frozen reading arrives with its verdict but is
+    older than the panel's own, so the panel keeps its value and judges it by the same
+    rules (uncertain from about 5.5 s, bad over OPC UA from about 8.5 s; "the timestamps
+    alone were enough"); Modbus stamps answers on arrival, so the frozen 170 °C shows
+    good. Of five real-time captures in this session, one was black and two had plots
+    stuck at their first half-second (the window opens on the author's screen; a
+    touch of the trackpad stops a plot following its data), so look at a capture
+    before keeping it. Text elsewhere (the MQTT source's "verdict is passed on", the
+    summary, Exercise 1) still holds. `build_book.py check` and `md` for Volume 2.
+
+### 19 December 2026: readiness checked, `async-opcua` 0.20.0 tried
+
+The crates of Appendix A and the waiting chapters' repositories, checked at about 16:10
+UTC on 19 December with Appendix B's method, since about 16:45 UTC on 15 December (the
+last readiness check): crates.io for the 155 rows of Appendix A, and commits, pull
+requests and issues in the waiting repositories, esp32sim, `esp-hal`, `espflash` and
+`esp-generate`. One crate the book uses has a breaking release; nothing else has become
+ready.
+
+- **Released, used by the book, newer, tried:** `async-opcua` 0.20.0 (19 December),
+  five months after 0.19.0: security fixes (message size limits on both sides, the
+  session nonce, the server certificate on the channel upgrade, user tokens over a
+  `None` channel), subscription fixes (republishing, the event loop after a reconnect,
+  the publishing interval), and RustCrypto's new major versions (`rsa` 0.10,
+  `x509-cert` 0.3, `sha2` 0.11). Tried in a scratch copy of `volume-2/code`: the
+  workspace builds with the version changed and nothing else, clippy reports nothing
+  new, and `ch13_opcua` prints the book's lines but one (`BadNotWritable` for the
+  heater, below). The trial's test run stopped at `twin2-app`'s first failure, so it
+  missed the two failures in `twin2-protocols` that the move below found. The author
+  chose to move (see the next entry).
+- **Released, used by the book, newer, not taken:** `rerun` 0.47.0 (16 December; Rust
+  1.98): its breaking changes are in custom Rust viewers (`ViewerControlService`, event
+  callbacks), not in Chapter 17's calls; Chapter 17 stays on 0.43.1, as with 0.45 and
+  0.46. `bevy_brp_extras` and `bevy_brp_mcp` 0.24.1 (19 December): `shutdown` no longer
+  logs a call stack, and `bevy_brp_mcp` updates `serde_json` for RUSTSEC-2026-0649;
+  Volume 3, Chapter 6 installs 0.23.0, whose `serde_json` was not checked against the
+  advisory.
+- **Released, not pinned by the book:** `cargo-zigbuild` 0.25.1 (19 December): one fix,
+  `-u SYM` passed to Zig as `-Wl,-u,SYM` (#532); Chapter 16 names no version.
+- **esp32sim:** about 30 commits on main (`493978b5`), no release after 0.4.0, so the
+  workspace stays at `v0.4.0` with `enable_fpu`. The author's #505 (the S31's CLINT,
+  whose MSIP raises CLIC ID 3; merged 19 December) closes #504 (`esp-hal` 1.3 firmware
+  faulting at start-up on the S31), and the author's #506 (RMT's `MEM_RADDR_EX`, all
+  of the S3's RMT RAM) was merged the same day; neither touches what the book runs
+  today. Also merged: an x86-64 backend for the Xtensa JIT (#502), the ESP32-WROOM-32
+  board (#500), the ESP32-C5 (#493), S3 GDMA data across SPI phases (#490). The S31
+  builds of Chapter 14 were not tried in esp32sim's main. The author: the S31 is not
+  important now; it will be in the near future, by which time esp32sim will have new
+  releases to try it on.
+- **Merged, not released, for the firmware:** `esp-hal` #7101 (17 December) removes
+  `esp-println` and `esp-storage` from the repository; the firmware's `esp-println`
+  0.19.0 stays on crates.io, but its next release will come from elsewhere. Backports to
+  1.3.x still open (#7125 among them); `esp-hal` 1.3.0 is the newest. `espflash` merged
+  #1129 (watchdogs disabled on connect over USB-Serial-JTAG, a running stub detected,
+  `--non-interactive` picking the only known port, DTR released before the UART hard
+  reset), #1144, #1149, #1168 and #1171 on 18 December; none is said to fix the failed
+  flashing through the S3's CH343 UART port. 4.7.0 is still the newest; #1151
+  (`monitor --no-reset`) still open.
+- **Not released:** `bevy_vello` 0.16.0's release pull request #264 still open. Hanabi:
+  pull requests #592 and #593, no commits. Avian: no commits. Copper's master: 22
+  commits (drone swarm, `cu-raft`, Zenoh membership), no release after 1.4.0.
+- **Unchanged:** the other waiting repositories. Bevy's newest is 0.20.1, and #26306 is
+  still open at `1d8c5af` with no review or milestone. `esp-generate` 2.0.0 and
+  Espressif's 1.100.0.0 are unchanged.
+- **The board:** the author connected the S3 by its USB port
+  (`/dev/cu.usbmodem21101`); nothing in this check needed it, and it was not flashed.
+- **Changed in the plan:** Appendix A (5 rows).
 
 ### 15 December 2026: readiness checked again
 

@@ -288,6 +288,6 @@ fn an_opcua_client_finds_stations_and_belts_and_writes_the_drill() {
     );
     assert_eq!(
         browsed.writes,
-        ["drill.load Good", "saw.load BadUserAccessDenied"]
+        ["drill.load Good", "saw.load BadNotWritable"]
     );
 }

@@ -181,7 +181,7 @@ impl Driver for OpcUaSource {
             client.connect_to_endpoint_directly(endpoint, IdentityToken::Anonymous)?;
         let mut event_loop = event_loop.spawn();
         tokio::select! {
-            _ = session.wait_for_connection() => {}
+            true = session.wait_for_connection() => {}
             status = &mut event_loop => return Err(format!("connect: {}", status?).into()),
         }
         let ns = session.get_namespace_index(&self.namespace_uri).await?;
