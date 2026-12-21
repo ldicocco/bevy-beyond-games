@@ -2315,6 +2315,56 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 21 December 2026: readiness checked again, `esp-generate` 2.1.0 prepared
+
+The crates of Appendix A and the waiting chapters' repositories, checked again at about
+17:30 UTC on 21 December with Appendix B's method, since about 10:18 UTC (the last
+readiness check): crates.io for the 155 rows of Appendix A, and commits, pull requests
+and issues in the waiting repositories, esp32sim, `esp-hal`, `espflash` and
+`esp-generate`. No crate has a new release; nothing has become ready.
+
+- **`esp-generate` 2.1.0 is being prepared:** release pull request #391 (21 December,
+  open; only `esp-generate` is to be published). Its template moves to `esp-hal`
+  ~1.3.0, `esp-rtos` 0.5.0, `esp-radio` 1.0.0-rc.0, `esp-bootloader-esp-idf` 0.7.0,
+  `esp-backtrace` 0.21.0, `esp-alloc` 0.12.0 and `trouble-host` 0.8.0 (`bt-hci` no
+  longer a direct dependency); projects log through `esp-log` instead of `esp-println`
+  (on USB-Serial-JTAG where the chip has it), take the heap size from
+  `esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE`, and need Rust 1.100 and `espflash`
+  4.7.0 (#385). Once it is released, these stop holding: Chapter 14's "Starting from
+  `esp-generate`" (version 2.0.0 "writes the same project, but for the version in a
+  comment"), "One tested combination" (the crates "which `esp-generate` 2.0.0
+  predates") and the paragraph after it ("the template still selects 0.7, and the
+  chapter keeps the template's combination"), and the firmware's `versions` comment.
+  Whether the firmware then follows the new template (`trouble-host` 0.8, `esp-log`) is
+  the author's call; the template's `main.rs` does not use Bluetooth, the option only
+  adds the crates.
+- **`trouble-host` 0.8 tried in the firmware (scratch copy of `firmware/` and
+  `crates/twin2-messages`, `cargo +esp-1.100`):** `esp-radio` 1.0.0-rc.0 depends on
+  `bt-hci` 0.9 and also on `bt-hci-transport` 0.1, whose `Transport` trait `bt-hci` 0.10
+  and 0.11 use, so `trouble-host` 0.8 (on `bt-hci` 0.10) takes its `BleConnector`, as
+  `esp-hal`'s own `bas_peripheral` example on main does. With `trouble-host` `=0.8.0`,
+  the `bt-hci` pin and `ch14-node`'s `bt-hci` dependency removed, and the one change the
+  chapter names (`HostResources<DefaultPacketPool, 1, 2>`, outside the included anchors),
+  the Bluetooth build builds and clippy reports nothing. The lock: `trouble-host` 0.8.0,
+  `trouble-host-macros` 0.6.0, and `bt-hci` 0.10.1 beside 0.9.0. Code 360,209 bytes
+  (366,617 on 0.7). Not run on the board; a move would need Chapter 14's Bluetooth run
+  again.
+- **`esp-hal`:** #7020 merged (a universally administered Bluetooth MAC address,
+  derived); not released, 1.3.0 still the newest. New issue #7151: awaiting an async
+  peripheral from a `Priority2` `InterruptExecutor` hangs the core (ESP32, S3, C6).
+  The firmware's scan executor runs at `Priority1` and awaits only a `Ticker`, so not
+  this case; but in the replies bugadani proposes removing interrupt executors and
+  bjoernQ tends to agree. Chapter 14's scan task depends on one (the Wi-Fi build's
+  watchdog); watch for a pull request.
+- **`espflash`:** #1165 (`esp-idf-part` 0.7), #1191, #1192 and #1193 (read-flash and
+  monitor fixes) merged; #1194 (reset the chip after connecting in the interactive
+  monitor, for #1175) and #1151 (`monitor --no-reset`) open; 4.7.0 still the newest.
+- **Unchanged:** esp32sim (#510 open, no tag after `v0.4.0`), Bevy 0.20.1 and #26306 at
+  `1d8c5af`, `bevy_vello`'s #264, Espressif's 1.100.0.0, and the other waiting
+  repositories (Dependabot pull requests for `itertools` 0.16 in `bevy_egui` and
+  `vleue_navigator`).
+- **Changed in the plan:** nothing else. The repository is unchanged.
+
 ### 21 December 2026: Volume 2 on `async-opcua` 0.20.1
 
 The author approved the move tried in the readiness check below ("yes, move to
