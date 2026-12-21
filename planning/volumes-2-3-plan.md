@@ -2241,7 +2241,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `rust-mqtt` | 0.6.0 | 2026-09-22 | 23,268 | — |
 | `minimq` | 0.13.6 | 2026-11-20 | 5,756 | — |
 | `sparkplug-rs` | 0.5.1 | 2025-06-12 | 8,825 | — |
-| `async-opcua` | 0.20.0 | 2026-12-19 | 176,915 | — (Volume 2 on 0.20.0 since 19 December; Volume 3's twin 0.1.0 keeps 0.19.0) |
+| `async-opcua` | 0.20.1 | 2026-12-21 | 178,471 | — (Volume 2 on 0.20.1 since 21 December, on 0.20.0 from 19 December; Volume 3's twin 0.1.0 keeps 0.19.0) |
 | `opcua` | 0.12.0 | 2024-01-01 | 10,512 | — |
 | `open62541` | 0.12.1 | 2026-10-22 | 136,382 | — |
 | `tokio-modbus` | 0.17.0 | 2025-10-22 | 385,412 | — |
@@ -2270,7 +2270,7 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 | `ethercrab` | 0.7.1 | 2026-03-23 | 19,817 | — |
 | `hidapi` | 2.6.7 | 2026-08-27 | 1,765,002 | — |
 | `nusb` | 0.2.9 | 2026-10-24 | 742,796 | — |
-| `btleplug` | 0.13.6 | 2026-12-14 | 709,613 | — |
+| `btleplug` | 0.13.7 | 2026-12-20 | 741,227 | — (the lock keeps 0.13.5) |
 | `zenoh` | 1.10.2 | 2026-10-28 | 1,473,777 | — |
 | `r2r` | 0.9.7 | 2026-09-13 | 68,198 | — |
 | `rclrs` | 0.8.0 | 2026-09-23 | 38,419 | — |
@@ -2314,6 +2314,109 @@ version the newest release depends on, or "—" for crates without a Bevy depend
   checked like the others.
 
 ## Appendix C. Refresh log
+
+### 21 December 2026: Volume 2 on `async-opcua` 0.20.1
+
+The author approved the move tried in the readiness check below ("yes, move to
+async-opcua 0.20.1").
+
+- **Moved:** `async-opcua` `0.20.1` in `volume-2/code/Cargo.toml`. With the requirement
+  raised first, `cargo update -p async-opcua --precise 0.20.1` changes the versions and
+  checksums of the nine `async-opcua` crates in the lock and nothing else (18 lines).
+  The trial's lock, made with the requirement still at "0.20.0", had also re-picked 20
+  range edges (reproduced in two fresh copies, one per requirement); it was not used.
+  Volume 3's copy of the twin 0.1.0 keeps 0.19.0, as published.
+- **Code:** unchanged.
+- **Checks** (load average about 2 at the start): the tests of the six crates that
+  depend on `async-opcua`, `ch13-protocols` or `twin2-protocols` pass with
+  `--no-fail-fast` (36 test binaries); the encrypted test passed five times in a row;
+  `ch13_opcua` printed Chapter 13's block exactly, twice. Clippy on `ch13-protocols`,
+  `twin2-protocols` and `twin2-app` reports only `twin2-physics`'s older
+  `type_complexity` warning. `cargo fmt --check` passes.
+- **Text:** Chapter 13's version (line 61); Chapter 20's table is unchanged, since no code
+  changed. `build_book.py check` and `md` for Volume 2.
+
+### 21 December 2026: readiness checked, `async-opcua` 0.20.1 and esp32sim's main tried
+
+The crates of Appendix A and the waiting chapters' repositories, checked at about 10:18
+UTC on 21 December with Appendix B's method, since about 16:10 UTC on 19 December (the
+last readiness check): crates.io for the 155 rows of Appendix A, and commits, pull
+requests and issues in the waiting repositories, esp32sim, `esp-hal`, `espflash` and
+`esp-generate`. A compatible release of a crate the book uses was tried, and esp32sim's
+next release, prepared but not out, was tried from its main; nothing has become ready.
+
+- **Released, used by the book, compatible, tried:** `async-opcua` 0.20.1 (21 December,
+  08:35 UTC), fixes to 0.20.0 without API changes. Server: the monitored items of
+  deleted and expired subscriptions are removed from its cache (#339; they stayed, so
+  the server's memory grew with every client that left, and every value change looped
+  over them); new monitored items enter the cache before the node managers are called,
+  so a value set in between is no longer lost (#342, in place of #294); samplers use the
+  tick's scheduled time (#336's fix, in #342), which concerns read callbacks, not the
+  book's server, which pushes with `set_values`. Client: no history and no
+  acknowledgement for a notification of a subscription it no longer holds (#340).
+  `ExpandedNodeId` strings format and parse correctly (#341). Tried in a scratch copy of
+  `volume-2/code` (`cargo update -p async-opcua --precise 0.20.1`): the tests of the six
+  crates that depend on it (as on 19 December) pass with `--no-fail-fast`, the encrypted
+  test passed five times in a row, and `ch13_opcua` printed Chapter 13's lines exactly,
+  twice. The update moves the nine `async-opcua` crates and no other version, but with
+  the workspace's requirement left at "0.20.0" cargo also re-picked 20 dependency edges
+  that a range allows (`tempfile` on `getrandom` 0.3.4, not 0.4.3; `twox-hash` on
+  `cfg-if` 0.1.10; `windows-sys` majors, Windows only); with the requirement raised
+  first, the same update changes the nine crates alone (found during the move, next
+  entry). Moving would change Chapter 13's version (line 61, "0.20.0") and the
+  workspace's requirement. The author chose to move (see the next entry).
+- **Released, used by the book, compatible, not taken:** `btleplug` 0.13.7 (20
+  December): larger CoreBluetooth and WinRT event channels with a warning when a stream
+  lags (#519), FIFO order for writes without response on macOS, connection and
+  disconnection fixes (#565), BlueZ scans for LE only (#509). Chapter 14's Bluetooth
+  run found its node and every point on 0.13.5; the lock keeps it, as with 0.13.6.
+- **esp32sim's release 0.5.0 is being prepared:** main has 5 new commits (a block
+  cache's victim slots, #503; main at `cbbc7a7b`), and joakimeriksson opened the release
+  pull request #510 on 20 December: main plus the workspace version 0.5.0 and the docs
+  (head `db21ef1f` on their fork), with the tag and the GitHub release to follow the
+  merge. Not merged; no tag after `v0.4.0`. It would be the first release with #373
+  (CPENABLE resets to 0xff, merged 23 November), so `enable_fpu` could go.
+- **Tried from esp32sim's main, `enable_fpu` removed.** In a scratch copy of
+  `volume-2/code`, the three crates at `rev = cbbc7a7b`, and in `emu/mod.rs` the two
+  calls and the function with its doc comment removed (Chapter 14 does not show them: it
+  includes only the `emulated_bench` anchor). `ch14-esp32` builds, clippy reports
+  nothing, and `cargo test --release -p ch14-esp32` passes.
+  - `ch14_emulated_node firmware/node.bin` prints the same lines twice. Against Chapter
+    14's block: up at 7107 µs (7117); the first reading in frame `f3 85` at 17139 µs
+    (`f9 85`, 17145 µs); parts 1, 2 and 4 reported 2 ms later (2.569, 8.411, 12.815 s;
+    the node's own times unchanged); 32 boot lines (33). Printed beside each other, the
+    boot logs differ in the boot ROM's `SPIWP:0xee` without the `configspi` line, the
+    bootloader's "chip revision: v0.2" (was v0.0; the author's board is a v0.2) and two
+    millisecond stamps.
+  - `ch14_serial_node --emulated firmware/node.bin`: after the reset button the
+    firmware boots again (up at 7107 µs both times), so CPENABLE is right after a reset
+    too. Its numbers were not compared: another session's build held the load average
+    at about 44.
+  - Chapter 19's cell (`--serve --bare firmware/cell.bin`, `ch19_serve_cell` for 90 s,
+    load average 30 to 89): the chapter's grips, parts and cycles to the hundredth;
+    4,276 writes, round trip 2.15 ms median, but 10.23 ms at 99 % and 61.07 ms at most
+    under that load.
+  - **So, once 0.5.0 is tagged:** the tag in `volume-2/code/Cargo.toml` and the lock,
+    `enable_fpu` removed, Chapter 14's paragraph on the release ("at the tag of its
+    release 0.4.0", "0.4.0, of November, is the first release with them"), its two
+    emulated blocks (the second and Chapter 19's run retaken on a quiet machine), and
+    the plan's mentions of `enable_fpu`. Check the tag against `cbbc7a7b` first: the open
+    pull requests #507 to #509 may be merged before it. Volume 3's copy of the twin
+    0.1.0 keeps `f1b5c5d5`, as published.
+- **Merged, not released, for the firmware:** `esp-hal` #7084 (touch fixes for the
+  ESP32) and #7147 (the P4's PPA); nothing for the S3, 1.3.0 still the newest.
+  `espflash` #1190 (the monitor's symbol table fallback skips mapping symbols and local
+  labels); 4.7.0 still the newest, #1151 (`monitor --no-reset`) still open.
+  `esp-generate`: no commits.
+- **Not released:** `bevy_vello` 0.16.0's release pull request #264 still open, no
+  commits. Copper's master: 12 commits (distributed replay, the Raft engine embedded in
+  `cu-raft`), no release after 1.4.0. Avian: a new issue (#1123, `UnGraph`'s
+  `edge_weights_mut` on a self-loop), no commits. Hanabi: no commits. `bevy_egui`: a
+  Dependabot pull request for `itertools` 0.16 (#522), no commits.
+- **Unchanged:** the other waiting repositories. Bevy's newest is 0.20.1, and #26306 is
+  still open at `1d8c5af` with no review or milestone. `esp-generate` 2.0.0 and
+  Espressif's 1.100.0.0 are unchanged.
+- **Changed in the plan:** Appendix A (2 rows). The repository is unchanged.
 
 ### 19 December 2026: Volume 2 on `async-opcua` 0.20.0
 

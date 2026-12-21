@@ -72,7 +72,7 @@ sparkplug-rs = "0.5.1"
 ```
 
 The versions are those of the workspace: `rumqttc` 0.25.1 and `rumqttd` 0.20.0 for
-MQTT, `async-opcua` 0.20.0 for OPC UA, `tokio-modbus` 0.17.0 for Modbus, and
+MQTT, `async-opcua` 0.20.1 for OPC UA, `tokio-modbus` 0.17.0 for Modbus, and
 `sparkplug-rs` 0.5.1.
 
 ## A machine on the network
