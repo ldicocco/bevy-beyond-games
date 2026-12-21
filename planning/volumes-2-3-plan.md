@@ -2315,6 +2315,19 @@ version the newest release depends on, or "—" for crates without a Bevy depend
 
 ## Appendix C. Refresh log
 
+### 21 December 2026: readiness checked a third time
+
+The crates of Appendix A and the waiting chapters' repositories, checked at about 18:35
+UTC on 21 December with Appendix B's method, since about 17:30 UTC (the last readiness
+check): crates.io for the 155 rows of Appendix A, and commits, pull requests and issues
+in the waiting repositories, esp32sim, `esp-hal`, `espflash` and `esp-generate`. No
+crate has a new release, no waiting repository has a new commit, and nothing has become
+ready: esp32sim's release pull request #510 and `esp-generate`'s #391 are still open
+(no tag after `v0.4.0` and `v2.0.0`), `esp-hal` #7151 has no new reply, and Bevy's
+#26306 is still at `1d8c5af`. Only open pull requests were updated (`esp-hal` #7148,
+RMT's `transmit_iter`; `espflash` #1196, read-flash block sizes), neither for the book.
+The plan is otherwise unchanged, and so is the repository.
+
 ### 21 December 2026: readiness checked again, `esp-generate` 2.1.0 prepared
 
 The crates of Appendix A and the waiting chapters' repositories, checked again at about
