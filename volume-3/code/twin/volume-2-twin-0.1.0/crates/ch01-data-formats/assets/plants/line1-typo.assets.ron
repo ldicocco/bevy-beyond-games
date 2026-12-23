@@ -1,6 +1,0 @@
-// Line 1 with a typo in a path: there is no `line_1.tags.csv`.
-({
-    "line": File(path: "plant/line1.line.toml"),
-    "layout": File(path: "plant/line1.layout.toml"),
-    "tags": File(path: "plant/line_1.tags.csv"),
-})

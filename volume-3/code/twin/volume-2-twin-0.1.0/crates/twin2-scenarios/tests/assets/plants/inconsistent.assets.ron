@@ -1,7 +1,0 @@
-// A plant whose files disagree: the line has a second mill, the layout of
-// line 1 has no place for it.
-({
-    "line": File(path: "plant/line1-mill2.line.toml"),
-    "layout": File(path: "plant/line1.layout.toml"),
-    "tags": File(path: "plant/line1.tags.csv"),
-})

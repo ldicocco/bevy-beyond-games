@@ -1,7 +1,0 @@
-tag,station,kind,unit,address,scale,offset,period_s,timeout_s,deadband,low,high
-bench.barrier,Bench,sensor,bool,bench-1/barrier,,,1,,,,
-bench.parts,Bench,sensor,count,bench-1/parts,,,1,,,,
-bench.temp,Bench,sensor,degC,bench-1/temp,0.001,,1,,0.5,,55
-bench.humidity,Bench,sensor,%RH,bench-1/humidity,0.001,,1,,,,
-bench.relay,Bench,actuator,bool,bench-1/relay,,,1,1,,,
-bench.interlock,Bench,sensor,code,bench-1/interlock,,,1,,,,

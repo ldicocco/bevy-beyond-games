@@ -1,7 +1,0 @@
-// Line 1 controlled over its signals (Volume 2, Chapter 6): its own line
-// file, line 1's layout and tag map.
-({
-    "line": File(path: "plant/line1-signals.line.toml"),
-    "layout": File(path: "plant/line1.layout.toml"),
-    "tags": File(path: "plant/line1.tags.csv"),
-})

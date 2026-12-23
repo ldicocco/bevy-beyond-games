@@ -1,7 +1,0 @@
-// The files that make up line 1. The keys are the ones the application's
-// asset collection asks for; the paths are relative to the asset folder.
-({
-    "line": File(path: "plant/line1.line.toml"),
-    "layout": File(path: "plant/line1.layout.toml"),
-    "tags": File(path: "plant/line1.tags.csv"),
-})

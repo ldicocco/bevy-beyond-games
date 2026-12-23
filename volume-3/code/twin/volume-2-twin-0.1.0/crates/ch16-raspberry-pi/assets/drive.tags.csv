@@ -1,6 +1,0 @@
-tag,station,kind,unit,address,scale,offset,period_s,timeout_s,deadband,low,high
-drive.status,Belt,sensor,code,can:0x181:0:u16,,,0.1,,,,
-drive.enabled,Belt,sensor,bool,can:0x181:0:bit2,,,0.1,,,,
-drive.speed,Belt,sensor,rpm,can:0x181:2:i16,,,0.1,,,,
-drive.current,Belt,sensor,A,can:0x181:4:u16,0.01,,0.1,,,,
-drive.temp,Belt,sensor,degC,can:0x281:0:i16,0.1,,1,,,,80

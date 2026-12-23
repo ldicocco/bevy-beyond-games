@@ -1,8 +1,0 @@
-// Line 1 for a smaller housing, with its robot cell calibrated and tote
-// carriers after it (Volume 2, Chapter 12). It shares line 1's layout and
-// tag map.
-({
-    "line": File(path: "plant/line1-agv.line.toml"),
-    "layout": File(path: "plant/line1.layout.toml"),
-    "tags": File(path: "plant/line1.tags.csv"),
-})

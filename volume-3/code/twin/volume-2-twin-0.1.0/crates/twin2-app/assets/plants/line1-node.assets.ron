@@ -1,9 +1,0 @@
-// Line 1 with the twin's station node on the Mill (Volume 2, Chapter 14):
-// line 1's line and layout, and a tag map whose Mill counter and busy
-// signal have the node's addresses, so that `--node line1-mill@...` feeds
-// them. Without `--node`, this is line 1.
-({
-    "line": File(path: "plant/line1.line.toml"),
-    "layout": File(path: "plant/line1.layout.toml"),
-    "tags": File(path: "plant/line1-node.tags.csv"),
-})

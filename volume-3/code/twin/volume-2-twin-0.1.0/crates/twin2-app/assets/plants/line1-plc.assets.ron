@@ -1,8 +1,0 @@
-// Line 1 with an external drill, for a controller outside the twin
-// (Volume 2, Chapters 13 and 19): its own line file, line 1's layout and
-// tag map.
-({
-    "line": File(path: "plant/line1-plc.line.toml"),
-    "layout": File(path: "plant/line1.layout.toml"),
-    "tags": File(path: "plant/line1.tags.csv"),
-})

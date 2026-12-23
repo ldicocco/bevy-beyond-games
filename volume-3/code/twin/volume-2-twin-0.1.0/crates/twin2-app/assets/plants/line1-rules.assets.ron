@@ -1,7 +1,0 @@
-// Line 1 with rules (Volume 2, Chapter 4): its own line file,
-// line 1's layout and tag map.
-({
-    "line": File(path: "plant/line1-rules.line.toml"),
-    "layout": File(path: "plant/line1.layout.toml"),
-    "tags": File(path: "plant/line1.tags.csv"),
-})

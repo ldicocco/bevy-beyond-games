@@ -1,7 +1,0 @@
-// Line 1 as the plant really runs, for shadow mode (Volume 2, Chapter 17):
-// its own line file, line 1's layout and tag map.
-({
-    "line": File(path: "plant/line1-slow-mill.line.toml"),
-    "layout": File(path: "plant/line1.layout.toml"),
-    "tags": File(path: "plant/line1.tags.csv"),
-})

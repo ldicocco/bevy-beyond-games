@@ -1,3 +1,0 @@
-# The OpenPLC editor's build output, and the script's working folder.
-openplc/*/build/
-openplc/.work/

@@ -1,3 +1,0 @@
-tag,station,kind,unit,address,scale,offset,period_s,timeout_s,deadband,low,high
-oven.temp,Oven,sensor,degC,ir:1,0.1,,0.1,,,,
-oven.heater,Oven,actuator,bool,coil:0,,,0.1,1,,,
