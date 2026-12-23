@@ -243,7 +243,7 @@
   volume,
   volume-title,
   kicker: "A practical course",
-  left: [Covers Bevy 0.20.0 · Rust 2024 edition (1.97+)],
+  left: [Covers Bevy 0.20.1 · Rust 2024 edition (1.100+)],
   right: [],
 ) = {
   set page(header: none, footer: none, numbering: none)
