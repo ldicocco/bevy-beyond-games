@@ -159,8 +159,16 @@ jobs:
             if [ "$package" = bevy-beyond-games-examples ]; then
               cargo test --locked -p "$package" --examples
             fi
+            # Since Cargo 1.100 each unit has its own directory under
+            # target/debug/build/<package>/<hash>/out (there is no deps/ any
+            # more); the package's build scripts live there too and must stay,
+            # or the next package would rebuild them.
             rm -rf target/debug/examples
-            find target/debug target/debug/deps -maxdepth 1 -type f -perm -u+x ! -name '*.so' -delete
+            find target/debug -maxdepth 1 -type f -perm -u+x -delete
+            if [ -d "target/debug/build/$package" ]; then
+              find "target/debug/build/$package" -type f -perm -u+x \
+                ! -name '*.so' ! -name 'build_script_*' -delete
+            fi
             df -h .
             echo "::endgroup::"
           done
