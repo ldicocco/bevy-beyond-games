@@ -5,8 +5,8 @@ them when you write, fix, extend or update a chapter, so that the volumes stay
 consistent with each other. Each volume's outline (`volume-N/book/OUTLINE.md`)
 defines the scope of its chapters (numbers, topics, example names); while a volume
 has no outline yet, its chapter sketches (`volume-N/sketches/`, see `SKETCHES.md`;
-in Volumes 2 and 3, the sketch chapters left in `book/src/`) and the plan
-(`planning/volumes-2-3-plan.md`) define it. The README explains how to
+in Volumes 2 and 3, the sketch chapters left in `book/src/`) and the author's plan,
+kept outside the repository, define it. The README explains how to
 build the books and run the examples.
 
 ---

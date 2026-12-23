@@ -579,11 +579,12 @@ chip, after which user space cannot claim the address, and the kernel offers the
 in `/sys/class/hwmon` instead; and SPI devices that have a kernel driver, such as the
 CAN controller below, are used through that driver, not through `/dev/spidev`.
 
-> [!IMPORTANT]
-> **Draft:** On a Pi 4 with Raspberry Pi OS (trixie), wire a light barrier to GPIO17
-> and a relay module to GPIO27, run `ch16_gpio --for 30`, and copy a few `part` lines
-> with their "read ... ms later" delays to the section on `gpio-sim`. Connect an SHT40
-> to GPIO2 and GPIO3, run `ch16_i2c_sensor`, and copy its output here.
+> [!NOTE]
+> **Not yet run on hardware:** `ch16_gpio` and `ch16_i2c_sensor` have not been run
+> with real wiring for this book. On a Pi 4 with Raspberry Pi OS (trixie), with a light
+> barrier on GPIO17 and a relay module on GPIO27, `ch16_gpio --for 30` prints `part`
+> lines with their "read ... ms later" delays; with an SHT40 on GPIO2 and GPIO3,
+> `ch16_i2c_sensor` prints its readings.
 
 ## The gateway
 
@@ -1511,11 +1512,11 @@ logs at startup. Raspberry Pi OS's desktop runs on
 Wayland, where X11 programs run through XWayland; Bevy's `wayland` feature would need
 the Pi's Wayland libraries at build time, which a cross build does not have.
 
-> [!IMPORTANT]
-> **Draft:** Run `ch16_panel_bench --features panel` (release build) on a Pi 4 with
-> Raspberry Pi OS's desktop (trixie), at 800x480 on the Touch Display and at
-> 1920x1080 on HDMI (`--size 1920x1080`), and copy both pairs of lines here, with the
-> adapter line Bevy logs at startup.
+> [!NOTE]
+> **Not yet measured on a Pi:** `ch16_panel_bench --features panel` has not been run
+> on a Pi 4 for this book. To measure it, build it in release mode and run it on
+> Raspberry Pi OS's desktop (trixie), at 800x480 on the Touch Display and at 1920x1080
+> on HDMI (`--size 1920x1080`); Bevy logs the graphics adapter at startup.
 
 If the numbers are poor, there are options before giving up on a screen: a 2D panel
 only, a lower resolution, fewer redraws (an operator panel changes a few times a
@@ -1846,10 +1847,11 @@ TWAI controller (the name Espressif gives its CAN controller), with an external
 transceiver, has a driver in `esp-hal` 1.2 for the S3, among the unstable ones (not yet
 for the S31), and it implements the `embedded-can` traits, as `socketcan`'s frames do.
 
-> [!IMPORTANT]
-> **Draft:** With an MCP2515 CAN HAT on a Pi 4 and a second CAN device on the bus (or
-> `cansend` on another machine), run `ch16_can --for 5` and copy the output here,
-> together with the `dtoverlay` line used.
+> [!NOTE]
+> **Not yet run on hardware:** `ch16_can` has not been run on a real bus for this
+> book. With an MCP2515 CAN HAT on a Pi 4, enabled by its `dtoverlay` line, and a
+> second CAN device on the bus (or `cansend` on another machine), `ch16_can --for 5`
+> shows the frames.
 
 ## The twin, version 2
 
@@ -2172,12 +2174,13 @@ it was measured. Some arrived twice, and the retained statuses several times: Qo
 means at least once, which values that carry their own time can afford. At the end the
 twin left cleanly and said `offline`.
 
-> [!IMPORTANT]
-> **Draft:** Install `twin2-edge` as a service on a Pi 4 (Raspberry Pi OS trixie,
-> Mosquitto with `ch16.conf` and `twin2-edge.conf`), with the `twin2-node` firmware of
-> Chapter 14 on an ESP32 at a real station, for one shift. Copy here the shadow table
-> from the journal, the service's resident memory and CPU load, and
-> `vcgencmd measure_temp` and `vcgencmd get_throttled` at the end of the shift.
+> [!NOTE]
+> **Not yet run for a shift:** `twin2-edge` has not run as a service at a real station
+> for this book. Such a run, on a Pi 4 with Raspberry Pi OS (trixie), Mosquitto with
+> `ch16.conf` and `twin2-edge.conf`, and the `twin2-node` firmware of Chapter 14 on an
+> ESP32 at the station, shows the shadow table in the journal, the service's resident
+> memory and CPU load, and, at the end of the shift, the Pi's temperature and
+> throttling (`vcgencmd measure_temp`, `vcgencmd get_throttled`).
 
 ## When not to use a Raspberry Pi
 

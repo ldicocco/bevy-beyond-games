@@ -2403,11 +2403,11 @@ fn rtu_context(
 }
 ```
 
-> [!IMPORTANT]
-> **Draft:** run `ModbusSource::rtu` against a real RS-485 device (an energy meter or a
-> remote I/O module behind a USB-to-RS-485 adapter, at its configured baud rate and
-> unit identifier), with a small program like `ch13_modbus`'s part 2, and copy its
-> output here, with the device's model and register map.
+> [!NOTE]
+> **Not yet run on hardware:** `ModbusSource::rtu` has not been run against a real
+> RS-485 device for this book. To try it, connect one (an energy meter or a remote I/O
+> module behind a USB-to-RS-485 adapter), set its baud rate and unit identifier, and
+> run a small program like `ch13_modbus`'s part 2 with the device's register map.
 
 For the other direction, a Modbus device on an ESP32, `rmodbus` 0.13 is a Modbus
 server framework whose default `std` feature can be turned off, with fixed-size

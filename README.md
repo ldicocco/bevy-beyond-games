@@ -95,7 +95,6 @@ tools/
   screenshot.py      run one windowed example and capture a screenshot
   AUTHORING.md       conventions used to write the course
   SKETCHES.md        what a chapter sketch contains, and how to build them
-planning/          the plan for Volumes 2 and 3
 ```
 
 Paths in a volume's text, such as `code/examples/examples/ch01_hello_headless.rs`,
@@ -152,6 +151,11 @@ python3 tools/run_examples.py --volume 1 --tests    # also run the test suites (
   generated Markdown and PDFs): licensed under
   [CC BY-NC-SA 4.0](LICENSE-CC-BY-NC-SA). Code excerpts in the books come from the
   volumes' `code/` directories and are also available under the code license.
-- **Fonts** in `volume-1/code/examples/assets/fonts/`: SIL Open Font License 1.1.
+- **Fonts** in the `assets/fonts/` folders (Volume 1's examples, and Volume 3's
+  Chapters 9 and 11 and `twin2-schematic`): SIL Open Font License 1.1, with each
+  font's license beside it.
+- **Map data** in Volume 3's `ch11_site_map.png`: © OpenStreetMap contributors,
+  available under the Open Database License
+  (<https://www.openstreetmap.org/copyright>); the books' license does not cover it.
 
 This course is an independent work and is not affiliated with the Bevy project.

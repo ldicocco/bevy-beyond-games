@@ -3,10 +3,9 @@
 **Full title:** *Bevy Beyond Games — Building Simulations, Visualizations and Tools
 with Rust's Data-Driven Engine*, Volume 1: *Foundations*. The course has three
 volumes; this outline covers the first. Volume 2 (*Simulation, Physics and Devices*)
-and Volume 3 (*Engineering Tools and Visualization*) are planned in
-`planning/volumes-2-3-plan.md`. Both are being written in their `book/src/`
-(`volume-2/book/src/`, `volume-3/book/src/`), where their unwritten chapters are
-sketches.
+and Volume 3 (*Engineering Tools and Visualization*) are being written in their
+`book/src/` (`volume-2/book/src/`, `volume-3/book/src/`), where their unwritten
+chapters are sketches.
 
 **Reader:** an experienced programmer who knows Rust reasonably well but has only a
 very limited understanding of Bevy and of ECS. They are *not* interested in games;

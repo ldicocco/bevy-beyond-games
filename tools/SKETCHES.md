@@ -5,8 +5,7 @@ chapter, with draft prose where the content can already be defined. No volume is
 that stage today: Volumes 2 and 3 have moved their sketches into their books (below),
 and the builder stays for the next volume that is planned this way.
 
-They follow the plan in [`../planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md),
-which covers Volumes 2 and 3 and holds the decisions, the crate survey and the readiness
+They follow the author's plan, kept outside the repository, which covers Volumes 2 and 3 and holds the decisions, the crate survey and the readiness
 data; when a sketch and the plan disagree, the plan wins.
 
 When a chapter is written, its source goes to the volume's `book/src/` under the same

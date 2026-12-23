@@ -1485,11 +1485,12 @@ measurement again; before that, the node would have refused. On the chip's own U
 port, a reset makes the port disappear instead: the session ends, and the device source
 sends its commands again by itself after the reconnect.
 
-> [!IMPORTANT]
-> **Draft:** Flash the serial firmware to an ESP32-S3-DevKitC-1 (SHT40 and relay
-> module wired as in the pin table), connect the board's USB port, run
-> `cargo run -p ch14-esp32 --example ch14_serial_node -- --usb`, and copy the output
-> here, with a note on the measured delay between "at" and "arrived".
+> [!NOTE]
+> **Not yet run with the sensor and relay wired:** the serial firmware has run on an
+> ESP32-S3-DevKitC-1 for this book, but without the SHT40 and the relay module. Wired
+> as in the pin table, `cargo run -p ch14-esp32 --example ch14_serial_node -- --usb`
+> runs the same session with real readings, and shows the delay between "at" and
+> "arrived" on the board.
 
 ### Wi-Fi and MQTT
 

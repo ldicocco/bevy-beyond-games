@@ -50,9 +50,8 @@ on scanned halls uses `bevy_gaussian_splatting` 9.0, released for Bevy 0.20 on 2
 October, with a stand-in scan made in code. Chapter 14 is a preview on an unreleased
 Bevy, the head of Bevy's pull request #26306 (MetalFX ray reconstruction), and runs on a
 Mac with an M3 or newer and macOS 26 or later. Chapter 11's sections on
-`big_space` and map tiles wait for crates without a Bevy 0.20 release; until then the
-book prints them as **sketches**, which fix their scope. The plan behind the volume, with the order in which its chapters are written, is
-[`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
+`big_space` wait for a release of their crate for Bevy 0.20; until then the book prints
+them as **sketches**, which fix their scope.
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter
 (`crates/chNN-*`). Run the chapters' programs from `volume-3/code/`, for example

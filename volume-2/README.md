@@ -17,8 +17,7 @@ crates support Bevy 0.20 or do not depend on Bevy, and the physics chapters use 
 The capstone, Chapter 20, is written in a preliminary version, before the volume's
 cutoff for crates in mid-January 2027, so that Volume 3 can build on the twin: the
 `twin2-*` crates as it describes them are the twin's release 0.1.0, tagged
-`volume-2-twin-0.1.0`. It is revised after the cutoff. The plan behind the volume is
-[`planning/volumes-2-3-plan.md`](../planning/volumes-2-3-plan.md).
+`volume-2-twin-0.1.0`. It is revised after the cutoff.
 
 The code is a Cargo workspace of its own in [`code/`](code/): one crate per chapter
 (`crates/chNN-*`), the twin's version 2 in the `twin2-*` crates, and the ESP32 firmware
