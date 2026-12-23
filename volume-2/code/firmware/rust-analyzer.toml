@@ -1,0 +1,7 @@
+# rust-analyzer checks every target by default (`cargo check --all-targets`),
+# but tests cannot be built for the ESP32-S3: the target has no `test` crate.
+# The `*-logic` crates' tests run on the computer, from the application's
+# workspace one directory up (`cargo test -p ch14-node-logic` there), where
+# rust-analyzer checks them too.
+[check]
+allTargets = false
