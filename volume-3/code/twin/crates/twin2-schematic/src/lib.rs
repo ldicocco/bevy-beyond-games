@@ -11,8 +11,6 @@
 //! `SchematicDrawingPlugin` is the drawing alone, which runs headless;
 //! `SchematicPlugin` adds the camera, its input and picking.
 
-use std::sync::Arc;
-
 use bevy::camera::visibility::RenderLayers;
 use bevy::picking::mesh_picking::{MeshPickingPlugin, MeshPickingSettings};
 use bevy::prelude::*;
@@ -64,22 +62,39 @@ pub const FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/FiraMono-Medium.tt
 /// The family name for it.
 pub const FONT_FAMILY: &str = "Fira Mono";
 
-/// A font database with the book's font and nothing else.
-pub fn book_fonts() -> Arc<usvg::fontdb::Database> {
-    let mut fonts = usvg::fontdb::Database::new();
-    fonts.load_font_data(FONT_BYTES.to_vec());
-    fonts.set_monospace_family(FONT_FAMILY);
-    fonts.set_sans_serif_family(FONT_FAMILY);
-    Arc::new(fonts)
+/// The fonts usvg may use: the book's font and nothing else, for its family
+/// and the generic `monospace` and `sans-serif`, as in Chapter 9.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BookFont;
+
+impl BookFont {
+    /// The key of the one face there is, which usvg hands back to `load`.
+    const KEY: usvg::FontKey = usvg::FontKey(0);
 }
 
-/// The font database, shared by the symbol loader and the labels.
-#[derive(Resource, Clone)]
-pub struct BookFonts(pub Arc<usvg::fontdb::Database>);
+impl usvg::FontResolver for BookFont {
+    fn select_font(&self, font: &usvg::Font) -> Option<usvg::FontKey> {
+        font.families()
+            .iter()
+            .any(|family| match family {
+                usvg::FontFamily::Named(name) => name == FONT_FAMILY,
+                usvg::FontFamily::Monospace | usvg::FontFamily::SansSerif => true,
+                _ => false,
+            })
+            .then_some(Self::KEY)
+    }
 
-impl Default for BookFonts {
-    fn default() -> Self {
-        Self(book_fonts())
+    fn select_fallback(
+        &self,
+        _: char,
+        _: &usvg::Font,
+        _: &[usvg::FontKey],
+    ) -> Option<usvg::FontKey> {
+        None
+    }
+
+    fn load(&self, key: usvg::FontKey) -> Option<usvg::FontData> {
+        (key == Self::KEY).then(|| usvg::FontData::new(FONT_BYTES, 0))
     }
 }
 
@@ -94,8 +109,7 @@ impl Plugin for SchematicDrawingPlugin {
         if !app.is_plugin_added::<ShapePlugin>() {
             app.add_plugins(ShapePlugin);
         }
-        app.init_resource::<BookFonts>()
-            .init_resource::<SelectedStation>()
+        app.init_resource::<SelectedStation>()
             .add_plugins((svg::SymbolPlugin, draw::DrawPlugin))
             .add_systems(PostUpdate, text::build_outline_text);
     }

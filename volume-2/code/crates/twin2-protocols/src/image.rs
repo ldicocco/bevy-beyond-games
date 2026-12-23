@@ -83,8 +83,11 @@ impl Snapshot {
 
     /// The point and description of a signal, by tag.
     pub fn get(&self, tag: &str) -> Option<(&ServedSignal, &Point)> {
-        let i = self.layout.signals.iter().position(|s| s.tag == tag)?;
-        Some((&self.layout.signals[i], &self.points[i]))
+        self.layout
+            .signals
+            .iter()
+            .zip(&self.points)
+            .find(|(signal, _)| signal.tag == tag)
     }
 }
 
@@ -492,7 +495,11 @@ mod tests {
         truth.extend([false; 9]);
         let served = served(&truth);
         // From step 32, seven steps: 0.094 s, and at 0.109 s it ends.
-        let on: Vec<usize> = (0..served.len()).filter(|&i| served[i]).collect();
+        let on: Vec<usize> = served
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &on)| on.then_some(i))
+            .collect();
         assert_eq!(on, (32..39).collect::<Vec<_>>());
     }
 

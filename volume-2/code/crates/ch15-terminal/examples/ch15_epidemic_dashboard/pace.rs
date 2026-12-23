@@ -71,7 +71,7 @@ pub fn handle_keys(
         }
         match key.code {
             KeyCode::Char(' ') => {
-                pace.paused = !pace.paused;
+                pace.paused.toggle();
                 let state = if pace.paused { "paused" } else { "resumed" };
                 info!("{state} on day {}", series.today().day);
             }
@@ -95,7 +95,47 @@ pub fn handle_keys(
 
 #[cfg(test)]
 mod tests {
+    use ch15_terminal::epidemic::DailyCounts;
+    use crossterm::event::{KeyEvent, KeyModifiers};
+
     use super::*;
+
+    fn key(code: KeyCode, kind: KeyEventKind) -> KeyMessage {
+        KeyMessage(KeyEvent::new_with_kind(code, KeyModifiers::NONE, kind))
+    }
+
+    /// Keys as a terminal with the kitty protocol reports them: every press
+    /// is followed by its release, which must not toggle anything.
+    #[test]
+    fn keys_act_on_presses_only() {
+        let mut app = App::new();
+        app.add_message::<KeyMessage>()
+            .insert_resource(Pace::new(20.0))
+            .insert_resource(TimeSeries(vec![DailyCounts {
+                day: 7,
+                susceptible: 90,
+                infected: 8,
+                recovered: 2,
+            }]))
+            .add_systems(Update, handle_keys);
+        let tap = |app: &mut App, code| {
+            for kind in [KeyEventKind::Press, KeyEventKind::Release] {
+                app.world_mut().write_message(key(code, kind));
+            }
+            app.update();
+        };
+
+        tap(&mut app, KeyCode::Char(' '));
+        tap(&mut app, KeyCode::Char('n'));
+        tap(&mut app, KeyCode::Char('+'));
+        let pace = app.world().resource::<Pace>();
+        assert!(pace.paused, "one press, one toggle");
+        assert_eq!((pace.steps, pace.days_per_second), (1, 40.0));
+        assert_eq!(app.should_exit(), None);
+
+        tap(&mut app, KeyCode::Char('q'));
+        assert_eq!(app.should_exit(), Some(AppExit::Success));
+    }
 
     #[test]
     fn fractions_of_a_day_carry_over() {

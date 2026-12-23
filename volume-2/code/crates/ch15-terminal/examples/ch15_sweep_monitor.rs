@@ -101,7 +101,7 @@ enum Mode {
 
 /// Command-line options (`--name value` pairs; no parser crate needed).
 struct Args {
-    scale: i32,
+    scale: u16,
     workers: usize,
     report: bool,
     frames: Option<Vec<usize>>,

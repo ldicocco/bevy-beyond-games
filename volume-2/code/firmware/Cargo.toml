@@ -27,21 +27,20 @@ default-members = ["ch14-node", "ch14-node-logic"]
 version = "0.1.0"
 edition = "2024"
 # What `esp-hal` 1.3 and `esp-radio` 1.0.0-rc.0 require, and Espressif's
-# toolchain 1.100.0.0 (`rust-toolchain.toml`) provides. The logic crates
-# and `twin2-messages` also build in the application's workspace, on Rust
-# 1.99.1, and declare their own, older `rust-version`.
+# toolchain 1.100.0.0 (`rust-toolchain.toml`) provides: the book's minimum
+# everywhere. The logic crates and `twin2-messages` also build in the
+# application's workspace, which asks for the same.
 rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 publish = false
 
 # ANCHOR: versions
 # One tested combination: the layout `esp-generate` 1.4.0 produced for the
-# ESP32-S3 on 23 October 2026, with Espressif's crates moved by hand to
-# their releases of 8 and 10 December 2026 (`esp-hal` 1.3.0). `esp-radio`
-# is a release candidate whose API may change before 1.0, so it is pinned
-# exactly. So is `trouble-host`: the template selects 0.7 (with `bt-hci`
-# 0.9, which `esp-radio` still asks for), although 0.8 is out. `Cargo.lock`
-# pins everything else. Every Espressif crate names the chip, `esp32s3`.
+# ESP32-S3 on 23 October 2026, with Espressif's crates moved to their
+# releases of 8 and 10 December 2026 (`esp-hal` 1.3.0), the versions that
+# `esp-generate` 2.1.0 selects. `esp-radio` is a release candidate whose
+# API may change before 1.0, so it is pinned exactly. `Cargo.lock` pins
+# everything else. Every Espressif crate names the chip, `esp32s3`.
 [workspace.dependencies]
 esp-hal = { version = "~1.3.0", features = ["esp32s3", "unstable", "log-04"] }
 esp-rtos = { version = "0.5.0", features = ["esp32s3", "embassy", "log-04"] }
@@ -71,8 +70,7 @@ embassy-net = { version = "0.9.1", features = [
     "log",
 ] }
 embedded-io-async = "0.7.0"
-trouble-host = { version = "=0.7.0", features = ["gatt"] }
-bt-hci = "=0.9.0"
+trouble-host = { version = "0.8.0", features = ["gatt"] }
 sht4x = { version = "0.2.0", features = ["embedded-hal-async"] }
 heapless = "0.9.3"
 postcard = { version = "1.1.3", default-features = false }

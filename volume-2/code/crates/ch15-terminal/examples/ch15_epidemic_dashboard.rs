@@ -32,7 +32,7 @@ use std::time::{Duration, Instant};
 use bevy::app::TerminalCtrlCHandlerPlugin;
 use bevy::log::LogPlugin;
 use bevy::prelude::*;
-use bevy_ratatui::RatatuiPlugins;
+use bevy_ratatui::{TerminalKeysPlugin, TerminalPlugins};
 use ch15_terminal::epidemic::{
     EpidemicPlugin, Mobility, SimParams, TimeSeries, one_day, volume_1_params,
 };
@@ -124,7 +124,9 @@ fn run_in_terminal(params: SimParams, speed: f64) -> AppExit {
             custom_layer: events::capture_layer,
             ..default()
         },
-        RatatuiPlugins::default(),
+        // The terminal backend. The keys are read as `KeyMessage`s, so the
+        // forwarding to Bevy's input types stays off.
+        TerminalPlugins.build().disable::<TerminalKeysPlugin>(),
     ))
     .insert_resource(Pace::new(speed))
     .add_systems(
@@ -146,8 +148,8 @@ fn run_in_terminal(params: SimParams, speed: f64) -> AppExit {
     );
     // Fifty updates per second keep the keys responsive.
     let exit = run_until_exit(&mut app, Duration::from_millis(20));
-    // bevy_ratatui removed its terminal context in the last update (it reacts
-    // to `AppExit` in `Last`), which restored the terminal: print normally.
+    // bevy_ratatui ended its terminal session in the last update (on
+    // `AppExit`, in `Last`), which restored the terminal: print normally.
     print_report(app.world());
     exit
 }

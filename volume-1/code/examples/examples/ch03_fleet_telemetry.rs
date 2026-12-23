@@ -461,4 +461,59 @@ mod tests {
         let outcome: Result = world.run_system_once(steer).unwrap();
         assert!(outcome.is_err());
     }
+
+    #[test]
+    fn only_approaching_working_vehicles_reverse() {
+        let (mut world, _) = hall();
+        let mut spawn = |x: f32, cruise: f32, status: Status| {
+            let position = Position(Vec2::new(x, 0.0));
+            let cruise = Cruise(Vec2::new(cruise, 0.0));
+            world
+                .spawn((Vehicle, Name::new("AGV"), position, cruise, status))
+                .id()
+        };
+        // Three pairs, each 1 m apart: closing, separating, and closing with
+        // one vehicle on its way to the dock.
+        let closing = [
+            spawn(0.0, 1.0, Status::Working),
+            spawn(1.0, -1.0, Status::Working),
+        ];
+        let parting = [
+            spawn(10.0, -1.0, Status::Working),
+            spawn(11.0, 1.0, Status::Working),
+        ];
+        let docking = [
+            spawn(20.0, 1.0, Status::Working),
+            spawn(21.0, -1.0, Status::Returning),
+        ];
+
+        world.run_system_once(avoid_near_misses).unwrap();
+
+        let cruise = |vehicles: [Entity; 2]| {
+            vehicles.map(|v| world.get::<Cruise>(v).unwrap().0.x)
+        };
+        assert_eq!(cruise(closing), [-1.0, 1.0]);
+        assert_eq!(cruise(parting), [-1.0, 1.0]);
+        assert_eq!(cruise(docking), [1.0, -1.0]);
+    }
+
+    #[test]
+    fn transfers_move_every_part_and_refuse_impossible_pairs() {
+        let mut world = World::new();
+        let fl_1 = world.spawn((Name::new("FL-1"), Payload(10))).id();
+        let fl_2 = world.spawn((Name::new("FL-2"), Payload(4))).id();
+        let tugger = world.spawn(Name::new("TG-1")).id();
+        let mut transfer = |from: Entity, to: Entity| -> Result {
+            world
+                .run_system_once_with(transfer_payload, (from, to))
+                .unwrap()
+        };
+        transfer(fl_2, fl_1).unwrap();
+        // The same vehicle twice, and a vehicle without a payload, are errors.
+        assert!(transfer(fl_1, fl_1).is_err());
+        assert!(transfer(fl_1, tugger).is_err());
+
+        let payload = |entity| world.get::<Payload>(entity).unwrap().0;
+        assert_eq!((payload(fl_1), payload(fl_2)), (14, 0));
+    }
 }

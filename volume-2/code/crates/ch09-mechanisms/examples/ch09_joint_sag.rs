@@ -19,8 +19,8 @@ use bevy::time::TimeUpdateStrategy;
 use ch09_mechanisms::{BELT_TOP, PART_SIZE, headless_app, part};
 use twin2_physics::cell::cell_arm;
 use twin2_physics::mechanisms::{
-    Cylinder, CylinderState, Scara, ScaraBodies, ScaraSpec, VacuumCup, grip_frame,
-    spawn_scara,
+    Cylinder, CylinderState, Elbow, Scara, ScaraBodies, ScaraSpec, VacuumCup,
+    grip_frame, spawn_scara,
 };
 
 /// A fresh app at `hz` steps per second with `substeps`, and an arm.
@@ -104,14 +104,8 @@ fn pick_and_swing(quill_kg: f32, stroke: f32, substeps: u32) {
     let mut spec = cell_arm(Vec3::ZERO, -0.75 * PI, top);
     spec.quill_kg = quill_kg;
     spec.quill.stroke = stroke;
-    let pick = spec.angles_for(
-        Vec3::new(-0.55, top, 0.0),
-        twin2_physics::mechanisms::Elbow::Left,
-    );
-    let place = spec.angles_for(
-        Vec3::new(0.0, top, 0.55),
-        twin2_physics::mechanisms::Elbow::Left,
-    );
+    let pick = spec.angles_for(Vec3::new(-0.55, top, 0.0), Elbow::Left);
+    let place = spec.angles_for(Vec3::new(0.0, top, 0.55), Elbow::Left);
     spec.start = pick.unwrap();
     let (mut app, arm) = arm_app(64.0, substeps, &spec);
     app.world_mut().spawn((
@@ -158,16 +152,16 @@ fn pick_and_swing(quill_kg: f32, stroke: f32, substeps: u32) {
     let mut worst_tilt: f32 = 0.0;
     let mut worst_error: f32 = 0.0;
     let mut settled = None;
-    for k in 1..=192 {
+    for k in 1..=192_u16 {
         app.update();
         worst_tilt = worst_tilt.max(tilt(&app, held));
         let scara = app.world().get::<Scara>(arm.arm).unwrap();
         let (setpoint, _) = scara.path.unwrap().setpoint();
-        for axis in 0..2 {
-            worst_error = worst_error.max((setpoint[axis] - scara.angles[axis]).abs());
+        for (wanted, angle) in setpoint.into_iter().zip(scara.angles) {
+            worst_error = worst_error.max((wanted - angle).abs());
         }
         if settled.is_none() && scara.in_position(0.0087) {
-            settled = Some(k as f32 / 64.0);
+            settled = Some(f32::from(k) / 64.0);
         }
     }
     let settled = settled.map_or("never".to_string(), |t| format!("{t:.2} s"));

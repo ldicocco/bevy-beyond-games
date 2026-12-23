@@ -4,7 +4,7 @@
 //! Volume 1's twin. Without a selection, one line per station.
 //!
 //! `G` hides and shows the panel. A separate plugin, so that applications
-//! that use `TwinVizPlugin` without signals on screen do not get it.
+//! that use `TwinVizPlugins` without signals on screen do not get it.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -53,7 +53,7 @@ impl Plugin for TwinSignalPanelPlugin {
 
 fn toggle_panel(keys: Res<ButtonInput<KeyCode>>, mut shown: ResMut<SignalPanelShown>) {
     if keys.just_pressed(KeyCode::KeyG) {
-        shown.0 = !shown.0;
+        shown.0.toggle();
     }
 }
 

@@ -141,7 +141,8 @@ async fn plc(addr: SocketAddr) -> Result<(), Box<dyn std::error::Error>> {
             let good = (u32::from(counts[0]) << 16) | u32::from(counts[1]);
             let full = if bits[6] { ", full" } else { "" };
             println!(
-                "plc {t:4.1} s: drill load {load:<5}  busy {:<5}  infeed {}{full}  good {good}",
+                "plc {t:4.1} s: drill load {load:<5}  busy {:<5}  \
+                 infeed {}{full}  good {good}",
                 bits[1], counts[2],
             );
         }

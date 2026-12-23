@@ -517,7 +517,7 @@ fn desk(ui: &mut egui::Ui, world: &mut World) {
         .show(ui, |ui| {
             for entry in desk.entries.iter().rev() {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(entry.command.verb());
+                    ui.label(entry.command.to_string());
                     match &entry.state {
                         DeskState::Pending => {
                             ui.weak(l.text("desk-pending"));

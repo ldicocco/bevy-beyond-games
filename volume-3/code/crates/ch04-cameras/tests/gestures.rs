@@ -4,9 +4,10 @@
 use bevy::camera::Viewport;
 use bevy::prelude::*;
 use ch04_cameras::gesture::{Contact, GestureEvent, GestureKind, GestureRecognizer};
+use ch04_cameras::input::pinch_zoom;
 use ch04_cameras::scene::{BenchCamera, HOME, PIVOT, Part, Selected};
 use ch04_cameras::script::TouchScript;
-use ch04_cameras::trace::{Outcome, run, scenarios, trace_app};
+use ch04_cameras::trace::{CENTER, Outcome, run, scenarios, trace_app};
 use ch04_cameras::views::{ViewAngles, transform_around};
 
 fn at(id: u64, x: f32, y: f32) -> Contact {
@@ -189,6 +190,20 @@ fn a_pinch_brings_the_camera_closer_by_the_ratio_of_the_spreads() {
 // ANCHOR_END: pinch_test
 
 #[test]
+fn a_pinch_zooms_an_orthographic_view_by_its_ratio_and_ignores_broken_ones() {
+    let camera = Camera::default();
+    let orthographic = Projection::Orthographic(OrthographicProjection::default_3d());
+    // The controller scales an orthographic view by 1 - zoom * 0.0015:
+    // fingers twice as far apart halve it.
+    let zoom = pinch_zoom(2.0, &camera, &orthographic);
+    assert!((1.0 - zoom * 0.0015 - 0.5).abs() < 1e-6);
+    // No change, or the ratio of fingers that met: no zoom.
+    for ratio in [1.0, 0.0, -1.0, f32::INFINITY, f32::NAN] {
+        assert_eq!(pinch_zoom(ratio, &camera, &orthographic), 0.0, "{ratio}");
+    }
+}
+
+#[test]
 fn two_fingers_move_the_pivot_with_them() {
     let outcome = outcome("2 fingers 100 px right");
     let moved = outcome.pivot_after - outcome.pivot_before;
@@ -250,15 +265,47 @@ fn a_tap_finds_the_part_under_it_in_a_viewport_off_the_corner() {
     let housing = camera.world_to_viewport(transform, PIVOT).unwrap();
     assert!((housing - Vec2::new(880.0, 500.0)).length() < 1.0);
 
-    let script = TouchScript::default().down(0, 1, housing).up(6, 1);
+    tap_at(&mut app, housing);
+    let selected = app.world().resource::<Selected>().0;
+    let part = selected.map(|e| app.world().get::<Part>(e).unwrap().0);
+    assert_eq!(part, Some("Housing"));
+}
+
+/// Plays a tap at `at` and the frames after it.
+fn tap_at(app: &mut App, at: Vec2) {
+    let script = TouchScript::default().down(0, 1, at).up(6, 1);
     let frames = script.len() + 3;
     app.insert_resource(script);
     for _ in 0..frames {
         app.update();
     }
-    let selected = app.world().resource::<Selected>().0;
-    let part = selected.map(|e| app.world().get::<Part>(e).unwrap().0);
-    assert_eq!(part, Some("Housing"));
+}
+
+/// The material each part wears, by name.
+fn materials(app: &mut App) -> Vec<(&'static str, Handle<StandardMaterial>)> {
+    let mut parts = app
+        .world_mut()
+        .query::<(&Part, &MeshMaterial3d<StandardMaterial>)>();
+    let mut materials: Vec<_> = parts
+        .iter(app.world())
+        .map(|(part, material)| (part.0, material.0.clone()))
+        .collect();
+    materials.sort_by_key(|(name, _)| *name);
+    materials
+}
+
+#[test]
+fn the_selected_part_wears_the_highlight_until_a_tap_on_nothing() {
+    let mut app = trace_app(true);
+    let own = materials(&mut app);
+    tap_at(&mut app, CENTER);
+    for ((name, before), (_, now)) in own.iter().zip(materials(&mut app)) {
+        assert_eq!(*before != now, *name == "Housing", "{name}");
+    }
+    // Just below the top edge, the view looks over the table at nothing.
+    tap_at(&mut app, Vec2::new(640.0, 10.0));
+    assert_eq!(app.world().resource::<Selected>().0, None);
+    assert_eq!(materials(&mut app), own);
 }
 
 #[test]

@@ -65,6 +65,11 @@ fn the_second_plant_has_six_stations_in_process_order() {
 // ANCHOR: test_app
 /// A headless twin that loads `plant` from `folder`.
 fn app_for(plant: &str, folder: &str) -> App {
+    seeded_app_for(plant, folder, None)
+}
+
+/// The same, with the line file's seed replaced (`--seed`) if `seed` is set.
+fn seeded_app_for(plant: &str, folder: &str, seed: Option<u64>) -> App {
     let mut app = App::new();
     app.add_plugins((
         MinimalPlugins,
@@ -78,7 +83,7 @@ fn app_for(plant: &str, folder: &str) -> App {
         TwinCorePlugin::default(),
         TwinScenariosPlugin {
             plant: plant.to_string(),
-            seed: None,
+            seed,
         },
     ));
     app.finish();
@@ -141,8 +146,31 @@ fn a_plant_whose_files_disagree_fails() {
 fn a_misspelled_plant_fails() {
     let mut app = app_for("line_1", APP_ASSETS);
     assert_eq!(load(&mut app), AppState::Failed);
-    let errors = &app.world().resource::<LoadErrors>().0;
-    assert_eq!(errors[0], "plants/line_1.assets.ron: file not found");
+    // Each problem once, though the missing file fails more than one load
+    // (Chapter 1 prints these two lines).
+    assert_eq!(
+        app.world().resource::<LoadErrors>().0,
+        [
+            "plants/line_1.assets.ron: file not found",
+            "plants/line_1.assets.ron must name a `line`, a `layout` and a `tags` file",
+        ]
+    );
+}
+
+#[test]
+fn a_seed_from_the_command_line_replaces_the_files_also_after_an_edit() {
+    let mut app = seeded_app_for("line1", APP_ASSETS, Some(7));
+    assert_eq!(load(&mut app), AppState::Ready);
+    let expected = LineConfig {
+        seed: 7,
+        ..LineConfig::default()
+    };
+    assert_eq!(*app.world().resource::<LineConfig>(), expected);
+    // The line file says 42; an edit of it keeps the seed of the option.
+    edit_line(&mut app, |line| line.stations[1].mean_cycle_s = 50.0);
+    let config = app.world().resource::<LineConfig>();
+    assert_eq!(config.stations[1].params.mean_cycle_s, 50.0);
+    assert_eq!(config.seed, 7);
 }
 
 // ANCHOR: edit_test

@@ -1720,11 +1720,13 @@ step. The pairing waits for the end of the step:
 /// `Publish`: each measured exit against the prediction for the same part
 /// (the n-th part predicted is the n-th part measured).
 fn residuals(mut model: ResMut<BeltModel>, mut residuals: ResMut<Residuals>) {
-    while !model.predicted_s.is_empty() && !model.measured_s.is_empty() {
-        let predicted = model.predicted_s.pop_front().unwrap_or_default();
-        let measured = model.measured_s.pop_front().unwrap_or_default();
-        residuals.0.push(measured - predicted);
-    }
+    let model = &mut *model;
+    // As many pairs as both sides have; the rest waits for a later step.
+    let pairs = model.predicted_s.len().min(model.measured_s.len());
+    let predicted = model.predicted_s.drain(..pairs);
+    let measured = model.measured_s.drain(..pairs);
+    let differences = measured.zip(predicted).map(|(m, p)| m - p);
+    residuals.0.extend(differences);
 }
 ```
 
@@ -1798,10 +1800,10 @@ open it in Rerun's viewer: rerun cell.rrd
 The size changes by about a kilobyte from run to run (417 or 418 KiB here): Rerun
 stamps what it stores with ids and times of its own. The viewer is the `rerun` binary,
 from `cargo install rerun-cli --locked` or Python's `rerun-sdk` package; take the
-release that matches the SDK, 0.43 here. Its command line (`rerun rrd verify`) accepts
+release that matches the SDK, 0.47 here. Its command line (`rerun rrd verify`) accepts
 the file. Does Rerun read MCAP
 directly? Yes: its viewer loads `.mcap` files, and the `rerun` binary has a `rerun mcap
-convert` command. What it makes of a file depends on the message encoding. Rerun 0.43's
+convert` command. What it makes of a file depends on the message encoding. Rerun 0.47's
 importer decodes ROS 2 and protobuf messages into its own types (with special support
 for Foxglove's message types); other channels, our JSON ones among them, are imported
 as raw message blobs, with `message_log_time` and `message_publish_time` timelines, but
@@ -1814,10 +1816,10 @@ The other side of the comparison is weight. The manifest asks for the SDK only:
 ```toml
 [dev-dependencies]
 # The SDK only: no viewer, no web server, no importers.
-rerun = { version = "0.43.1", default-features = false, features = ["sdk"] }
+rerun = { version = "0.47.0", default-features = false, features = ["sdk"] }
 ```
 
-Even so, `cargo tree` counts 684 crates for `ch17-rerun` against 488 for
+Even so, `cargo tree` counts 679 crates for `ch17-rerun` against 499 for
 `ch17-recording`, among them a gRPC client, TLS and Arrow 58, an older Arrow than the
 `parquet` crate's 60. That is why Rerun has a crate of its own: in `ch17-recording` it
 would have put two Arrows and a network stack into every program of the chapter. Its

@@ -5,8 +5,11 @@
 //! cell-and-offset idea behind a floating origin. `epidemic` and `floor` are
 //! plain Rust models, testable without Bevy's renderer; `tiles` puts them on
 //! `bevy_ecs_tilemap` maps and turns a cursor position into a tile.
+//! `site_map` places web map tiles around a local origin and asks a tile
+//! server for them the way its usage policy wants.
 
 pub mod epidemic;
 pub mod floor;
 pub mod precision;
+pub mod site_map;
 pub mod tiles;

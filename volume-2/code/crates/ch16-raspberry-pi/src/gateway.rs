@@ -275,6 +275,41 @@ mod tests {
     }
 
     #[test]
+    fn each_node_has_its_values_and_its_clock() {
+        // Two nodes, the name of one a prefix of the other's.
+        let text = "tag,unit,address,scale\n\
+                    one.temp,degC,bench-1/temp,0.001\n\
+                    ten.temp,degC,bench-10/temp,0.001\n";
+        let mut gateway = Gateway::new(TagMap::parse(text).unwrap(), "plant");
+        assert_eq!(
+            gateway.subscriptions(),
+            [
+                "plant/status/bench-1",
+                "plant/bench-1/#",
+                "plant/status/bench-10",
+                "plant/bench-10/#"
+            ]
+        );
+        // Both arrive at 10 s: bench-1 booted 9 s earlier, bench-10 5 s.
+        let early = reading(2, WireValue::Int(21_500), 1_000_000);
+        gateway.handle("plant/bench-1/temp", &early, 10.0);
+        let later = reading(2, WireValue::Int(22_000), 5_000_000);
+        gateway.handle("plant/bench-10/temp", &later, 10.0);
+        // The last will of bench-1 marks its value only.
+        let gone = gateway.handle("plant/status/bench-1", b"offline", 11.0);
+        let topics: Vec<&str> = gone.publish.iter().map(|o| o.topic.as_str()).collect();
+        assert_eq!(topics, ["plant/one/temp"]);
+        // A late reading of bench-1 is dated by its own clock's offset (9 s),
+        // not by the other node's.
+        let late = reading(2, WireValue::Int(21_500), 2_000_000);
+        let handled = gateway.handle("plant/bench-1/temp", &late, 20.0);
+        assert_eq!(
+            String::from_utf8(handled.publish[0].payload.clone()).unwrap(),
+            r#"{"value":21.5,"time":11000,"quality":"good"}"#
+        );
+    }
+
+    #[test]
     fn statuses_and_strangers_are_noted() {
         let mut gateway =
             Gateway::new(TagMap::parse(crate::BENCH_TAGS).unwrap(), "plant");

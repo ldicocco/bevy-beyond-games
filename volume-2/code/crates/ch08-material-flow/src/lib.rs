@@ -2,8 +2,8 @@
 //!
 //! - `headless_flow_app`: Avian with moving belt surfaces, without a window.
 //! - `part` and `fixture`: the bodies every scene of the chapter is made of.
-//! - `cell`: two belts, a transfer, a stop and three barriers, with their
-//!   signals (the windowed `ch08_belt_sensors`).
+//! - `cell`: two belts, a transfer, a stop and four barriers, with the
+//!   cell's six signals (the windowed `ch08_belt_sensors`).
 //!
 //! The belts and barriers themselves come from `twin2_physics::flow`,
 //! because the twin's physical transport uses them too.

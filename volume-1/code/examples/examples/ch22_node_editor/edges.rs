@@ -339,6 +339,8 @@ fn draw_wire_drafts(drafts: Query<(&GlobalTransform, &WireDraft)>, mut gizmos: G
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
     use super::*;
 
     #[test]
@@ -366,5 +368,33 @@ mod tests {
         // Beyond the end of the wire, the distance is to the nearest end point.
         let beyond = distance_to_wire(vec2(203.0, 4.0), from, to);
         assert!((beyond - 5.0).abs() < 1e-3, "{beyond}");
+    }
+
+    #[test]
+    fn only_an_output_dropped_on_another_nodes_input_is_accepted() {
+        let mut world = World::new();
+        let (first, second) = (world.spawn_empty().id(), world.spawn_empty().id());
+        let port = |world: &mut World, kind: Port, node| {
+            world.spawn((kind, ChildOf(node))).id()
+        };
+        let output = port(&mut world, Port::Output, first);
+        let own_input = port(&mut world, Port::Input(0), first);
+        let other_input = port(&mut world, Port::Input(1), second);
+        let other_output = port(&mut world, Port::Output, second);
+
+        let accepted = world
+            .run_system_once(move |ports: Query<(&Port, &ChildOf)>| {
+                // (target, dragged)
+                [
+                    (other_input, output),
+                    (own_input, output),
+                    (output, other_input),
+                    (other_output, output),
+                    (other_input, first),
+                ]
+                .map(|(target, dragged)| accepts(&ports, target, dragged))
+            })
+            .unwrap();
+        assert_eq!(accepted, [true, false, false, false, false]);
     }
 }

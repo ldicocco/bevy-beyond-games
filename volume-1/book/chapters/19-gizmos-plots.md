@@ -332,7 +332,7 @@ fn handle_keys(
     }
     if keys.just_pressed(KeyCode::KeyG) {
         let (config, _) = config_store.config_mut::<GridGizmos>();
-        config.enabled = !config.enabled;
+        config.enabled.toggle();
     }
 }
 ```
@@ -1110,7 +1110,7 @@ fn toggle_layers(
     }
     if keys.just_pressed(KeyCode::KeyP) {
         let (config, _) = config_store.config_mut::<ProbeGizmos>();
-        config.enabled = !config.enabled;
+        config.enabled.toggle();
     }
 }
 ```

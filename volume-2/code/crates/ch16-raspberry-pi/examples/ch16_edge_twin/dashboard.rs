@@ -49,7 +49,7 @@ pub fn every(period: Duration) -> impl FnMut() -> bool + Clone {
 }
 
 pub fn draw(
-    mut context: ResMut<RatatuiContext>,
+    mut context: RatatuiContext,
     shadow: Res<Shadow>,
     log: Option<Res<EventLog>>,
     epoch: Res<Epoch>,
@@ -183,17 +183,17 @@ fn render_points(frame: &mut Frame, area: Rect, shadow: &Shadow) {
 pub fn print_frames(mut app: App, times: &[f64]) -> AppExit {
     app.init_resource::<EventLog>()
         .add_systems(Update, collect.after(crate::script));
-    let mut terminal = Terminal::new(TestBackend::new(88, 24)).expect("in memory");
+    // The test backend cannot fail: its error type is `Infallible`.
+    let Ok(mut terminal) = Terminal::new(TestBackend::new(88, 24));
     let mut pending: VecDeque<f64> = times.iter().copied().collect();
     let exit = crate::run_until_exit(&mut app, Duration::from_millis(20), |world| {
         let now_s = world.resource::<Epoch>().now_s();
-        while pending.front().is_some_and(|&t| now_s >= t) {
-            pending.pop_front();
+        while pending.pop_front_if(|t| now_s >= *t).is_some() {
             let (shadow, log) =
                 (world.resource::<Shadow>(), world.resource::<EventLog>());
-            let drawn =
+            let Ok(drawn) =
                 terminal.draw(|frame| render(frame, shadow, Some(&log.0), now_s));
-            println!("{}", buffer_to_text(drawn.expect("in memory").buffer));
+            println!("{}", buffer_to_text(drawn.buffer));
         }
         pending.is_empty()
     });

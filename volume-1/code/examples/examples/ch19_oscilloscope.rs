@@ -407,7 +407,7 @@ fn handle_keys(
     }
     if keys.just_pressed(KeyCode::KeyG) {
         let (config, _) = config_store.config_mut::<GridGizmos>();
-        config.enabled = !config.enabled;
+        config.enabled.toggle();
     }
 }
 // ANCHOR_END: keys

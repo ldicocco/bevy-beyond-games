@@ -313,6 +313,7 @@ paths for one rule. The crate does something simpler:
 /// it differs. A `Changed` filter would miss removals: a machine whose
 /// `Selected` or `Alarm` was just removed has no changed component left
 /// for a query to find.
+#[allow(clippy::type_complexity)]
 pub fn derive_highlights(
     mut machines: Query<
         (&Hovered, Has<Selected>, Option<&Alarm>, &mut Highlight),
@@ -1968,8 +1969,7 @@ machines, each a static housing collider, and no bodies:
 fn idle_step() {
     let Part { mesh, .. } = housing(1);
     let collider = ColliderShape::Trimesh.build(&mesh).unwrap();
-    let mut medians = Vec::new();
-    for paused in [true, false] {
+    let [paused_us, running_us] = [true, false].map(|paused| {
         let mut app = headless_app();
         if paused {
             app.world_mut().resource_mut::<Time<Physics>>().pause();
@@ -1989,11 +1989,11 @@ fn idle_step() {
             .skip(100)
             .collect();
         samples.sort_by(f64::total_cmp);
-        medians.push(samples[samples.len() / 2]);
-    }
+        samples[samples.len() / 2]
+    });
     println!(
-        "an update with 100 static colliders: {:.0} us paused, {:.0} us running",
-        medians[0], medians[1]
+        "an update with 100 static colliders: {paused_us:.0} us paused, \
+         {running_us:.0} us running"
     );
 }
 ```
@@ -2195,7 +2195,8 @@ table, the markers follow:
 ```rust
 /// Volume 2's `SelectedStation` changed elsewhere (a click on a body of the
 /// physical mode, the workbench's tables, a start option): the markers
-/// follow, with that station alone.
+/// follow, with that station alone. A station already marked leaves the
+/// selection as it is, since this chapter's own selection sets it too.
 fn follow_selected_station(
     primary: Res<SelectedStation>,
     marked: Query<Entity, With<Selected>>,

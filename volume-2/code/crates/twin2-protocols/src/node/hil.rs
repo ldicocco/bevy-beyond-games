@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use tokio::io::AsyncReadExt;
 use tokio::sync::watch;
-use tokio::time::{Instant, interval, sleep_until, timeout};
+use tokio::time::{Instant, interval, sleep_until, timeout_at};
 use tokio_serial::{SerialPortBuilderExt, SerialStream};
 use twin2_io::prelude::*;
 use twin2_messages::frame::Deframer;
@@ -325,21 +325,19 @@ impl Driver for NodeInTheLoop {
         let mut buf = [0u8; 256];
         let deadline = Instant::now() + Duration::from_secs(2);
         loop {
-            let n = timeout(deadline - Instant::now(), port.read(&mut buf))
+            let n = timeout_at(deadline, port.read(&mut buf))
                 .await
                 .map_err(|_| "no Hello from the node")??;
             if n == 0 {
                 return Err("end of stream".into());
             }
             deframer.feed(&buf[..n], |m| received.extend(m.ok()));
-            let hello = received
-                .iter()
-                .position(|m| matches!(m, NodeMessage::Hello(_)));
-            if let Some(index) = hello {
-                let early = received.split_off(index + 1);
-                let Some(NodeMessage::Hello(hello)) = received.pop() else {
-                    unreachable!("found above")
-                };
+            // Whatever the port held before the `Hello` is skipped.
+            let mut messages = received
+                .drain(..)
+                .skip_while(|m| !matches!(m, NodeMessage::Hello(_)));
+            if let Some(NodeMessage::Hello(hello)) = messages.next() {
+                let early = messages.collect();
                 let points = check_hello(&self.map, &hello)?;
                 return Ok(Connection {
                     port,
@@ -469,11 +467,16 @@ mod tests {
     use twin2_messages::{PointInfo, PointName};
 
     fn hello(writable_inputs: bool) -> wire::Hello {
+        hello_with(
+            &["inputs", "arm_at", "arm", "quill", "vacuum"],
+            writable_inputs,
+        )
+    }
+
+    /// A cell controller with these points, the first two its inputs.
+    fn hello_with(names: &[&str], writable_inputs: bool) -> wire::Hello {
         let mut points = HVec::new();
-        for (index, name) in ["inputs", "arm_at", "arm", "quill", "vacuum"]
-            .iter()
-            .enumerate()
-        {
+        for (index, name) in names.iter().enumerate() {
             let name = PointName::try_from(*name).unwrap();
             let writable = index < 2 && writable_inputs;
             points.push(PointInfo { name, writable }).unwrap();
@@ -554,5 +557,19 @@ mod tests {
         assert!(check_hello(&map, &hello(true)).is_ok());
         let refused = check_hello(&map, &hello(false)).unwrap_err().to_string();
         assert!(refused.contains("from its pins"), "{refused}");
+    }
+
+    #[test]
+    fn a_node_without_a_point_or_in_another_protocol_is_refused() {
+        let map = LoopMap::cell("cell");
+        let without_vacuum = hello_with(&["inputs", "arm_at", "arm", "quill"], true);
+        let refused = check_hello(&map, &without_vacuum).unwrap_err().to_string();
+        assert_eq!(refused, "cell-ctl has no point `vacuum`");
+        let other = wire::Hello {
+            protocol: PROTOCOL + 1,
+            ..hello(true)
+        };
+        let refused = check_hello(&map, &other).unwrap_err().to_string();
+        assert!(refused.contains("speaks protocol"), "{refused}");
     }
 }

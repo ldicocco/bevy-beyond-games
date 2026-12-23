@@ -62,9 +62,20 @@ fn mid_height() -> f32 {
 #[derive(Component)]
 struct Tracked;
 
-/// One row per step: step, time, front, back, ray, collider.
+/// After a step: the time, the part's front and back, and whether the ray
+/// and the collider are interrupted.
+#[derive(Clone, Copy)]
+struct Row {
+    time_s: f64,
+    front: f32,
+    back: f32,
+    ray: bool,
+    collider: bool,
+}
+
+/// One row per step, the first step first.
 #[derive(Resource, Default)]
-struct Rows(Vec<(u32, f64, f32, f32, bool, bool)>);
+struct Rows(Vec<Row>);
 
 // ANCHOR: beam_race
 const BEAM_X: f32 = 0.8;
@@ -106,26 +117,33 @@ fn beam_race() {
     let rows = app.world().resource::<Rows>().0.clone();
     println!("-- one part at 0.3 m/s through a beam at x = {BEAM_X:.3} m (64 Hz)");
     println!("step  time [s]   front    back    ray  collider");
-    let changed =
-        |k: usize| k > 0 && (rows[k].4 != rows[k - 1].4 || rows[k].5 != rows[k - 1].5);
-    for k in 0..rows.len() {
+    // The steps in which a barrier switched, and the steps around them.
+    let changed = |k: usize| {
+        k > 0
+            && (rows[k].ray != rows[k - 1].ray
+                || rows[k].collider != rows[k - 1].collider)
+    };
+    for (k, row) in rows.iter().enumerate() {
         if (k.saturating_sub(1)..=k + 1).any(|j| j < rows.len() && changed(j)) {
-            let (step, t, front, back, ray, collider) = rows[k];
             let yes = |b: bool| if b { "yes" } else { "no" };
             println!(
-                "{step:>4}  {t:>8.4}  {front:.4}  {back:.4}  {:>4}  {:>8}",
-                yes(ray),
-                yes(collider)
+                "{:>4}  {:>8.4}  {:.4}  {:.4}  {:>4}  {:>8}",
+                k + 1,
+                row.time_s,
+                row.front,
+                row.back,
+                yes(row.ray),
+                yes(row.collider)
             );
         }
     }
     // When the part really crossed the beam: between the two steps around
     // each edge, at the belt's constant speed.
     let crossing = |edge: f32| {
-        let k = rows.iter().position(|r| r.2 + edge >= BEAM_X).unwrap();
-        let (_, t1, f1, ..) = rows[k];
-        let (_, t0, f0, ..) = rows[k - 1];
-        t0 + (t1 - t0) * f64::from((BEAM_X - edge - f0) / (f1 - f0))
+        let k = rows.iter().position(|r| r.front + edge >= BEAM_X).unwrap();
+        let (before, after) = (rows[k - 1], rows[k]);
+        let share = (BEAM_X - edge - before.front) / (after.front - before.front);
+        before.time_s + (after.time_s - before.time_s) * f64::from(share)
     };
     let (front, back) = (crossing(0.0), crossing(-HOUSING.size().x));
     println!(
@@ -161,15 +179,13 @@ fn record_beams(
     stamps.collider[edge(collider.interrupted)] = collider.changed_at_s;
     let center = part.x;
     let half = HOUSING.size().x / 2.0;
-    let step = rows.0.len() as u32 + 1;
-    rows.0.push((
-        step,
-        physics.elapsed_secs_f64(),
-        center + half,
-        center - half,
-        ray.interrupted,
-        collider.interrupted,
-    ));
+    rows.0.push(Row {
+        time_s: physics.elapsed_secs_f64(),
+        front: center + half,
+        back: center - half,
+        ray: ray.interrupted,
+        collider: collider.interrupted,
+    });
 }
 
 // ---------------------------------------------------------------------------

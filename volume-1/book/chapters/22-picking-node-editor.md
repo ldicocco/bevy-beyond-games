@@ -978,6 +978,7 @@ impl Graph<'_, '_> {
     /// Evaluates `node` recursively. `visiting` holds the nodes on the current
     /// path, so a cycle evaluates to `None` instead of recursing forever.
     pub fn evaluate(&self, node: Entity, visiting: &mut Vec<Entity>) -> Option<f32> {
+        let (kind, _) = self.nodes.get(node).ok()?;
         if visiting.contains(&node) {
             return None;
         }
@@ -986,7 +987,7 @@ impl Graph<'_, '_> {
             let source = self.source_of(node, index)?;
             self.evaluate(source, visiting)
         };
-        let value = match self.nodes.get(node).ok()?.0 {
+        let value = match kind {
             NodeKind::Constant(value) => Some(*value),
             NodeKind::Add => input(0).zip(input(1)).map(|(a, b)| a + b),
             NodeKind::Multiply => input(0).zip(input(1)).map(|(a, b)| a * b),

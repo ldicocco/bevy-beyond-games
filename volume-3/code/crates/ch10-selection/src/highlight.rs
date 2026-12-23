@@ -99,6 +99,7 @@ impl Highlight {
 /// it differs. A `Changed` filter would miss removals: a machine whose
 /// `Selected` or `Alarm` was just removed has no changed component left
 /// for a query to find.
+#[allow(clippy::type_complexity)]
 pub fn derive_highlights(
     mut machines: Query<
         (&Hovered, Has<Selected>, Option<&Alarm>, &mut Highlight),

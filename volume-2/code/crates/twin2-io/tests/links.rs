@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use bevy::prelude::*;
+use twin2_io::TrySendError;
 use twin2_io::prelude::*;
 
 /// What the scripted device does on the next connection attempt.
@@ -86,6 +87,53 @@ impl Driver for Echo {
         while let Some(command) = session.next_command().await {
             session.send(command * 10).await?;
         }
+        Ok(())
+    }
+}
+
+/// A driver that never reads its commands and says goodbye when the link
+/// stops, as a protocol client closing its session does.
+struct Polite {
+    said_goodbye: Arc<AtomicBool>,
+}
+
+impl Driver for Polite {
+    type In = u32;
+    type Out = u32;
+    type Connection = ();
+
+    async fn connect(&mut self) -> Result<(), DriverError> {
+        Ok(())
+    }
+
+    async fn run(
+        &mut self,
+        _: (),
+        session: &mut Session<u32, u32>,
+    ) -> Result<(), DriverError> {
+        session.stopping().await;
+        self.said_goodbye.store(true, Ordering::SeqCst);
+        Ok(())
+    }
+}
+
+/// A device that never answers a connection attempt.
+struct Silent;
+
+impl Driver for Silent {
+    type In = u32;
+    type Out = u32;
+    type Connection = ();
+
+    async fn connect(&mut self) -> Result<(), DriverError> {
+        std::future::pending().await
+    }
+
+    async fn run(
+        &mut self,
+        _: (),
+        _: &mut Session<u32, u32>,
+    ) -> Result<(), DriverError> {
         Ok(())
     }
 }
@@ -171,8 +219,8 @@ fn update_until(app: &mut App, mut done: impl FnMut(&mut World) -> bool) {
 #[test]
 fn backoff_doubles_up_to_its_maximum() {
     let backoff = Backoff::default();
-    let delays: Vec<u64> = (1..=8)
-        .map(|failures| backoff.delay(failures).as_millis() as u64)
+    let delays: Vec<u128> = (1..=8)
+        .map(|failures| backoff.delay(failures).as_millis())
         .collect();
     assert_eq!(delays, [100, 200, 400, 800, 1600, 3200, 5000, 5000]);
 }
@@ -226,6 +274,28 @@ fn reconnects_and_reports_every_state() {
 }
 
 #[test]
+fn a_link_that_never_connects_goes_from_connecting_to_lost() {
+    let mut app = app();
+    let config = LinkConfig {
+        connect_timeout: Duration::from_millis(10),
+        ..fast_config()
+    };
+    let link = spawn(&mut app, Silent, config);
+    update_until(&mut app, |world| {
+        !world.resource::<Seen>().states.is_empty()
+    });
+
+    let seen = app.world().resource::<Seen>();
+    let lost = (
+        LinkState::Connecting,
+        LinkState::Lost,
+        Some("connect timed out".to_string()),
+    );
+    assert_eq!(seen.states[0], lost);
+    assert_eq!(app.world().get::<LinkStatus>(link).unwrap().sessions, 0);
+}
+
+#[test]
 fn drop_newest_counts_what_did_not_fit() {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, TwinIoPlugin::default()));
@@ -269,6 +339,43 @@ fn wait_for_drops_what_found_no_room_in_time() {
 }
 
 #[test]
+fn wait_loses_nothing_however_small_the_channel() {
+    let mut app = app();
+    let config = LinkConfig {
+        inbound_capacity: 4,
+        when_full: WhenFull::Wait,
+        ..fast_config()
+    };
+    let script = [Attempt::Serve((0..100).collect())];
+    let link = spawn(&mut app, Scripted::new(script), config);
+    // The driver waits whenever the four places are taken, until `receive`
+    // makes room in the next frame.
+    update_until(&mut app, |world| {
+        world.get::<LinkStatus>(link).unwrap().received == 100
+            && world.resource::<Seen>().values.len() == 100
+    });
+    let values = &app.world().resource::<Seen>().values;
+    assert!(values.iter().copied().eq(0..100));
+    assert_eq!(app.world().get::<LinkStatus>(link).unwrap().dropped, 0);
+}
+
+#[test]
+fn an_inbox_hands_out_at_most_its_budget() {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, TwinIoPlugin::default()));
+    let script = [Attempt::Serve((0..10).collect())];
+    let link = spawn(&mut app, Scripted::new(script), fast_config());
+    update_until(&mut app, |world| {
+        world.get::<LinkStatus>(link).unwrap().received == 10
+    });
+    let mut inbox = app.world_mut().get_mut::<Inbox<u32>>(link).unwrap();
+    assert!(inbox.drain(3).eq(0..3));
+    assert_eq!(inbox.len(), 7);
+    assert!(inbox.drain(64).eq(3..10));
+    assert!(inbox.is_empty());
+}
+
+#[test]
 fn commands_reach_the_driver() {
     let mut app = app();
     let stopped = Arc::new(AtomicBool::new(false));
@@ -285,6 +392,32 @@ fn commands_reach_the_driver() {
     }
     update_until(&mut app, |world| world.resource::<Seen>().values.len() == 3);
     assert_eq!(app.world().resource::<Seen>().values, [10, 20, 30]);
+}
+
+#[test]
+fn an_outbox_hands_back_what_does_not_fit_or_cannot_go() {
+    let mut app = app();
+    let said_goodbye = Arc::new(AtomicBool::new(false));
+    let driver = Polite {
+        said_goodbye: said_goodbye.clone(),
+    };
+    let config = LinkConfig {
+        outbound_capacity: 2,
+        ..fast_config()
+    };
+    let link = spawn(&mut app, driver, config);
+    update_until(&mut app, |world| {
+        world.get::<LinkStatus>(link).unwrap().state == LinkState::Connected
+    });
+    // The driver never reads its commands: two fit, the third comes back.
+    let outbox = app.world().get::<Outbox<u32>>(link).unwrap();
+    assert!(outbox.try_send(1).is_ok() && outbox.try_send(2).is_ok());
+    assert!(matches!(outbox.try_send(3), Err(TrySendError::Full(3))));
+
+    app.world_mut().write_message(AppExit::Success);
+    app.update();
+    let outbox = app.world().get::<Outbox<u32>>(link).unwrap();
+    assert!(matches!(outbox.try_send(4), Err(TrySendError::Closed(4))));
 }
 
 #[test]
@@ -324,6 +457,29 @@ fn app_exit_stops_every_driver() {
     app.update();
     // `stop_drivers` waited for the task, so the session is already gone.
     assert!(stopped.load(Ordering::SeqCst));
+    assert!(!app.world().get::<LinkStatus>(link).unwrap().running);
+}
+
+#[test]
+fn a_driver_that_watches_stopping_says_goodbye_in_time() {
+    let mut app = app();
+    let said_goodbye = Arc::new(AtomicBool::new(false));
+    let driver = Polite {
+        said_goodbye: said_goodbye.clone(),
+    };
+    // A grace far longer than the app's shutdown timeout (2 s): the driver
+    // stops within that timeout only because it returns by itself.
+    let config = LinkConfig {
+        shutdown_grace: Duration::from_secs(30),
+        ..fast_config()
+    };
+    let link = spawn(&mut app, driver, config);
+    update_until(&mut app, |world| {
+        world.get::<LinkStatus>(link).unwrap().state == LinkState::Connected
+    });
+    app.world_mut().write_message(AppExit::Success);
+    app.update();
+    assert!(said_goodbye.load(Ordering::SeqCst));
     assert!(!app.world().get::<LinkStatus>(link).unwrap().running);
 }
 

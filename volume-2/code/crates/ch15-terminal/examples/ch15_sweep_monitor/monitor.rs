@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use bevy::app::{ScheduleRunnerPlugin, TerminalCtrlCHandlerPlugin};
 use bevy::prelude::*;
 use bevy_ratatui::event::KeyMessage;
-use bevy_ratatui::{RatatuiContext, RatatuiPlugins};
+use bevy_ratatui::{RatatuiContext, TerminalKeysPlugin, TerminalPlugins};
 use ch15_terminal::buffer_to_text;
 use ch15_terminal::epidemic::{Mobility, SimParams, Summary};
 use crossbeam_channel::Receiver;
@@ -29,7 +29,7 @@ const SPARK_WIDTH: usize = 24;
 
 // ANCHOR: sweep_state
 /// Where one run stands, as far as the monitor knows.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Status {
     Queued,
     Running { worker: usize, day: u32 },
@@ -141,7 +141,7 @@ pub fn run_in_terminal(monitor: MonitorPlugin) -> AppExit {
                 Duration::from_secs_f64(1.0 / 30.0),
             )),
             TerminalCtrlCHandlerPlugin,
-            RatatuiPlugins::default(),
+            TerminalPlugins.build().disable::<TerminalKeysPlugin>(),
             monitor,
         ))
         .add_systems(Update, handle_keys)
@@ -170,7 +170,7 @@ fn handle_keys(
 }
 // ANCHOR_END: keys
 
-fn draw(mut context: ResMut<RatatuiContext>, sweep: Res<Sweep>) -> Result {
+fn draw(mut context: RatatuiContext, sweep: Res<Sweep>) -> Result {
     context.draw(|frame| render(frame, &sweep))?;
     Ok(())
 }
@@ -353,7 +353,7 @@ pub fn print_frames(
     at: Vec<usize>,
     (cols, rows): (u16, u16),
 ) -> AppExit {
-    let terminal = Terminal::new(TestBackend::new(cols, rows)).expect("in memory");
+    let Ok(terminal) = Terminal::new(TestBackend::new(cols, rows));
     App::new()
         .add_plugins((
             MinimalPlugins
@@ -378,7 +378,8 @@ fn print_frame(
         exit.write(AppExit::Success);
         return;
     };
-    if finished >= next {
+    // A count beyond the number of runs stands for the end of the sweep.
+    if finished >= next.min(sweep.runs.len()) {
         frames.finished.pop_front();
         let Ok(frame) = frames.terminal.draw(|frame| render(frame, &sweep));
         println!("After {finished} finished runs:");
@@ -430,9 +431,9 @@ mod tests {
         }
         app.update();
         let sweep = app.world().resource::<Sweep>();
-        assert!(sweep.runs[0].status == Status::Running { worker: 3, day: 2 });
+        assert_eq!(sweep.runs[0].status, Status::Running { worker: 3, day: 2 });
         assert_eq!(sweep.runs[0].infected, [25, 30]);
-        assert!(sweep.runs[1].status == Status::Queued);
+        assert_eq!(sweep.runs[1].status, Status::Queued);
         assert_eq!((sweep.finished(), sweep.took), (0, None));
 
         for message in [

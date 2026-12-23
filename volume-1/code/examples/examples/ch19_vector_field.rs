@@ -401,7 +401,7 @@ fn toggle_layers(
     }
     if keys.just_pressed(KeyCode::KeyP) {
         let (config, _) = config_store.config_mut::<ProbeGizmos>();
-        config.enabled = !config.enabled;
+        config.enabled.toggle();
     }
 }
 // ANCHOR_END: toggle

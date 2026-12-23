@@ -113,11 +113,10 @@ pub fn make_ready_for_rays(mesh: &mut Mesh) -> Vec<&'static str> {
         }
         changed.push("tangents");
     }
-    for extra in [Mesh::ATTRIBUTE_UV_1, Mesh::ATTRIBUTE_COLOR] {
-        if mesh.contains_attribute(extra) {
-            mesh.remove_attribute(extra);
-            changed.push("extra attributes");
-        }
+    let removed = [Mesh::ATTRIBUTE_UV_1, Mesh::ATTRIBUTE_COLOR]
+        .map(|extra| mesh.remove_attribute(extra).is_some());
+    if removed.contains(&true) {
+        changed.push("extra attributes");
     }
     if let Some(Indices::U16(short)) = mesh.indices() {
         let long = short.iter().map(|&i| u32::from(i)).collect();

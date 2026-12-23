@@ -111,7 +111,7 @@ fn keys(
     readings: Query<&Reading>,
 ) {
     if input.just_pressed(KeyCode::Space) {
-        the_robot.publishing = !the_robot.publishing;
+        the_robot.publishing.toggle();
         the_robot.robot.set_publishing(the_robot.publishing);
     }
     if input.just_pressed(KeyCode::KeyS)

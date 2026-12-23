@@ -754,21 +754,21 @@ every Rust file of the crate, its tests included, counted the way Volume 1's 2,6
 | Crate | Contents | Chapters | Lines |
 |---|---|---|---|
 | `twin2-core` | the model, the tick, the transport and the line's exit, the plant's signals, the discrete cell and vehicles | 1–4, 6, 8, 9, 11, 12, 19, 20 | 5,558 |
-| `twin2-scenarios` | the plant's files, the loading state, scenarios and their migrations | 1, 3, 11 | 2,732 |
-| `twin2-control` | built-in rules, the scripting host, routing to external controllers | 4, 6 | 1,497 |
-| `twin2-signals` | sensors, actuators, quality, the tag map, sources, faults on purpose | 6, 19 | 3,382 |
-| `twin2-io` | the tokio runtime, drivers and their supervisor, link state | 5 | 1,129 |
-| `twin2-protocols` | OPC UA, Modbus, MQTT, the node drivers, a controller in the loop | 13, 14, 16, 19 | 6,231 |
-| `twin2-recording` | MCAP recording and replay | 17 | 3,242 |
-| `twin2-physics` | the physics step, belts, the robot cell, the watch, vehicles, the cell as remote I/O | 7–12, 19 | 7,007 |
+| `twin2-scenarios` | the plant's files, the loading state, scenarios and their migrations | 1, 3, 11 | 2,923 |
+| `twin2-control` | built-in rules, the scripting host, routing to external controllers | 4, 6 | 1,496 |
+| `twin2-signals` | sensors, actuators, quality, the tag map, sources, faults on purpose | 6, 19 | 3,685 |
+| `twin2-io` | the tokio runtime, drivers and their supervisor, link state | 5 | 1,285 |
+| `twin2-protocols` | OPC UA, Modbus, MQTT, the node drivers, a controller in the loop | 13, 14, 16, 19 | 6,418 |
+| `twin2-recording` | MCAP recording and replay | 17 | 3,241 |
+| `twin2-physics` | the physics step, belts, the robot cell, the watch, vehicles, the cell as remote I/O | 7–12, 19 | 7,059 |
 | `twin2-messages` | `no_std` messages shared with the firmware | 14 | 691 |
-| `twin2-viz` | Volume 1's view as plugins, the signal panel, the physical view | 1, 3, 6, 8–10, 20 | 2,170 |
-| `twin2-app` | the binaries, the terminal dashboard, the options, `twin2-compare` | 1, 3, 4, 6, 8–17, 19, 20 | 6,201 |
+| `twin2-viz` | Volume 1's view as plugins, the signal panel, the physical view | 1, 3, 6, 8–10, 20 | 2,355 |
+| `twin2-app` | the binaries, the terminal dashboard, the options, `twin2-compare` | 1, 3, 4, 6, 8–17, 19, 20 | 6,258 |
 | `twin2-edge` | the headless binary for a Raspberry Pi | 16 | 207 |
 | `twin2-node`, `-logic` | the station node's firmware (in `code/firmware/`) | 14 | 838 |
 | `twin2-cell`, `-logic` | the robot cell's control firmware (in `code/firmware/`) | 19 | 1,060 |
 
-Together, 41,945 lines and 326 tests, where Volume 1's twin had 2,656 lines. The
+Together, 43,074 lines and 355 tests, where Volume 1's twin had 2,656 lines. The
 growth is the volume's subject, not bloat: every row is a capability with its own
 chapter, and every crate can be used without the ones that depend on it. Three rules
 kept it workable.

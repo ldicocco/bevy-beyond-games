@@ -154,8 +154,10 @@ fn main() {
 fn access(data: &Value, short_name: &str) -> String {
     let components = data["components"].as_array().map_or_default(Vec::as_slice);
     let name_of = |index: &Value| {
-        let full = components[index.as_u64().unwrap_or(0) as usize]["name"]
-            .as_str()
+        let full = index
+            .as_u64()
+            .and_then(|i| components.get(usize::try_from(i).ok()?))
+            .and_then(|component| component["name"].as_str())
             .unwrap_or("?");
         short(full)
     };
@@ -196,14 +198,11 @@ fn access(data: &Value, short_name: &str) -> String {
 /// `avian3d::dynamics::...::LinearVelocity` -> `LinearVelocity`, generics
 /// shortened the same way.
 fn short(full: &str) -> String {
-    let mut out = String::new();
-    for (i, part) in full.split('<').enumerate() {
-        if i > 0 {
-            out.push('<');
-        }
-        out.push_str(part.rsplit("::").next().unwrap_or(part));
-    }
-    out
+    let parts: Vec<&str> = full
+        .split('<')
+        .map(|part| part.rsplit_once("::").map_or(part, |(_, name)| name))
+        .collect();
+    parts.join("<")
 }
 
 // ANCHOR: run

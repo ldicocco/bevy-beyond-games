@@ -1,5 +1,6 @@
 //! The workbench's parts that need no window: layouts per role and across
-//! versions, both languages, and the scenarios' names.
+//! versions, both languages, the scenarios' names, and the run bar's
+//! controls per role, drawn by `egui_kittest`.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -7,7 +8,10 @@ use std::path::Path;
 use bevy::input::ButtonInput;
 use bevy::input::keyboard::KeyCode;
 use egui_dock::DockState;
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 use twin2_commands::prelude::Role;
+use twin2_core::prelude::{LineKpis, RunState};
 use twin2_workbench::actions::WorkbenchAction;
 use twin2_workbench::enhanced::KeyFocus;
 use twin2_workbench::files::scenario_name;
@@ -15,6 +19,7 @@ use twin2_workbench::i18n::Localization;
 use twin2_workbench::layout::{
     add_view, default_layout, default_layout_path, describe, from_ron, save, to_ron,
 };
+use twin2_workbench::menu::{LineSummary, MenuChoice, run_bar};
 use twin2_workbench::shortcuts::{Chord, Context, SHORTCUTS, Shortcuts};
 use twin2_workbench::trend::Trend;
 use twin2_workbench::view::View;
@@ -155,6 +160,12 @@ fn scenarios_are_named_by_their_file_in_the_folder() {
     );
     assert!(scenario_name(Path::new("elsewhere/shift-2.scn.ron"), folder).is_err());
     assert!(scenario_name(Path::new("scenarios/.scn.ron"), folder).is_err());
+    // A plain RON file is a scenario too; a name with a dot is not.
+    assert_eq!(
+        scenario_name(Path::new("scenarios/night.ron"), folder),
+        Ok("night".to_string())
+    );
+    assert!(scenario_name(Path::new("scenarios/a.b.scn.ron"), folder).is_err());
 }
 
 /// In builds with the schematic, it starts in front of the trends, below
@@ -418,4 +429,89 @@ fn a_layout_with_no_known_view_falls_back_to_the_scene() {
     let restored = from_ron(&text).unwrap();
     assert_eq!(restored.dropped.len(), 4);
     assert_eq!(describe(&restored.dock), ["[Scene]"]);
+}
+
+fn summary(run: RunState, holder: Option<&str>) -> LineSummary {
+    LineSummary {
+        run,
+        speed: 60.0,
+        holder: holder.map(str::to_string),
+        now_s: 0.0,
+        kpis: LineKpis::default(),
+        scenario: String::new(),
+    }
+}
+
+/// The run bar for Omar in `role`; its state collects what he chose.
+fn run_bar_for<'a>(
+    l: &'a Localization,
+    role: Role,
+    line: &'a LineSummary,
+) -> Harness<'a, Vec<MenuChoice>> {
+    Harness::new_ui_state(
+        move |ui, choices: &mut Vec<MenuChoice>| {
+            run_bar(ui, l, role, "Omar", line, choices);
+        },
+        Vec::new(),
+    )
+}
+
+#[test]
+fn a_viewer_sees_the_run_but_gets_no_controls() {
+    let l = Localization::new("en");
+    let line = summary(RunState::Running, Some("Vera"));
+    let harness = run_bar_for(&l, Role::Viewer, &line);
+    harness.get_by_label("Running");
+    harness.get_by_label("60.0x");
+    harness.get_by_label("Control: Vera");
+    for button in ["Pause", "-", "+", "Take control"] {
+        assert!(harness.query_by_label(button).is_none(), "{button}");
+    }
+}
+
+#[test]
+fn an_operator_without_control_may_only_take_it_while_it_is_free() {
+    let l = Localization::new("en");
+    let line = summary(RunState::Running, None);
+    let mut harness = run_bar_for(&l, Role::Operator, &line);
+    harness.get_by_label("Nobody has control");
+    for button in ["Pause", "-", "+"] {
+        let node = harness.get_by_label(button);
+        assert!(node.accesskit_node().is_disabled(), "{button}");
+    }
+    harness.get_by_label("Take control").click();
+    harness.run();
+    assert!(matches!(
+        harness.state()[..],
+        [MenuChoice::Action(WorkbenchAction::TakeControl)]
+    ));
+
+    // Held by someone else: nothing to take.
+    let line = summary(RunState::Running, Some("Vera"));
+    let harness = run_bar_for(&l, Role::Operator, &line);
+    assert!(harness.query_by_label("Take control").is_none());
+    assert!(harness.get_by_label("Pause").accesskit_node().is_disabled());
+}
+
+#[test]
+fn the_holder_of_a_paused_line_resumes_it() {
+    let l = Localization::new("en");
+    let line = summary(RunState::Paused, Some("Omar"));
+    let mut harness = run_bar_for(&l, Role::Operator, &line);
+    harness.get_by_label("Paused");
+    assert!(harness.query_by_label("Pause").is_none());
+    assert!(harness.query_by_label("Take control").is_none());
+    let resume = harness.get_by_label("Resume");
+    assert!(!resume.accesskit_node().is_disabled());
+    resume.click();
+    harness.run();
+    harness.get_by_label("+").click();
+    harness.run();
+    assert!(matches!(
+        harness.state()[..],
+        [
+            MenuChoice::Action(WorkbenchAction::TogglePause),
+            MenuChoice::Action(WorkbenchAction::Faster),
+        ]
+    ));
 }

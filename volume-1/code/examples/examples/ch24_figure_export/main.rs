@@ -51,6 +51,7 @@ const HEIGHT: u32 = 800;
 const WARMUP_FRAMES: u32 = 10;
 /// Frames between changing the scene and capturing it.
 const SETTLE_FRAMES: u32 = 2;
+
 fn main() {
     let job = ExportJob::from_args();
     println!(
@@ -341,6 +342,8 @@ fn remove_row_padding(
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::SystemId;
+
     use super::*;
 
     #[test]
@@ -371,8 +374,106 @@ mod tests {
         // The figures are 1200 px wide: 4800 bytes per row, padded to 4864.
         let row_bytes = (WIDTH * 4) as usize;
         let padded = RenderDevice::align_copy_bytes_per_row(row_bytes);
+        assert_eq!(padded, 4864);
         let data = vec![7; padded * HEIGHT as usize];
         let pixels = remove_row_padding(&data, WIDTH, HEIGHT, 4);
         assert_eq!(pixels.len(), row_bytes * HEIGHT as usize);
+    }
+
+    /// A world with everything `drive_export` touches and a job of two figures.
+    fn export_world(out_dir: PathBuf) -> World {
+        let mut world = World::new();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Messages<AppExit>>();
+        let mesh = world.resource_mut::<Assets<Mesh>>().add(membrane_mesh(&[]));
+        world.spawn((MembraneSurface, Mesh3d(mesh)));
+        world.spawn((TitleText, Text::default()));
+        world.spawn((SubtitleText, Text::default()));
+        world.insert_resource(ExportJob {
+            figures: mode_figures().into_iter().take(2).collect(),
+            out_dir,
+            phase: Phase::WarmingUp(WARMUP_FRAMES),
+            target: Handle::default(),
+            frames: 0,
+        });
+        world
+    }
+
+    /// Runs `drive_export` for one frame and returns the phase it left.
+    fn frame(world: &mut World, drive: SystemId) -> Phase {
+        world.run_system(drive).unwrap();
+        world.resource::<ExportJob>().phase
+    }
+
+    #[test]
+    fn the_export_walks_through_its_phases() {
+        let mut world = export_world(PathBuf::new());
+        let drive = world.register_system(drive_export);
+        for frames_left in (0..WARMUP_FRAMES).rev() {
+            assert_eq!(frame(&mut world, drive), Phase::WarmingUp(frames_left));
+        }
+        for figure in 0..2 {
+            // The figure goes on screen, settles, and a copy is requested.
+            for frames_left in (0..=SETTLE_FRAMES).rev() {
+                let settling = Phase::Settling {
+                    figure,
+                    frames_left,
+                };
+                assert_eq!(frame(&mut world, drive), settling);
+            }
+            let mut title = world.query_filtered::<&Text, With<TitleText>>();
+            let title = &title.single(&world).unwrap().0;
+            assert_eq!(*title, mode_figures()[figure].title);
+            let waiting = Phase::WaitingForReadback { figure };
+            assert_eq!(frame(&mut world, drive), waiting);
+            // Nothing happens until the pixels arrive (`save_figure`'s job).
+            assert_eq!(frame(&mut world, drive), waiting);
+            world.resource_mut::<ExportJob>().phase = Phase::Saved { figure };
+        }
+        // After the last figure the app is told to exit.
+        assert_eq!(frame(&mut world, drive), Phase::Saved { figure: 1 });
+        assert_eq!(world.resource::<Messages<AppExit>>().len(), 1);
+        let mut copies = world.query_filtered::<(), With<ReadbackOnce>>();
+        assert_eq!(copies.iter(&world).count(), 2);
+        // Per figure: three frames settling, one requesting, one waiting.
+        assert_eq!(
+            world.resource::<ExportJob>().frames,
+            WARMUP_FRAMES + 2 * 5 + 1
+        );
+    }
+
+    #[test]
+    fn a_readback_is_saved_as_a_png_of_the_figure_size() {
+        let out_dir =
+            std::env::temp_dir().join(format!("ch24-test-{}", std::process::id()));
+        std::fs::create_dir_all(&out_dir).unwrap();
+        let mut world = export_world(out_dir.clone());
+        let copy = world.spawn_empty().observe(save_figure).id();
+        let padded = RenderDevice::align_copy_bytes_per_row((WIDTH * 4) as usize);
+        let data = vec![200; padded * HEIGHT as usize];
+
+        // A copy that arrives while no figure waits for one is ignored.
+        world.trigger(ReadbackComplete {
+            entity: copy,
+            data: data.clone(),
+        });
+        assert_eq!(
+            world.resource::<ExportJob>().phase,
+            Phase::WarmingUp(WARMUP_FRAMES)
+        );
+
+        world.resource_mut::<ExportJob>().phase =
+            Phase::WaitingForReadback { figure: 1 };
+        world.trigger(ReadbackComplete { entity: copy, data });
+        assert_eq!(
+            world.resource::<ExportJob>().phase,
+            Phase::Saved { figure: 1 }
+        );
+        let png = std::fs::read(out_dir.join("figure_01.png")).unwrap();
+        std::fs::remove_dir_all(&out_dir).unwrap();
+        // The PNG signature, then the IHDR chunk with width and height.
+        assert_eq!(png[..8], *b"\x89PNG\r\n\x1a\n");
+        assert_eq!(png[16..20], WIDTH.to_be_bytes());
+        assert_eq!(png[20..24], HEIGHT.to_be_bytes());
     }
 }

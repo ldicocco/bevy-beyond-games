@@ -95,46 +95,52 @@ this book's listings does not, which is why the dashboards here use quadrants.
 ## bevy_ratatui
 
 The crate's own minimal example is three lines of setup and one system:
-`MinimalPlugins` with a schedule runner, `RatatuiPlugins::default()`, and a draw
-system in `Update` that takes `ResMut<RatatuiContext>`. This chapter's first program
-has the same shape. Its draw system is the whole contract between the ECS and the
-terminal:
+`MinimalPlugins` with a schedule runner, `TerminalPlugins`, and a draw system in
+`Update` that takes a `RatatuiContext`. This chapter's first program has the same
+shape. Its draw system is the whole contract between the ECS and the terminal:
 
 ```rust
 {{#include ../../code/crates/ch15-terminal/examples/ch15_epidemic_dashboard/ui.rs:draw}}
 ```
 
-`RatatuiContext` is a resource that wraps a Ratatui `Terminal` writing to standard
-output, so `context.draw` is `Terminal::draw` from the previous section. It returns an
-`io::Result` (writing to a terminal can fail), and the system hands that error to
-Bevy with `?` (Volume 1, Chapter 14). `DashboardView` is this program's own
-`SystemParam`, the resources it shows; the section on the epidemic dashboard comes back
-to it.
+`RatatuiContext` is not a resource but a system parameter. It borrows the context that
+the app's backend installed, here `CrosstermContext`: a resource that holds the
+terminal session and a Ratatui `Terminal` writing to standard output. So
+`context.draw` is `Terminal::draw` from the previous section, with one addition: while
+the session is suspended, it returns at once, without calling the closure. Writing to
+a terminal can fail, and so does `draw` in an app without a context; the system hands
+the error to Bevy with `?` (Volume 1, Chapter 14). `DashboardView` is this program's
+own `SystemParam`, the resources it shows; the section on the epidemic dashboard comes
+back to it.
 
 ### What the plugins do
 
-`RatatuiPlugins` is a plugin group. With the default `crossterm` feature it adds seven
-plugins, two of them disabled unless you ask for them. Here is what each one does,
-read from the 0.13.0 source:
+`TerminalPlugins` is the plugin group of the terminal backend, the one the default
+`crossterm` feature compiles. It adds three plugins. Here is what each one does, read
+from the 0.14.0 source:
 
 | Plugin | Schedule | What it does |
 |---|---|---|
-| `ContextPlugin` | `Startup` | enters the alternate screen and raw mode, inserts `RatatuiContext` |
-| `ErrorPlugin` | `Startup` | installs a panic hook that restores the terminal first |
-| `KittyPlugin` | `Startup` | turns on the kitty keyboard protocol, if the terminal has it |
-| `EventPlugin` | `PreUpdate` | turns pending terminal input into messages; Ctrl+C writes `AppExit` |
-| `CleanupPlugin` | `Last` | on `AppExit`, removes the context, whose `Drop` restores the terminal |
-| `MousePlugin` | `Startup` | mouse capture; only with `enable_mouse_capture: true` |
-| `TranslationPlugin` | `PreUpdate` | keys as Bevy input; only with `enable_input_forwarding: true` |
+| `TerminalContextPlugin` | `PreStartup` | refuses if standard output is not a terminal; installs a panic hook that restores the terminal; enters raw mode and the alternate screen; inserts `CrosstermContext` |
+| | `PreUpdate` | in a session's first update, turns on bracketed paste and, if the terminal has it, the kitty keyboard protocol |
+| | `Last` | on `AppExit`, ends the session, which restores the terminal; the context stays, suspended |
+| `EventPlugin` | `PreUpdate` | while a session is active, turns pending terminal input into messages; Ctrl+C writes `AppExit` |
+| `TerminalKeysPlugin` | `PreUpdate` | forwards keys to Bevy's input types; turns on focus reporting |
 
-Three details matter later. The terminal is taken in a `Startup` system, so adding the
-plugins changes nothing until the first `app.update()`. Input is read in `PreUpdate`
-with crossterm's `poll` and a timeout of zero, so it never blocks a frame, and your
-systems in `Update` see this frame's keys. And giving the terminal back is tied to
-dropping the `RatatuiContext` resource: its `Drop` leaves the alternate screen, shows
-the cursor and leaves raw mode.
+Mouse capture is a fourth plugin, `TerminalMousePlugin`, which you add yourself if you
+want it.
 
-![The systems of bevy_ratatui in one app: the terminal is taken in Startup, input becomes messages in PreUpdate, your systems react and draw, and an AppExit makes Last give the terminal back.](../images/ch15-bevy-ratatui.svg)
+Three details matter later. The terminal is taken in `PreStartup`, so adding the
+plugins changes nothing until the first `app.update()`, and `Startup` systems already
+find the context. Input is read in `PreUpdate` with crossterm's `poll` and a timeout of
+zero, so it never blocks a frame, and your systems in `Update` see this frame's keys.
+And the context stays installed for the rest of the app's life; what takes the
+terminal and gives it back is the *session* inside it. Ending the session, on
+`AppExit` or with `CrosstermContext::suspend`, turns the modes off, leaves the
+alternate screen, shows the cursor and leaves raw mode, in that order. `resume` starts
+a new session, which is how a program lends the terminal to an editor for a moment.
+
+![The systems of bevy_ratatui in one app: the terminal is taken in PreStartup, input becomes messages in PreUpdate, your systems react and draw, and an AppExit makes Last end the session, which gives the terminal back.](../images/ch15-bevy-ratatui.svg)
 
 ### Keys
 
@@ -146,24 +152,32 @@ the cursor and leaves raw mode.
 {{#include ../../code/crates/ch15-terminal/examples/ch15_epidemic_dashboard/pace.rs:handle_keys}}
 ```
 
-The check on `kind` is not decoration. By default `KittyPlugin` asks the terminal for
-the kitty keyboard protocol, an extension that kitty, WezTerm, foot, Ghostty and a
-growing number of terminals implement. Where it is active, the terminal reports
-releases and repeats as separate events, and a handler that ignores `kind` toggles the
-pause twice for every press of the space bar. Where it is not, only presses arrive, so
-the bug hides on the machine where you wrote the code.
+The check on `kind` is not decoration. By default `TerminalContextPlugin` asks the
+terminal for the kitty keyboard protocol, an extension that kitty, WezTerm, foot,
+Ghostty and a growing number of terminals implement. Where it is active, the terminal
+reports releases and repeats as separate events, and a handler that ignores `kind`
+toggles the pause twice for every press of the space bar. Where it is not, only
+presses arrive, so the bug hides on the machine where you wrote the code.
 
 Ctrl+C deserves a word. In raw mode it does not raise SIGINT; it arrives as a key, and
 `EventPlugin` turns it into `AppExit::Success`, so the usual way to stop a terminal
-program keeps working (`EventPlugin { control_c_interrupt: false }` turns that off).
+program keeps working (`EventPlugin { control_c_interrupt: false }`, set in the group
+with `TerminalPlugins.set(...)`, turns that off).
 
-If you would rather use Bevy's own input types, set `enable_input_forwarding: true`.
-`TranslationPlugin` then turns keys into Bevy's `KeyboardInput` messages, so
-`Res<ButtonInput<KeyCode>>` works as in a window. Terminals without the kitty protocol
-never report releases, so the plugin invents them: a key counts as released when the
-next key is pressed or one second after its press, which is what a test in a
-pseudo-terminal showed. `just_pressed` behaves as you expect; `pressed`, which asks
-whether a key is held, does not, so act on presses.
+`TerminalPlugins` also forwards every key to Bevy's own input types. Its
+`TerminalKeysPlugin` turns keys into Bevy's `KeyboardInput` messages in the same
+update, so `Res<ButtonInput<KeyCode>>` works as in a window, and it adds Bevy's
+`InputPlugin` when the app is finished, since `MinimalPlugins` has none. Terminals
+without the kitty protocol never report releases, so the plugin releases a key itself,
+by default in the next update (`ReleaseKey::Immediate`). `just_pressed` behaves as you
+expect; `pressed`, which asks whether a key is held, turns off and on between the
+terminal's repeats of a held key, so act on presses. And a `KeyCode` names a physical
+key, which the plugin can only infer, from a US layout: `+` arrives as
+`KeyCode::Equal`, the key that carries it on a US keyboard, whatever the keyboard in
+front of the terminal. This chapter's programs react to characters, which is what a
+terminal reports, so they read `KeyMessage`s and switch the forwarding off with
+`TerminalPlugins.build().disable::<TerminalKeysPlugin>()`, as the crate's own `kitty`
+example does.
 
 ### Leaving the terminal as you found it
 
@@ -171,14 +185,15 @@ All of the following was checked in a pseudo-terminal, with this chapter's progr
 and a few small test programs, by inspecting the bytes written and the terminal
 driver's mode afterwards:
 
-- **A normal exit.** Q writes `AppExit`, `CleanupPlugin` removes the context in `Last`
-  of the same update, and its `Drop` restores the terminal; later output appears on the
-  normal screen.
-- **A panic.** `ErrorPlugin`'s hook restores the terminal before the message is
-  printed, so you can read it; the exit code is 101.
-- **No terminal at all.** In a CI job, `context_setup` fails ("Device not configured",
-  os error 6, on macOS) and Bevy's default error handler panics, after escape sequences
-  have gone into the pipe.
+- **A normal exit.** Q writes `AppExit`, and `TerminalContextPlugin` ends the session
+  in `Last` of the same update, which restores the terminal; later output appears on
+  the normal screen.
+- **A panic.** The panic hook that the session installed restores the terminal before
+  the message is printed, so you can read it; the exit code is 101.
+- **No terminal at all.** In a CI job, with standard output in a pipe, the setup refuses
+  before it touches anything ("stdout is not a terminal: run the app without
+  redirecting stdout"), and Bevy's default error handler panics: exit code 101, and not
+  a byte in the pipe.
 - **Signals.** SIGTERM (`kill`, `systemctl stop`) and SIGHUP (a closed SSH connection)
   end the process without running any `Drop` or hook, and leave the terminal in raw
   mode on the alternate screen.
@@ -200,9 +215,12 @@ be caught by anyone; after `kill -9`, type `reset`.
 
 > [!NOTE]
 > `bevy_ratatui` also has a `windowed` feature, which draws the same interface into a
-> Bevy window through the `soft_ratatui` crate, for machines that have a display. It
-> is a compile-time switch: with the feature, the context type behind `RatatuiContext`
-> is the window, for every program in that build.
+> Bevy window, on the GPU through the `bevy_terminal_ratatui` crate, for machines that
+> have a display. Features only decide what is compiled. An app chooses its backend by
+> the plugin group it adds, `WindowedPlugins` with `DefaultPlugins` instead of
+> `TerminalPlugins` with `MinimalPlugins`, and `RatatuiContext` draws through whichever
+> context it finds, so one draw system serves both, and a binary built with both
+> features can choose at run time.
 
 ## Two paces
 
@@ -289,18 +307,18 @@ This is the loop of Volume 1's parameter sweep, with a sleep added so that each 
 lasts at least one frame. The reason is the one Volume 1, Chapter 11 gave: `run()`
 consumes the app, and this program wants to print its report from the World after the
 loop. `bevy_ratatui` works in such a loop without changes, and the order of events is
-worth knowing. The terminal is taken in the first `update()`, when `Startup` runs.
+worth knowing. The terminal is taken in the first `update()`, when `PreStartup` runs.
 Input is read in every update. When a key or a signal writes `AppExit`, the same
-update's `Last` schedule removes the context, so by the time `should_exit()` reports
-the exit, the terminal is already back to normal and the report lands on the shell's
+update's `Last` schedule ends the session, so by the time `should_exit()` reports the
+exit, the terminal is already back to normal and the report lands on the shell's
 screen.
 
 Two things are now your responsibility. The loop must check `should_exit()`, or Q and
 Ctrl+C write their `AppExit` into the void and nothing stops the program. And a loop
 that ends for its own reasons (a batch runner that reaches its simulated hour, for
-example) never writes `AppExit`, so `CleanupPlugin` never runs: remove the context
-yourself with `app.world_mut().remove_resource::<RatatuiContext>()` before you print.
-Both were checked: with the removal, the report appears on the shell's screen; without
+example) never writes `AppExit`, so the session never ends: end it yourself with
+`app.world_mut().resource_mut::<CrosstermContext>().suspend()` before you print. Both
+were checked: with the suspension, the report appears on the shell's screen; without
 it, the report is written to the alternate screen, in raw mode, and vanishes when the
 context is finally dropped.
 
@@ -477,12 +495,14 @@ dashboard asks it about standard output:
 {{#include ../../code/crates/ch15-terminal/examples/ch15_epidemic_dashboard.rs:mode}}
 ```
 
-Standard output, specifically. Crossterm takes raw mode through standard input, or
-`/dev/tty` if that is not a terminal, while the frames go to standard output. A program
-that checks nothing, run with `> run.log` from a shell, puts your keyboard into raw
-mode and writes escape sequences into the file; a test with a pseudo-terminal on
-standard input and a file on standard output did exactly that. Checking standard output
-gives a pipe, a file, a CI job and a service the report, and a terminal the dashboard.
+Standard output, specifically: the frames go there, while crossterm takes raw mode
+through standard input, or `/dev/tty` if that is not a terminal. `bevy_ratatui` asks
+the same question before it starts a session and refuses when the answer is no, as the
+section on leaving the terminal showed. The refusal keeps escape sequences out of the
+file and the keyboard out of raw mode, but it ends the program with a panic, not with a
+report: a program that checks nothing, run with `> run.log` from a shell, leaves a
+panic message on the screen and an empty file. Checking standard output first gives a
+pipe, a file, a CI job and a service the report, and a terminal the dashboard.
 `--report` forces the report.
 
 The report mode runs one day per update, as fast as possible, and prints a line every
@@ -769,9 +789,10 @@ directly, as in `ssh pi ./twin`, gets no pseudo-terminal and prints its report;
   patterns, one more reason for quadrants. Ratatui's named colors are the sixteen basic
   ANSI colors, which every terminal has.
 - **Keys make a round trip:** latency is the connection's round-trip time plus up to
-  one redraw interval. At startup, crossterm asks the terminal about the kitty protocol
-  and waits up to two seconds for an answer; if startup hangs that long, set
-  `enable_kitty_protocol: false`.
+  one redraw interval. In the first update, crossterm asks the terminal about the kitty
+  protocol and waits up to two seconds for an answer; if the dashboard takes that long
+  to appear, turn the protocol off with
+  `TerminalPlugins.set(TerminalContextPlugin { enable_kitty_protocol: false })`.
 - **Disconnects end the run, unless you detach.** A dropped connection sends SIGHUP,
   which ends the program cleanly with the `termination` feature. For long runs, use
   `tmux` or `screen`: the program keeps its pseudo-terminal when you detach, and the
@@ -888,11 +909,11 @@ the line runs and relaxed while it is paused, when there is nothing to simulate:
 ```
 
 When the run reaches its target, the line pauses and the header says "finished" until
-Q, Ctrl+C or a signal ends the dashboard. The binary then calls `release_terminal`, a
-safety net for an exit that `CleanupPlugin` did not see (one written in `Last` after
-its system ran, as the serve mode's check for the end of the run can be), and prints
-what the report mode prints. Its wall time runs until the target was reached, pauses
-included.
+Q, Ctrl+C or a signal ends the dashboard. The binary then calls `release_terminal`,
+which suspends the session if it is still active: a safety net for an exit that
+`bevy_ratatui` did not see (one written in `Last` after its system ran, as the serve
+mode's check for the end of the run can be). Then it prints what the report mode
+prints. Its wall time runs until the target was reached, pauses included.
 
 ### The dashboard as text
 
@@ -970,22 +991,26 @@ And the crate itself? `bevy_ratatui` is small, and what it does you could do by 
 a Ratatui `Terminal` in a resource, `crossterm::terminal::enable_raw_mode` and the
 alternate screen in a startup system, a system that polls for events, and the
 restoring in a `Drop`. The crate gets the details right (the order of cleanup with the
-kitty protocol and the mouse, the panic hook, Ctrl+C in raw mode, the input
-forwarding), and a hand-built version would grow to the same size. Volume 1's Appendix
-E also asks how a crate followed past Bevy releases. `bevy_ratatui` lives in the
-Ratatui project's organization and has two authors. Its release for Bevy 0.20
-came four days after Bevy's; for 0.18 it took about five weeks, and for 0.19 almost
-three months. Should it lag again, the fallback is the hand-built version just
-described, a few dozen lines, and the rest of this chapter stays as it is.
+kitty protocol, bracketed paste and the mouse, the panic hook, Ctrl+C in raw mode, the
+refusal without a terminal, the input forwarding), and a hand-built version would grow
+to the same size. Volume 1's Appendix E also asks how a crate followed past Bevy
+releases. `bevy_ratatui` lives in the Ratatui project's organization and has two
+authors. Its first release for Bevy 0.20, 0.13.0, came four days after Bevy's; for
+0.18 it took about five weeks, and for 0.19 almost three months. 0.14.0 followed eight
+weeks after 0.13.0, still for Bevy 0.20, and reworked the API this chapter uses, with
+a migration guide whose examples are compiled as tests. Should the crate lag again,
+the fallback is the hand-built version just described, a few dozen lines, and the rest
+of this chapter stays as it is.
 
 ## Common pitfalls
 
 - **Acting on releases.** With the kitty protocol a key arrives twice; check
   `kind == KeyEventKind::Press`.
-- **Starting the dashboard without a terminal.** Check `stdout().is_terminal()` and fall
-  back to a report.
-- **Printing the report too early.** While `RatatuiContext` exists, output goes to the
-  alternate screen; remove it first in a loop that ends on its own.
+- **Starting the dashboard without a terminal.** `bevy_ratatui` refuses, and the
+  program panics; check `stdout().is_terminal()` and fall back to a report.
+- **Printing the report too early.** While the session is active, output goes to the
+  alternate screen; suspend the `CrosstermContext` first in a loop that ends on its
+  own.
 - **A manual loop that ignores `should_exit()`.** Then Q, Ctrl+C and signals cannot
   stop it.
 - **Log lines on the dashboard.** Route `LogPlugin`'s formatter to a file or a pane.
@@ -1001,10 +1026,10 @@ described, a few dozen lines, and the rest of this chapter stays as it is.
   outside the process and must be given back on every path out.
 - Ratatui draws in immediate mode and sends only the cells that changed, which keeps
   redraws cheap, also over SSH.
-- `bevy_ratatui` takes the terminal in `Startup`, turns input into `KeyMessage`s in
-  `PreUpdate` and gives the terminal back in `Last` after an `AppExit`, or from a panic
-  hook. `TerminalCtrlCHandlerPlugin` with `ctrlc`'s `termination` feature does the same
-  for SIGTERM and SIGHUP.
+- `bevy_ratatui` takes the terminal in `PreStartup`, turns input into `KeyMessage`s in
+  `PreUpdate` and ends its session, giving the terminal back, in `Last` after an
+  `AppExit`, or from a panic hook. `TerminalCtrlCHandlerPlugin` with `ctrlc`'s
+  `termination` feature does the same for SIGTERM and SIGHUP.
 - Separate the simulation's pace from the redraw rate: a schedule for one step that the
   program runs as often as it likes, and redraws on wall-clock time.
 - A view that is a function of the World draws into the terminal, into memory for a

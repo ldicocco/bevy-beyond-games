@@ -110,7 +110,7 @@ fn path_stem(path: &Path) -> String {
     let file = path
         .file_name()
         .map_or_else(String::new, |f| f.to_string_lossy().into());
-    file.trim_end_matches(".scn.ron").to_string()
+    file.trim_suffix(".scn.ron").to_string()
 }
 
 #[cfg(test)]
@@ -153,5 +153,29 @@ mod tests {
         );
         assert_eq!(path_stem(Path::new("notes.txt")), "notes.txt");
         assert_eq!(path_stem(Path::new("")), "");
+        // A name that ends like a file keeps that ending: one suffix goes.
+        assert_eq!(path_stem(Path::new("a.scn.ron.scn.ron")), "a.scn.ron");
+    }
+
+    #[test]
+    fn the_newest_scenario_is_the_last_modified_scenario_file() {
+        let folder = std::env::temp_dir()
+            .join(format!("twin2_scenarios_newest_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        assert_eq!(newest_scenario(&folder), None, "no folder");
+        std::fs::create_dir_all(&folder).unwrap();
+        let at = |minutes: u64| {
+            std::time::SystemTime::UNIX_EPOCH
+                + std::time::Duration::from_secs(1_800_000_000 + 60 * minutes)
+        };
+        for (name, minutes) in
+            [("old.scn.ron", 1), ("new.scn.ron", 3), ("notes.txt", 5)]
+        {
+            let file = std::fs::File::create(folder.join(name)).unwrap();
+            file.set_modified(at(minutes)).unwrap();
+        }
+        let newest = newest_scenario(&folder);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(newest, Some(folder.join("new.scn.ron")));
     }
 }

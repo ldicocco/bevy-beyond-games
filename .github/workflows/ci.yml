@@ -1,8 +1,11 @@
 name: CI
 
-# Manual runs only (Actions > CI > Run workflow): runs on push and pull request
-# cost too many billed minutes on this private repository.
+# On every push to master and every pull request, and by hand (Actions > CI >
+# Run workflow).
 on:
+  push:
+    branches: [master]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -20,14 +23,19 @@ jobs:
     name: Find the volumes' Cargo workspaces
     runs-on: ubuntu-latest
     outputs:
-      volumes: ${{ steps.find.outputs.volumes }}
+      workspaces: ${{ steps.find.outputs.workspaces }}
       test-jobs: ${{ steps.split.outputs.test-jobs }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The tag of the twin release that tools/twin_release.py exports.
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - id: find
-        # Every volume-N/code/Cargo.toml, as a JSON list of volume directories.
-        run: echo "volumes=$(ls -d volume-*/code/Cargo.toml | cut -d/ -f1 | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+        # Every volume-N/code/Cargo.toml, and Volume 3's twin pieces
+        # (volume-3/code/twin), as a JSON list of workspace directories. Volume
+        # 3's preview (volume-3/code/preview) needs a Mac: it is left out.
+        run: echo "workspaces=$(ls volume-*/code/Cargo.toml volume-3/code/twin/Cargo.toml | xargs -n1 dirname | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
       - id: split
         # The test jobs, as a matrix: one per volume, or several for a volume with
         # more than 8 packages. Most packages build Bevy with a feature set of
@@ -37,16 +45,19 @@ jobs:
         # dependencies just before it, so neighbours that share a Bevy build stay
         # in the same job. Each job has a cache of its own, keyed on `key`.
         run: |
-          for manifest in volume-*/code/Cargo.toml; do
+          python3 tools/twin_release.py   # the twin pieces' path dependencies
+          for manifest in volume-*/code/Cargo.toml volume-3/code/twin/Cargo.toml; do
+            workspace=$(dirname "$manifest")
+            label=$(echo "${workspace%/code}" | sed 's|/code/|-|')
             cargo metadata --no-deps --format-version 1 --manifest-path "$manifest" |
-              jq -c --arg volume "${manifest%%/*}" --argjson most 8 '
+              jq -c --arg workspace "$workspace" --arg volume "$label" --argjson most 8 '
                 [.packages[].name] as $packages
                 | ($packages | length) as $count
                 | (($count + $most - 1) / $most | floor) as $jobs
                 | (($count + $jobs - 1) / $jobs | floor) as $size
                 | range($jobs) as $i
                 | {
-                    volume: $volume,
+                    workspace: $workspace,
                     name: (if $jobs == 1 then $volume else "\($volume), part \($i + 1) of \($jobs)" end),
                     key: (if $jobs == 1 then $volume else "\($volume)-part-\($i + 1)" end),
                     packages: ($packages[$i * $size:($i + 1) * $size] | join(" "))
@@ -54,20 +65,25 @@ jobs:
           done | jq -rs '"test-jobs=\({include: .})"' >> "$GITHUB_OUTPUT"
 
   fmt:
-    name: Rustfmt (${{ matrix.volume }})
+    name: Rustfmt (${{ matrix.workspace }})
     needs: workspaces
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        volume: ${{ fromJSON(needs.workspaces.outputs.volumes) }}
+        workspace: ${{ fromJSON(needs.workspaces.outputs.workspaces) }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: ${{ endsWith(matrix.workspace, '/twin') && '0' || '1' }}
+      - name: Export the twin release (Volume 3's twin pieces)
+        if: endsWith(matrix.workspace, '/twin')
+        run: python3 tools/twin_release.py
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
       - run: cargo fmt --all --check
-        working-directory: ${{ matrix.volume }}/code
+        working-directory: ${{ matrix.workspace }}
 
   book:
     name: Book sources
@@ -97,6 +113,11 @@ jobs:
       RUSTFLAGS: -D warnings
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: ${{ endsWith(matrix.workspace, '/twin') && '0' || '1' }}
+      - name: Export the twin release (Volume 3's twin pieces)
+        if: endsWith(matrix.workspace, '/twin')
+        run: python3 tools/twin_release.py
       - name: Free disk space
         # Bevy builds are large; the runner image ships SDKs and tools this job
         # does not use.
@@ -116,10 +137,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: ${{ matrix.volume }}/code
+          workspaces: ${{ matrix.workspace }}
           key: ${{ matrix.key }}
       - name: Build and test the packages
-        working-directory: ${{ matrix.volume }}/code
+        working-directory: ${{ matrix.workspace }}
         # One package at a time, as the book recommends: `--workspace` would unify
         # Bevy's features across all members, so crates such as slim-headless and
         # ecs-standalone would no longer be built with their own feature sets.

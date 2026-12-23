@@ -12,8 +12,8 @@ fn main() -> Result<()> {
         "{:<20}{:>10}{:>13}{:>13}{:>10}",
         "method", "delay", "mean error", "95 % below", "frozen"
     );
-    for (index, method) in Method::ALL.into_iter().enumerate() {
-        let f = run(method, 5810 + index as u16, 12.0)?;
+    for (method, port) in Method::ALL.into_iter().zip(5810..) {
+        let f = run(method, port, 12.0)?;
         println!(
             "{:<20}{:>7.0} ms{:>10.1} mm{:>10.1} mm{:>8.0} %",
             method.label(),

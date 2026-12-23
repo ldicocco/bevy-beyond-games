@@ -4,6 +4,8 @@
 //! recover after a while. Plain Rust and one seeded generator, so that a run
 //! is the same every time; the tilemap only shows it.
 
+use std::ops::AddAssign;
+
 use bevy::prelude::Component;
 use chacha20::ChaCha8Rng;
 use rand::{RngExt, SeedableRng};
@@ -71,14 +73,25 @@ impl CellCounts {
 }
 // ANCHOR_END: cell_counts
 
-impl CellCounts {
-    /// Counts one more agent of `health`.
-    fn add(&mut self, health: Health) {
+/// Counts one more agent of the given compartment.
+impl AddAssign<Health> for CellCounts {
+    fn add_assign(&mut self, health: Health) {
         match health {
             Health::Susceptible => self.susceptible += 1,
             Health::Infected => self.infected += 1,
             Health::Recovered => self.recovered += 1,
         }
+    }
+}
+
+/// Counts agents by compartment.
+impl FromIterator<Health> for CellCounts {
+    fn from_iter<I: IntoIterator<Item = Health>>(agents: I) -> Self {
+        let mut counts = Self::default();
+        for health in agents {
+            counts += health;
+        }
+        counts
     }
 }
 
@@ -156,11 +169,7 @@ impl Epidemic {
 
     /// Totals over the whole grid.
     pub fn totals(&self) -> CellCounts {
-        let mut t = CellCounts::default();
-        for agent in &self.agents {
-            t.add(agent.health);
-        }
-        t
+        self.agents.iter().map(|agent| agent.health).collect()
     }
 
     // ANCHOR: step
@@ -203,8 +212,8 @@ impl Epidemic {
     fn count(&mut self) {
         self.counts.fill(CellCounts::default());
         for agent in &self.agents {
-            self.counts[(agent.y * self.params.width + agent.x) as usize]
-                .add(agent.health);
+            self.counts[(agent.y * self.params.width + agent.x) as usize] +=
+                agent.health;
         }
         for (first, c) in self.first_infected.iter_mut().zip(&self.counts) {
             if first.is_none() && c.infected > 0 {

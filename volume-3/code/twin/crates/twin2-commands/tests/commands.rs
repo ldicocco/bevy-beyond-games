@@ -175,6 +175,26 @@ fn alarms_stay_until_repaired_and_acknowledged() {
 }
 
 #[test]
+fn a_repaired_station_keeps_its_alarm_until_someone_acknowledges_it() {
+    let mut app = app_as("Omar", Role::Operator);
+    let saw = station(&mut app, "Saw");
+    app.world_mut().trigger(StationFailed {
+        entity: saw,
+        repair_s: 300.0,
+    });
+    app.update();
+    app.world_mut().trigger(StationRepaired { entity: saw });
+    app.update();
+    let alarm = app.world().get::<StationAlarm>(saw).unwrap();
+    assert!(alarm.cleared && !alarm.is_acknowledged());
+
+    // Acknowledged after the repair: gone at once.
+    let state = issue(&mut app, TwinCommand::Acknowledge { station: saw });
+    assert!(matches!(state, DeskState::Applied { .. }));
+    assert!(app.world().get::<StationAlarm>(saw).is_none());
+}
+
+#[test]
 fn speeds_step_up_and_down() {
     assert_eq!(faster(10.0), 20.0);
     assert_eq!(faster(15.0), 20.0);
@@ -279,6 +299,13 @@ fn values_are_checked_against_their_ranges() {
     for speed in [0.1, 1200.0] {
         assert_eq!(check(TwinCommand::SetSpeed(speed)), Ok(()));
     }
+    // A value that is no number is outside every range.
+    for speed in [0.05, 1201.0, f64::NAN, f64::INFINITY] {
+        assert_eq!(
+            check(TwinCommand::SetSpeed(speed)),
+            Err(format!("speed {speed} is outside 0.1 to 1200"))
+        );
+    }
     let station = Entity::PLACEHOLDER;
     let cycle = |seconds| TwinCommand::SetCycleTime { station, seconds };
     assert_eq!(check(cycle(1.0)), Ok(()));
@@ -287,6 +314,7 @@ fn values_are_checked_against_their_ranges() {
         check(cycle(0.5)),
         Err("cycle time 0.5 s is outside 1 to 3600 s".into())
     );
+    assert!(check(cycle(f32::NAN)).is_err());
     // A scenario is named, never a path; an empty name is the twin's choice.
     for name in ["a/b", "a\\b", "night.ron"] {
         let load = TwinCommand::LoadScenario { name: name.into() };
@@ -302,7 +330,7 @@ fn values_are_checked_against_their_ranges() {
 }
 
 #[test]
-fn verbs_say_what_was_asked() {
+fn commands_say_what_was_asked() {
     let station = Entity::PLACEHOLDER;
     let cases = [
         (TwinCommand::SetSpeed(60.0), "set speed 60x"),
@@ -338,8 +366,8 @@ fn verbs_say_what_was_asked() {
         ),
         (TwinCommand::Restart { seed: None }, "restart"),
     ];
-    for (command, verb) in cases {
-        assert_eq!(command.verb(), verb);
+    for (command, text) in cases {
+        assert_eq!(command.to_string(), text);
     }
 }
 

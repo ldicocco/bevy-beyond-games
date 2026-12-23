@@ -233,7 +233,10 @@ mod pi {
                         EdgeKind::Rising => {
                             parts += 1;
                             covered_since = Some(edge_s);
-                            println!("{t:7.3}  part {parts}: beam broken (read {read_ms:.1} ms later)");
+                            println!(
+                                "{t:7.3}  part {parts}: beam broken \
+                                 (read {read_ms:.1} ms later)"
+                            );
                             starved.as_mut().reset(Instant::now() + STARVED_AFTER);
                             if !lamp_on {
                                 if let Err(error) = show(&mut lamp, true) {
@@ -244,8 +247,12 @@ mod pi {
                             }
                         }
                         EdgeKind::Falling => {
-                            let covered = covered_since.take().map_or(0.0, |s| edge_s - s);
-                            println!("{t:7.3}  part {parts}: beam clear after {covered:.3} s");
+                            let covered =
+                                covered_since.take().map_or(0.0, |s| edge_s - s);
+                            println!(
+                                "{t:7.3}  part {parts}: beam clear \
+                                 after {covered:.3} s"
+                            );
                         }
                     }
                 }
@@ -255,7 +262,8 @@ mod pi {
                     }
                     lamp_on = false;
                     let t = unix_s(SystemTime::now()) - started;
-                    println!("{t:7.3}  lamp off: no part for {} s", STARVED_AFTER.as_secs());
+                    let quiet_s = STARVED_AFTER.as_secs();
+                    println!("{t:7.3}  lamp off: no part for {quiet_s} s");
                 }
                 _ = interrupt.recv() => break Ok(()),
                 _ = terminate.recv() => break Ok(()),

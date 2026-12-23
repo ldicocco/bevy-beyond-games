@@ -387,32 +387,31 @@ fn plot_history(
 ) {
     let points: Vec<&HistoryPoint> = history.points.iter().collect();
     let steps = signal.value == ValueKind::Bool;
-    let mut start = 0;
-    while start < points.len() {
-        let level = points[start].quality.level();
-        let mut end = start;
-        while end + 1 < points.len() && points[end + 1].quality.level() == level {
-            end += 1;
-        }
-        let until = points.get(end + 1).map_or(now, |p| p.at_s - offset);
-        if points[start].quality.is_bad() {
-            let range = points[start].at_s - offset..=until;
+    // Runs of points of the same quality level, as in Chapter 6.
+    let mut runs = points
+        .chunk_by(|a, b| a.quality.level() == b.quality.level())
+        .peekable();
+    while let Some(run) = runs.next() {
+        let (first, last) = (run[0], run[run.len() - 1]);
+        // A run lasts until the next point, or until now if it is the last.
+        let until = runs.peek().map_or(now, |next| next[0].at_s - offset);
+        if first.quality.is_bad() {
+            let range = first.at_s - offset..=until;
             plot.span(Span::new("bad", range).fill(BAD.gamma_multiply(0.25)));
         } else {
             let mut xy: Vec<[f64; 2]> = Vec::new();
-            for point in &points[start..=end] {
+            for point in run {
                 if steps && let Some(&[_, y]) = xy.last() {
                     xy.push([point.at_s - offset, y]);
                 }
                 xy.push([point.at_s - offset, point.value]);
             }
-            xy.push([until, points[end].value]);
+            xy.push([until, last.value]);
             let line = Line::new(signal.tag.as_str(), PlotPoints::from(xy));
-            plot.line(match points[start].quality {
+            plot.line(match first.quality {
                 Quality::Good => line.color(GOOD),
                 _ => line.color(UNCERTAIN).style(LineStyle::dashed_loose()),
             });
         }
-        start = end + 1;
     }
 }

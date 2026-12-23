@@ -22,16 +22,17 @@ const MAJOR_OUTBREAK: f64 = 0.1;
 /// Volume 1's forty experiments. `scale` multiplies both sides of the grid
 /// by `scale`, and the population by `scale²`: the density stays the same,
 /// and every simulated day costs about `scale²` times as much.
-pub fn jobs(scale: i32) -> Vec<SimParams> {
+pub fn jobs(scale: u16) -> Vec<SimParams> {
+    let (side, area) = (i32::from(scale), u32::from(scale).pow(2));
     let mut jobs = Vec::new();
     for mobility in [Mobility::RandomWalk, Mobility::WellMixed] {
         for p in INFECTION_PROBABILITIES {
             for seed in SEEDS {
                 let mut params = volume_1_params(mobility, p, seed);
-                params.grid_width *= scale;
-                params.grid_height *= scale;
-                params.population *= (scale * scale) as u32;
-                params.initial_infected *= (scale * scale) as u32;
+                params.grid_width *= side;
+                params.grid_height *= side;
+                params.population *= area;
+                params.initial_infected *= area;
                 jobs.push(params);
             }
         }
@@ -334,5 +335,37 @@ mod tests {
         let epidemic = ode(0.25);
         assert_eq!((epidemic.peak_infected, epidemic.peak_day), (1544, 48));
         assert_eq!(format!("{:.1}", 100.0 * epidemic.attack_rate), "79.7");
+    }
+
+    /// The tables fit the dashboard's 80 columns, and a combination whose
+    /// runs all died out shows dashes where the means of the outbreaks go.
+    #[test]
+    fn the_summary_fits_80_columns_and_skips_runs_that_died_out() {
+        let jobs = jobs(1);
+        // At p = 0.10 every run dies out; at the others, half the agents
+        // get infected.
+        let attack_rate = |p: f64| if p < 0.15 { 0.01 } else { 0.5 };
+        let results: Vec<Summary> = (jobs.iter())
+            .map(|job| Summary {
+                days: 120,
+                peak_infected: 300,
+                peak_day: 40,
+                attack_rate: attack_rate(job.infection_probability),
+            })
+            .collect();
+        let text = summary_text(&jobs, &results);
+        assert_eq!(text.lines().count(), 16);
+        let fits = text.lines().all(|line| line.chars().count() <= 80);
+        assert!(fits, "{text}");
+        // The equations' columns still have their numbers.
+        let row = |p: &str| text.lines().find(|line| line.starts_with(p)).unwrap();
+        assert_eq!(
+            row("  0.10  0.8"),
+            "  0.10  0.8      0 of 4        -       20        -     0        -    1.0 %"
+        );
+        assert_eq!(
+            row("  0.25  2.0"),
+            "  0.25  2.0      4 of 4      300     1544       40    48   50.0 %   79.7 %"
+        );
     }
 }

@@ -160,6 +160,23 @@ mod tests {
         assert_eq!(topics.value("cell.oven_temp"), "plant/cell/oven_temp");
         assert_eq!(topics.command("cell.heater"), "plant/cell/heater/set");
         assert_eq!(topics.status("twin"), "plant/status/twin");
+        assert_eq!(Topics::new("lab").heartbeat("panel"), "lab/heartbeat/panel");
+    }
+
+    #[test]
+    fn scaling_goes_both_ways_and_leaves_bits_alone() {
+        let point = Point {
+            tag: "cell.speed".into(),
+            address: "cell/speed".into(),
+            scale: 0.001,
+            offset: 0.0,
+        };
+        assert_eq!(point.raw(Value::Number(0.5)), Value::Number(500.0));
+        assert_eq!(point.engineering(Value::Number(500.0)), Value::Number(0.5));
+        assert_eq!(point.raw(Value::Bool(true)), Value::Bool(true));
+        // A whole number in JSON is a number, not a bit.
+        let command: CommandMessage = serde_json::from_str(r#"{"value":1}"#).unwrap();
+        assert_eq!(command.value, Json::Number(1.0));
     }
 
     #[test]

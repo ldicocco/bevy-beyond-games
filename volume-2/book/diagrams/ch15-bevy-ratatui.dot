@@ -5,18 +5,18 @@ digraph G {
   edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
 
   subgraph cluster_startup {
-    label="Startup, in the first update"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
-    setup [label="context_setup\nalternate screen, raw mode,\ninserts RatatuiContext"];
-    kitty [label="kitty_setup\nkeyboard protocol,\nif the terminal has it"];
-    hook  [label="error_setup\na panic hook that\nrestores the terminal"];
-    { rank=same; setup; kitty; hook; }
+    label="PreStartup, in the first update"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    setup [label="context setup\nstdout must be a terminal;\npanic hook, raw mode,\nalternate screen"];
+    ctx   [label="CrosstermContext\nthe session", fillcolor="#f3e8ff", color="#7e22ce"];
+    { rank=same; setup; ctx; }
   }
   subgraph cluster_pre {
     label="PreUpdate, every update"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
+    modes  [label="apply_modes\npaste, kitty protocol,\nin a session's first update"];
     events [label="crossterm_event_system\nreads pending input,\nnever waits"];
     msg  [label="KeyMessage, MouseMessage,\nResizeMessage, ...", fillcolor="#fee2e2", color="#b91c1c"];
     ctrlc  [label="control_c_interrupt\n(Ctrl+C key)"];
-    { rank=same; events; msg; ctrlc; }
+    { rank=same; modes; events; msg; ctrlc; }
   }
   subgraph cluster_update {
     label="Update, PostUpdate: your systems"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
@@ -27,11 +27,12 @@ digraph G {
   }
   subgraph cluster_last {
     label="Last"; fontname="Helvetica"; fontsize=11; style="rounded,dashed"; color="#94a3b8";
-    cleanup [label="cleanup: removes RatatuiContext,\nwhose Drop restores the terminal"];
+    cleanup [label="ends the session: modes off,\nalternate screen left, cursor shown,\nraw mode off; the context stays"];
   }
 
-  setup -> kitty;
-  setup -> events [style=invis];
+  setup -> ctx [label="inserts"];
+  setup -> modes [style=invis];
+  modes -> events;
   events -> msg;
   msg -> ctrlc;
   msg -> keys;

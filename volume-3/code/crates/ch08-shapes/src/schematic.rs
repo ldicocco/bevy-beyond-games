@@ -170,7 +170,7 @@ fn draw_stations(
 
 // ANCHOR: draw_conveyors
 /// A conveyor becomes a polyline with an arrowhead, a row of slots for its
-/// buffer above its first segment, and a wide, invisible hit area.
+/// buffer above its longest segment, and a wide, invisible hit area.
 fn draw_conveyors(
     conveyors: Query<(Entity, &Conveyor, &Route, &Queue), Added<Conveyor>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
@@ -178,7 +178,10 @@ fn draw_conveyors(
 ) {
     for (entity, conveyor, route, queue) in &conveyors {
         let points = &route.0;
-        let (last, before) = (points[points.len() - 1], points[points.len() - 2]);
+        // A route without a segment draws nothing.
+        let &[.., before, last] = points.as_slice() else {
+            continue;
+        };
         let line = shapes::Polygon {
             points: points.clone(),
             closed: false,
@@ -187,11 +190,10 @@ fn draw_conveyors(
         let mut stroke = Stroke::new(Color::WHITE, 3.0);
         stroke.options.line_join = LineJoin::Round;
         // The buffer's slots stand above the route's longest segment.
-        let (a, b) = points
-            .windows(2)
-            .map(|w| (w[0], w[1]))
-            .max_by(|x, y| x.0.distance(x.1).total_cmp(&y.0.distance(y.1)))
-            .unwrap();
+        let &[a, b] = points
+            .array_windows()
+            .max_by(|[a, b], [c, d]| a.distance(*b).total_cmp(&c.distance(*d)))
+            .unwrap_or(&[before, last]);
         let slots = SlotRow {
             origin: Vec2::new(a.x.min(b.x), a.y.max(b.y)) + Vec2::new(14.0, 8.0),
             count: conveyor.capacity,
@@ -283,8 +285,9 @@ fn draw_sensors(
         let Ok(route) = routes.get(sensor.conveyor) else {
             continue;
         };
-        let points = &route.0;
-        let (last, before) = (points[points.len() - 1], points[points.len() - 2]);
+        let &[.., before, last] = route.0.as_slice() else {
+            continue;
+        };
         let at = last - (last - before).normalize_or(Vec2::X) * 30.0;
         commands.entity(entity).insert((
             sensor_shape(sensor),

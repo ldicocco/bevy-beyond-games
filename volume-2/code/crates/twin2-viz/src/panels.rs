@@ -34,9 +34,11 @@ impl Plugin for TwinPanelsPlugin {
                 (inspector::update_inspector, inspector::position_labels),
             );
 
-        // Dashboard: each system runs only when its data changed, and only
-        // while there is a line to show (`SimState` exists only then). The
-        // KPIs and the alarm log are on the line entity (refactoring 10).
+        // Dashboard: the cards, the alarms and the scenario line are written
+        // only when their data changed, the header (with its clock) and the
+        // controls every frame; all only while there is a line to show
+        // (`SimState` exists only then). The KPIs and the alarm log are on
+        // the line entity (refactoring 10).
         app.add_systems(
             Update,
             (

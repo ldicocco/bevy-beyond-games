@@ -180,7 +180,7 @@ fn controls(
     mut meshes: Query<&mut Visibility, (With<Mesh3d>, Without<ScanCloud>)>,
 ) {
     if keys.just_pressed(KeyCode::KeyC) {
-        scan.crop_on = !scan.crop_on;
+        scan.crop_on.toggle();
         let handle = if scan.crop_on {
             &scan.cropped
         } else {

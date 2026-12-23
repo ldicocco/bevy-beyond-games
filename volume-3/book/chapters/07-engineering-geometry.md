@@ -126,7 +126,7 @@ neither depends on Bevy, so neither waits for a Bevy release:
 ```toml
 # The parsers. Neither depends on Bevy, so neither waits for a Bevy release:
 # the loaders around them are this crate's own (`src/stl.rs`, `src/obj.rs`).
-stl_io = "0.11.0"
+stl_io = "0.11.1"
 tobj = "4.0.5"
 thiserror = "2.0"
 ```
@@ -279,27 +279,28 @@ and as meters in another.
 ### Reading STL
 
 `stl_io::read_stl` reads either form into an `IndexedMesh` with merged vertices;
-`create_stl_reader` iterates the triangles as stored. Both decide between binary and
-ASCII by the first line of the file, as text up to the first newline byte: if it is valid
-UTF-8 and starts with `solid `, the file is ASCII. Two kinds of valid file defeat that
-guess:
+`create_stl_reader` iterates the triangles as stored. Both first check whether the length
+is exactly that of a binary file, 84 bytes and 50 for each triangle the header counts, and
+read the file as binary if it is. Otherwise they look at the first line, as text up to the
+first newline byte: if it is valid UTF-8 and starts with `solid `, the file is ASCII. The
+length check is new in 0.11.1, and the tests show what it changed:
 
 ```rust
 #[test]
 fn binary_files_whose_header_starts_with_solid() {
     let corners = triangulate(&samples::bracket());
-    // `stl_io` reads the first line as text, up to the first newline byte;
-    // if that is valid UTF-8 and starts with "solid ", the file is ASCII.
-    // With 20 triangles, a byte of the first float ends the "line" as
-    // invalid UTF-8, and the guess falls back to binary...
-    let twenty = binary_stl("solid bracket", &corners);
-    assert!(stl_io::read_stl(&mut Cursor::new(twenty)).is_ok());
-    // ...with 10, the triangle count's first byte is 0x0A, a newline.
-    let ten = binary_stl("solid bracket", &corners[..10]);
-    assert!(stl_io::read_stl(&mut Cursor::new(ten.clone())).is_err());
-    assert_eq!(sniff(&ten).unwrap(), StlKind::Binary { triangles: 10 });
-    let (triangles, _, _) = parse_stl(ten).unwrap();
-    assert_eq!(triangles.indices.len(), 10);
+    // Since 0.11.1, `stl_io` first checks whether the length is exactly
+    // that of a binary file, so a header that starts with "solid" no longer
+    // passes for ASCII. Before, it read the first line as text: with 10
+    // triangles the count's first byte is 0x0A, a newline, and it failed.
+    for count in [20, 10] {
+        let bytes = binary_stl("solid bracket", &corners[..count]);
+        assert!(stl_io::read_stl(&mut Cursor::new(bytes.clone())).is_ok());
+        let triangles = u32::try_from(count).unwrap();
+        assert_eq!(sniff(&bytes).unwrap(), StlKind::Binary { triangles });
+        let (parsed, _, _) = parse_stl(bytes).unwrap();
+        assert_eq!(parsed.indices.len(), count);
+    }
 }
 
 #[test]
@@ -312,12 +313,12 @@ fn ascii_files_without_a_solid_name() {
 }
 ```
 
-A binary header is free text, and some exporters begin it with `solid`. Usually a byte of
-the first float breaks the UTF-8 before a newline byte comes, and the guess falls back to
-binary by luck; a triangle count of 10, 266 or 522 puts a newline byte right after the
-header. The other kind is an ASCII file with nothing after `solid`, which the format
-allows. The loader decides by the length instead, which a binary file must match exactly,
-and adjusts the bytes before `stl_io` sees them:
+A binary header is free text, and some exporters begin it with `solid`. Before 0.11.1 the
+first line decided alone. Usually a byte of the first float broke the UTF-8 before a
+newline byte came, and the guess fell back to binary by luck; a triangle count of 10, 266
+or 522 put a newline byte right after the header, and the file failed as bad ASCII. The
+other kind still fails: an ASCII file with nothing after `solid`, which the format allows.
+The loader decides by the length too, and adjusts the bytes before `stl_io` sees them:
 
 ```rust
 /// What the first bytes and the length say about an STL file.
@@ -1008,7 +1009,8 @@ fn z_up_millimeters_become_y_up_meters() {
 
 A rotation of -90 degrees about X is proper, so the winding of every triangle, and with
 it which side is the front, survives; a swap of Y and Z would be a mirror, and turn every
-face inside out. A second test checks that the two places give the same positions.
+face inside out. A second test checks that the two places give the same positions and
+normals.
 
 ### A model in the world
 
@@ -1408,7 +1410,8 @@ texture coordinates of zero, and an index buffer that counts from 0 to the numbe
 corners. Its default feature `wireframe` adds a line mesh, `#wireframe`, with every
 shared edge twice. It has no settings, and its one error, `StlError::Io`, displays as
 "Failed to load STL" whatever went wrong. Since it calls `read_stl`, it makes the same
-guesses about binary and ASCII as above.
+guess about binary and ASCII that 0.11.1 corrected: a binary file with 10 triangles and a
+header that starts with `solid` fails to load.
 
 | | `bevy_obj` 0.20.0 | `bevy_stl` 0.18.0 | this chapter's loaders |
 |---|---|---|---|
@@ -1522,8 +1525,8 @@ loaded; `ColliderConstructorHierarchy` does the same for every descendant with a
 with a default constructor and others by `Name`. `ColliderCachePlugin` builds each
 combination of mesh and constructor once; it is part of `PhysicsPlugins`, so it is on
 without being added. The crate wraps the three kinds in a setting of its own, which a
-loader can store, with `build`, which calls the functions, and `constructor`, which
-returns the component:
+loader can store, with `constructor`, which returns the component, and `build`, which
+builds the collider at once by handing that component to `Collider::try_from_constructor`:
 
 ```rust
 /// Which collider to derive from a part's mesh.
@@ -1990,8 +1993,8 @@ not.
   a `.meta` file next to every model, and log each model's size.
 - **Faces inside out after an axis change.** Swapping Y and Z mirrors the model; rotate by
   -90 degrees about X instead.
-- **A binary STL read as ASCII.** `stl_io` guesses from the first line; decide by the
-  file's length, as `sniff` does.
+- **A binary STL read as ASCII.** `stl_io` before 0.11.1, and so `bevy_stl`, guesses from
+  the first line; decide by the file's length, as `sniff` and `stl_io` 0.11.1 do.
 - **Rounded edges on a box.** Smooth normals over merged positions, as `bevy_obj`
   computes them for a file without normals; use a crease angle.
 - **A load that never finishes.** A `.meta` file names its loader whatever type the handle

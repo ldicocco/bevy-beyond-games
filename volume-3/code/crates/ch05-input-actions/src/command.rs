@@ -168,7 +168,7 @@ fn run_commands(
 ) {
     for request in requests.read() {
         match request.command {
-            CellCommand::TogglePause => run.paused = !run.paused,
+            CellCommand::TogglePause => run.paused.toggle(),
             CellCommand::Step => {
                 // Bevy runs `FixedUpdate` until the accumulated time is
                 // spent, also while the virtual clock is paused: one sample
@@ -235,14 +235,15 @@ fn cell_commands(
                 if n == 0 {
                     continue;
                 }
-                let current = order
-                    .iter()
-                    .position(|(_, e)| Some(*e) == selected.0)
-                    .unwrap_or(0);
-                let next = if request.command == CellCommand::SelectNext {
-                    (current + 1) % n
-                } else {
-                    (current + n - 1) % n
+                // With nothing selected, Next starts from the first station
+                // and Previous from the last.
+                let current = order.iter().position(|(_, e)| Some(*e) == selected.0);
+                let forward = request.command == CellCommand::SelectNext;
+                let next = match current {
+                    Some(i) if forward => (i + 1) % n,
+                    Some(i) => (i + n - 1) % n,
+                    None if forward => 0,
+                    None => n - 1,
                 };
                 selected.0 = Some(order[next].1);
             }

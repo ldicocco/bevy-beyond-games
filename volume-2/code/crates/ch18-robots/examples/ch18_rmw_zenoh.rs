@@ -96,7 +96,8 @@ fn now_ns() -> i64 {
     let since = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
-    since.as_nanos() as i64
+    // Nanoseconds since 1970 fit an `i64` until the year 2262.
+    i64::try_from(since.as_nanos()).unwrap_or(i64::MAX)
 }
 
 // ANCHOR: systems

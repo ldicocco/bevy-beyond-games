@@ -29,12 +29,13 @@ fn prism(
     // The other cap faces the other way: the same corners, reversed,
     // still starting at the apex.
     let bottom: Face = (0..n).map(|i| corner((n - i) % n, from)).collect();
-    let mut faces = vec![top, bottom];
-    for i in 0..n {
-        let (p, q) = (profile[i], profile[(i + 1) % n]);
-        faces.push(vec![to3(p, from), to3(q, from), to3(q, to), to3(p, to)]);
-    }
-    faces
+    // A side face for every edge of the profile, the last one closing it.
+    let next = profile.iter().cycle().skip(1);
+    let sides = profile
+        .iter()
+        .zip(next)
+        .map(|(&p, &q)| vec![to3(p, from), to3(q, from), to3(q, to), to3(p, to)]);
+    [top, bottom].into_iter().chain(sides).collect()
 }
 // ANCHOR_END: prism
 
@@ -261,7 +262,8 @@ pub fn binary_stl(header: &str, triangles: &[[Vec3; 3]]) -> Vec<u8> {
     let mut head = [b' '; 80];
     head[..header.len()].copy_from_slice(header.as_bytes());
     bytes.extend_from_slice(&head);
-    bytes.extend_from_slice(&(triangles.len() as u32).to_le_bytes());
+    let count = u32::try_from(triangles.len()).expect("too many triangles for STL");
+    bytes.extend_from_slice(&count.to_le_bytes());
     for t in triangles {
         for v in std::iter::once(normal(t)).chain(t.iter().copied()) {
             for c in v.to_array() {
@@ -306,12 +308,11 @@ pub fn obj(
         for face in faces {
             let indices: Vec<usize> = face
                 .iter()
-                .map(|p| match corners.iter().position(|c| c == p) {
-                    Some(i) => i,
-                    None => {
+                .map(|p| {
+                    corners.iter().position(|c| c == p).unwrap_or_else(|| {
                         corners.push(*p);
                         corners.len() - 1
-                    }
+                    })
                 })
                 .collect();
             polygons.push(indices);

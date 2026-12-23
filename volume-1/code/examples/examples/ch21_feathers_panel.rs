@@ -471,6 +471,7 @@ mod tests {
         let mut synced = Vec::new();
         for (entity, widget) in found {
             let mut entity = world.entity_mut(entity);
+            // `|`, not `||`: every `take` must run so no value is left behind.
             let written = entity.take::<NumberInputValue>().is_some()
                 | entity.take::<SliderValue>().is_some()
                 | entity.take::<ColorInputValue>().is_some()

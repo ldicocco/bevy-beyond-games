@@ -89,10 +89,11 @@ channel = "esp"
 `esp-hal` 1.3 needs Rust 1.100, hence Espressif's release 1.100.0.0. (That release and
 1.99.0.0 could not link firmware built with `esp-hal` 1.2, not even `esp-generate`'s
 unmodified template: "dangerous relocation: l32r: literal placed after use". With 1.3
-they link.) So the firmware's workspace declares a newer `rust-version` than the rest of
-the book's code, 1.100 against 1.99.1. Its logic crates and `twin2-messages`, which the
-application's workspace builds too, declare 1.95: Cargo refuses to build a crate whose
-`rust-version` is newer than the compiler.
+they link.) 1.100 is the minimum of the rest of the book's code too, so the firmware's
+workspace, its logic crates and `twin2-messages`, which the application's workspace
+builds as well, all declare `rust-version` 1.100, without a patch number: Espressif's
+toolchain is a 1.100.0, and Cargo refuses to build a crate whose `rust-version` is newer
+than the compiler.
 
 > [!NOTE]
 > The **ESP32-S31**, in mass production since July 2026, is the S3's successor, with
@@ -185,8 +186,14 @@ Its options `wifi` and `ble-trouble` require `alloc`: the radio drivers allocate
 buffers, so radio firmware needs a heap (47 to 57 KB for a Wi-Fi station, says
 `esp-radio`'s documentation). The chapter's firmware follows that layout, with the three
 links selected by a feature. Version 2.0.0, released on 27 October 2026, changed how
-templates are written, not what they produce: for these options it writes the same
-project, but for the version in a comment.
+templates are written, not what they produce. Version 2.1.0, released on 22 December
+2026, moves the template to the crates of the next section, takes the heap's size from
+the bootloader (`esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE`), needs `espflash` 4.7.0,
+and logs through `esp-log` instead of `esp-println`, on the USB serial port where the
+chip has one, as the S3 does. The serial link needs that port for its frames, so its log
+goes to UART0: `esp_log::init_uart!` would do that, handed the `UART0` peripheral;
+`esp-println`'s `uart` feature does it without one, and the firmware keeps
+`esp-println`.
 
 `unstable-hal` turns on `esp-hal`'s `unstable` feature. Since 1.0, `esp-hal` divides
 its API into stable drivers, which follow semantic versioning, and unstable ones, which
@@ -197,18 +204,17 @@ every Embassy firmware enables `unstable`; so do `esp-radio` and the USB serial 
 
 `esp-radio` is still a release candidate, 1.0.0-rc.0, and its API may change before
 1.0, so the firmware pins one tested combination, with the chip set once, in the
-workspace: the crates `esp-generate` 1.4.0 chose for the S3 on 23 October 2026, moved by
-hand to Espressif's releases of 8 and 10 December 2026 (`esp-hal` 1.3.0, `esp-rtos`
-0.5.0, `esp-radio` 1.0.0-rc.0), which `esp-generate` 2.0.0 predates:
+workspace: the crates `esp-generate` 1.4.0 chose for the S3 on 23 October 2026, moved to
+Espressif's releases of 8 and 10 December 2026 (`esp-hal` 1.3.0, `esp-rtos` 0.5.0,
+`esp-radio` 1.0.0-rc.0), the versions `esp-generate` 2.1.0 selects:
 
 ```toml
 # One tested combination: the layout `esp-generate` 1.4.0 produced for the
-# ESP32-S3 on 23 October 2026, with Espressif's crates moved by hand to
-# their releases of 8 and 10 December 2026 (`esp-hal` 1.3.0). `esp-radio`
-# is a release candidate whose API may change before 1.0, so it is pinned
-# exactly. So is `trouble-host`: the template selects 0.7 (with `bt-hci`
-# 0.9, which `esp-radio` still asks for), although 0.8 is out. `Cargo.lock`
-# pins everything else. Every Espressif crate names the chip, `esp32s3`.
+# ESP32-S3 on 23 October 2026, with Espressif's crates moved to their
+# releases of 8 and 10 December 2026 (`esp-hal` 1.3.0), the versions that
+# `esp-generate` 2.1.0 selects. `esp-radio` is a release candidate whose
+# API may change before 1.0, so it is pinned exactly. `Cargo.lock` pins
+# everything else. Every Espressif crate names the chip, `esp32s3`.
 [workspace.dependencies]
 esp-hal = { version = "~1.3.0", features = ["esp32s3", "unstable", "log-04"] }
 esp-rtos = { version = "0.5.0", features = ["esp32s3", "embassy", "log-04"] }
@@ -238,8 +244,7 @@ embassy-net = { version = "0.9.1", features = [
     "log",
 ] }
 embedded-io-async = "0.7.0"
-trouble-host = { version = "=0.7.0", features = ["gatt"] }
-bt-hci = "=0.9.0"
+trouble-host = { version = "0.8.0", features = ["gatt"] }
 sht4x = { version = "0.2.0", features = ["embedded-hal-async"] }
 heapless = "0.9.3"
 postcard = { version = "1.1.3", default-features = false }
@@ -247,10 +252,10 @@ static_cell = "2.1.1"
 log = "0.4.27"
 ```
 
-`trouble-host` 0.8 is out, and this firmware also compiles with it after one change
-(`HostResources` lost its controller parameter), but the template still selects 0.7,
-and the chapter keeps the template's combination. The firmware's lock file pins every
-other crate.
+In `trouble-host` 0.8, `HostResources` lost its controller parameter, and the firmware
+no longer names `bt-hci`: `esp-radio`'s controller and `trouble-host`'s `bt-hci` 0.10
+meet in the `Transport` trait of `bt-hci-transport`, on which both depend (`esp-radio`
+itself still uses `bt-hci` 0.9). The firmware's lock file pins every other crate.
 
 > [!NOTE]
 > **Changed in `esp-rtos` 0.5:** `esp_rtos::start` takes the timer alone, because
@@ -348,10 +353,10 @@ espflash save-image --chip esp32s3 \
 Chip type:         esp32s3
 Merge:             false
 Skip padding:      false
-App/part. size:    133,616/4,128,768 bytes, 3.24%
+App/part. size:    134,624/4,128,768 bytes, 3.26%
 ```
 
-The serial firmware takes 134 KB of flash and about 13 KB of static RAM; the Wi-Fi build
+The serial firmware takes 135 KB of flash and about 13 KB of static RAM; the Wi-Fi build
 takes 545 KB, with the radio's binary drivers, plus its 64 KB heap. With a board on
 USB, `cargo run --release` flashes it and shows the log; without one, the section
 "Without a board" runs this image in an emulator. The serial build logs on UART0, so
@@ -371,7 +376,7 @@ Crystal frequency: 40 MHz
 Flash size:        8MB
 Features:          WiFi, BLE, Embedded Flash
 MAC address:       74:4d:bd:71:44:9c
-App/part. size:    133,616/8,323,072 bytes, 1.61%
+App/part. size:    134,624/8,323,072 bytes, 1.62%
 ```
 
 After a reset, the UART port shows the boot ROM, the bootloader, and then the
@@ -380,19 +385,18 @@ firmware's first line:
 ```text
 ESP-ROM:esp32s3-20210327
 Build:Mar 27 2021
-rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+rst:0x1 (POWERON),boot:0x9 (SPI_FAST_FLASH_BOOT)
 ...
-I (30) boot: ESP-IDF v5.4.1-426-g3ad36321ea 2nd stage bootloader
+I (29) boot: ESP-IDF v6.1-829-g9a97f6c54ec 2nd stage bootloader
 ...
-I (76) boot:  2 factory          factory app      00 00 00010000 007f0000
+I (60) boot:  2 factory          factory app      00 00 00010000 007f0000
 ...
-I (141) boot: Loaded app from partition at offset 0x10000
-I (141) boot: Disabling RNG early entropy source...
-INFO - bench-1: up at 157020 us
+I (122) boot: Loaded app from partition at offset 0x10000
+INFO - bench-1: up at 133968 us
 ```
 
 The bootloader is the one `espflash` puts in every image, built from ESP-IDF, and the
-partition table gives the application the rest of the 8 MB. The node is up 157 ms after
+partition table gives the application the rest of the 8 MB. The node is up 134 ms after
 the reset, most of it spent reading the image from flash.
 
 ## Embassy tasks, tokio tasks
@@ -1297,21 +1301,18 @@ impl Driver for SerialNode {
         let mut buf = [0u8; 256];
         let deadline = Instant::now() + Duration::from_secs(2);
         loop {
-            let n = timeout(deadline - Instant::now(), port.read(&mut buf))
+            let n = timeout_at(deadline, port.read(&mut buf))
                 .await
                 .map_err(|_| "no Hello from the node")??;
             if n == 0 {
                 return Err("end of stream".into());
             }
             deframer.feed(&buf[..n], |m| received.extend(m.ok()));
-            let hello = received
-                .iter()
-                .position(|m| matches!(m, NodeMessage::Hello(_)));
-            if let Some(index) = hello {
-                let early = received.split_off(index + 1);
-                let Some(NodeMessage::Hello(hello)) = received.pop() else {
-                    unreachable!("found above")
-                };
+            let mut messages = received
+                .drain(..)
+                .skip_while(|m| !matches!(m, NodeMessage::Hello(_)));
+            if let Some(NodeMessage::Hello(hello)) = messages.next() {
+                let early = messages.collect();
                 let map = NodeMap::from_hello(&hello)?;
                 return Ok(Connection {
                     port,
@@ -1717,33 +1718,35 @@ message under `plant/` with its payload in hex, since most payloads are binary. 
 subscription was started first, and the board then reset:
 
 ```sh
-WIFI_SSID=... WIFI_PASSWORD=... MQTT_BROKER=192.168.8.13 \
+WIFI_SSID=... WIFI_PASSWORD=... MQTT_BROKER=192.168.8.32 \
     cargo run --release --no-default-features --features mqtt
-mosquitto_sub -h 192.168.8.13 -t 'plant/#' -F '%t %x'
+mosquitto_sub -h 192.168.8.32 -t 'plant/#' -F '%t %x'
 ```
 
 ```text
+...
 plant/status/bench-1 6f66666c696e65
 plant/status/bench-1 6f6e6c696e65
-plant/bench-1/hello 00010762656e63682d31cfca120607626172726965720005706172747300...
-plant/bench-1/barrier 01000000cfca1200
-plant/bench-1/parts 01010100cfca1200
-plant/bench-1/temp 01020100cfca1202
-plant/bench-1/humidity 01030100cfca1202
-plant/bench-1/relay 01040000cfca1200
-plant/bench-1/interlock 01050102cfca1200
+plant/bench-1/hello 00010762656e63682d31c9c2100607626172726965720005706172747300...
+plant/bench-1/barrier 01000000c9c21000
+plant/bench-1/parts 01010100c9c21000
+plant/bench-1/temp 01020100c9c21002
+plant/bench-1/humidity 01030100c9c21002
+plant/bench-1/relay 01040000c9c21000
+plant/bench-1/interlock 01050102c9c21000
 ...
-plant/bench-1/barrier 01000000b9f9bd0300
-plant/bench-1/parts 01010100b9f9bd0300
+plant/bench-1/barrier 01000000b181bc0300
+plant/bench-1/parts 01010100b181bc0300
 ...
 ```
 
-The first line is the previous boot's last will, `offline` in ASCII: the reset cut the
-node off without a word, and the broker published the will 7.5 s later, when the
-keepalive ran out. The second is the new session's `online`, then the retained
+After the previous session's messages, the first line is that boot's last will,
+`offline` in ASCII: the reset cut the node off without a word, and the broker published
+the will 7.5 s later, when the keepalive ran out. The next is the new session's
+`online`, then the retained
 `Hello` (shortened here), and then the readings, each the serial line's `postcard`
 message without the frame: `01` a reading, `02` point 2, the temperature, `01 00`
-`Int(0)`, `cf ca 12` the node's time as a variable-length integer, 304,463 µs, and
+`Int(0)`, `c9 c2 10` the node's time as a variable-length integer, 270,665 µs, and
 `02` its quality, `Bad`, since nothing is wired to the board. The interlock says 1,
 no heartbeat, as no application is running. The first readings are stamped 0.3 s
 and 1.3 s, although the node took about 7 s to get online: they waited in the
@@ -1755,17 +1758,17 @@ left out):
 
 ```text
 INFO - IPv4: DOWN
-INFO - bench-1: up at 291144 us
-WARN - Wi-Fi: Failed(DisconnectedInfo { ssid: "...", bssid: [...], reason: AuthenticationExpired, rssi: -59 })
+INFO - bench-1: up at 270239 us
+WARN - Wi-Fi: Failed(DisconnectedInfo { ssid: "...", bssid: [...], reason: AuthenticationExpired, rssi: -55 })
 INFO - link_up = true
 INFO - IPv4: DOWN
 INFO - Wi-Fi: connected to ...
-INFO - MQTT: connected to 192.168.8.13
+INFO - MQTT: connected to 192.168.8.32
 ```
 
 The first attempt to join failed on every boot with this access point, its
 authentication timing out; the Wi-Fi task waits two seconds and tries again, and the
-second attempt succeeds. (The node is up later than the serial build, after 291 ms,
+second attempt succeeds. (The node is up later than the serial build, after 270 ms,
 because the radio starts first.) The `IPv4` and `link_up` lines come from
 `embassy-net`, which logs a lost address at its info level and a new one only at
 debug, so the address that DHCP hands out does not show. The station and the broker in
@@ -1867,15 +1870,15 @@ cargo run -p ch14-esp32 --example ch14_ble_node
 
 ```text
 bench-1: protocol 1, 6 points
-bench-1/temp              0 at    9.250 s (node time)
-bench-1/humidity          0 at    9.250 s (node time)
-bench-1/barrier    false at    9.252 s (node time)
-bench-1/parts             0 at    9.252 s (node time)
-bench-1/temp              0 at    9.252 s (node time)
-bench-1/humidity          0 at    9.252 s (node time)
-bench-1/relay      false at    9.252 s (node time)
-bench-1/interlock         3 at    9.252 s (node time)
-...
+bench-1/interlock         3 at   11.740 s (node time)
+bench-1/temp              0 at   12.236 s (node time)
+bench-1/humidity          0 at   12.236 s (node time)
+bench-1/barrier    false at   12.238 s (node time)
+bench-1/parts             0 at   12.238 s (node time)
+bench-1/temp              0 at   12.238 s (node time)
+bench-1/humidity          0 at   12.238 s (node time)
+bench-1/relay      false at   12.238 s (node time)
+bench-1/interlock         3 at   12.238 s (node time)
 ack 1: false
 ...
 ```
@@ -1987,12 +1990,15 @@ instruction, with models of the peripherals the firmware touches. The S3 is its 
 complete chip.
 
 esp32sim is not on crates.io, so the workspace takes its crates from GitHub, at the
-tag of its release 0.4.0. Firmware built with `esp-hal` needed fixes to some of its
-models, which ESP-IDF firmware, its main test material, never exercised: the reset
-values of the system timer and the timer groups, the timer groups' prescaler and
-alarms, a status bit of the I²C controller, and byte-wide access to the radio's
-registers. They went upstream in October 2026, and 0.4.0, of November, is the first
-release with them.
+tag of its release 0.5.0, of 23 December 2026. Firmware built with `esp-hal` needed
+fixes to some of its models, which ESP-IDF firmware, its main test material, never
+exercised: the reset values of the system timer and the timer groups, the timer groups'
+prescaler and alarms, a status bit of the I²C controller, byte-wide access to the
+radio's registers, and the coprocessor-enable register, which on a board is already
+set when the application starts and which `esp-hal`'s interrupt entry relies on to
+save the floating-point registers. They went upstream in October
+and November 2026; 0.4.0, of November, had all but the last, and 0.5.0 is the first
+release with all of them.
 
 The emulator needs two files. One is the image of the whole flash, as `espflash`
 writes it with `--merge`: bootloader, partition table and application, at their
@@ -2184,30 +2190,30 @@ cargo run -p ch14-esp32 --example ch14_emulated_node -- firmware/node.bin
          points: barrier parts temp humidity relay interlock
   0.007  node:  interlock: no heartbeat
   0.007  log:   WARN - Ignoring out-of-range RC_FAST_CLK frequency: 38400375 Hz
-  0.007  log:   INFO - bench-1: up at 7117 us
+  0.007  log:   INFO - bench-1: up at 7171 us
   0.009  node:  interlock: sensor fault
-         frame: 0a 01 02 01 e0 d7 02 f9 85 01 01 00 (12 bytes)
-         decoded: point 2, Int(22000) at 17145 us, Good
+         frame: 0a 01 02 01 e0 d7 02 b2 86 01 01 00 (12 bytes)
+         decoded: point 2, Int(22000) at 17202 us, Good
   0.017  node:  interlock: none
   1.500  app:   write 1: relay := Bool(true)
   1.501  node:  relay on at 22.0 degC
   1.501  node:  ack 1: done
-  2.567  node:  part 1, the barrier settled at 2.557 s
-  5.753  node:  interlock: no heartbeat
-  5.753  node:  relay off at 31.9 degC
+  2.569  node:  part 1, the barrier settled at 2.557 s
+  5.751  node:  interlock: no heartbeat
+  5.751  node:  relay off at 31.9 degC
   7.001  node:  interlock: none
   7.500  app:   write 2: relay := Bool(true)
   7.501  node:  relay on at 31.9 degC
   7.501  node:  ack 2: done
   8.000  bench: the heater's thermostat fails
   8.409  node:  part 2, the barrier settled at 8.399 s
- 11.701  node:  part 3, the barrier settled at 11.691 s
- 12.813  node:  part 4, the barrier settled at 12.803 s
+ 11.703  node:  part 3, the barrier settled at 11.691 s
+ 12.815  node:  part 4, the barrier settled at 12.803 s
  14.017  node:  interlock: over temperature
  14.017  node:  relay off at 62.8 degC
  14.500  app:   write 3: relay := Bool(true)
  14.501  node:  ack 3: refused, Interlocked
-         (33 log lines from the boot ROM and the bootloader)
+         (25 log lines from the boot ROM and the bootloader)
  16.000  done: 4 parts counted
 ```
 
@@ -2235,7 +2241,7 @@ the session:
 
 ```text
  0.01  log:  WARN - Ignoring out-of-range RC_FAST_CLK frequency: 38400375 Hz
- 0.01  log:  INFO - bench-1: up at 7117 us
+ 0.01  log:  INFO - bench-1: up at 7171 us
  0.02  link bench-1: Connecting -> Connected
  0.02  bench.temp: bad (device) -> good
  0.02  bench.humidity: bad (device) -> good
@@ -2244,26 +2250,26 @@ the session:
  1.52  node: relay on
  1.51  bench.relay command 1: sent -> acknowledged
  1.51  bench.relay command 1: acknowledged -> confirmed
- 3.01  app: application time = node time -0.004 s
-         bench.barrier     false bool  at  3.00 s, arrived  3.01 s, good
-         bench.parts           1 count at  3.00 s, arrived  3.01 s, good
-         bench.temp        23.67 degC  at  3.00 s, arrived  3.01 s, good
-         bench.humidity    42.09 %RH   at  3.00 s, arrived  3.01 s, good
-         bench.relay        true bool  at  3.00 s, arrived  3.01 s, good
-         bench.interlock       0 code  at  3.00 s, arrived  3.01 s, good
+ 3.00  app: application time = node time -0.008 s
+         bench.barrier     false bool  at  3.00 s, arrived  3.00 s, good
+         bench.parts           1 count at  3.00 s, arrived  3.00 s, good
+         bench.temp        23.67 degC  at  3.00 s, arrived  3.00 s, good
+         bench.humidity    42.09 %RH   at  3.00 s, arrived  3.00 s, good
+         bench.relay        true bool  at  3.00 s, arrived  3.00 s, good
+         bench.interlock       0 code  at  3.00 s, arrived  3.00 s, good
  3.51  app: (someone presses the node's reset button)
  3.52  node: relay off
  3.53  log:  WARN - Ignoring out-of-range RC_FAST_CLK frequency: 38400375 Hz
- 3.53  log:  INFO - bench-1: up at 7118 us
- 3.56  bench.temp: good -> bad (device)
- 3.56  bench.humidity: good -> bad (device)
- 3.56  bench.relay feedback is now false, but the command says true
- 3.56  bench.temp: bad (device) -> good
- 3.56  bench.humidity: bad (device) -> good
- 5.01  app: application time = node time +3.519 s
- 5.01  app: relay on, again
- 5.01  bench.relay command 2: pending -> sent
- 5.03  node: relay on
+ 3.53  log:  INFO - bench-1: up at 7171 us
+ 3.55  bench.temp: good -> bad (device)
+ 3.55  bench.humidity: good -> bad (device)
+ 3.55  bench.relay feedback is now false, but the command says true
+ 3.55  bench.temp: bad (device) -> good
+ 3.55  bench.humidity: bad (device) -> good
+ 5.00  app: application time = node time +3.513 s
+ 5.00  app: relay on, again
+ 5.00  bench.relay command 2: pending -> sent
+ 5.02  node: relay on
  5.02  bench.relay command 2: sent -> acknowledged
  5.02  bench.relay command 2: acknowledged -> confirmed
 parts counted by the node since its reset: 0
@@ -2272,7 +2278,7 @@ parts counted by the node since its reset: 0
 An emulated chip shows that the firmware builds, boots, schedules its tasks, talks on
 its USB port and drives its pins as the logic intends. It does not show the chip's
 timing: the emulator counts instructions, not cache misses or flash wait states (the
-node is up 7 ms after power-on there, 157 ms on the board), and the timer group's
+node is up 7 ms after power-on there, 134 ms on the board), and the timer group's
 watchdog, which the scan task feeds, never fires in it. Nor does it show
 the radios: esp32sim's Wi-Fi and Bluetooth were developed with ESP-IDF's firmware, and
 the chapter runs only the serial build in it; the Wi-Fi build's watchdog resets,

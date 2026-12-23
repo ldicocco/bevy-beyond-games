@@ -4,7 +4,7 @@
 
 use bevy::prelude::*;
 
-use crate::cell::{Belt, CellClock, CellRng, Kpis, Station, StationStatus};
+use crate::cell::{Activity, Belt, CellClock, CellRng, Kpis, Station, StationStatus};
 use crate::command::RunControl;
 
 pub struct CellViewPlugin;
@@ -110,6 +110,11 @@ fn decorate_belts(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
+    // The shared assets only when there is something to decorate: made in
+    // every frame, they would be dropped and freed again in every frame.
+    if belts.is_empty() {
+        return;
+    }
     let belt_material = materials.add(Color::srgb(0.25, 0.27, 0.3));
     let part_mesh = meshes.add(Cuboid::from_length(PART_SIZE));
     let part_material = materials.add(Color::srgb(0.85, 0.55, 0.15));
@@ -146,13 +151,20 @@ fn color_stations(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     for (status, material) in &stations {
-        let color = match status.label(clock.now_s) {
-            "Working" => Color::srgb(0.30, 0.66, 0.35),
-            "Blocked" => Color::srgb(0.95, 0.65, 0.15),
-            "Down" => Color::srgb(0.85, 0.22, 0.2),
-            _ => Color::srgb(0.55, 0.62, 0.72),
+        let color = if status.is_down(clock.now_s) {
+            Color::srgb(0.85, 0.22, 0.2)
+        } else {
+            match status.activity {
+                Activity::Working => Color::srgb(0.30, 0.66, 0.35),
+                Activity::Blocked => Color::srgb(0.95, 0.65, 0.15),
+                Activity::Starved => Color::srgb(0.55, 0.62, 0.72),
+            }
         };
-        if let Some(mut material) = materials.get_mut(&material.0) {
+        // Written only when it differs: a write marks the material changed,
+        // and a changed material is prepared for the GPU again.
+        if let Some(mut material) = materials.get_mut(&material.0)
+            && material.base_color != color
+        {
             material.base_color = color;
         }
     }

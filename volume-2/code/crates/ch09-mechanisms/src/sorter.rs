@@ -107,9 +107,10 @@ impl SorterSignals {
 
 // ANCHOR: sequence
 /// The sorter's steps. Each waits for a sensor to confirm its command.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Sort {
     /// The pin is up; waiting for a part at the stop.
+    #[default]
     Wait,
     /// A reject: the pusher extends...
     Push,
@@ -136,7 +137,7 @@ impl Sort {
 }
 
 /// Where the sequence is, since when, and what it counted.
-#[derive(Resource, Debug)]
+#[derive(Resource, Debug, Default)]
 pub struct Sorter {
     pub step: Sort,
     pub since_s: f64,
@@ -203,14 +204,7 @@ impl Plugin for SorterPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<SorterStats>()
             .init_resource::<Operator>()
-            .insert_resource(Sorter {
-                step: Sort::Wait,
-                since_s: 0.0,
-                fault: None,
-                passed: 0,
-                rejected: 0,
-                last_push_s: None,
-            })
+            .init_resource::<Sorter>()
             .insert_resource(Feeder {
                 rng: stream_rng(RUN_SEED, "feeder", "releases"),
                 next_s: 0.0,
@@ -616,14 +610,17 @@ fn control_sorter(
             Sort::Raise
         }),
         Sort::Raise => is(signals.stop_raised, true).then_some(Sort::Wait),
-        // An operator cleared the cause: retract the pusher, raise the pin
-        // once nothing is over it, and start again.
+        // An operator cleared the cause: retract the pusher, let a part
+        // over the lowered pin pass, raise the pin once nothing is over it,
+        // and start again.
         Sort::Fault => operator.reset.then(|| {
             operator.reset = false;
             pusher.set(Value::Bool(false));
             if is(signals.at_stop, false) {
                 stop.set(Value::Bool(true));
                 Sort::Raise
+            } else if stop.value == Some(Value::Bool(false)) {
+                Sort::Pass
             } else {
                 Sort::Return
             }
@@ -794,14 +791,7 @@ mod tests {
             }
         }
         world.insert_resource(signals);
-        world.insert_resource(Sorter {
-            step: Sort::Wait,
-            since_s: 0.0,
-            fault: None,
-            passed: 0,
-            rejected: 0,
-            last_push_s: None,
-        });
+        world.init_resource::<Sorter>();
         world.insert_resource(Operator::default());
         world.insert_resource(SignalClock {
             now_s: 0.0,
@@ -902,19 +892,63 @@ mod tests {
         assert_eq!(tick(w, 3.1, &[]), Sort::Fault);
         assert_eq!(w.resource::<Sorter>().fault, Some(Sort::Lower));
         assert_eq!(tick(w, 9.0, &[]), Sort::Fault);
-        // A reset with the part still over the pin: retract the pusher and
-        // wait for its switch.
+        // A reset with the part still over the lowered pin: retract the
+        // pusher and let the part pass; the pin rises once it has gone.
         w.resource_mut::<Operator>().reset = true;
-        assert_eq!(tick(w, 10.0, &[]), Sort::Return);
+        assert_eq!(tick(w, 10.0, &[]), Sort::Pass);
         assert_eq!(valve(w, s.pusher), OFF);
         assert!(!w.resource::<Operator>().reset);
         assert_eq!(w.resource::<Sorter>().fault, None);
-
-        // With the spot clear, a reset raises the pin.
-        assert_eq!(tick(w, 11.1, &[]), Sort::Fault);
-        w.resource_mut::<Operator>().reset = true;
-        assert_eq!(tick(w, 12.0, &[(s.at_stop, false)]), Sort::Raise);
+        assert_eq!(tick(w, 10.5, &[(s.at_stop, false)]), Sort::Raise);
         assert_eq!(valve(w, s.stop), ON);
+        assert_eq!(w.resource::<Sorter>().passed, 1);
+    }
+
+    #[test]
+    fn a_reset_after_a_jammed_push_retracts_and_sorts_the_part_again() {
+        let (mut world, s) = sequence_world();
+        let w = &mut world;
+        let present = [
+            (s.at_stop, true),
+            (s.stop_raised, true),
+            (s.reject, true),
+            (s.pusher_retracted, true),
+        ];
+        assert_eq!(tick(w, 1.0, &present), Sort::Push);
+        // The jammed pusher leaves its retracted switch and never reaches
+        // the extended one.
+        assert_eq!(tick(w, 1.5, &[(s.pusher_retracted, false)]), Sort::Push);
+        assert_eq!(tick(w, 2.1, &[]), Sort::Fault);
+        assert_eq!(w.resource::<Sorter>().fault, Some(Sort::Push));
+        // A reset with the reject still over the raised pin: the pusher
+        // retracts, and the sequence takes the part from the start.
+        w.resource_mut::<Operator>().reset = true;
+        assert_eq!(tick(w, 5.0, &[]), Sort::Return);
+        assert_eq!((valve(w, s.pusher), valve(w, s.stop)), (OFF, None));
+        assert_eq!(tick(w, 5.4, &[(s.pusher_retracted, true)]), Sort::Wait);
+        assert_eq!(tick(w, 5.5, &[]), Sort::Push);
+        assert_eq!(valve(w, s.pusher), ON);
+    }
+
+    #[test]
+    fn a_reset_with_the_spot_clear_raises_the_pin() {
+        let (mut world, s) = sequence_world();
+        let w = &mut world;
+        let present = [(s.at_stop, true), (s.stop_raised, true)];
+        assert_eq!(tick(w, 2.0, &present), Sort::Lower);
+        let lowered = [(s.stop_raised, false), (s.stop_lowered, true)];
+        assert_eq!(tick(w, 2.2, &lowered), Sort::Pass);
+        // The part does not leave: three seconds are allowed.
+        assert_eq!(tick(w, 5.0, &[]), Sort::Pass);
+        assert_eq!(tick(w, 5.3, &[]), Sort::Fault);
+        assert_eq!(w.resource::<Sorter>().fault, Some(Sort::Pass));
+        // Someone takes the part off and resets: the pin rises.
+        w.resource_mut::<Operator>().reset = true;
+        assert_eq!(tick(w, 8.0, &[(s.at_stop, false)]), Sort::Raise);
+        assert_eq!(valve(w, s.stop), ON);
+        let raised = [(s.stop_lowered, false), (s.stop_raised, true)];
+        assert_eq!(tick(w, 8.3, &raised), Sort::Wait);
+        assert_eq!(w.resource::<Sorter>().passed, 0);
     }
 
     #[test]

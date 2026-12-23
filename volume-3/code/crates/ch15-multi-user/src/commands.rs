@@ -6,6 +6,8 @@
 //! both. The adapters (`net_replicon.rs`, `net_lightyear.rs`) only carry the
 //! messages and say who sent them.
 
+use std::fmt;
+
 use bevy::ecs::entity::MapEntities;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -104,7 +106,7 @@ pub fn check(
         LineCommand::SetCycleTime { .. } => Role::Engineer,
     };
     if who.role < needs {
-        return Err(format!("{:?} may not {}", who.role, verb(command)));
+        return Err(format!("{:?} may not {command}", who.role));
     }
     match command {
         LineCommand::TakeControl => match &control.holder {
@@ -132,17 +134,19 @@ pub fn check(
 // ANCHOR_END: check
 
 /// A short description of a command for logs and messages.
-pub fn verb(command: &LineCommand) -> String {
-    match command {
-        LineCommand::TakeControl => "take control".into(),
-        LineCommand::ReleaseControl => "release control".into(),
-        LineCommand::Pause => "pause".into(),
-        LineCommand::Resume => "resume".into(),
-        LineCommand::SetSpeed(speed) => format!("set speed {speed}"),
-        LineCommand::Acknowledge(_) => "acknowledge an alarm".into(),
-        LineCommand::Reset(_) => "reset a station".into(),
-        LineCommand::SetCycleTime { seconds, .. } => {
-            format!("set a cycle time to {seconds} s")
+impl fmt::Display for LineCommand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LineCommand::TakeControl => f.write_str("take control"),
+            LineCommand::ReleaseControl => f.write_str("release control"),
+            LineCommand::Pause => f.write_str("pause"),
+            LineCommand::Resume => f.write_str("resume"),
+            LineCommand::SetSpeed(speed) => write!(f, "set speed {speed}"),
+            LineCommand::Acknowledge(_) => f.write_str("acknowledge an alarm"),
+            LineCommand::Reset(_) => f.write_str("reset a station"),
+            LineCommand::SetCycleTime { seconds, .. } => {
+                write!(f, "set a cycle time to {seconds} s")
+            }
         }
     }
 }
@@ -279,7 +283,7 @@ fn apply_commands(
             at_s: clock.seconds,
             who: who.name.clone(),
             role: who.role,
-            what: verb(&request.command),
+            what: request.command.to_string(),
             outcome: outcome.clone(),
         });
         replies.write(ReplyTo {

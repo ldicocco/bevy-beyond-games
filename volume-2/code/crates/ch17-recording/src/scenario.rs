@@ -128,6 +128,7 @@ fn script(
         happened("fault: the temperature transmitter goes silent");
     }
     if reached(SILENT_UNTIL_S) {
+        // Back to Chapter 6's transmitter, which loses one sample in fifty.
         transmitter.imperfections.dropout = 0.02;
         happened("the transmitter is back");
     }
@@ -155,4 +156,50 @@ pub fn run_to_end(app: &mut App) -> Result<RecordingStats> {
         app.update();
     }
     Ok(stop_recording(app.world_mut())?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the scenario said it did, and when, as `ch17_record` prints it.
+    #[derive(Resource, Default)]
+    struct Story(Vec<String>);
+
+    fn tell(happened: On<Happened>, mut story: ResMut<Story>) {
+        story
+            .0
+            .push(format!("{:.2} {}", happened.at_s, happened.what));
+    }
+
+    /// Every step of the scenario happens once, at the start of its step:
+    /// recorded up to just after the repair.
+    #[test]
+    fn each_fault_happens_once_at_its_time() {
+        let name = format!("ch17-scenario-{}.mcap", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        let mut app = record_app(path.clone());
+        app.init_resource::<Story>().add_observer(tell);
+        app.finish();
+        app.cleanup();
+        let until_s = REPAIR_AT_S + 5.0;
+        while (app.world().get_resource::<SignalClock>())
+            .is_none_or(|clock| clock.now_s < until_s)
+        {
+            app.update();
+        }
+        let stats = stop_recording(app.world_mut()).expect("the recorder stops");
+        std::fs::remove_file(&path).expect("the test's recording");
+        assert!(stats.samples > 0 && stats.dropped == 0, "{stats:?}");
+        assert_eq!(
+            app.world().resource::<Story>().0,
+            [
+                "0.05 recorder started",
+                "120.00 fault: the temperature transmitter goes silent",
+                "126.00 the transmitter is back",
+                "300.00 fault: the heater's contactor welds shut",
+                "340.00 repair: the contactor is replaced",
+            ]
+        );
+    }
 }

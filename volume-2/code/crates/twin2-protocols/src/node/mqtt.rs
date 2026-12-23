@@ -125,7 +125,10 @@ impl Driver for MqttNode {
         self.publish(&client, "describe", &HostMessage::Describe)?;
         let (mut online, mut hello, mut early) = (false, None, Vec::new());
         let deadline = Instant::now() + Duration::from_secs(3);
-        while !online || hello.is_none() {
+        let map = loop {
+            if online && let Some(hello) = &hello {
+                break NodeMap::from_hello(hello)?;
+            }
             let event = timeout_at(deadline, events.poll())
                 .await
                 .map_err(|_| format!("no answer from {node}"))??;
@@ -141,8 +144,7 @@ impl Driver for MqttNode {
                 Incoming::Node(message) if hello.is_some() => early.push(message),
                 _ => {}
             }
-        }
-        let map = NodeMap::from_hello(&hello.expect("checked above"))?;
+        };
         Ok((client, events, map, early))
     }
     // ANCHOR_END: mqtt_connect

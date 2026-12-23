@@ -250,7 +250,7 @@ fn tick_line(
     mut stations: Query<(&Station, &mut StationStatus, &mut Counters)>,
     mut conveyors: Query<&mut Conveyor>,
     mut kpis: ResMut<LineKpis>,
-) {
+) -> Result {
     kpis.tick += 1;
     let last = layout.stations.len() - 1;
     for (i, &entity) in layout.stations.iter().enumerate().rev() {
@@ -265,7 +265,7 @@ fn tick_line(
                 kpis.finished_parts += 1;
                 true
             } else {
-                let mut out = conveyors.get_mut(layout.conveyors[i]).unwrap();
+                let mut out = conveyors.get_mut(layout.conveyors[i])?;
                 let has_room = out.parts < out.capacity;
                 if has_room {
                     out.parts += 1;
@@ -283,7 +283,7 @@ fn tick_line(
         if status.state == MachineState::Starved {
             // Take a part: raw material is unlimited for the first station.
             let took_part = i == 0 || {
-                let mut input = conveyors.get_mut(layout.conveyors[i - 1]).unwrap();
+                let mut input = conveyors.get_mut(layout.conveyors[i - 1])?;
                 let available = input.parts > 0;
                 if available {
                     input.parts -= 1;
@@ -300,6 +300,7 @@ fn tick_line(
         status.progress += 1;
         counters.working_ticks += 1;
     }
+    Ok(())
 }
 
 fn run_line_in_real_time(world: &mut World) {
@@ -436,6 +437,8 @@ fn parse_args() -> ServerOptions {
 
 #[cfg(test)]
 mod tests {
+    use bevy::remote::{RemoteMethodSystemId, RemoteMethods};
+
     use super::*;
 
     /// The simulation part of `build_app`, without plugins, transport or timers.
@@ -516,5 +519,53 @@ mod tests {
         let missing = world.run_system_cached_with(line_step, None).unwrap();
         assert_eq!(missing.unwrap_err().code, error_codes::INVALID_PARAMS);
         assert_eq!(world.resource::<LineKpis>().tick, 0, "nothing ran");
+    }
+
+    /// An app with just `plugin`, for looking at the methods it registers.
+    fn methods_of(plugin: RemotePlugin) -> App {
+        let mut app = App::new();
+        app.add_plugins(plugin);
+        app
+    }
+
+    #[test]
+    fn a_read_only_server_refuses_every_built_in_write() {
+        // A misspelled name would add a method instead of replacing one.
+        let built_in = methods_of(RemotePlugin::default());
+        let methods = built_in.world().resource::<RemoteMethods>();
+        for name in MUTATING_METHODS {
+            assert!(
+                methods.get(name).is_some(),
+                "{name} is not a built-in method"
+            );
+        }
+
+        let writable = methods_of(remote_plugin(false));
+        assert!(
+            writable
+                .world()
+                .resource::<RemoteMethods>()
+                .get("line.step")
+                .is_some()
+        );
+
+        let mut app = methods_of(remote_plugin(true));
+        let methods = app.world().resource::<RemoteMethods>();
+        assert!(methods.get("line.status").is_some());
+        assert!(methods.get("line.step").is_none());
+        for name in MUTATING_METHODS {
+            let Some(&RemoteMethodSystemId::Instant(method)) =
+                app.world().resource::<RemoteMethods>().get(name)
+            else {
+                panic!("{name} is not an instant method");
+            };
+            let error = app
+                .world_mut()
+                .run_system_with(method, None)
+                .unwrap()
+                .unwrap_err();
+            assert_eq!(error.code, error_codes::INVALID_REQUEST, "{name}");
+            assert_eq!(error.message, "this server is read-only", "{name}");
+        }
     }
 }

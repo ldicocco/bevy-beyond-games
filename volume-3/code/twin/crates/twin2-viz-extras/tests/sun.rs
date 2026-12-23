@@ -8,7 +8,7 @@ use twin2_viz_extras::sun::{
 
 #[test]
 fn times_parse_and_now_is_a_date() {
-    let time = UtcTime::parse("2026-06-21T08:30Z").unwrap();
+    let time: UtcTime = "2026-06-21T08:30Z".parse().unwrap();
     assert_eq!(time, UtcTime::new(2026, 6, 21, 8, 30));
     for bad in [
         "2026-06-21 08:30",
@@ -16,9 +16,9 @@ fn times_parse_and_now_is_a_date() {
         "noon",
         "2026-06-21T25:00Z",
     ] {
-        assert!(UtcTime::parse(bad).is_err(), "{bad}");
+        assert!(bad.parse::<UtcTime>().is_err(), "{bad}");
     }
-    let now = UtcTime::parse("now").unwrap();
+    let now: UtcTime = "now".parse().unwrap();
     assert!(now.year >= 2026 && (1..=12).contains(&now.month));
 }
 

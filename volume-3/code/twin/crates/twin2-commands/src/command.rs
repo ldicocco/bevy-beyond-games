@@ -1,5 +1,7 @@
 //! What a front end can ask of the twin, and what it is told back.
 
+use std::fmt;
+
 use bevy::ecs::entity::MapEntities;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -57,32 +59,40 @@ impl MapEntities for TwinCommand {
     }
 }
 
-impl TwinCommand {
-    /// A short description, for logs, the desk and messages.
-    pub fn verb(&self) -> String {
+/// A short description, for logs, the desk and messages.
+impl fmt::Display for TwinCommand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            TwinCommand::TakeControl => "take control".into(),
-            TwinCommand::ReleaseControl => "release control".into(),
-            TwinCommand::Pause => "pause".into(),
-            TwinCommand::Resume => "resume".into(),
-            TwinCommand::SetSpeed(speed) => format!("set speed {speed}x"),
-            TwinCommand::Acknowledge { .. } => "acknowledge an alarm".into(),
+            TwinCommand::TakeControl => f.write_str("take control"),
+            TwinCommand::ReleaseControl => f.write_str("release control"),
+            TwinCommand::Pause => f.write_str("pause"),
+            TwinCommand::Resume => f.write_str("resume"),
+            TwinCommand::SetSpeed(speed) => write!(f, "set speed {speed}x"),
+            TwinCommand::Acknowledge { .. } => f.write_str("acknowledge an alarm"),
             TwinCommand::SetCycleTime { seconds, .. } => {
-                format!("set a cycle time to {seconds} s")
+                write!(f, "set a cycle time to {seconds} s")
             }
             TwinCommand::SaveScenario { name } if name.is_empty() => {
-                "save a scenario".into()
+                f.write_str("save a scenario")
             }
-            TwinCommand::SaveScenario { name } => format!("save scenario {name}"),
+            TwinCommand::SaveScenario { name } => write!(f, "save scenario {name}"),
             TwinCommand::LoadScenario { name } if name.is_empty() => {
-                "load the newest scenario".into()
+                f.write_str("load the newest scenario")
             }
-            TwinCommand::LoadScenario { name } => format!("load scenario {name}"),
+            TwinCommand::LoadScenario { name } => write!(f, "load scenario {name}"),
             TwinCommand::Restart { seed: Some(seed) } => {
-                format!("restart with seed {seed}")
+                write!(f, "restart with seed {seed}")
             }
-            TwinCommand::Restart { seed: None } => "restart".into(),
+            TwinCommand::Restart { seed: None } => f.write_str("restart"),
         }
+    }
+}
+
+impl TwinCommand {
+    /// The description as a `String`: `to_string`, under the name that
+    /// callers outside this workspace use.
+    pub fn verb(&self) -> String {
+        self.to_string()
     }
 }
 

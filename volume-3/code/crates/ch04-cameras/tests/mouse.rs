@@ -9,7 +9,7 @@ use bevy::input::mouse::{MouseButtonInput, MouseScrollUnit, MouseWheel};
 use bevy::input::touch::TouchPhase;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use ch04_cameras::scene::PIVOT;
+use ch04_cameras::scene::{BenchCamera, PIVOT, bench_camera};
 use ch04_cameras::trace::{CENTER, camera_transform, trace_app};
 
 fn window(app: &mut App) -> Entity {
@@ -71,18 +71,17 @@ fn the_right_button_pans() {
     assert!(before.translation.distance(after.translation) > 0.01);
 }
 
-#[test]
-fn the_wheel_zooms_toward_the_pivot() {
-    let mut app = trace_app(true);
-    // A zoom started by the wheel ends when its smoothed velocity is zero,
-    // so it needs the controller's smoothing back.
+/// A zoom started by the wheel ends when its smoothed velocity is zero, so
+/// it needs the controller's smoothing back.
+fn smooth_zoom(app: &mut App) {
     let mut cameras = app.world_mut().query::<&mut PanOrbitCamera>();
     cameras.single_mut(app.world_mut()).unwrap().smoothing.zoom =
         Duration::from_millis(60);
-    let before = camera_transform(&mut app);
-    move_cursor(&mut app, CENTER);
-    app.update();
-    let window = window(&mut app);
+}
+
+/// One notch of the wheel, toward the screen.
+fn wheel(app: &mut App) {
+    let window = window(app);
     app.world_mut().write_message(MouseWheel {
         unit: MouseScrollUnit::Line,
         x: 0.0,
@@ -90,10 +89,48 @@ fn the_wheel_zooms_toward_the_pivot() {
         window,
         phase: TouchPhase::Moved,
     });
+}
+
+#[test]
+fn the_wheel_zooms_toward_the_pivot() {
+    let mut app = trace_app(true);
+    smooth_zoom(&mut app);
+    let before = camera_transform(&mut app);
+    move_cursor(&mut app, CENTER);
+    app.update();
+    wheel(&mut app);
     for _ in 0..30 {
         app.update();
     }
     let after = camera_transform(&mut app);
     assert!(after.translation.distance(PIVOT) < before.translation.distance(PIVOT));
     assert!(before.rotation.angle_between(after.rotation) < 1e-4);
+}
+
+#[test]
+fn the_wheel_still_zooms_after_the_camera_it_zoomed_is_gone() {
+    let mut app = trace_app(true);
+    smooth_zoom(&mut app);
+    move_cursor(&mut app, CENTER);
+    app.update();
+    wheel(&mut app);
+    app.update();
+    // The zoom is still running when its camera is despawned, and a new
+    // camera takes its place.
+    let mut cameras = app
+        .world_mut()
+        .query_filtered::<Entity, With<BenchCamera>>();
+    let old = cameras.single(app.world()).unwrap();
+    app.world_mut().despawn(old);
+    app.update();
+    app.world_mut().spawn(bench_camera());
+    smooth_zoom(&mut app);
+    app.update();
+    let before = camera_transform(&mut app);
+    wheel(&mut app);
+    for _ in 0..30 {
+        app.update();
+    }
+    let after = camera_transform(&mut app);
+    assert!(after.translation.distance(PIVOT) < before.translation.distance(PIVOT));
 }

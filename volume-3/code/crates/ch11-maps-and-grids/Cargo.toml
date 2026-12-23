@@ -17,6 +17,17 @@ bevy = { workspace = true }
 # `bevy_log`, which the workspace's Bevy already has.
 bevy_ecs_tilemap = "0.20.0"
 # ANCHOR_END: crates
+# ANCHOR: slippy
+# Map tiles: bevy_slippy_tiles 0.13, its first release for Bevy 0.20 (22
+# December 2026). Without its default feature, `display`, which draws each tile
+# as a sprite: `ch11_site_map` places the tiles itself.
+bevy_slippy_tiles = { version = "0.13.0", default-features = false }
+# The HTTP client bevy_slippy_tiles uses, so that the site map can fetch tiles
+# under its own name (Chapter 11, "Map tiles"), and the channel that brings
+# each answer back from ehttp's thread.
+ehttp = "0.7.3"
+async-channel = "2.5.0"
+# ANCHOR_END: slippy
 rand = { workspace = true }
 chacha20 = { workspace = true }
 

@@ -117,6 +117,40 @@ fn rejections_say_why() {
 }
 
 #[test]
+fn commands_describe_themselves_for_the_log() {
+    let station = Entity::PLACEHOLDER;
+    let described: Vec<String> = [
+        LineCommand::TakeControl,
+        LineCommand::ReleaseControl,
+        LineCommand::Pause,
+        LineCommand::Resume,
+        LineCommand::SetSpeed(2.5),
+        LineCommand::Acknowledge(station),
+        LineCommand::Reset(station),
+        LineCommand::SetCycleTime {
+            station,
+            seconds: 12.0,
+        },
+    ]
+    .iter()
+    .map(ToString::to_string)
+    .collect();
+    assert_eq!(
+        described,
+        [
+            "take control",
+            "release control",
+            "pause",
+            "resume",
+            "set speed 2.5",
+            "acknowledge an alarm",
+            "reset a station",
+            "set a cycle time to 12 s",
+        ]
+    );
+}
+
+#[test]
 fn ranges_include_their_ends() {
     let omar = who("Omar", Role::Operator);
     let held = held_by("Omar");

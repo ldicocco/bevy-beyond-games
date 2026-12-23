@@ -20,7 +20,7 @@ twin2-viz-extras = { workspace = true }
 bevy_prototype_lyon = "0.18.0"
 # Chapter 9's symbol loader parses SVG with usvg, which turns text into
 # outlines too; no system fonts, the book's font is compiled in.
-usvg = { version = "0.50.0", default-features = false, features = ["text"] }
+usvg = { version = "0.51.0", default-features = false, features = ["text"] }
 # ANCHOR_END: crates
 thiserror = "2.0"
 serde = { workspace = true }

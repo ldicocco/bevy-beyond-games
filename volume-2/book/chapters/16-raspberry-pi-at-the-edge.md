@@ -318,7 +318,10 @@ pub async fn run(args: Args) -> Result<()> {
                     EdgeKind::Rising => {
                         parts += 1;
                         covered_since = Some(edge_s);
-                        println!("{t:7.3}  part {parts}: beam broken (read {read_ms:.1} ms later)");
+                        println!(
+                            "{t:7.3}  part {parts}: beam broken \
+                             (read {read_ms:.1} ms later)"
+                        );
                         starved.as_mut().reset(Instant::now() + STARVED_AFTER);
                         if !lamp_on {
                             if let Err(error) = show(&mut lamp, true) {
@@ -329,8 +332,12 @@ pub async fn run(args: Args) -> Result<()> {
                         }
                     }
                     EdgeKind::Falling => {
-                        let covered = covered_since.take().map_or(0.0, |s| edge_s - s);
-                        println!("{t:7.3}  part {parts}: beam clear after {covered:.3} s");
+                        let covered =
+                            covered_since.take().map_or(0.0, |s| edge_s - s);
+                        println!(
+                            "{t:7.3}  part {parts}: beam clear \
+                             after {covered:.3} s"
+                        );
                     }
                 }
             }
@@ -340,7 +347,8 @@ pub async fn run(args: Args) -> Result<()> {
                 }
                 lamp_on = false;
                 let t = unix_s(SystemTime::now()) - started;
-                println!("{t:7.3}  lamp off: no part for {} s", STARVED_AFTER.as_secs());
+                let quiet_s = STARVED_AFTER.as_secs();
+                println!("{t:7.3}  lamp off: no part for {quiet_s} s");
             }
             _ = interrupt.recv() => break Ok(()),
             _ = terminate.recv() => break Ok(()),
@@ -1016,7 +1024,7 @@ The workspace defines Bevy once, with its default features and the course's extr
 bevy = { workspace = true, default-features = false }
 ```
 
-is still far from slim. With Cargo 1.99, the oldest the book supports, and this
+is still far from slim. With Cargo 1.100, the oldest the book supports, and this
 workspace's edition, 2024, the key does turn Bevy's `default` feature off; older
 Cargos, or edition 2021, ignore it, with a warning. But the features the workspace lists are inherited either way, and `dev`
 alone brings `bevy_dev_tools`, which depends on Bevy's audio and rendering crates: for
@@ -1287,7 +1295,8 @@ fn apply(
             notes.measurement(
                 at_s,
                 format!(
-                    "temp {value:6.2} degC, model {predicted:6.2}, residual {residual:+6.2} K"
+                    "temp {value:6.2} degC, model {predicted:6.2}, \
+                     residual {residual:+6.2} K"
                 ),
             );
             match self.drift.update(residual) {
@@ -1731,7 +1740,8 @@ impl CanAddress {
             (Some("be"), None) => true,
             _ => return Err(bad()),
         };
-        if id > 0x1FFF_FFFF || byte + kind.len() > 8 {
+        // The value must end within the frame's eight bytes.
+        if id > 0x1FFF_FFFF || byte > 8 - kind.len() {
             return Err(bad());
         }
         Ok(Self {
@@ -1753,9 +1763,9 @@ impl CanAddress {
         let raw = u32::from_le_bytes(word);
         Some(match self.kind {
             CanType::U8 | CanType::U16 | CanType::U32 => f64::from(raw),
-            CanType::I8 => f64::from(raw as u8 as i8),
-            CanType::I16 => f64::from(raw as u16 as i16),
-            CanType::I32 => f64::from(raw as i32),
+            CanType::I8 => f64::from(i8::from_le_bytes([word[0]])),
+            CanType::I16 => f64::from(i16::from_le_bytes([word[0], word[1]])),
+            CanType::I32 => f64::from(i32::from_le_bytes(word)),
             CanType::Bit(n) => f64::from((raw >> n) & 1),
         })
     }

@@ -67,7 +67,7 @@ pub fn check(
         | TwinCommand::Restart { .. } => Role::Engineer,
     };
     if who.role < needs {
-        return Err(format!("{:?} may not {}", who.role, command.verb()));
+        return Err(format!("{:?} may not {command}", who.role));
     }
     let holds_control = control.holder.as_deref() == Some(who.name.as_str());
     match command {

@@ -124,22 +124,26 @@ impl GestureRecognizer {
                 most: contacts.len(),
             }),
             State::Pending(press) => self.pending(press, contacts, pan, accept, events),
-            State::Orbit { id, last } => match find(contacts, id) {
-                None => end(contacts, events),
-                // A second finger turns the orbit into a pan with a pinch.
-                Some(_) if contacts.len() > 1 => {
-                    events.push(GestureEvent::End);
-                    let other = contacts.iter().find(|c| c.id != id).unwrap().id;
-                    begin(GestureKind::PanZoom, vec![id, other], contacts, events)
+            State::Orbit { id, last } => {
+                let other = contacts.iter().find(|c| c.id != id);
+                match (find(contacts, id), other) {
+                    (None, _) => end(contacts, events),
+                    // A second finger turns the orbit into a pan with a pinch.
+                    (Some(position), Some(other)) => {
+                        events.push(GestureEvent::End);
+                        let ids = vec![id, other.id];
+                        let positions = [position, other.position];
+                        begin(GestureKind::PanZoom, ids, &positions, events)
+                    }
+                    (Some(position), None) => {
+                        events.push(GestureEvent::Move {
+                            delta: position - last,
+                            spread: 1.0,
+                        });
+                        State::Orbit { id, last: position }
+                    }
                 }
-                Some(position) => {
-                    events.push(GestureEvent::Move {
-                        delta: position - last,
-                        spread: 1.0,
-                    });
-                    State::Orbit { id, last: position }
-                }
-            },
+            }
             State::PanZoom {
                 ids,
                 last_mid,
@@ -222,7 +226,7 @@ impl GestureRecognizer {
             GestureKind::Orbit
         };
         if accept(mid_and_spread(&now).0) {
-            begin(kind, ids, contacts, events)
+            begin(kind, ids, &now, events)
         } else {
             State::Done
         }
@@ -257,13 +261,15 @@ fn mid_and_spread(positions: &[Vec2]) -> (Vec2, f32) {
     }
 }
 
+/// Starts a gesture of the contacts with these ids, which are now at
+/// `positions`.
 fn begin(
     kind: GestureKind,
     ids: Vec<u64>,
-    contacts: &[Contact],
+    positions: &[Vec2],
     events: &mut Vec<GestureEvent>,
 ) -> State {
-    let (at, spread) = mid_and_spread(&positions(contacts, &ids).unwrap());
+    let (at, spread) = mid_and_spread(positions);
     events.push(GestureEvent::Begin { kind, at });
     match kind {
         GestureKind::Orbit => State::Orbit {

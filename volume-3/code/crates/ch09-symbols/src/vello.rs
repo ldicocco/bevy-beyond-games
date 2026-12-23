@@ -5,9 +5,10 @@
 //! `bevy_vello`'s own SVG loader parses without fonts, so the text in a
 //! symbol disappears; this module's loader parses with the book's font,
 //! through the usvg that `vello_svg` brings (0.48, beside the chapter's
-//! 0.50), and keeps the document. A `VelloSymbol2d` gives its entity a
-//! `VelloSvg2d` with the symbol's scene in its own colors or in one ink,
-//! one scene per symbol and ink. Vello labels use the same font.
+//! 0.51, which takes its fonts another way), and keeps the document. A
+//! `VelloSymbol2d` gives its entity a `VelloSvg2d` with the symbol's scene
+//! in its own colors or in one ink, one scene per symbol and ink. Vello
+//! labels use the same font.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -22,7 +23,20 @@ use bevy_vello::vello_svg::{self, RenderSink, usvg};
 use kurbo::{Affine, Shape, Stroke};
 use peniko::{BlendMode, Brush, Fill};
 
-use crate::BookFonts;
+use crate::{FONT_BYTES, FONT_FAMILY};
+
+// ANCHOR: fontdb
+/// The book's font as `vello_svg`'s usvg takes fonts: a fontdb database with
+/// the font and nothing else, which stands for the generic `monospace` and
+/// `sans-serif` too, as `BookFont` does for the chapter's usvg.
+pub fn book_fontdb() -> Arc<usvg::fontdb::Database> {
+    let mut fonts = usvg::fontdb::Database::new();
+    fonts.load_font_data(FONT_BYTES.to_vec());
+    fonts.set_monospace_family(FONT_FAMILY);
+    fonts.set_sans_serif_family(FONT_FAMILY);
+    Arc::new(fonts)
+}
+// ANCHOR_END: fontdb
 
 // ANCHOR: asset
 /// A symbol for Vello: the parsed document, which a scene is encoded from
@@ -45,7 +59,7 @@ impl VelloSymbol {
     ) -> Result<VelloSymbol, usvg::Error> {
         let options = usvg::Options {
             fontdb: fonts,
-            font_family: crate::FONT_FAMILY.into(),
+            font_family: FONT_FAMILY.into(),
             ..default()
         };
         let tree = usvg::Tree::from_data(bytes, &options)?;
@@ -346,14 +360,11 @@ pub struct VelloSymbolPlugin;
 
 impl Plugin for VelloSymbolPlugin {
     fn build(&self, app: &mut App) {
-        let fonts = app
-            .world_mut()
-            .get_resource_or_init::<BookFonts>()
-            .0
-            .clone();
         app.init_asset::<VelloSymbol>()
             .init_resource::<InkedSymbols>()
-            .register_asset_loader(VelloSymbolLoader { fonts })
+            .register_asset_loader(VelloSymbolLoader {
+                fonts: book_fontdb(),
+            })
             .add_systems(PostUpdate, draw_vello_symbols);
     }
 

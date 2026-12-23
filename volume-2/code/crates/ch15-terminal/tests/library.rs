@@ -1,10 +1,13 @@
 //! Tests of the shared library: the copied model still produces Volume 1's
-//! numbers, and the clock facts Chapter 15 relies on.
+//! numbers, and the clock and `bevy_ratatui` facts Chapter 15 relies on.
 
 use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
+use bevy_ratatui::{
+    CrosstermContext, RatatuiContext, TerminalKeysPlugin, TerminalPlugins,
+};
 use ch15_terminal::epidemic::model::{Position, SpatialGrid};
 use ch15_terminal::epidemic::{
     DailyCounts, EpidemicPlugin, Mobility, OneDayPerUpdate, TimeSeries,
@@ -50,6 +53,53 @@ fn fixed_timesteps_drive_real_time_too() {
     app.update();
     let real = app.world().resource::<Time<Real>>();
     assert_eq!(real.delta(), Duration::from_secs(3600));
+}
+
+/// The app of the dashboards' terminal mode, with a context supplied before
+/// the first update: `bevy_ratatui` keeps a context it finds instead of
+/// starting a session, and this one is suspended, so the test touches no
+/// terminal. The forwarding of keys to Bevy's input is off, as in the
+/// chapter's programs, unless `forward_keys`.
+fn terminal_app(forward_keys: bool) -> App {
+    let mut group = TerminalPlugins.build();
+    if !forward_keys {
+        group = group.disable::<TerminalKeysPlugin>();
+    }
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, group))
+        .insert_resource(CrosstermContext::default());
+    app.finish();
+    app.cleanup();
+    app
+}
+
+/// A suspended session draws nothing (the closure is not called) and is no
+/// error; after `AppExit`, the context stays installed, its session ended.
+#[test]
+fn the_context_outlives_its_session() {
+    let mut app = terminal_app(false);
+    app.add_systems(Update, |mut context: RatatuiContext| -> Result {
+        let frame = context.draw(|_| panic!("drew while suspended"))?;
+        assert!(frame.is_none());
+        Ok(())
+    });
+    app.update();
+    app.world_mut().write_message(AppExit::Success);
+    app.update();
+    assert_eq!(app.should_exit(), Some(AppExit::Success));
+    let context = app.world().get_resource::<CrosstermContext>();
+    assert!(context.is_some_and(|context| !context.is_active()));
+}
+
+/// `TerminalPlugins` forwards keys to Bevy's input types and brings Bevy's
+/// `InputPlugin` along, which `MinimalPlugins` lacks; without
+/// `TerminalKeysPlugin`, an app has neither.
+#[test]
+fn forwarding_brings_bevy_input_along() {
+    let has_keyboard_input =
+        |app: App| app.world().contains_resource::<ButtonInput<KeyCode>>();
+    assert!(has_keyboard_input(terminal_app(true)));
+    assert!(!has_keyboard_input(terminal_app(false)));
 }
 
 #[test]

@@ -146,8 +146,7 @@ pub fn scenario_name(path: &Path, folder: &Path) -> Result<String, String> {
     let file = path
         .file_name()
         .map_or_default(|f| f.to_string_lossy().into_owned());
-    let name = file.strip_suffix(SCENARIO).unwrap_or(&file);
-    let name = name.strip_suffix(".ron").unwrap_or(name);
+    let name = file.trim_suffix(SCENARIO).trim_suffix(".ron");
     if name.is_empty() || name.contains('.') {
         return Err(format!("{file}: not a scenario's name"));
     }

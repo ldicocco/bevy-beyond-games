@@ -3,12 +3,12 @@
 > [!NOTE]
 > **Partly written, 22 October 2026.** Part II, fifth chapter. Written: how `f32`
 > runs out, the three remedies (a local origin and double precision in full, the
-> floating origin as an idea), the Web Mercator arithmetic of map tiles, and grids as
-> tile entities with `bevy_ecs_tilemap` 0.20, released for Bevy 0.20 on 21 October.
-> Still planned, in sketch form: `big_space`, which has only a release candidate built
-> against Bevy's 0.20.0-rc.2 and a draft port (PR #83); Avian's `f64` feature next to
-> `big_space`; and the half of the map tiles that needs `bevy_slippy_tiles`, which has
-> no Bevy 0.20 work. Each is written when its crate has a Bevy 0.20 release or a port
+> floating origin as an idea), map tiles (their arithmetic on 22 October, the tiles
+> themselves with `bevy_slippy_tiles` 0.13, its first release for Bevy 0.20, on 23
+> December), and grids as tile entities with `bevy_ecs_tilemap` 0.20, released for
+> Bevy 0.20 on 21 October. Still planned, in sketch form: `big_space`, which has only a
+> release candidate built against Bevy's 0.20.0-rc.2 and a draft port (PR #83), and
+> Avian's `f64` feature next to it. Each is written when its crate has a Bevy 0.20 release or a port
 > merged on its default branch (plan, Section 10). At Volume 3's cutoff in spring 2027,
 > a section whose crate is still missing is dropped; the sections written here need no
 > other crate. Builds on Volume 1, Chapters 11 (the SIR grid), 18 (coordinates and
@@ -46,6 +46,8 @@ cells are entities that you can query, inspect and click.
 - three remedies, a local origin, double precision and a floating origin, and which one
   a plant needs
 - how Web Mercator map tiles are addressed, and why a plant drawn on them must be scaled
+- how to fetch map tiles the way a tile server's usage policy asks, and place them
+  around a local origin with `bevy_slippy_tiles`
 - how `bevy_ecs_tilemap` keeps a map and every one of its cells as entities, and draws
   them in chunks
 - how to turn a click into a tile, since Bevy's picking does not see tiles
@@ -395,6 +397,9 @@ Plan:
 - Spatial hashing and neighbor lookup per cell (`CellLookup`), compared with Volume 1,
   Chapter 12's hand-built spatial hash.
 - Cameras: the controllers of Chapter 4 with a floating origin (check).
+- `ch11_site_map` at several zoom levels: the camera flies from the region to a single
+  station, steady thanks to the floating origin, with the tiles on a coarse grid of a
+  `big_space` and the plant on a fine one.
 
 ## Avian's f64 next to big_space
 
@@ -435,23 +440,606 @@ tiles without that factor comes out a third too small. The factor changes with l
 so it is computed for the plant's own reference point, which a local origin already
 provides; across a hall a hundred meters long it changes by less than 0.002 percent.
 
-> [!NOTE]
-> Planned: the rest of this section uses `bevy_slippy_tiles`, which has no Bevy 0.20
-> work on 22 October 2026 (its newest release, 0.12.0, is for Bevy 0.19).
+The tiles come from a tile server, which renders them from map data and serves each one
+under its own URL: `https://tile.openstreetmap.org/17/69740/45491.png` is the tile at
+zoom 17, column 69740, row 45491, a piece of the Theresienwiese in Munich. Fetching them
+in a Bevy application is the job of `bevy_slippy_tiles`, whose 0.13.0 of 22 December
+2026 is its first release for Bevy 0.20:
 
-Plan:
-- `SlippyTilesPlugin`; `SlippyTilesSettings` (endpoint, cache directory, rate limits
-  and retries); `DownloadSlippyTilesMessage` to request the tiles around a coordinate;
-  `SlippyTileDownloadedMessage` with the cached file (names from 0.12; check).
-- Tile usage policy: OpenStreetMap's public tile servers are for light use, with
-  attribution. A tool used every day needs its own tile server or a commercial
-  provider (check the current policy before writing).
-- Plants without internet access: a cache filled in advance and shipped with the
-  configuration.
-- `ch11_site_map` (window): three plants on an OpenStreetMap background, each layout
-  drawn at the correct scale with lyon outlines (Chapter 8); the camera flies from the
-  region to a single station, steady thanks to the floating origin. Tiles on a coarse
-  grid of a `big_space`, the plant on a fine one.
+```toml
+# Map tiles: bevy_slippy_tiles 0.13, its first release for Bevy 0.20 (22
+# December 2026). Without its default feature, `display`, which draws each tile
+# as a sprite: `ch11_site_map` places the tiles itself.
+bevy_slippy_tiles = { version = "0.13.0", default-features = false }
+# The HTTP client bevy_slippy_tiles uses, so that the site map can fetch tiles
+# under its own name (Chapter 11, "Map tiles"), and the channel that brings
+# each answer back from ehttp's thread.
+ehttp = "0.7.3"
+async-channel = "2.5.0"
+```
+
+### Requests, a cache and two messages
+
+The crate works like a small download service on a message bus. `SlippyTilesPlugin`
+adds two messages and the systems between them. You write a
+`DownloadSlippyTilesMessage`, which names a coordinate (a latitude and longitude, or a
+tile's column and row), a zoom level, a tile size and a radius: `Radius(0)` asks for the
+tile under the coordinate alone, `Radius(1)` for it and the eight around it, `Radius(2)`
+for 25 tiles. For each tile the crate first looks in its cache, a folder in the assets
+directory; with `use_cache: true`, a tile found there is not downloaded again. A missing
+tile is downloaded on Bevy's IO task pool (Volume 1, Chapter 13) and written to the
+cache. Either way the crate answers with a `SlippyTileDownloadedMessage`, which carries
+the tile's coordinates and its path in the assets folder, ready for `AssetServer::load`.
+`SlippyTilesSettings`, a resource, holds the server's URL (`endpoint`), the cache folder
+(`tiles_directory`, `tiles/` by default) and the limits of the downloads: four at a time,
+three tries, at most ten requests a second.
+
+With its default feature, `display`, the crate also draws: every tile it reports becomes
+a sprite, placed relative to a reference latitude and longitude from the settings. This
+chapter's program turns the feature off and places the tiles itself, for two reasons.
+One is the local origin, which the program keeps under its own control, as the first
+half of the chapter recommends. The other is a detail of 0.13: the crate puts each
+sprite's center on the tile's north-west corner, so its map sits half a tile, 128
+pixels, west and north of where the same arithmetic puts anything else. A layout drawn on
+top of it would be off by half a tile.
+
+### The tile usage policy
+
+Before a program asks OpenStreetMap for tiles, read the OpenStreetMap Foundation's tile
+usage policy (<https://operations.osmfoundation.org/policies/tiles/>). The tile servers
+are a shared resource without any guarantee of service, and the policy says what a
+client must do to use them. In December 2026 it asks, among other things, for:
+
+- **The URL `https://tile.openstreetmap.org/{z}/{x}/{y}.png`,** better configurable
+  than written into the program.
+- **A User-Agent that names the application,** with a contact if you like. The default
+  User-Agents of HTTP libraries are blocked, and so is pretending to be another
+  application or a browser. A native application sends no Referer.
+- **Caching:** honor the server's caching headers or, if your cache cannot read them,
+  keep every tile for at least seven days.
+- **No bulk downloading:** only the tiles a user is looking at. Downloading an area in
+  advance, prefetching in the background and offline use are not permitted on these
+  servers.
+- **Attribution on the map,** typically in its bottom-right corner: "© OpenStreetMap
+  contributors", linking to <https://www.openstreetmap.org/copyright>. Where a link is
+  not possible, as in print, the full URL goes next to the credit.
+
+A tool that a team uses every day is heavier use than the policy has in mind; it calls
+for a tile server of your own or a commercial provider, and the end of this section
+comes back to that.
+
+`bevy_slippy_tiles` 0.13 handles the URL, the cache and the rate, but not the
+User-Agent. Its downloads send one that is a constant in the crate,
+`bevy_slippy_tiles/0.7.0 (https://github.com/edouardpoitras/bevy_slippy_tiles)`, the
+same for every application that uses it, and no setting changes it. That is the library
+default the policy refuses, and a blocked client fares no better with the crate's
+retries, which repeat a failed request at once, up to three times.
+
+So `ch11_site_map` downloads the tiles itself, under its own name, and leaves the rest
+to the crate: it writes each tile into the crate's cache, then asks the crate for exactly
+that tile, and the crate answers from the cache. The crate's own endpoint points at a
+port where nothing listens. Should it ever miss a tile in its cache, its download fails
+instead of reaching a server under the crate's name:
+
+```rust
+.insert_resource(SlippyTilesSettings {
+    // The crate's own downloads go nowhere: should it miss a tile in
+    // its cache, it fails instead of asking a server under its name.
+    endpoint: "http://127.0.0.1:9".into(),
+    tiles_directory: "tiles/osm/".into(),
+    ..default()
+})
+.add_plugins(SlippyTilesPlugin)
+.insert_resource(TileSource {
+    endpoint,
+    user_agent: "bevy-beyond-games-ch11-site-map/0.1".into(),
+})
+```
+
+The `endpoint` comes from `TILE_ENDPOINT` if that is set, and is OpenStreetMap's URL
+otherwise. Once the crate lets an application set its User-Agent, the program's fetcher
+can go, and the crate downloads by itself.
+
+### Fetching under your own name
+
+A `TileSource` holds the URL and the name, and turns a tile into a request:
+
+```rust
+/// Where tiles come from, and the name the application gives when it asks.
+/// OpenStreetMap's tile usage policy wants a User-Agent that names the
+/// application, and blocks the default ones of HTTP libraries.
+#[derive(Resource, Clone, Debug)]
+pub struct TileSource {
+    /// The server's URL up to the zoom level: `https://tile.openstreetmap.org`.
+    pub endpoint: String,
+    /// The application's name and version, with a contact if it has one.
+    pub user_agent: String,
+}
+
+impl TileSource {
+    /// The request for one tile: its URL, the User-Agent, and no Referer
+    /// (a native application must not send one).
+    pub fn request(
+        &self,
+        zoom: ZoomLevel,
+        tile: SlippyTileCoordinates,
+    ) -> ehttp::Request {
+        let url = format!(
+            "{}/{}/{}/{}.png",
+            self.endpoint,
+            zoom.to_u8(),
+            tile.x,
+            tile.y
+        );
+        let headers = [
+            ("User-Agent", self.user_agent.as_str()),
+            ("Accept", "image/png"),
+        ];
+        ehttp::Request::new(ehttp::Method::GET, url, &headers)
+    }
+
+    /// Fetches one tile's PNG. Every status but 200 is an error: a client that
+    /// the server blocks gets 403 or 429, and must not try again at once.
+    pub async fn fetch(
+        &self,
+        zoom: ZoomLevel,
+        tile: SlippyTileCoordinates,
+    ) -> Result<Vec<u8>, FetchError> {
+        // ehttp runs the request on a thread of its own and hands the answer
+        // over through a channel. Its `fetch_async` unwraps that send, which
+        // panics if the program has quit while a tile was on its way; here a
+        // closed channel only means that nobody waits for the tile any more.
+        let (answer, received) = async_channel::bounded(1);
+        ehttp::fetch(self.request(zoom, tile), move |result| {
+            let _ = answer.send_blocking(result);
+        });
+        let response = received
+            .recv()
+            .await
+            .map_err(|closed| FetchError::Network(closed.to_string()))?
+            .map_err(FetchError::Network)?;
+        match response.status {
+            200 => Ok(response.bytes),
+            status => Err(FetchError::Status(status, response.status_text)),
+        }
+    }
+}
+```
+
+`ehttp`, the HTTP client the crate uses too, sends the headers it is given: one
+User-Agent, the application's, which takes the place of the library's own, and no
+Referer. `fetch` treats every answer but 200 as an error, so that a 403 or a 429, the
+answers of a server that refuses, never lands in the cache as a tile. The answer comes
+back from `ehttp`'s own thread through a channel; `ehttp::fetch_async` does the same, but
+panics in that thread when nobody waits for the answer any more, as when the window
+closes while a tile is on its way, so `fetch` keeps a channel of its own. Two tests in
+`tests/site_map.rs` run a fetch against a server on the loopback interface and read what
+it receives: the request line, a single User-Agent with the application's name, no
+Referer; and a refusal comes back as `FetchError::Status(403, "Forbidden")`.
+
+The cache is the crate's folder in the assets directory, and the file names are the
+crate's too: zoom, column, row and tile size, as in `17.69740.45491.256.tile.png`. The
+crate does not export the function that builds them, so the program repeats it:
+
+```rust
+/// The file in which bevy_slippy_tiles looks for a tile, relative to the
+/// assets folder: its tiles directory, then `zoom.x.y.pixels.tile.png`. The
+/// crate does not export this name, so it is repeated here, and the tests
+/// check that the crate finds a tile stored under it.
+pub fn cache_file(
+    settings: &SlippyTilesSettings,
+    zoom: ZoomLevel,
+    tile: SlippyTileCoordinates,
+) -> PathBuf {
+    let name = format!(
+        "{}.{}.{}.{}.tile.png",
+        zoom.to_u8(),
+        tile.x,
+        tile.y,
+        TileSize::Normal.to_pixels()
+    );
+    PathBuf::from(format!("{}{name}", settings.get_tiles_directory_string()))
+}
+```
+
+A copied convention breaks silently when the original changes, so a test checks it the
+way that counts: it puts a file under that name into a temporary assets folder, asks the
+crate for the tile, and expects the crate's answer with that path, with no connection to
+the tile server the crate was given.
+
+The program keeps a little state of its own: the tiles it has asked for, those waiting
+for a download slot, and the downloads under way. A tile joins the queue the first time
+it comes into view, and never again:
+
+```rust
+/// The program's side of the tile cache: the tiles it has asked for, those
+/// waiting for a download slot, and those on their way.
+#[derive(Resource, Default)]
+struct Fetches {
+    requested: HashSet<SlippyTileCoordinates>,
+    waiting: VecDeque<SlippyTileCoordinates>,
+    running: Vec<(SlippyTileCoordinates, Task<Result<Fetched, FetchFailed>>)>,
+    from_cache: usize,
+    downloaded: usize,
+    failed: usize,
+}
+
+/// How a tile got into the cache.
+enum Fetched {
+    AlreadyThere,
+    Downloaded,
+}
+
+type FetchFailed = Box<dyn Error + Send + Sync>;
+
+/// Every tile the camera sees, once: a tile goes to the queue the first time
+/// it comes into view, and never again.
+fn request_tiles_in_view(
+    origin: Res<MapOrigin>,
+    camera: Single<(&Transform, &Camera)>,
+    mut fetches: ResMut<Fetches>,
+) {
+    let (transform, camera) = *camera;
+    let Some(view) = camera.logical_viewport_size() else {
+        return;
+    };
+    for tile in origin.tiles_in_view(transform.translation.truncate(), view) {
+        if fetches.requested.insert(tile) {
+            fetches.waiting.push_back(tile);
+        }
+    }
+}
+```
+
+Two downloads run at a time, each a task on the IO task pool. The policy names no
+number; two is modest:
+
+```rust
+fn start_fetches(
+    mut fetches: ResMut<Fetches>,
+    source: Res<TileSource>,
+    settings: Res<SlippyTilesSettings>,
+    origin: Res<MapOrigin>,
+    asset_server: Res<AssetServer>,
+) {
+    while fetches.running.len() < DOWNLOADS_AT_A_TIME
+        && let Some(tile) = fetches.waiting.pop_front()
+    {
+        let path = cache_file(&settings, origin.zoom, tile);
+        let fetch = fetch_into_cache(
+            source.clone(),
+            asset_server.clone(),
+            origin.zoom,
+            tile,
+            path,
+        );
+        fetches.running.push((tile, IoTaskPool::get().spawn(fetch)));
+    }
+}
+
+/// Puts one tile into bevy_slippy_tiles' cache, unless it is there already,
+/// through the assets folder's own reader and writer.
+async fn fetch_into_cache(
+    source: TileSource,
+    assets: AssetServer,
+    zoom: ZoomLevel,
+    tile: SlippyTileCoordinates,
+    path: PathBuf,
+) -> Result<Fetched, FetchFailed> {
+    let files = assets.get_source(AssetSourceId::Default)?;
+    if files.reader().read(&path).await.is_ok() {
+        return Ok(Fetched::AlreadyThere);
+    }
+    let png = source.fetch(zoom, tile).await?;
+    files.writer()?.write_bytes(&path, &png).await?;
+    Ok(Fetched::Downloaded)
+}
+```
+
+`fetch_into_cache` uses the reader and the writer of the assets folder, which the
+`AssetServer` hands out per asset source (Volume 1, Chapter 16), not `std::fs`: they know
+where the folder is (next to the crate's manifest when Cargo runs the program), and the
+crate reads its cache through the same reader. A tile already in the cache is not
+downloaded again. The cache never expires, which satisfies the seven days; a tool used
+for months would revalidate old tiles with the `ETag` the server sends, which is an
+exercise below.
+
+When a task finishes, its tile is in the cache, and the program asks the crate for it,
+with a radius of 0:
+
+```rust
+/// A tile in the cache goes to bevy_slippy_tiles as a request for that one
+/// tile, which the crate answers from its cache. A tile that failed is not
+/// asked for again: a server that refuses is not to be hammered.
+fn finish_fetches(
+    mut fetches: ResMut<Fetches>,
+    origin: Res<MapOrigin>,
+    mut requests: MessageWriter<DownloadSlippyTilesMessage>,
+) {
+    let Fetches {
+        running,
+        from_cache,
+        downloaded,
+        failed,
+        ..
+    } = &mut *fetches;
+    running.retain_mut(|(tile, task)| {
+        let Some(result) = future::block_on(future::poll_once(task)) else {
+            return true;
+        };
+        match result {
+            Ok(fetched) => {
+                match fetched {
+                    Fetched::AlreadyThere => *from_cache += 1,
+                    Fetched::Downloaded => *downloaded += 1,
+                }
+                requests.write(DownloadSlippyTilesMessage {
+                    tile_size: TileSize::Normal,
+                    zoom_level: origin.zoom,
+                    coordinates: Coordinates::SlippyTile(*tile),
+                    radius: Radius(0),
+                    use_cache: true,
+                });
+            }
+            Err(error) => {
+                *failed += 1;
+                warn!("tile {}/{}: {error}", tile.x, tile.y);
+            }
+        }
+        false
+    });
+}
+```
+
+### Tiles around a local origin
+
+At zoom 17 the world is $2^{17}$ tiles of 256 pixels wide, 33,554,432 pixels, and the
+tiles around Munich have their corners near pixel 17,853,440. That is the first half of
+this chapter again. Between $2^{24}$ and $2^{25}$ neighboring `f32` values are 2 apart,
+so in transforms holding world pixels the tile corners would still be exact, being
+multiples of 256, but everything between them, the plant's corners and the camera, would
+snap to every other pixel, and the camera would jitter as it pans. The remedy is a local
+origin, here a reference point kept in `f64` world pixels:
+
+```rust
+/// The site map's local origin: a reference point, kept in world pixels as
+/// `f64`, and the zoom level of the tiles. At zoom 17 the world is 33,554,432
+/// pixels wide; the view gets `f32` offsets from the reference point instead,
+/// in Bevy's 2D axes (x east, y north), one unit per map pixel.
+#[derive(Resource, Clone, Copy, Debug)]
+pub struct MapOrigin {
+    pub zoom: ZoomLevel,
+    latitude: f64,
+    pixel: DVec2,
+}
+
+impl MapOrigin {
+    pub fn new(latitude: f64, longitude: f64, zoom: ZoomLevel) -> Self {
+        let pixel = world_pixel(latitude, longitude, zoom);
+        Self {
+            zoom,
+            latitude,
+            pixel,
+        }
+    }
+
+    /// The top-left corner of `tile`, relative to the reference point.
+    pub fn tile_corner(&self, tile: SlippyTileCoordinates) -> Vec2 {
+        let corner = DVec2::new(f64::from(tile.x), f64::from(tile.y)) * TILE_PIXELS;
+        self.to_local(corner)
+    }
+
+    /// The point `east` and `north` meters from the reference point.
+    pub fn meters(&self, east: f64, north: f64) -> Vec2 {
+        let per_pixel = ground_resolution(self.latitude, self.zoom);
+        (DVec2::new(east, north) / per_pixel).as_vec2()
+    }
+
+    /// The same point, computed as if map units were meters: the common
+    /// mistake, which forgets Web Mercator's stretch.
+    pub fn meters_as_map_units(&self, east: f64, north: f64) -> Vec2 {
+        let per_pixel = ground_resolution(0.0, self.zoom);
+        (DVec2::new(east, north) / per_pixel).as_vec2()
+    }
+
+    /// A world pixel (y south) as an offset from the reference point (y north).
+    fn to_local(self, world: DVec2) -> Vec2 {
+        let d = world - self.pixel;
+        DVec2::new(d.x, -d.y).as_vec2()
+    }
+}
+```
+
+`world_pixel` is the tile formula above without the floor, multiplied by 256.
+`tile_corner` turns a tile's column and row into its top-left corner and subtracts the
+reference point in `f64`; only the small difference becomes `f32`. Map pixels count rows
+downward and Bevy's 2D world counts upward, so `to_local` flips the sign, in that one
+place, as `SiteOrigin` swaps the axes in the first half. `meters` divides by the ground
+resolution at the reference point's latitude, which is where $\cos\varphi$ comes in:
+
+```rust
+/// Meters of ground per pixel at the equator at zoom 0: the equator's
+/// 40,075,016.686 m over the 256 pixels of the single tile.
+pub const EQUATOR_METERS_PER_PIXEL: f64 = 40_075_016.686 / TILE_PIXELS;
+
+/// Meters of ground one map pixel covers at `latitude` (degrees), zoom `zoom`.
+pub fn ground_resolution(latitude: f64, zoom: ZoomLevel) -> f64 {
+    EQUATOR_METERS_PER_PIXEL * latitude.to_radians().cos()
+        / f64::from(1_u32 << zoom.to_u8())
+}
+
+/// How much Web Mercator stretches a length at `latitude`: 1 / cos(latitude).
+pub fn mercator_stretch(latitude: f64) -> f64 {
+    latitude.to_radians().cos().recip()
+}
+```
+
+`meters_as_map_units` makes the common mistake on purpose. Web Mercator's coordinates
+are called meters, but they are meters only at the equator; dividing by the equator's
+resolution is what a layout in meters drawn as if map units were meters amounts to.
+
+Each tile the crate reports becomes a sprite whose top-left corner sits on the tile's
+corner. `Anchor::TOP_LEFT` says so, where the crate's own display keeps the default
+center:
+
+```rust
+/// Each tile the crate reports becomes a sprite whose top-left corner sits
+/// where the tile's corner is, relative to the reference point.
+fn place_tiles(
+    mut commands: Commands,
+    mut ready: MessageReader<SlippyTileDownloadedMessage>,
+    origin: Res<MapOrigin>,
+    asset_server: Res<AssetServer>,
+) {
+    for tile in ready.read() {
+        let corner = origin.tile_corner(tile.get_slippy_tile_coordinates());
+        commands.spawn((
+            Sprite::from_image(asset_server.load(tile.path.clone())),
+            Anchor::TOP_LEFT,
+            Transform::from_translation(corner.extend(0.0)),
+        ));
+    }
+}
+```
+
+Which tiles are needed follows from the camera. The view is the window's size in pixels
+around the camera's position, and `tiles_in_view` turns its corners into a range of
+columns and rows, the policy's tiles a user is looking at:
+
+```rust
+impl MapOrigin {
+    /// The tiles a view of `size` pixels, centered on `center` (relative to
+    /// the reference point), shows at least in part.
+    pub fn tiles_in_view(
+        &self,
+        center: Vec2,
+        size: Vec2,
+    ) -> impl Iterator<Item = SlippyTileCoordinates> + use<> {
+        let half = (size / 2.0).as_dvec2();
+        let center = DVec2::new(f64::from(center.x), -f64::from(center.y));
+        let last = f64::from((1_u32 << self.zoom.to_u8()) - 1);
+        // Tile indices of the view's top-left and bottom-right corners.
+        let index = |pixel: DVec2| {
+            (pixel / TILE_PIXELS)
+                .floor()
+                .clamp(DVec2::ZERO, DVec2::splat(last))
+        };
+        let min = index(self.pixel + center - half);
+        let max = index(self.pixel + center + half);
+        let (x0, x1) = (min.x as u32, max.x as u32);
+        let (y0, y1) = (min.y as u32, max.y as u32);
+        (y0..=y1)
+            .flat_map(move |y| (x0..=x1).map(move |x| SlippyTileCoordinates { x, y }))
+    }
+}
+```
+
+A window of 1280 x 720 pixels shows parts of six columns and four rows, 24 tiles, and a
+test checks the count and that each of them overlaps the view. Panning brings new tiles
+into view, and only those are fetched.
+
+### The site map
+
+`examples/ch11_site_map.rs` puts it together: an invented plant of three halls, each 100
+by 40 meters, on the open ground of the Theresienwiese, the fairground of Munich's
+Oktoberfest, where it covers nothing:
+
+```rust
+/// The plant's south-west corner, the site map's reference point.
+const LATITUDE: f64 = 48.1307;
+const LONGITUDE: f64 = 11.5492;
+/// 0.80 m of ground per pixel here.
+const ZOOM: ZoomLevel = ZoomLevel::L17;
+/// Three halls of 100 x 40 m, 20 m apart: east and north of the corner,
+/// width and depth, in meters.
+const HALLS: [[f64; 4]; 3] = [
+    [0.0, 0.0, 100.0, 40.0],
+    [0.0, 60.0, 100.0, 40.0],
+    [0.0, 120.0, 100.0, 40.0],
+];
+```
+
+```sh
+cargo run -p ch11-maps-and-grids --example ch11_site_map
+```
+
+It needs the internet once. After that the tiles come from `assets/tiles/osm/` in the
+crate, which `.gitignore` keeps out of the repository, since the policy does not allow
+tiles to be shipped. The layout is drawn twice with gizmos, once through `meters` and
+once through `meters_as_map_units`:
+
+```rust
+/// The halls, once at the ground resolution and once with meters as map units.
+fn draw_layout(mut gizmos: Gizmos, origin: Res<MapOrigin>) {
+    for [east, north, width, depth] in HALLS {
+        let right = (
+            origin.meters(east, north),
+            origin.meters(east + width, north + depth),
+        );
+        let wrong = (
+            origin.meters_as_map_units(east, north),
+            origin.meters_as_map_units(east + width, north + depth),
+        );
+        for ((min, max), color) in [(right, RIGHT_SIZE), (wrong, WRONG_SIZE)] {
+            gizmos.rect_2d((min + max) / 2.0, max - min, color);
+        }
+    }
+}
+```
+
+![The site map at zoom 17: three invented halls of 100 by 40 meters on the Theresienwiese in Munich, in blue at the map's ground resolution, in orange with meters taken as map units, two thirds of the size. The scale bar is 100 m, 125 pixels here; of the 24 tiles in view, 20 came from the cache of an earlier run. Map data © OpenStreetMap contributors, https://www.openstreetmap.org/copyright.](../images/screens/ch11_site_map.png)
+
+The credit is in the caption because the attribution guidelines ask, for printed works,
+for the credit beside the map and the full URL. The window carries its own, in the
+corner the policy names:
+
+```rust
+fn setup(
+    mut commands: Commands,
+    origin: Res<MapOrigin>,
+    asset_server: Res<AssetServer>,
+) {
+    // The camera looks at the middle of the plant.
+    let middle = origin.meters(50.0, 80.0);
+    commands.spawn((Camera2d, Transform::from_translation(middle.extend(0.0))));
+    let font = TextFont {
+        font: FontSource::Handle(asset_server.load("fonts/FiraMono-Medium.ttf")),
+        font_size: FontSize::Px(14.0),
+        ..default()
+    };
+    // The policy's attribution, on the map in its bottom-right corner.
+    commands.spawn((
+        Text::new("© OpenStreetMap contributors"),
+        font.clone(),
+        TextColor(INK),
+        BackgroundColor(PAPER),
+        Node {
+            position_type: PositionType::Absolute,
+            right: px(0),
+            bottom: px(0),
+            padding: UiRect::axes(px(6), px(3)),
+            ..default()
+        },
+    ));
+```
+
+The difference between blue and orange is the stretch of the map, 1.50 at this latitude.
+Drawn in orange, the plant seems to fit where the blue one would not; the real halls
+are half again as long as the orange ones on the map.
+
+### Plants without internet access
+
+Many plant networks have no route to the internet, on purpose. OpenStreetMap's tile
+servers cannot fill a cache for them: downloading an area in advance and offline use are
+what the policy rules out. The data is another matter. It is open, under the Open
+Database License, and so is the software that renders the standard tiles; the
+switch2osm project (<https://switch2osm.org>) describes how to run a tile server of
+your own. A server inside the plant network, or a commercial provider whose terms allow
+offline use, can fill the cache in advance for the site and its surroundings, at the
+zoom levels the tool uses. `TILE_ENDPOINT` points the site map at such a server, and a
+cache folder that ships with the configuration works without any network, because the
+program looks in the cache before it asks. The credit stays with the map either way:
+tiles rendered from OpenStreetMap's data are attributed to OpenStreetMap.
 
 ## Grids as tile entities
 
@@ -1303,7 +1891,7 @@ first part of the chapter.
 
 Plan:
 - Optional piece of the capstone (Chapter 16; plan, Section 9.5): the plant on a site
-  map, with `big_space` and `bevy_slippy_tiles`, once both are released.
+  map, as `ch11_site_map` draws one, and with `big_space` once it is released.
 - The view configuration (Chapter 7) gains a geographic reference point for the plant,
   a `SiteOrigin` in `f64`; the factor of the map tiles follows from it.
   `twin2-core` does not change: the plant's coordinates stay local, as the first remedy
@@ -1354,6 +1942,14 @@ per cell.
   tile from the cursor, and let egui or the UI take the pointer first.
 - **Neighbor helpers on a torus.** The crate's helpers stop at the edges of the map. A
   model whose grid wraps around computes its own neighbors.
+- **A library's User-Agent on someone else's tile server.** OpenStreetMap blocks the
+  default User-Agents of HTTP libraries, and `bevy_slippy_tiles` 0.13 sends a fixed one
+  of its own. Send your application's name, and no Referer from a native application.
+- **Downloading an area in advance.** Only the tiles in view may come from
+  OpenStreetMap's servers. A cache filled in advance needs a tile server of your own or
+  a provider that allows it.
+- **Sprites centered on a tile's corner.** A sprite's anchor is its center by default; a
+  tile placed by its corner needs `Anchor::TOP_LEFT`, or the map is half a tile off.
 
 ## Summary
 
@@ -1370,6 +1966,13 @@ per cell.
   relative to a reference near the camera; `big_space` implements it (planned section).
 - Web Mercator stretches distances by $1/\cos\varphi$: a layout in true meters on map
   tiles must be scaled by that factor, 1.5 in central Europe.
+- `bevy_slippy_tiles` turns a request for the tiles around a coordinate into tiles in
+  a cache folder and a message per tile. OpenStreetMap's tile servers want a User-Agent
+  that names your application, a cache, only the tiles in view and the credit on the
+  map; with 0.13, the application fetches the tiles itself and lets the crate read them
+  from its cache.
+- At zoom 17 a map is 33.5 million pixels wide: tile positions go through a local origin
+  in `f64`, like any other map coordinate.
 - `bevy_ecs_tilemap` makes every cell an entity, linked to its map by `TilemapId` and
   indexed by the map's `TileStorage`. Your own components on the tiles make the grid
   queryable data. Tiles should be children of their map.
@@ -1405,7 +2008,14 @@ per cell.
    *Hint:* `TilemapRenderSettings` is one of the bundle's fields. Smaller chunks rebuild
    less per changed tile but draw more meshes.
 
-5. **Stations from a survey.** Read station positions in UTM from a CSV file, place them
+5. **Fresh tiles.** Store each tile's `ETag` and the time it was fetched next to it in
+   the cache, and when a tile older than its `Cache-Control: max-age` comes into view,
+   ask the server again with `If-None-Match`, keeping the cached file on a 304.
+   *Hint:* `ehttp::Response::headers` has the server's headers, and a request takes more
+   headers with `with_header`. A small RON file per tile, or one for the cache, holds
+   the dates.
+
+6. **Stations from a survey.** Read station positions in UTM from a CSV file, place them
    in a scene through a `SiteOrigin`, and show each station's UTM coordinates in a panel
    when it is clicked.
    *Hint:* `SiteOrigin::to_map` converts back; keep the survey values in `f64` in a

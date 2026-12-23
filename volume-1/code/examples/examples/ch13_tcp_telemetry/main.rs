@@ -176,10 +176,9 @@ fn aggregate_readings(
         let Ok((sensor, mut stats)) = sensors.get_mut(reading.sensor) else {
             continue;
         };
-        if reading.seq != stats.next_seq {
-            stats.gaps += u64::from(reading.seq - stats.next_seq);
-        }
-        stats.next_seq = reading.seq + 1;
+        // Readings skipped before this one (none if it is a repeat or late).
+        stats.gaps += u64::from(reading.seq.saturating_sub(stats.next_seq));
+        stats.next_seq = stats.next_seq.max(reading.seq + 1);
         if stats.count == 0 {
             (stats.min, stats.max) = (reading.value, reading.value);
         }
@@ -292,5 +291,88 @@ mod tests {
             (2, 1, 5, 1)
         );
         assert_eq!(app.world().resource::<TelemetryTotals>().readings, 4);
+    }
+
+    #[test]
+    fn a_repeated_or_late_reading_is_not_a_gap() {
+        let mut app = App::new();
+        app.add_message::<ReadingReceived>()
+            .add_message::<MalformedLine>()
+            .init_resource::<TelemetryTotals>()
+            .add_systems(Update, aggregate_readings);
+        let sensor = Sensor {
+            unit: "mm/s".into(),
+            limit: 5.0,
+        };
+        let sensor = app.world_mut().spawn((sensor, SensorStats::default())).id();
+        for seq in [0, 1, 1, 0, 2] {
+            let reading = ReadingReceived {
+                sensor,
+                seq,
+                value: 1.0,
+            };
+            app.world_mut().write_message(reading);
+        }
+
+        app.update();
+
+        let s = app.world().get::<SensorStats>(sensor).unwrap();
+        assert_eq!((s.count, s.gaps, s.next_seq), (5, 0, 3));
+    }
+
+    #[test]
+    fn the_inbox_is_drained_with_a_budget_per_frame() {
+        let (sender, receiver) = crossbeam_channel::unbounded();
+        let mut app = App::new();
+        app.add_message::<ReadingReceived>()
+            .add_message::<MalformedLine>()
+            .insert_resource(TelemetryInbox(receiver))
+            .init_resource::<SensorIndex>()
+            .add_systems(PreUpdate, drain_inbox);
+        let reading = |sensor: &str, seq| NetEvent::Reading {
+            sensor: sensor.into(),
+            seq,
+            value: 180.0,
+        };
+        let hello = NetEvent::SensorOnline {
+            sensor: "oven".into(),
+            unit: "degC".into(),
+            limit: 183.0,
+        };
+        sender.send(hello).unwrap();
+        // A reading from a sensor that never said hello is dropped.
+        sender.send(reading("ghost", 0)).unwrap();
+        for seq in 0..30 {
+            sender.send(reading("oven", seq)).unwrap();
+        }
+        let error = "EOF while parsing".into();
+        let malformed = NetEvent::Malformed {
+            sensor: "oven".into(),
+            error,
+        };
+        sender.send(malformed).unwrap();
+
+        let world = app.world();
+        let mut readings = world.resource::<Messages<ReadingReceived>>().get_cursor();
+        let mut malformed = world.resource::<Messages<MalformedLine>>().get_cursor();
+        let (mut per_frame, mut addressed) = (Vec::new(), Vec::new());
+        for _ in 0..3 {
+            app.update();
+            let world = app.world();
+            let before = addressed.len();
+            let new = readings.read(world.resource::<Messages<ReadingReceived>>());
+            addressed.extend(new.map(|reading| reading.sensor));
+            let bad = malformed.read(world.resource::<Messages<MalformedLine>>());
+            per_frame.push((addressed.len() - before, bad.count()));
+        }
+        // 20 events in the first frame: the hello, the stray reading and 18
+        // readings. Then the other 12 readings and the malformed line.
+        assert_eq!(per_frame, [(18, 0), (12, 1), (0, 0)]);
+
+        let world = app.world();
+        let oven = world.resource::<SensorIndex>().0["oven"];
+        assert!(addressed.iter().all(|&sensor| sensor == oven));
+        assert_eq!(world.get::<Name>(oven).unwrap().as_str(), "oven");
+        assert_eq!(world.get::<Sensor>(oven).unwrap().limit, 183.0);
     }
 }

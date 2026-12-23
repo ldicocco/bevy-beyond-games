@@ -5,8 +5,12 @@
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
+use bevy_ratatui::CrosstermContext;
+use bevy_ratatui::event::KeyMessage;
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use twin2_app::dashboard::{
-    DashboardAction, DashboardRun, Pane, TwinDashboardPlugin, line_paused, render_frame,
+    DashboardAction, DashboardRun, Pane, TwinDashboardPlugin, line_paused,
+    release_terminal, render_frame,
 };
 use twin2_core::prelude::*;
 
@@ -202,4 +206,49 @@ fn a_live_twin_has_no_next_hour() {
     let frame = render_frame(app.world_mut(), 88, 24);
     assert!(frame.contains("h simulated"), "{frame}");
     assert!(frame.contains("PAUSED"), "{frame}");
+}
+
+/// The dashboard with its terminal half, as `twin2-headless` adds it in a
+/// terminal, but with a suspended context supplied: `bevy_ratatui` keeps it
+/// instead of taking the terminal, draws nothing into it, and the keys come
+/// from the test.
+#[test]
+fn keys_become_actions() {
+    let mut app = App::new();
+    app.add_plugins((
+        MinimalPlugins,
+        StatesPlugin,
+        TwinCorePlugin {
+            config: Some(LineConfig::default()),
+            ..default()
+        },
+        TwinDashboardPlugin {
+            target_s: None,
+            chunk_s: None,
+            terminal: true,
+        },
+    ))
+    .insert_resource(TimeUpdateStrategy::FixedTimesteps(10))
+    .insert_resource(CrosstermContext::default());
+    app.finish();
+    app.cleanup();
+    app.update();
+    // With the kitty protocol, a release follows every press.
+    let tap = |app: &mut App, code| {
+        for kind in [KeyEventKind::Press, KeyEventKind::Release] {
+            let key = KeyEvent::new_with_kind(code, KeyModifiers::NONE, kind);
+            app.world_mut().write_message(KeyMessage(key));
+        }
+        app.update();
+    };
+    tap(&mut app, KeyCode::Char(' '));
+    assert!(line_paused(app.world_mut()), "one press, one toggle");
+    tap(&mut app, KeyCode::Tab);
+    assert_eq!(*app.world().resource::<Pane>(), Pane::Failures);
+    tap(&mut app, KeyCode::Char('q'));
+    assert_eq!(app.should_exit(), Some(AppExit::Success));
+    // The context stays installed; releasing it again is harmless.
+    release_terminal(app.world_mut());
+    let context = app.world().get_resource::<CrosstermContext>();
+    assert!(context.is_some_and(|context| !context.is_active()));
 }

@@ -27,7 +27,7 @@ use tess::{
 };
 use usvg::tiny_skia_path::{self, PathSegment};
 
-use crate::BookFonts;
+use crate::BookFont;
 
 // ANCHOR: settings
 /// How to read one symbol file; a `.meta` file next to it, or
@@ -109,14 +109,17 @@ pub struct Tessellated {
 /// each `<g>` with its `id`.
 pub fn parse(
     bytes: &[u8],
-    fonts: Arc<usvg::fontdb::Database>,
+    fonts: &dyn usvg::FontResolver,
 ) -> Result<usvg::Tree, usvg::Error> {
     let options = usvg::Options {
-        fontdb: fonts,
         font_family: crate::FONT_FAMILY.into(),
         ..default()
     };
-    usvg::Tree::from_data(bytes, &options)
+    let resolvers = usvg::Resolvers {
+        font: fonts,
+        ..default()
+    };
+    usvg::Tree::from_data(bytes, &options, &resolvers)
 }
 // ANCHOR_END: parse
 
@@ -490,11 +493,10 @@ pub enum SymbolLoadError {
 }
 
 // ANCHOR: loader
-/// Loads `.svg` files as `VectorSymbol`s.
+/// Loads `.svg` files as `VectorSymbol`s; usvg lays their text out with
+/// the book's font.
 #[derive(TypePath)]
-pub struct SymbolLoader {
-    fonts: Arc<usvg::fontdb::Database>,
-}
+pub struct SymbolLoader;
 
 impl AssetLoader for SymbolLoader {
     type Asset = VectorSymbol;
@@ -510,7 +512,7 @@ impl AssetLoader for SymbolLoader {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
         let started = Instant::now();
-        let tree = parse(&bytes, self.fonts.clone())?;
+        let tree = parse(&bytes, &BookFont)?;
         let parse_ms = started.elapsed().as_secs_f64() * 1e3;
 
         let symbol = tessellate(&tree, settings);
@@ -633,13 +635,8 @@ pub struct SymbolPlugin;
 
 impl Plugin for SymbolPlugin {
     fn build(&self, app: &mut App) {
-        let fonts = app
-            .world_mut()
-            .get_resource_or_init::<BookFonts>()
-            .0
-            .clone();
         app.init_asset::<VectorSymbol>()
-            .register_asset_loader(SymbolLoader { fonts })
+            .register_asset_loader(SymbolLoader)
             .add_systems(PostUpdate, spawn_symbols);
     }
 }

@@ -290,23 +290,16 @@ fn us_layout(key_code: KeyCode) -> Key {
 
 /// The commands as a short text: `Step x9, Pause`.
 pub fn summary(commands: &[CellCommand]) -> String {
-    let mut parts: Vec<(CellCommand, usize)> = Vec::new();
-    for command in commands {
-        match parts.last_mut() {
-            Some((last, n)) if last == command => *n += 1,
-            _ => parts.push((*command, 1)),
-        }
-    }
-    if parts.is_empty() {
+    if commands.is_empty() {
         return "-".to_owned();
     }
-    parts
-        .iter()
-        .map(|(command, n)| {
-            if *n == 1 {
-                command.label().to_owned()
-            } else {
-                format!("{} x{n}", command.label())
+    commands
+        .chunk_by(|a, b| a == b)
+        .map(|run| {
+            let label = run[0].label();
+            match run.len() {
+                1 => label.to_owned(),
+                n => format!("{label} x{n}"),
             }
         })
         .collect::<Vec<_>>()

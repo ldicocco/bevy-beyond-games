@@ -239,7 +239,8 @@ quadratically with the session, and egui lays out every line in every frame.
 ```
 
 So the crate has a layer of its own: forty lines that do the same with a buffer the
-flush really empties, and without the timestamps a console does not need:
+flush really empties, and without the timestamps a console does not need
+(`tests/console_log.rs` checks that its lines arrive once, whole and without NULs):
 
 ```rust
 {{#include ../../code/crates/ch06-developer-tooling/src/console.rs:log_layer}}
@@ -615,7 +616,7 @@ reads them with `world.get_resources`, without the store.
 
 Volume 1, Chapter 17's client read and wrote components; a test of a tool must also
 press keys, look at the screen, and stop the application cleanly. `bevy_brp_extras`
-0.23 adds those methods, 21 of them under the prefix `brp_extras/`:
+0.24 adds those methods, 21 of them under the prefix `brp_extras/`:
 
 | Group | Methods |
 |---|---|
@@ -768,12 +769,15 @@ output, one message per line. A session starts with `initialize`, in which both 
 agree on a protocol version, and goes on with `tools/list` and `tools/call`. The server
 answers each call with text for the model and, often, structured data.
 
-`bevy_brp_mcp` 0.23 is such a server for Bevy applications, a program you install
+`bevy_brp_mcp` 0.24 is such a server for Bevy applications, a program you install
 rather than a library:
 
 ```sh
-cargo install bevy_brp_mcp --version 0.23.0
+cargo install bevy_brp_mcp --version 0.24.1
 ```
+
+0.24.1 differs from 0.24.0 only in its `serde_json`, updated for a security advisory
+(RUSTSEC-2026-0649).
 
 It offers 52 tools in ten groups (Component, Resource, Entity and Event share a row
 here):
@@ -842,7 +846,7 @@ cargo run -p ch06-developer-tooling --example ch06_remote_driver -- \
 ```
 
 ```text
-initialize: rmcp 3.5.1, protocol 2025-06-18
+initialize: rmcp 3.12.0, protocol 2025-06-18
 tools/list: 52 tools, 17 marked read-only
 brp_launch (7 s): Successfully launched 1 instance(s) of ch06_remote_driver on ...
 brp_status (3.1 s): Process 'ch06_remote_driver' (PID: 61615) is running with BRP...
@@ -922,9 +926,10 @@ and the application adds it, and the console's share of the log, only when it ex
 `cargo run -p ch06-developer-tooling --example ch06_console --no-default-features` is
 the operator build: the same cell, view and keys, no console, no BRP server of its own,
 no extras. The two programs that are developer tools themselves declare
-`required-features = ["dev-tools"]`. The feature adds 34 crates to the 456 of the build
+`required-features = ["dev-tools"]`. The feature adds 35 crates to the 460 of the build
 without it (`cargo tree -e normal`, with and without `--no-default-features`), among
-them clap, schemars and the three tool crates. They also change features of crates
+them clap, schemars, the three tool crates and `shlex` twice: 2.0 for `parse_line`,
+and the 1.3 with which `bevy_console` splits its lines. They also change features of crates
 both builds share (Bevy's `keyboard` and `mouse`, serde_json's `preserve_order`), so
 the first operator build compiled Bevy again, in 2 minutes 38 seconds here. The workspace's Bevy keeps its `dev` and `bevy_remote`
 features in both builds; a real operator build turns those off too.

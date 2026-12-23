@@ -13,7 +13,7 @@ serde = { workspace = true }
 # ANCHOR: parsers
 # The parsers. Neither depends on Bevy, so neither waits for a Bevy release:
 # the loaders around them are this crate's own (`src/stl.rs`, `src/obj.rs`).
-stl_io = "0.11.0"
+stl_io = "0.11.1"
 tobj = "4.0.5"
 thiserror = "2.0"
 # ANCHOR_END: parsers

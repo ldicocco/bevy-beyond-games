@@ -207,7 +207,14 @@ const WHITE: Rgb = [0.95, 0.95, 0.95];
 
 impl Surfaces {
     /// One flat Gaussian: wide along the surface, thin along its normal.
-    fn surfel(&mut self, position: Vec3, normal: Vec3, size: f32, color: Rgb) {
+    /// Returns it, for a caller that shapes it further.
+    fn surfel(
+        &mut self,
+        position: Vec3,
+        normal: Vec3,
+        size: f32,
+        color: Rgb,
+    ) -> &mut Gaussian3d {
         let rotation = Quat::from_rotation_arc(Vec3::Z, normal);
         // A little noise, as every pixel of a photograph has.
         let jitter = 1.0 + 0.04 * (self.rng.uniform() - 0.5);
@@ -215,13 +222,13 @@ impl Surfaces {
         for (channel, c) in color.iter().enumerate() {
             harmonics.set(channel, ((c * jitter).min(1.0) - 0.5) / SH_C0);
         }
-        self.gaussians.push(Gaussian3d {
+        self.gaussians.push_mut(Gaussian3d {
             position_visibility: [position.x, position.y, position.z, 1.0].into(),
             spherical_harmonic: harmonics,
             rotation: [rotation.w, rotation.x, rotation.y, rotation.z].into(),
             scale_opacity: [size, size, size * 0.05, 0.9 + 0.08 * self.rng.uniform()]
                 .into(),
-        });
+        })
     }
 
     /// A rectangle from `center`, spanned by the half-extents `u` and `v`,
@@ -477,10 +484,9 @@ impl Surfaces {
             let opacity = 0.02 + 0.2 * self.rng.uniform();
             let normal =
                 Vec3::new(self.rng.uniform(), self.rng.uniform(), 0.5).normalize();
-            self.surfel(p, normal, size, [gray, gray, gray]);
-            let last = self.gaussians.last_mut().unwrap();
-            last.scale_opacity.scale[2] = size;
-            last.scale_opacity.opacity = opacity;
+            let floater = self.surfel(p, normal, size, [gray, gray, gray]);
+            floater.scale_opacity.scale[2] = size;
+            floater.scale_opacity.opacity = opacity;
         }
     }
 }

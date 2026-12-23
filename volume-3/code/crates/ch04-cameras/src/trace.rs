@@ -17,7 +17,7 @@ use bevy::winit::WinitPlugin;
 
 use crate::gesture::GestureEvent;
 use crate::input::{CameraInputPlugin, OrbitPivot, PointerGate};
-use crate::limits::PitchLimits;
+use crate::limits::{PitchLimits, view_pitch};
 use crate::scene::{BenchCamera, BenchPlugin, PIVOT, Part, Selected, bench_camera};
 use crate::script::{TouchScript, play_touch_script};
 
@@ -280,18 +280,22 @@ pub fn pivot_on_screen(app: &mut App) -> Vec2 {
 impl Outcome {
     /// The gestures, with moves counted, or the part a tap selected.
     pub fn gestures_text(&self) -> String {
-        let mut parts = Vec::new();
-        let mut moves = 0;
-        for event in &self.gestures {
-            match event {
-                GestureEvent::Begin { kind, .. } => parts.push(format!("{kind:?}")),
-                GestureEvent::Move { .. } => moves += 1,
-                GestureEvent::End => {}
+        let mut parts: Vec<String> = self
+            .gestures
+            .iter()
+            .filter_map(|event| match event {
+                GestureEvent::Begin { kind, .. } => Some(format!("{kind:?}")),
                 GestureEvent::Tap { .. } => {
-                    parts.push(format!("Tap {}", self.selected.unwrap_or("nothing")));
+                    Some(format!("Tap {}", self.selected.unwrap_or("nothing")))
                 }
-            }
-        }
+                GestureEvent::Move { .. } | GestureEvent::End => None,
+            })
+            .collect();
+        let moves = self
+            .gestures
+            .iter()
+            .filter(|event| matches!(event, GestureEvent::Move { .. }))
+            .count();
         if moves > 0 {
             parts.push(format!("x{moves}"));
         }
@@ -313,7 +317,7 @@ impl Outcome {
     /// The pitch of the view below the horizon, in degrees, before and
     /// after.
     pub fn pitch(&self) -> (f32, f32) {
-        let pitch = |t: &Transform| (-t.forward().y).asin().to_degrees();
+        let pitch = |t: &Transform| view_pitch(t).to_degrees();
         (pitch(&self.before), pitch(&self.after))
     }
 

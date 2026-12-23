@@ -77,7 +77,8 @@ impl CanAddress {
             (Some("be"), None) => true,
             _ => return Err(bad()),
         };
-        if id > 0x1FFF_FFFF || byte + kind.len() > 8 {
+        // The value must end within the frame's eight bytes.
+        if id > 0x1FFF_FFFF || byte > 8 - kind.len() {
             return Err(bad());
         }
         Ok(Self {
@@ -99,9 +100,9 @@ impl CanAddress {
         let raw = u32::from_le_bytes(word);
         Some(match self.kind {
             CanType::U8 | CanType::U16 | CanType::U32 => f64::from(raw),
-            CanType::I8 => f64::from(raw as u8 as i8),
-            CanType::I16 => f64::from(raw as u16 as i16),
-            CanType::I32 => f64::from(raw as i32),
+            CanType::I8 => f64::from(i8::from_le_bytes([word[0]])),
+            CanType::I16 => f64::from(i16::from_le_bytes([word[0], word[1]])),
+            CanType::I32 => f64::from(i32::from_le_bytes(word)),
             CanType::Bit(n) => f64::from((raw >> n) & 1),
         })
     }
@@ -168,6 +169,8 @@ mod tests {
             // Nothing may follow the byte order.
             "can:0x181:0:u8:be:junk",
             "can:1:0:u8:be:",
+            // A start byte so large that adding the length would overflow.
+            "can:1:18446744073709551615:u8",
         ] {
             assert!(CanAddress::parse(wrong).is_err(), "{wrong}");
         }

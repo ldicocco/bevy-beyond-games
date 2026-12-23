@@ -8,14 +8,13 @@
 //!   powers of two, with the transform scaled down to match. Bevy lays it
 //!   out again and rasterizes new glyphs at each level.
 
-use std::sync::Arc;
 use std::time::Instant;
 
 use bevy::prelude::*;
 use bevy::sprite_render::{ColorMaterial, MeshMaterial2d};
 
 use crate::svg::{self, SymbolSettings};
-use crate::{BookFonts, FONT_FAMILY};
+use crate::{BookFont, FONT_FAMILY};
 
 // ANCHOR: outline_text
 /// A label drawn as glyph outlines, rebuilt whenever it changes.
@@ -71,7 +70,7 @@ fn label_document(text: &str, size: f32) -> String {
 /// and the symbol loader's tessellation fills them.
 pub fn outline_mesh(
     label: &OutlineText,
-    fonts: Arc<usvg::fontdb::Database>,
+    fonts: &dyn usvg::FontResolver,
 ) -> Option<Mesh> {
     let tree =
         svg::parse(label_document(&label.text, label.size).as_bytes(), fonts).ok()?;
@@ -117,7 +116,6 @@ fn build_outline_text(
         ),
         Changed<OutlineText>,
     >,
-    fonts: Res<BookFonts>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
     mut cost: ResMut<OutlineCost>,
@@ -127,7 +125,7 @@ fn build_outline_text(
     let mut count = 0;
     for (entity, label, mut mesh, material) in &mut labels {
         count += 1;
-        if let Some(outlines) = outline_mesh(label, fonts.0.clone()) {
+        if let Some(outlines) = outline_mesh(label, &BookFont) {
             mesh.0 = meshes.add(outlines);
         }
         // White outlines; the label's own material gives the color.
@@ -218,8 +216,7 @@ pub struct TextPlugin;
 
 impl Plugin for TextPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<BookFonts>()
-            .init_resource::<ZoomLevel>()
+        app.init_resource::<ZoomLevel>()
             .init_resource::<OutlineCost>()
             // In `Update`, before `PostUpdate` lays text out.
             .add_systems(Update, (follow_zoom, sharpen).chain())

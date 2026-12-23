@@ -3,12 +3,20 @@
 
 use std::time::Duration;
 
+use bevy::camera::NormalizedRenderTarget;
 use bevy::mesh::VertexAttributeValues;
+use bevy::picking::backend::HitData;
+use bevy::picking::events::{Pointer, PointerClick};
+use bevy::picking::hover::Hovered;
+use bevy::picking::pointer::{Location, PointerButton, PointerId};
 use bevy::prelude::*;
 use bevy::sprite_render::{ColorMaterial, MeshMaterial2d};
 use bevy::time::TimeUpdateStrategy;
 use bevy_prototype_lyon::prelude::*;
-use ch08_shapes::schematic::{Arrowhead, Frame, SlotRow, StrokePx};
+use ch08_shapes::schematic::{
+    Arrowhead, CONVEYOR, CONVEYOR_HOVERED, Frame, INK, OwnMaterial, PAPER, QueueFill,
+    SlotRow, StrokePx, status_color,
+};
 use ch08_shapes::{
     Conveyor, LinePlugin, Queue, SchematicPlugin, Selected, Sensor, Station, Status,
     StrokeWidths, Tessellated,
@@ -115,9 +123,12 @@ fn a_slot_row_is_one_path_of_closed_squares() {
     assert_eq!(closed, 6);
 }
 
+/// The line and its schematic, drawn. No time passes, so the script never
+/// runs: only what a test changes changes.
 fn line_app() -> App {
     let mut app = shapes_app();
-    app.add_plugins((LinePlugin, SchematicPlugin));
+    app.add_plugins((LinePlugin, SchematicPlugin))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
     app.update();
     app.update();
     app
@@ -266,20 +277,14 @@ fn the_script_changes_one_kind_of_thing_at_a_time_the_same_way_every_run() {
         queues += usize::from(changed[1]);
         sensors += usize::from(changed[2]);
     }
-    // Every third second a sensor toggles; queues and statuses change on
-    // most of their turns (a few land on the value they had).
-    assert_eq!(sensors, 10, "{sensors} sensor changes");
-    assert!(
-        statuses > 0 && queues > 0,
-        "{statuses} statuses, {queues} queues"
-    );
+    // Thirty steps, ten for each kind. A sensor toggles on every turn; a
+    // status and a queue each land twice on the value they had.
+    assert_eq!((statuses, queues, sensors), (8, 8, 10));
 }
 
 #[test]
 fn pixel_strokes_follow_the_zoom_and_are_rebuilt_only_when_it_changes() {
     let mut app = line_app();
-    // No script while the test runs: only the widths change.
-    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
     app.world_mut().spawn((
         Camera2d,
         Projection::Orthographic(OrthographicProjection {
@@ -305,4 +310,176 @@ fn pixel_strokes_follow_the_zoom_and_are_rebuilt_only_when_it_changes() {
     // The same zoom again: every shape is read, none is rebuilt.
     app.update();
     assert_eq!(app.world().resource::<Tessellated>().0, 0);
+}
+
+/// The element's own material, as the schematic gave it.
+fn own_color(app: &App, entity: Entity) -> Color {
+    let world = app.world();
+    let own = world.get::<OwnMaterial>(entity).unwrap();
+    world
+        .resource::<Assets<ColorMaterial>>()
+        .get(&own.0)
+        .unwrap()
+        .color
+}
+
+#[test]
+fn a_status_change_recolors_the_material_and_tessellates_nothing() {
+    let mut app = line_app();
+    let world = app.world_mut();
+    let (station, status, mesh) = world
+        .query_filtered::<(Entity, &Status, &Mesh2d), With<Station>>()
+        .iter(world)
+        .map(|(entity, status, mesh)| (entity, *status, mesh.0.id()))
+        .next()
+        .unwrap();
+    assert_eq!(own_color(&app, station), status_color(status));
+
+    *app.world_mut().get_mut::<Status>(station).unwrap() = Status::Down;
+    app.update();
+    assert_eq!(own_color(&app, station), status_color(Status::Down));
+    assert_eq!(app.world().resource::<Tessellated>().0, 0);
+    let after = app.world().get::<Mesh2d>(station).unwrap().0.id();
+    assert_eq!(after, mesh, "the body keeps its mesh");
+}
+
+#[test]
+fn a_sensor_change_rebuilds_its_circle_alone() {
+    let mut app = line_app();
+    let world = app.world_mut();
+    let sensor = world
+        .query_filtered::<Entity, With<Sensor>>()
+        .iter(world)
+        .next()
+        .unwrap();
+    let fill = |app: &App| {
+        let shape = app.world().get::<Shape>(sensor).unwrap();
+        shape.fill.map(|fill| fill.color)
+    };
+    assert_eq!(fill(&app), Some(PAPER));
+
+    let mut reading = app.world_mut().get_mut::<Sensor>(sensor).unwrap();
+    reading.blocked = true;
+    reading.good = false;
+    app.update();
+    assert_eq!(fill(&app), Some(INK), "filled while blocked");
+    let shape = app.world().get::<Shape>(sensor).unwrap();
+    let edge = shape.stroke.map(|stroke| stroke.color);
+    assert_eq!(edge, Some(Color::srgb(0.85, 0.15, 0.12)), "red while bad");
+    assert_eq!(app.world().resource::<Tessellated>().0, 1);
+}
+
+#[test]
+fn a_buffer_stands_above_the_longest_segment_of_its_route() {
+    let mut app = line_app();
+    let world = app.world_mut();
+    let fills: Vec<(Entity, SlotRow)> = world
+        .query::<(&QueueFill, &ChildOf)>()
+        .iter(world)
+        .map(|(fill, parent)| (parent.parent(), fill.slots))
+        .collect();
+    let mut origins: Vec<(usize, Vec2)> = fills
+        .into_iter()
+        .map(|(conveyor, slots)| {
+            let capacity = world.get::<Conveyor>(conveyor).unwrap().capacity;
+            assert_eq!(slots.count, capacity, "a slot per part");
+            (capacity, slots.origin)
+        })
+        .collect();
+    origins.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
+    // Straight conveyors run at y 60 between the stations; the rework
+    // loop's longest segment is the bottom one, from x 500 to -250 at y -120.
+    assert_eq!(
+        origins,
+        [
+            (6, Vec2::new(-411.0, 68.0)),
+            (8, Vec2::new(-236.0, -112.0)),
+            (6, Vec2::new(-161.0, 68.0)),
+            (6, Vec2::new(89.0, 68.0)),
+            (6, Vec2::new(339.0, 68.0)),
+        ]
+    );
+}
+
+#[test]
+fn a_hovered_conveyor_turns_blue_and_back() {
+    let mut app = line_app();
+    let world = app.world_mut();
+    let conveyor = world
+        .query_filtered::<Entity, With<Conveyor>>()
+        .iter(world)
+        .next()
+        .unwrap();
+    assert_eq!(own_color(&app, conveyor), CONVEYOR);
+    app.world_mut().entity_mut(conveyor).insert(Hovered(true));
+    app.update();
+    assert_eq!(own_color(&app, conveyor), CONVEYOR_HOVERED);
+    app.world_mut().entity_mut(conveyor).insert(Hovered(false));
+    app.update();
+    assert_eq!(own_color(&app, conveyor), CONVEYOR);
+}
+
+/// A primary click on `entity`, as mesh picking would trigger it.
+fn click(entity: Entity) -> PointerClick {
+    let location = Location {
+        target: NormalizedRenderTarget::None {
+            width: 1280,
+            height: 720,
+        },
+        position: Vec2::ZERO,
+    };
+    PointerClick {
+        entity,
+        pointer: Pointer::new(PointerId::Mouse, location),
+        button: PointerButton::Primary,
+        hit: HitData::new(Entity::PLACEHOLDER, 0.0, None, None),
+        duration: Duration::from_millis(80),
+        count: 1,
+    }
+}
+
+#[test]
+fn a_click_selects_one_station_and_a_click_on_the_window_clears() {
+    let mut app = line_app();
+    let window = app.world_mut().spawn(Window::default()).id();
+    let world = app.world_mut();
+    let stations: Vec<Entity> = world
+        .query_filtered::<Entity, With<Station>>()
+        .iter(world)
+        .collect();
+    let frame_of = |world: &mut World, station: Entity| {
+        world
+            .query_filtered::<(Entity, &ChildOf), With<Frame>>()
+            .iter(world)
+            .find(|(_, parent)| parent.parent() == station)
+            .map(|(frame, _)| frame)
+            .unwrap()
+    };
+    let selected = |world: &mut World| -> Vec<Entity> {
+        world
+            .query_filtered::<Entity, With<Selected>>()
+            .iter(world)
+            .collect()
+    };
+    world.entity_mut(stations[0]).insert(Selected);
+
+    // A click on the Mill's frame bubbles up to the Mill. (The observer's
+    // commands are applied by the flush.)
+    let frame = frame_of(world, stations[1]);
+    world.trigger(click(frame));
+    world.flush();
+    assert_eq!(selected(world), [stations[1]]);
+    // A click on a conveyor is no click on a station: nothing changes.
+    let conveyor = world
+        .query_filtered::<Entity, With<Conveyor>>()
+        .iter(world)
+        .next()
+        .unwrap();
+    world.trigger(click(conveyor));
+    world.flush();
+    assert_eq!(selected(world), [stations[1]]);
+    // The background is the window.
+    world.trigger(click(window));
+    world.flush();
+    assert!(selected(world).is_empty());
 }

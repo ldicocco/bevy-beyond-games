@@ -296,6 +296,17 @@ fn restore_via_tie_lines(
     mut commands: Commands,
 ) {
     for (failed, out, inc) in &faulted {
+        // A substation that supplies nothing (any more) has nothing to move.
+        let Ok(supplied) = powers.get(failed) else {
+            continue;
+        };
+        let feeders: Vec<Entity> = supplied.iter().collect();
+        let load: f32 = feeders
+            .iter()
+            .flat_map(|&f| powers.iter_descendants(f))
+            .filter_map(|e| consumers.get(e).ok())
+            .map(|c| c.load_kw)
+            .sum();
         // Walk the edges: every tie line touching the failed substation.
         let edges = out.into_iter().flat_map(LinesOut::iter);
         let edges = edges.chain(inc.into_iter().flat_map(LinesIn::iter));
@@ -305,13 +316,6 @@ fn restore_via_tie_lines(
             let Ok(other_name) = healthy.get(other) else {
                 continue;
             };
-            let feeders: Vec<Entity> = powers.get(failed).unwrap().iter().collect();
-            let load: f32 = feeders
-                .iter()
-                .flat_map(|&f| powers.iter_descendants(f))
-                .filter_map(|e| consumers.get(e).ok())
-                .map(|c| c.load_kw)
-                .sum();
             if load > tie.capacity_kw {
                 continue;
             }
@@ -475,5 +479,36 @@ mod tests {
             .unwrap();
         assert_eq!(root, south);
         assert!(world.get::<Powers>(tagged(&world, "SS-N")).is_none());
+    }
+
+    /// Trips SS North, then runs the restoration `restorations` times.
+    fn fault_and_restore(world: &mut World, restorations: usize) {
+        world.run_system_once_with(trip, "SS-N").unwrap();
+        world.run_system_once(propagate_outage).unwrap();
+        for _ in 0..restorations {
+            world.run_system_once(restore_via_tie_lines).unwrap();
+        }
+    }
+
+    #[test]
+    fn restoring_again_after_the_move_changes_nothing() {
+        let mut world = grid();
+        // SS North stays faulted, but it no longer supplies anything.
+        fault_and_restore(&mut world, 2);
+        let south = world.get::<Powers>(tagged(&world, "SS-S")).unwrap();
+        assert_eq!(south.len(), 3);
+        assert!(deenergized(&mut world).is_empty());
+    }
+
+    #[test]
+    fn a_tie_line_too_weak_for_the_load_moves_nothing() {
+        let mut world = grid();
+        // North's feeders carry 240 kW.
+        let mut lines = world.query::<&mut TieLine>();
+        lines.single_mut(&mut world).unwrap().capacity_kw = 200.0;
+        fault_and_restore(&mut world, 1);
+        assert_eq!(deenergized(&mut world).len(), 5);
+        let north = world.get::<Powers>(tagged(&world, "SS-N")).unwrap();
+        assert_eq!(north.len(), 2);
     }
 }

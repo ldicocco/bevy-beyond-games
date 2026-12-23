@@ -98,7 +98,7 @@ byteorder = "1.5"
 [dev-dependencies]
 # A ROS 2 client in pure Rust, on RustDDS: the middleware a ROS 2 system
 # uses by default. The feature names the distribution it is compiled for.
-ros2-client = { version = "0.11.1", default-features = false, features = ["dds", "lyrical"] }
+ros2-client = { version = "0.12.1", default-features = false, features = ["dds", "lyrical"] }
 ```
 
 ### Keys, sessions and modes
@@ -1444,7 +1444,7 @@ tests decode messages captured from ROS 2 Lyrical's own tools, a `Twist` and a
 
 ### Through `ros2-client`
 
-`ros2-client` 0.11.1 (16 October 2026) is a ROS 2 client that needs no ROS 2
+`ros2-client` 0.12.1 (26 October 2026) is a ROS 2 client that needs no ROS 2
 installation, with topics, services, actions, parameters and discovery of the ROS 2
 graph. Its Cargo features choose the middleware (`dds`, the default, and an
 experimental `zenoh`) and the distribution, here `lyrical`. The distribution matters
@@ -1894,8 +1894,9 @@ robots, stepped at 50 Hz:
 pub struct SimulatedRobots {
     pub arm: ArmController,
     pub vehicle: VelocityControlled,
-    /// Velocity commands received, and when the vehicle last moved.
+    /// Velocity commands received.
     pub commands: u32,
+    /// Whether the vehicle moved in the last step.
     moving: bool,
 }
 
@@ -2099,7 +2100,7 @@ ten its token claims.
 
 `ch18_ros2` ran in a container next to a second ROS 2 container on one Docker network,
 because DDS's multicast discovery does not reach the Mac from Docker Desktop's virtual
-machine. It was built for Linux in a `rust:1.99.1-bookworm` container (seven minutes
+machine. It was built for Linux in a `rust:1.100.1-bookworm` container (seven minutes
 from an empty target directory), and the ROS 2 side used the default middleware, Fast
 DDS:
 
@@ -2110,13 +2111,13 @@ $ ros2 topic echo --once /joint_states
 header:
 ...
 position:
-- 0.09772849082946777
+- -1.4730677604675293
 - 1.4993069171905518
-- 0.10999999940395355
+- 0.016801944002509117
 velocity:
 - 0.0
 - 0.0
-- 0.0
+- 0.3999999761581421
 effort: []
 ---
 $ ros2 topic pub -t 20 -r 10 /cmd_vel geometry_msgs/msg/Twist \
@@ -2125,10 +2126,10 @@ $ ros2 topic pub -t 20 -r 10 /cmd_vel geometry_msgs/msg/Twist \
 ```
 
 ```text
- 9.70 s  /cmd_vel: first command, 0.50 m/s and 0.30 rad/s
- 9.70 s  vehicle starts at (0.00, 0.00) m, heading 0 deg
-13.12 s  vehicle stands at (1.05, 0.54) m, heading 42 deg
-30.00 s  twin: 20 commands received, 1500 joint states sent (0 dropped)
+ 8.78 s  /cmd_vel: first command, 0.50 m/s and 0.30 rad/s
+ 8.78 s  vehicle starts at (0.00, 0.00) m, heading 0 deg
+12.20 s  vehicle stands at (1.05, 0.54) m, heading 42 deg
+30.01 s  twin: 20 commands received, 1500 joint states sent (0 dropped)
 ```
 
 Here too, all 20 commands arrived: `ros2 topic pub` waits for a matching subscription

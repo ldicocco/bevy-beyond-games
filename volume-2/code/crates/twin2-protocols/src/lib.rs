@@ -24,8 +24,9 @@
 //! | OPC UA node | the tag as string id | `ns=2;s=cell.oven_temp` |
 //! | Modbus | the tag map's `address` column | `ir:2:f32` |
 //!
-//! The crate depends on `twin2-io` and `twin2-signals` only, never on
-//! `twin2-core`, `twin2-viz` or `twin2-app`.
+//! Of the twin's crates, it depends on `twin2-io` and `twin2-signals`, and
+//! for the nodes on the firmware's `twin2-messages`, `twin2-node-logic` and
+//! `twin2-cell-logic`; never on `twin2-core`, `twin2-viz` or `twin2-app`.
 //!
 //! [`DeviceUpdate`]: twin2_signals::device::DeviceUpdate
 //! [`DeviceCommand`]: twin2_signals::device::DeviceCommand

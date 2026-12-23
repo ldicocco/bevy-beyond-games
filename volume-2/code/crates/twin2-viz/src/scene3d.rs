@@ -350,11 +350,12 @@ pub(crate) fn recolor_stations(
 
 // ANCHOR: place_parts
 /// Positions the parts the discrete transport moves, and the parts inside
-/// stations. The simulation advances in discrete 0.5 s steps; adding the
-/// fixed clock's overstep to the model's clock gives a continuous "now", so
-/// parts glide smoothly even at real-time speed. Where a part is at that
-/// moment, the model says (`discrete_positions`, Volume 2, Chapter 8); in
-/// the physical mode, Avian moves the parts on the belts itself.
+/// stations. The simulation advances in discrete steps (0.5 s by default);
+/// adding the fixed clock's overstep to the model's clock gives a
+/// continuous "now", so parts glide smoothly even at real-time speed.
+/// Where a part is at that moment, the model says (`discrete_positions`,
+/// Volume 2, Chapter 8); in the physical mode, Avian moves the parts on the
+/// belts itself.
 pub(crate) fn place_parts(
     fixed: Res<Time<Fixed>>,
     clock: Single<&SimClock>,
@@ -395,6 +396,8 @@ pub(crate) fn place_parts(
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
     use super::*;
 
     #[test]
@@ -416,6 +419,57 @@ mod tests {
         }
         // Without a `PartLook`, parts are half-meter cubes.
         assert_eq!(*world.resource::<PartLook>(), PartLook::default());
+    }
+
+    #[test]
+    fn a_stations_box_follows_its_status_size_and_pickability() {
+        let mut world = World::new();
+        world.init_resource::<Assets<StandardMaterial>>();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<VizAssets>();
+        let placement = Placement {
+            floor: Vec3::new(4.0, 0.0, 0.0),
+            size: Vec3::new(2.6, 1.8, 2.0),
+        };
+        let station = world.spawn((Station { index: 0 }, placement)).id();
+        world.run_system_once(add_station_boxes).unwrap();
+        let [station_box] = world.get::<Children>(station).unwrap()[..] else {
+            panic!("a station has exactly one box");
+        };
+        let material = |world: &World, status| {
+            let assets = world.resource::<VizAssets>();
+            let shown = world.get::<MeshMaterial3d<StandardMaterial>>(station_box);
+            shown.unwrap().0 == assets.status_material(status)
+        };
+        assert!(material(&world, StationStatus::Starved));
+        assert_eq!(
+            world.get::<Transform>(station_box),
+            Some(&box_transform(placement.size))
+        );
+        assert_eq!(
+            world.get::<Pickable>(station_box),
+            Some(&Pickable::default())
+        );
+
+        // The physical mode picks the station by its body (Chapter 10), a
+        // patched layout makes it taller, and it breaks down.
+        let taller = Placement {
+            size: Vec3::new(2.6, 2.4, 2.0),
+            ..placement
+        };
+        world.entity_mut(station).insert((
+            taller,
+            Pickable::IGNORE,
+            StationStatus::Down,
+        ));
+        world.run_system_once(follow_stations).unwrap();
+        world.run_system_once(recolor_stations).unwrap();
+        assert!(material(&world, StationStatus::Down));
+        assert_eq!(
+            world.get::<Transform>(station_box),
+            Some(&box_transform(taller.size))
+        );
+        assert_eq!(world.get::<Pickable>(station_box), Some(&Pickable::IGNORE));
     }
 
     #[test]

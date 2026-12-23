@@ -452,6 +452,8 @@ fn stop_after_two_shifts(
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
     use super::*;
 
     /// Adds the plant of `main`, its reorder policy and one bin per material
@@ -547,6 +549,34 @@ mod tests {
         assert_eq!(refreshes.set_if_neq, 1);
         assert_eq!(refreshes.local_compare, 1);
         assert_eq!(app.world().resource::<LowStock>().0, [Material::Steel]);
+    }
+
+    #[test]
+    fn the_press_takes_every_material_or_none() {
+        // One run of `run_press` at hour 4, when a batch is due.
+        let press_run = |stock: [u32; 3], maintenance: bool| {
+            let mut world = warehouse(stock);
+            let mut time = Time::<()>::default();
+            time.advance_by(HOUR * 4);
+            world.insert_resource(time);
+            world.init_resource::<ProductionStats>();
+            if maintenance {
+                world.insert_resource(Maintenance);
+            }
+            world.run_system_once(run_press).unwrap();
+            let stats = world.resource::<ProductionStats>();
+            let runs = (stats.batches, stats.starved);
+            (
+                runs,
+                MATERIALS.map(|material| stock_of(&mut world, material)),
+            )
+        };
+        // A batch uses 40 steel, 150 bolts and 10 paint.
+        assert_eq!(press_run([100, 900, 60], false), ((1, 0), [60, 750, 50]));
+        // Too few bolts: the press is starved and takes nothing at all.
+        assert_eq!(press_run([100, 100, 60], false), ((0, 1), [100, 100, 60]));
+        // During maintenance the press is locked, whatever the stock.
+        assert_eq!(press_run([100, 900, 60], true), ((0, 0), [100, 900, 60]));
     }
 
     #[test]

@@ -100,7 +100,8 @@ pub struct DeviceSource {
     /// At most one write per actuator in this interval (rate limit).
     pub min_write_interval_s: f64,
     pub clock: DeviceClock,
-    /// Values for addresses that no signal fed by this link has.
+    /// Values for addresses that no signal fed by this link has, and values
+    /// of a kind the signal cannot take (a binary value for a number).
     pub unknown: u64,
     pending: Vec<DeviceUpdate>,
     next_seq: u64,
@@ -161,12 +162,14 @@ fn raw(signal: &Signal, value: Value) -> Value {
     }
 }
 
+/// The most updates taken from one link's inbox per frame.
+const DRAIN_BUDGET: usize = 1024;
+
 /// `IoSystems::Receive`: takes what the drivers received, before
 /// `twin2-io` applies link states, as Chapter 5 prescribes.
 fn drain_devices(mut links: Query<(&mut Inbox<DeviceUpdate>, &mut DeviceSource)>) {
     for (mut inbox, mut device) in &mut links {
-        let budget = 1024;
-        device.pending.extend(inbox.drain(budget));
+        device.pending.extend(inbox.drain(DRAIN_BUDGET));
     }
 }
 
@@ -289,6 +292,9 @@ fn dispatch_devices(
             };
             match outbox.try_send(write) {
                 Ok(()) => {
+                    // Only the newest write can still be acknowledged. Forget
+                    // older ones, which a device that never answers would pile up.
+                    device.awaiting_ack.retain(|_, &mut (e, _)| e != entity);
                     device.awaiting_ack.insert(seq, (entity, command.seq));
                     device.last_write_s.insert(entity, now);
                     command.transition(entity, CommandState::Sent, now, &mut commands);
@@ -436,6 +442,85 @@ mod tests {
             Some(Value::Bool(false))
         );
         assert_eq!(raw(&barrier, Value::Bool(true)), Value::Bool(true));
+    }
+
+    /// A device that takes every write and acknowledges none, as the MQTT
+    /// source of Chapter 13 does.
+    struct Mute;
+
+    impl twin2_io::Driver for Mute {
+        type In = DeviceUpdate;
+        type Out = DeviceCommand;
+        type Connection = ();
+
+        async fn connect(&mut self) -> Result<(), twin2_io::DriverError> {
+            Ok(())
+        }
+
+        async fn run(
+            &mut self,
+            _: (),
+            session: &mut twin2_io::Session<DeviceUpdate, DeviceCommand>,
+        ) -> Result<(), twin2_io::DriverError> {
+            while session.next_command().await.is_some() {}
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn writes_that_are_never_acknowledged_do_not_pile_up() {
+        use std::time::{Duration, Instant};
+        use twin2_io::{LinkConfig, SpawnLinkExt, TwinIoPlugin};
+
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, TwinIoPlugin::default()))
+            .add_plugins((
+                crate::SignalsPlugin::in_schedule(Update),
+                DeviceSourcePlugin::default(),
+            ));
+        let world = app.world_mut();
+        let link = world
+            .commands()
+            .spawn_link("mute", Mute, LinkConfig::default())
+            .insert(DeviceSource::writable(1000.0, 0.0))
+            .id();
+        let heater = Signal {
+            tag: "oven.heater".into(),
+            kind: SignalKind::Actuator,
+            value: ValueKind::Bool,
+            unit: "bool".into(),
+            address: "coil:0".into(),
+            scale: 1.0,
+            offset: 0.0,
+            period_s: None,
+            timeout_s: Some(1.0),
+            deadband: 0.0,
+            low: None,
+            high: None,
+        };
+        let oven = world.spawn_empty().id();
+        let heater =
+            crate::tags::spawn_signal(&mut world.commands(), &heater, oven, link);
+        world.flush();
+
+        // Twenty writes, each to the opposite of the one before.
+        let start = Instant::now();
+        loop {
+            app.update();
+            let mut command =
+                app.world_mut().get_mut::<ActuatorCommand>(heater).unwrap();
+            if command.seq == 20 && command.state == CommandState::Sent {
+                break;
+            }
+            if command.state != CommandState::Pending {
+                let on = command.value != Some(Value::Bool(true));
+                command.set(Value::Bool(on));
+            }
+            assert!(start.elapsed() < Duration::from_secs(2), "timed out");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let device = app.world().get::<DeviceSource>(link).unwrap();
+        assert_eq!(device.awaiting_ack.len(), 1);
     }
 
     #[test]

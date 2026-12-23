@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::time::{Instant, sleep_until, timeout};
+use tokio::time::{Instant, sleep_until, timeout_at};
 use tokio_serial::{SerialPortBuilderExt, SerialStream};
 use twin2_io::prelude::*;
 use twin2_messages::frame::{self, Deframer, MAX_FRAME};
@@ -105,21 +105,18 @@ impl Driver for SerialNode {
         let mut buf = [0u8; 256];
         let deadline = Instant::now() + Duration::from_secs(2);
         loop {
-            let n = timeout(deadline - Instant::now(), port.read(&mut buf))
+            let n = timeout_at(deadline, port.read(&mut buf))
                 .await
                 .map_err(|_| "no Hello from the node")??;
             if n == 0 {
                 return Err("end of stream".into());
             }
             deframer.feed(&buf[..n], |m| received.extend(m.ok()));
-            let hello = received
-                .iter()
-                .position(|m| matches!(m, NodeMessage::Hello(_)));
-            if let Some(index) = hello {
-                let early = received.split_off(index + 1);
-                let Some(NodeMessage::Hello(hello)) = received.pop() else {
-                    unreachable!("found above")
-                };
+            let mut messages = received
+                .drain(..)
+                .skip_while(|m| !matches!(m, NodeMessage::Hello(_)));
+            if let Some(NodeMessage::Hello(hello)) = messages.next() {
+                let early = messages.collect();
                 let map = NodeMap::from_hello(&hello)?;
                 return Ok(Connection {
                     port,

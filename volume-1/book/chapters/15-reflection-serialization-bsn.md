@@ -301,9 +301,8 @@ fn dump_entity(world: &World, entity: Entity, registry: &TypeRegistry) {
 fn print_fields(path: &str, value: &dyn PartialReflect) {
     match value.reflect_ref() {
         ReflectRef::Struct(s) => {
-            for i in 0..s.field_len() {
-                let field_name = s.name_at(i).unwrap();
-                print_fields(&format!("{path}.{field_name}"), s.field_at(i).unwrap());
+            for (field_name, field) in s.iter_fields() {
+                print_fields(&format!("{path}.{field_name}"), field);
             }
         }
         _ => println!("  {path} = {value:?}"),
@@ -322,8 +321,9 @@ tool in Bevy:
    does not derive `Reflect`, and we skip it.
 4. `ReflectComponent` is the type data that knows how to fetch *this* component type
    from an entity. `reflect(entity_ref)` returns `Option<&dyn Reflect>`.
-5. `print_fields` walks the value with `reflect_ref()`, recursing into structs and
-   printing everything else with its reflected `Debug` output.
+5. `print_fields` walks the value with `reflect_ref()`, recursing into the fields of a
+   struct (`iter_fields()` yields each field's name and value) and printing everything
+   else with its reflected `Debug` output.
 
 `ReflectComponent` deserves a closer look. Internally it is a struct of function
 pointers (`insert`, `apply`, `reflect`, `reflect_mut`, `remove`, `take`, `contains`,

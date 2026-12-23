@@ -13,7 +13,7 @@
 //! read-only with `--read-only`; and it serves operators in windows elsewhere
 //! (`twin2-studio --connect 127.0.0.1:5720 --name Omar --role operator`) on
 //! `--port` (5720), whose identities come from their connect tokens (Chapter
-//! 14). The server's own user, which BRP's commands act as, takes control
+//! 15). The server's own user, which BRP's commands act as, takes control
 //! like anyone else. The server prints who joins and leaves, and every
 //! command the authority logs, from BRP or an operator, with who sent it
 //! and what came of it.
@@ -40,6 +40,7 @@ use twin2_net::prelude::{TwinProtocolPlugin, TwinServerPlugin, start_server};
 use twin2_studio::lines::kpi_lines;
 use twin2_studio::remote::RemoteTwinPlugin;
 use twin2_studio::{PLANT_ASSETS, batch_app, run_batch};
+use twin2_workbench::views::clock_text;
 
 struct Options {
     plant: String,
@@ -223,15 +224,9 @@ fn report_every_minute(world: &mut World) {
 #[derive(Resource)]
 struct NextReport(f64);
 
-/// A run's time as hours, minutes and seconds.
-fn clock(seconds: f64) -> String {
-    let s = seconds.max(0.0) as u64;
-    format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
-}
-
 /// The run's time now, once there is a line.
 fn now(line: Option<Single<(&SimClock, &LineRun)>>) -> String {
-    line.map_or_else(String::new, |l| clock(l.0.now_s - l.1.started_at_s))
+    line.map_or_else(String::new, |l| clock_text(l.0.now_s - l.1.started_at_s))
 }
 
 /// Each command the authority logged since the last frame.
@@ -243,10 +238,10 @@ fn print_commands(log: Res<CommandLog>, mut printed: Local<usize>) {
         };
         println!(
             "{} {} ({:?}) {}: {outcome}",
-            clock(entry.at_s),
+            clock_text(entry.at_s),
             entry.who,
             entry.role,
-            entry.command.verb()
+            entry.command
         );
     }
     *printed = log.0.len();

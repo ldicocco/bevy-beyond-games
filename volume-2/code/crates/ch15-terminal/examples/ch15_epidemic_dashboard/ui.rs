@@ -41,7 +41,7 @@ pub struct DashboardView<'w> {
 
 // ANCHOR: draw
 /// Draws the dashboard into the terminal that bevy_ratatui set up.
-pub fn draw(mut context: ResMut<RatatuiContext>, view: DashboardView) -> Result {
+pub fn draw(mut context: RatatuiContext, view: DashboardView) -> Result {
     context.draw(|frame| view.render(frame))?;
     Ok(())
 }
@@ -235,7 +235,8 @@ struct FrameDays(Vec<u32>);
 
 /// Prints the dashboard as it looks at the end of each of `days`.
 pub fn print_frames(mut app: App, days: &[u32], (cols, rows): (u16, u16)) -> AppExit {
-    let backend = TestBackend::new(cols, rows);
+    // The test backend cannot fail: its error type is `Infallible`.
+    let Ok(terminal) = Terminal::new(TestBackend::new(cols, rows));
     app.add_plugins(LogPlugin {
         // The events pane still shows log messages; nothing goes to stderr.
         fmt_layer: |_| {
@@ -247,7 +248,7 @@ pub fn print_frames(mut app: App, days: &[u32], (cols, rows): (u16, u16)) -> App
         ..default()
     })
     .insert_resource(Pace::new(crate::DEFAULT_SPEED))
-    .insert_resource(MemoryTerminal(Terminal::new(backend).expect("in memory")))
+    .insert_resource(MemoryTerminal(terminal))
     .insert_resource(FrameDays(days.to_vec()))
     .add_systems(
         Update,
@@ -410,7 +411,7 @@ mod tests {
             }
         }
 
-        let mut terminal = Terminal::new(TestBackend::new(88, 26)).unwrap();
+        let Ok(mut terminal) = Terminal::new(TestBackend::new(88, 26));
         let mut view = SystemState::<DashboardView>::new(app.world_mut());
         let view = view.get(app.world()).expect("the resources exist");
         let Ok(frame) = terminal.draw(|frame| view.render(frame));

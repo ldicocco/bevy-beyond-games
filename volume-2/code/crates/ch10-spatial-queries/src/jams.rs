@@ -441,3 +441,109 @@ fn clear_jams(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A world with the funnel, its alarm list and the barrier's signal,
+    /// and a schedule that runs the control logic.
+    fn eye_world() -> (World, Schedule, Entity) {
+        let mut world = World::new();
+        world.init_resource::<Alarms>();
+        world.init_resource::<SignalClock>();
+        world.spawn(Funnel).observe(note_jam);
+        let signal = world.spawn(Reading::none(ValueKind::Bool)).id();
+        world.insert_resource(EyeLogic {
+            signal,
+            blocked_since: None,
+            raised: false,
+        });
+        let mut schedule = Schedule::default();
+        schedule.add_systems(watch_eye);
+        (world, schedule, signal)
+    }
+
+    /// The barrier reports `blocked` at `at_s`, with `quality`.
+    fn report(
+        world: &mut World,
+        signal: Entity,
+        blocked: bool,
+        at_s: f64,
+        quality: Quality,
+    ) {
+        *world.get_mut::<Reading>(signal).unwrap() = Reading {
+            value: Value::Bool(blocked),
+            at_s,
+            arrived_s: at_s,
+            quality,
+        };
+    }
+
+    /// Runs the control logic at `now_s` on the controller's clock, and
+    /// returns how many alarms it has raised so far.
+    fn look(world: &mut World, schedule: &mut Schedule, now_s: f64) -> usize {
+        world.resource_mut::<SignalClock>().now_s = now_s;
+        schedule.run(world);
+        world.resource::<Alarms>().0.len()
+    }
+
+    #[test]
+    fn the_eye_raises_one_alarm_per_blockage_on_the_controllers_clock() {
+        let (mut world, mut schedule, eye) = eye_world();
+        report(&mut world, eye, false, 0.0, Quality::Good);
+        assert_eq!(look(&mut world, &mut schedule, 0.5), 0);
+        // Blocked at 1 s: the reading keeps that time stamp while the
+        // controller's clock runs on.
+        report(&mut world, eye, true, 1.0, Quality::Good);
+        assert_eq!(look(&mut world, &mut schedule, 1.0), 0);
+        assert_eq!(look(&mut world, &mut schedule, 3.0), 0);
+        assert_eq!(look(&mut world, &mut schedule, 3.1), 1);
+        assert_eq!(look(&mut world, &mut schedule, 10.0), 1, "raised once");
+        let (at_s, text) = &world.resource::<Alarms>().0[0];
+        assert_eq!(
+            (*at_s, text.as_str()),
+            (3.1, "funnel eye blocked for more than 2 s")
+        );
+        // Clear, then blocked again: a new blockage, a new alarm.
+        report(&mut world, eye, false, 11.0, Quality::Good);
+        assert_eq!(look(&mut world, &mut schedule, 11.0), 1);
+        report(&mut world, eye, true, 12.0, Quality::Good);
+        assert_eq!(look(&mut world, &mut schedule, 13.9), 1);
+        assert_eq!(look(&mut world, &mut schedule, 14.5), 2);
+    }
+
+    #[test]
+    fn a_bad_reading_is_no_blockage() {
+        let (mut world, mut schedule, eye) = eye_world();
+        report(&mut world, eye, true, 1.0, Quality::Bad(Cause::LinkLost));
+        assert_eq!(look(&mut world, &mut schedule, 1.0), 0);
+        assert_eq!(look(&mut world, &mut schedule, 60.0), 0);
+        assert_eq!(world.resource::<EyeLogic>().blocked_since, None);
+    }
+
+    #[test]
+    fn the_operator_pulls_out_the_stuck_parts_once_asked() {
+        let mut world = World::new();
+        world.init_resource::<Operator>();
+        let stuck = Stuck {
+            by: Entity::PLACEHOLDER,
+            since_s: 0.0,
+        };
+        let jammed = [world.spawn(stuck).id(), world.spawn(stuck).id()];
+        let queued = world.spawn(AtRest(0.0)).id();
+        let mut schedule = Schedule::default();
+        schedule.add_systems(clear_jams);
+        schedule.run(&mut world);
+        assert!(jammed.iter().all(|&part| world.get_entity(part).is_ok()));
+        world.resource_mut::<Operator>().clear = true;
+        schedule.run(&mut world);
+        assert!(jammed.iter().all(|&part| world.get_entity(part).is_err()));
+        assert!(world.get_entity(queued).is_ok());
+        // The request is taken: a part stuck later stays until asked again.
+        assert!(!world.resource::<Operator>().clear);
+        let later = world.spawn(stuck).id();
+        schedule.run(&mut world);
+        assert!(world.get_entity(later).is_ok());
+    }
+}

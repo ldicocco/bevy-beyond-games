@@ -98,6 +98,19 @@ pub enum RegistrationError {
     Collinear,
 }
 
+impl std::fmt::Display for RegistrationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::TooFewPoints(n) => {
+                write!(f, "a registration needs 3 reference points, not {n}")
+            }
+            Self::Collinear => f.write_str("the reference points lie on one line"),
+        }
+    }
+}
+
+impl std::error::Error for RegistrationError {}
+
 // ANCHOR: register
 /// Fits the similarity transform that maps the points' scan positions onto
 /// their hall positions, by least squares in the hall.

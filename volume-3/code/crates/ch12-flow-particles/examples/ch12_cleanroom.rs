@@ -43,7 +43,7 @@ struct ViewPlan {
     alive: f32,
 }
 
-/// The effect entity of FFU `0`.
+/// The effect entity of one FFU, by the FFU's index (counted from 0).
 #[derive(Component)]
 struct FfuEmitter(usize);
 

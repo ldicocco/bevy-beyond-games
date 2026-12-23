@@ -515,6 +515,25 @@ mod tests {
     }
 
     #[test]
+    fn the_shift_schedule_follows_the_time_of_day() {
+        // The setpoint and the heater limit after `hours` of simulated time.
+        let at = |hours: f64| {
+            let mut world = world_with_step(hours * HOUR);
+            world.spawn(oven(None, AMBIENT_C, 0.0));
+            world.run_system_once(shift_schedule).unwrap();
+            let mut query = world.query::<(&PiController, &Heater)>();
+            let (controller, heater) = query.single(&world).unwrap();
+            (controller.setpoint_c, heater.max_kw)
+        };
+        assert_eq!(at(4.0), (None, HEATER_MAX_KW));
+        assert_eq!(at(12.0), (Some(180.0), HEATER_MAX_KW));
+        // One of the three heating elements fails from 13:00 to 15:00.
+        assert_eq!(at(14.0), (Some(180.0), 20.0));
+        assert_eq!(at(15.0), (Some(180.0), HEATER_MAX_KW));
+        assert_eq!(at(23.0), (Some(80.0), HEATER_MAX_KW));
+    }
+
+    #[test]
     fn heat_balance_conserves_energy_between_oven_and_racks() {
         // Heater off and door closed: what the oven loses goes into the rack
         // or through the walls.

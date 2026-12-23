@@ -157,3 +157,89 @@ fn play_back(
     }
 }
 // ANCHOR_END: playback
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An app that only plays back, at a standstill: `Time<Real>` never
+    /// advances, so only received ticks move the clock.
+    fn playback_app(delay: f64) -> App {
+        let mut app = App::new();
+        app.insert_resource(Time::<Real>::default())
+            .insert_resource(Playback::new(10.0, delay))
+            .add_systems(Update, play_back);
+        app
+    }
+
+    /// A part that moves one meter along x per tick.
+    fn receive(app: &mut App, part: Entity, tick: u32) {
+        let at = Transform::from_xyz(tick as f32, 0.0, 0.0);
+        let mut snapshots = app.world_mut().get_mut::<Snapshots>(part).unwrap();
+        snapshots.0.push_back((tick, at));
+    }
+
+    fn drawn_x(app: &App, part: Entity) -> f32 {
+        app.world().get::<Transform>(part).unwrap().translation.x
+    }
+
+    fn kept(app: &App, part: Entity) -> Vec<u32> {
+        let snapshots = app.world().get::<Snapshots>(part).unwrap();
+        snapshots.0.iter().map(|(tick, _)| *tick).collect()
+    }
+
+    #[test]
+    fn playback_runs_behind_the_newest_tick_and_follows_it() {
+        let mut app = playback_app(0.5);
+        let part = app
+            .world_mut()
+            .spawn((Snapshots::default(), Transform::default()))
+            .id();
+        for tick in 8..=11 {
+            receive(&mut app, part, tick);
+        }
+        // The first update sets the clock to the newest tick, 11; the part is
+        // drawn half a tick behind, and the snapshots playback has passed
+        // are dropped but the one before it.
+        app.update();
+        assert!((drawn_x(&app, part) - 10.5).abs() < 1e-5);
+        assert_eq!(kept(&app, part), [10, 11]);
+        // A tick later than the clock moves it a tenth of the way.
+        receive(&mut app, part, 12);
+        app.update();
+        let clock = app.world().resource::<Playback>().clock.unwrap();
+        assert!((clock - 11.1).abs() < 1e-9, "{clock}");
+        assert!((drawn_x(&app, part) - 10.6).abs() < 1e-5);
+        // Far ahead, the clock jumps.
+        receive(&mut app, part, 20);
+        app.update();
+        assert_eq!(app.world().resource::<Playback>().clock, Some(20.0));
+        assert_eq!(kept(&app, part), [12, 20]);
+        assert!((drawn_x(&app, part) - 19.5).abs() < 1e-5);
+    }
+
+    #[test]
+    fn a_part_with_nothing_to_blend_holds_its_oldest_snapshot() {
+        let mut app = playback_app(3.0);
+        let part = app
+            .world_mut()
+            .spawn((Snapshots::default(), Transform::default()))
+            .id();
+        // Playback at tick 8 is before both snapshots.
+        receive(&mut app, part, 10);
+        receive(&mut app, part, 11);
+        app.update();
+        assert_eq!(drawn_x(&app, part), 10.0);
+        // Without snapshots, a part keeps its transform.
+        let still = app
+            .world_mut()
+            .spawn((Snapshots::default(), Transform::from_xyz(-1.0, 0.0, 0.0)))
+            .id();
+        app.update();
+        assert_eq!(drawn_x(&app, still), -1.0);
+        assert_eq!(
+            app.world().get::<Snapshots>(part).unwrap().newest(),
+            Some(&Transform::from_xyz(11.0, 0.0, 0.0))
+        );
+    }
+}

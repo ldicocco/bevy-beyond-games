@@ -809,23 +809,31 @@ use `IoRuntime` for tasks of their own on the same runtime, from systems, closur
 ### Tests
 
 The tests use scripted drivers instead of a network: one whose "device" accepts or
-refuses each attempt from a list, one that echoes commands, one that panics. They
-check the backoff, the states through a session, an outage and a second session, the
-counters, the two policies that drop values, the outbound path, stopping by despawn and
-by `AppExit`, and a panic:
+refuses each attempt from a list, one that echoes commands, one that never reads its
+commands and says goodbye when its link stops, one whose device never answers, and one
+that panics. They check the backoff, the states through a session, an outage and a
+second session, a link that never connects, the counters, all three policies for a full
+channel, an inbox's budget, the outbound path with a full and a closed channel,
+stopping by despawn and by `AppExit`, a goodbye within the shutdown timeout, and a
+panic:
 
 ```text
-running 9 tests
+running 14 tests
 test backoff_stays_at_its_maximum_however_long_the_outage ... ok
 test backoff_doubles_up_to_its_maximum ... ok
+test an_inbox_hands_out_at_most_its_budget ... ok
 test drop_newest_counts_what_did_not_fit ... ok
-test despawning_a_link_stops_its_driver ... ok
 test a_panicking_driver_marks_its_link_lost ... ok
+test an_outbox_hands_back_what_does_not_fit_or_cannot_go ... ok
+test a_driver_that_watches_stopping_says_goodbye_in_time ... ok
+test despawning_a_link_stops_its_driver ... ok
 test commands_reach_the_driver ... ok
 test wait_for_drops_what_found_no_room_in_time ... ok
 test app_exit_stops_every_driver ... ok
+test wait_loses_nothing_however_small_the_channel ... ok
+test a_link_that_never_connects_goes_from_connecting_to_lost ... ok
 test reconnects_and_reports_every_state ... ok
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 ```
 
 Run them with `cargo test -p twin2-io`. The tests run in parallel, so the order of the

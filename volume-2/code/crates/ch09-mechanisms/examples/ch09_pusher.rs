@@ -129,10 +129,10 @@ fn keys(
     mut gizmos: ResMut<GizmoConfigStore>,
 ) {
     if input.just_pressed(KeyCode::Space) {
-        operator.feeding = !operator.feeding;
+        operator.feeding.toggle();
     }
     if input.just_pressed(KeyCode::KeyJ) {
-        operator.jammed = !operator.jammed;
+        operator.jammed.toggle();
     }
     if input.just_pressed(KeyCode::KeyR) {
         operator.reset = true;

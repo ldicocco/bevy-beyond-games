@@ -381,10 +381,90 @@ fn measure_contacts(collisions: Collisions, mut stats: ResMut<ChuteStats>) {
 mod tests {
     use std::time::Duration;
 
+    use bevy::ecs::system::RunSystemOnce;
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
     use crate::headless_physics_app;
+
+    /// A world for the sensor side: the generic clock at `now_s`, its last
+    /// step a 64th of a second, and empty statistics.
+    fn sensor_world(now_s: f64) -> World {
+        let step = Duration::from_secs_f64(1.0 / 64.0);
+        let mut time = Time::<()>::default();
+        time.advance_to(Duration::from_secs_f64(now_s) - step);
+        time.advance_by(step);
+        let mut world = World::new();
+        world.insert_resource(time);
+        world.init_resource::<ChuteStats>();
+        world
+    }
+
+    fn part(released_s: f64, left_chute_s: Option<f64>, resting_s: f64) -> Part {
+        Part {
+            released_s,
+            left_chute_s,
+            resting_s,
+        }
+    }
+
+    #[test]
+    fn the_time_off_the_chute_is_backed_up_by_the_overshoot() {
+        let mut world = sensor_world(1.0);
+        // A centimeter past the edge at 0.5 m/s: it crossed 20 ms ago.
+        let sliding = world
+            .spawn((
+                part(0.0, None, 0.1),
+                Position(chute_bottom() + Vec3::X * 0.01),
+                LinearVelocity(Vec3::new(0.5, -0.2, 0.0)),
+                AngularVelocity(Vec3::ZERO),
+            ))
+            .id();
+        world.run_system_once(take_off_parts).unwrap();
+        let crossed = world.get::<Part>(sliding).unwrap().left_chute_s.unwrap();
+        assert!((crossed - 0.98).abs() < 1e-5, "{crossed}");
+        // Moving: no longer at rest, and still on the line.
+        assert_eq!(world.get::<Part>(sliding).unwrap().resting_s, 0.0);
+        let stats = world.resource::<ChuteStats>();
+        assert_eq!((stats.left_chute, stats.chute_time_sum_s), (1, crossed));
+        // The next step does not count it again.
+        world.run_system_once(take_off_parts).unwrap();
+        assert_eq!(world.resource::<ChuteStats>().left_chute, 1);
+    }
+
+    #[test]
+    fn a_part_at_rest_on_the_table_for_a_quarter_second_is_taken_off() {
+        let mut world = sensor_world(10.0);
+        let on_table = Position(Vec3::new(1.0, TABLE_TOP + PART_SIZE.y / 2.0, 0.0));
+        let still = (LinearVelocity::ZERO, AngularVelocity::ZERO);
+        // At rest for 0.2 s, and for a step short of a quarter second.
+        let resting = world.spawn((part(2.0, Some(3.5), 0.2), on_table, still));
+        let resting = resting.id();
+        let done =
+            world.spawn((part(2.0, Some(3.5), 0.25 - 1.0 / 64.0), on_table, still));
+        let done = done.id();
+        world.run_system_once(take_off_parts).unwrap();
+        assert!(world.get_entity(done).is_err());
+        let still_resting = world.get::<Part>(resting).unwrap().resting_s;
+        assert_eq!(still_resting, 0.2 + 1.0 / 64.0);
+        // Its transit ends when its rest began: 10 - 0.25 - 2 s.
+        let stats = world.resource::<ChuteStats>();
+        assert_eq!(stats.taken_off, 1);
+        assert_eq!((stats.transit_sum_s, stats.rest_x_sum), (7.75, 1.0));
+    }
+
+    #[test]
+    fn parts_below_the_table_are_lost() {
+        let mut world = sensor_world(1.0);
+        let fell = world.spawn((part(0.0, None, 0.0), Position(Vec3::Y * 0.1)));
+        let fell = fell.id();
+        let table = Position(Vec3::new(1.0, TABLE_TOP + PART_SIZE.y / 2.0, 0.0));
+        let kept = world.spawn((part(0.0, None, 0.0), table)).id();
+        world.run_system_once(count_lost_parts).unwrap();
+        assert!(world.get_entity(fell).is_err());
+        assert!(world.get_entity(kept).is_ok());
+        assert_eq!(world.resource::<ChuteStats>().lost, 1);
+    }
 
     #[test]
     fn the_chute_ends_its_length_down_the_slope_above_the_table() {

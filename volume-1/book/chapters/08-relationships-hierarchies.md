@@ -869,6 +869,17 @@ fn restore_via_tie_lines(
     mut commands: Commands,
 ) {
     for (failed, out, inc) in &faulted {
+        // A substation that supplies nothing (any more) has nothing to move.
+        let Ok(supplied) = powers.get(failed) else {
+            continue;
+        };
+        let feeders: Vec<Entity> = supplied.iter().collect();
+        let load: f32 = feeders
+            .iter()
+            .flat_map(|&f| powers.iter_descendants(f))
+            .filter_map(|e| consumers.get(e).ok())
+            .map(|c| c.load_kw)
+            .sum();
         // Walk the edges: every tie line touching the failed substation.
         let edges = out.into_iter().flat_map(LinesOut::iter);
         let edges = edges.chain(inc.into_iter().flat_map(LinesIn::iter));
@@ -878,13 +889,6 @@ fn restore_via_tie_lines(
             let Ok(other_name) = healthy.get(other) else {
                 continue;
             };
-            let feeders: Vec<Entity> = powers.get(failed).unwrap().iter().collect();
-            let load: f32 = feeders
-                .iter()
-                .flat_map(|&f| powers.iter_descendants(f))
-                .filter_map(|e| consumers.get(e).ok())
-                .map(|c| c.load_kw)
-                .sum();
             if load > tie.capacity_kw {
                 continue;
             }
@@ -907,10 +911,12 @@ fn restore_via_tie_lines(
 }
 ```
 
-This system walks the graph. For each faulted substation it collects the edges from
-both `LinesOut` and `LinesIn`, and for each edge takes whichever end is not the failed
-substation. If that neighbor is healthy and the line has enough capacity for the load
-below the feeders, it moves the feeders with a single `add_related::<PoweredBy>`. That
+This system walks the graph. For each faulted substation that still supplies
+something, it adds up the load below its feeders (a substation without a `Powers`
+component has nothing to move, which is also what keeps a second run harmless). It then
+collects the edges from both `LinesOut` and `LinesIn`, and for each edge takes whichever
+end is not the failed substation. If that neighbor is healthy and the line has enough
+capacity for the load, it moves the feeders with a single `add_related::<PoweredBy>`. That
 call inserts a new `PoweredBy(south)` on each feeder; the hooks remove the feeders from
 North's `Powers` (which then disappears, because it is empty) and append them to
 South's. Finally, `remove_recursive::<Powers, Deenergized>()` clears the outage marker

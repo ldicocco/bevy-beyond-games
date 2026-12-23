@@ -268,14 +268,17 @@ Volume 1, Chapter 14 tests at four levels, from plain functions to every legal s
 order. Physics adds one rule: an exact comparison is only valid at the level of
 reproducibility the test runs at. A test that compares hashes from two platforms without
 `enhanced-determinism` may pass for months and then fail on one machine, which is worse
-than failing at once. The chapter's crate has two tests in `tests/determinism.rs`. Twice
-the same, whatever the slicing:
+than failing at once. The chapter's crate has three tests in `tests/determinism.rs`.
+Twice the same, whatever the slicing:
 
 ```rust
 {{#include ../../code/crates/ch11-reproducible-physics/tests/determinism.rs:twice_test}}
 ```
 
-And invariants: every part released is on the belt or taken, and none has left the belt or
+Another runs the scene with its static bodies spawned in reverse order and with each of
+the two noisy sensors, and checks what `ch11_twice` found: the same hash with the reverse
+order and with the sensor's own stream, another with the feeder's. The third checks
+invariants: every part released is on the belt or taken, and none has left the belt or
 sunk into it:
 
 ```rust

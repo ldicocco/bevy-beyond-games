@@ -100,18 +100,32 @@ The chapter's crate is `code/crates/ch09-symbols/`:
 {{#include ../../code/crates/ch09-symbols/Cargo.toml:crates}}
 ```
 
-`usvg` and `resvg` share their version, 0.50.0, released a day before this chapter was
-written; neither depends on Bevy, so neither waits for a Bevy release. Without default
-features, `usvg` reads no fonts from the system. A drawing whose labels changed with
-the machine that opens it is a poor engineering document, so the crate gives it one
-font, Fira Mono, compiled into the program, and nothing else:
+`usvg` and `resvg` share their version, 0.51.0, of 7 December 2026; neither depends on
+Bevy, so neither waits for a Bevy release. Since 0.51, usvg asks for fonts through a
+trait, `FontResolver`, and only when a text needs one: `select_font` picks a face for a
+text's font (its families, weight, style and stretch), `select_fallback` a face for a
+character the chosen one lacks, and `load` returns a face's data, by a key the resolver
+chose, a `FontKey`. The resolver over a font database, `FontdbResolver`, and with it the
+system's fonts, comes with the default features (`fontdb`, which `system-fonts`
+implies); the crate turns them off, and usvg then has no fonts at all. A drawing whose
+labels changed with the machine that opens it is a poor engineering document, so the
+crate's resolver knows one font, Fira Mono, compiled into the program, and nothing
+else:
 
 ```rust
 {{#include ../../code/crates/ch09-symbols/src/lib.rs:fonts}}
 ```
 
+The one face stands for its family's name and for the generic families `monospace` and
+`sans-serif`, and for nothing else: text in a serif family, or in a font the program
+does not have, is left out with a warning in the log ("No match for 'serif'
+font-family."), not drawn in a font nobody chose. `load` hands usvg the compiled-in
+bytes without copying them, and usvg asks for a face's data at most once per document.
 Fira Mono is also the family of Bevy's built-in default font (a subset of it), which
-keeps the comparisons in this chapter fair. Parsing is one call:
+keeps the comparisons in this chapter fair. Parsing is one call, with the options, in
+which the crate names the family for text that names none, and the resolvers, through
+which usvg reaches what a document refers to outside itself, fonts and the files of
+`<image>` elements:
 
 ```rust
 {{#include ../../code/crates/ch09-symbols/src/svg.rs:parse}}
@@ -468,15 +482,18 @@ Part 2 of `ch09_symbol_costs` shows what images cost:
 ```text
 2. Rasterize with resvg (median of 20)
    symbol    64 px            256 px           1024 px
-   saw        0.10 ms    16 KiB    0.44 ms   256 KiB    3.03 ms  4096 KiB
-   mill       0.04 ms    16 KiB    0.20 ms   256 KiB    2.30 ms  4096 KiB
+   saw        0.10 ms    16 KiB    0.42 ms   256 KiB    2.99 ms  4096 KiB
+   mill       0.04 ms    16 KiB    0.20 ms   256 KiB    2.29 ms  4096 KiB
    ...
-   tank       0.19 ms    16 KiB    2.21 ms   256 KiB   33.74 ms  4096 KiB
+   tank       0.10 ms    16 KiB    0.70 ms   256 KiB    8.77 ms  4096 KiB
 ```
 
-Time and memory grow with the square of the size. At 64 pixels a symbol takes a tenth to
-a fifth of a millisecond and 16 KiB; at 1024 pixels, enough for a 64-unit symbol at a zoom of 16, it
-is 4 MiB each, and the tank's blur takes 34 ms, two frames. Rasterizing again at every
+Time and memory grow with the square of the size. At 64 pixels a symbol takes a twentieth
+to a tenth of a millisecond and 16 KiB; at 1024 pixels, enough for a 64-unit symbol at a
+zoom of 16, it is 4 MiB each, and the tank, with its blur, takes 9 ms, more than half a
+frame. With resvg 0.50 it took 34 ms there, two frames: 0.51 hands filters to a new
+crate, filtra, which runs them with the processor's SIMD instructions (NEON on this
+Mac), and draws the other symbols in the same time as before. Rasterizing again at every
 zoom step, as `SharpText` does, works for a few images; the [R] key of the symbol sheet
 does it for the cell's saw, which comes out as sharp as the mesh. For a drawing of
 hundreds of symbols, keep rasterized images for what needs them and tessellate the rest.
@@ -724,10 +741,18 @@ Vello as an asset of its own, parsed with the book's font, as the mesh loader pa
 {{#include ../../code/crates/ch09-symbols/src/vello.rs:asset}}
 ```
 
-`vello_svg` 0.12 brings its own usvg, 0.48, beside the chapter's 0.50. Both use fontdb
-0.24, so the book's font database serves both, and the chapter's `BookFonts` resource is
-shared by the two loaders. A test checks what the font changes: the inspection symbol
-has one more path with it, the outlines of "QC":
+`vello_svg` 0.12 brings its own usvg, 0.48, beside the chapter's 0.51, and 0.48 takes
+its fonts as usvg did up to 0.50, as a fontdb database in its options
+(`Options::fontdb`). The chapter's `BookFont` cannot serve it, so the Vello loader gets
+the same choice in 0.48's terms, a database with the book's font and nothing else, in
+which the generic families `monospace` and `sans-serif` name Fira Mono:
+
+```rust
+{{#include ../../code/crates/ch09-symbols/src/vello.rs:fontdb}}
+```
+
+A test checks what the font changes: the inspection symbol has one more path with it,
+the outlines of "QC":
 
 ```rust
 {{#include ../../code/crates/ch09-symbols/tests/vello.rs:font_test}}
@@ -971,7 +996,8 @@ that; a text atlas of your own, or values shown in a table, do.
   under any zoom; a rasterizer keeps every SVG feature, Vello all but filters, masks and
   patterns, a tessellator paths and flat colors.
 - usvg simplifies an SVG file to groups and paths, with styles, references, transforms
-  and text resolved; give it the fonts the drawing needs.
+  and text resolved; give it the fonts the drawing needs, through a font resolver of
+  your own.
 - The chapter's loader tessellates the paths with lyon into a body and named parts, with
   colors in the vertices; what a mesh cannot show is averaged or left out, and reported.
   A symbol costs a few hundred vertices and a few hundredths of a millisecond, once.

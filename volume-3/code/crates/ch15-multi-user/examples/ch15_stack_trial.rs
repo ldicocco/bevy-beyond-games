@@ -13,69 +13,67 @@ use std::time::Duration;
 use bevy::prelude::*;
 use ch15_multi_user::commands::Outcome;
 use ch15_multi_user::stack::Stack;
-use ch15_multi_user::trial::run;
+use ch15_multi_user::trial::{Results, run};
 
 fn main() -> Result<()> {
-    let mut all = Vec::new();
-    for (index, stack) in Stack::ALL.into_iter().enumerate() {
-        all.push(run(stack, 5800 + index as u16, Duration::from_secs(5), 10)?);
-    }
+    let all = Stack::ALL
+        .into_iter()
+        .zip(5800..)
+        .map(|(stack, port)| run(stack, port, Duration::from_secs(5), 10))
+        .collect::<Result<Vec<_>>>()?;
     print!("{:<28}", "");
     for stack in Stack::ALL {
         print!("{:>18}", stack.label());
     }
     println!();
-    let row = |label: &str, cell: &dyn Fn(usize) -> String| {
+    let row = |label: &str, cell: &dyn Fn(&Results) -> String| {
         print!("{label:<28}");
-        for index in 0..all.len() {
-            print!("{:>18}", cell(index));
+        for results in &all {
+            print!("{:>18}", cell(results));
         }
         println!();
     };
-    row("connected after", &|i| {
-        format!("{:.2} s", all[i].connected_after.as_secs_f64())
+    row("connected after", &|r| {
+        format!("{:.2} s", r.connected_after.as_secs_f64())
     });
     for (s, speed) in ["1x", "10x"].into_iter().enumerate() {
         println!("speed {speed}");
-        row("  updates/s", &|i| {
-            format!("{:.1}", all[i].updates_per_s[s])
+        row("  updates/s", &|r| format!("{:.1}", r.updates_per_s[s]));
+        row("  replicon bytes/s", &|r| {
+            format!("{:.0}", r.replication_bytes_per_s[s])
         });
-        row("  replicon bytes/s", &|i| {
-            format!("{:.0}", all[i].replication_bytes_per_s[s])
+        row("  bytes/s down (wire)", &|r| {
+            format!("{:.0}", r.down_bytes_per_s[s])
         });
-        row("  bytes/s down (wire)", &|i| {
-            format!("{:.0}", all[i].down_bytes_per_s[s])
+        row("  packets/s down", &|r| {
+            format!("{:.0}", r.down_packets_per_s[s])
         });
-        row("  packets/s down", &|i| {
-            format!("{:.0}", all[i].down_packets_per_s[s])
+        row("  bytes/s up (wire)", &|r| {
+            format!("{:.0}", r.up_bytes_per_s[s])
         });
-        row("  bytes/s up (wire)", &|i| {
-            format!("{:.0}", all[i].up_bytes_per_s[s])
-        });
-        row("  packets/s up", &|i| {
-            format!("{:.0}", all[i].up_packets_per_s[s])
+        row("  packets/s up", &|r| {
+            format!("{:.0}", r.up_packets_per_s[s])
         });
     }
-    row("entity mapping", &|i| {
+    row("entity mapping", &|r| {
         format!(
             "{} ({} refs)",
-            if all[i].mapping.0 { "ok" } else { "BROKEN" },
-            all[i].mapping.1
+            if r.mapping.0 { "ok" } else { "BROKEN" },
+            r.mapping.1
         )
     });
-    row("viewer's pause", &|i| match &all[i].viewer_pause {
+    row("viewer's pause", &|r| match &r.viewer_pause {
         Some(Outcome::Applied) => "applied".into(),
         Some(Outcome::Rejected(_)) => "rejected".into(),
         None => "-".into(),
     });
-    row("reply after (median)", &|i| {
-        all[i].reply_after.map_or("-".into(), |d| {
+    row("reply after (median)", &|r| {
+        r.reply_after.map_or("-".into(), |d| {
             format!("{:.0} ms", d.as_secs_f64() * 1000.0)
         })
     });
-    row("replies before the change", &|i| {
-        all[i]
-            .early_replies
+    row("replies before the change", &|r| {
+        r.early_replies
             .map_or("-".into(), |(n, of)| format!("{n} of {of}"))
     });
     Ok(())

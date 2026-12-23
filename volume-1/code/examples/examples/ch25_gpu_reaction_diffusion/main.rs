@@ -61,11 +61,7 @@ const PRESETS: [(&str, f32, f32); 3] = [
 ];
 
 fn main() {
-    let preset = std::env::args()
-        .skip_while(|arg| arg != "--preset")
-        .nth(1)
-        .and_then(|n| n.parse::<usize>().ok())
-        .map_or(0, |n| n.clamp(1, PRESETS.len()) - 1);
+    let preset = preset_from_args(std::env::args());
 
     App::new()
         .add_plugins((
@@ -89,6 +85,15 @@ fn main() {
         .add_systems(Startup, setup)
         .add_systems(Update, (handle_keys, request_statistics, show_status))
         .run();
+}
+
+/// The index of the preset chosen with `--preset <1-3>`; the first by default.
+fn preset_from_args(args: impl IntoIterator<Item = String>) -> usize {
+    args.into_iter()
+        .skip_while(|arg| arg != "--preset")
+        .nth(1)
+        .and_then(|n| n.parse::<usize>().ok())
+        .map_or(0, |n| n.clamp(1, PRESETS.len()) - 1)
 }
 
 // ---------------------------------------------------------------------------
@@ -322,6 +327,8 @@ fn show_status(
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
     use super::*;
 
     #[test]
@@ -351,5 +358,58 @@ mod tests {
         app.add_plugins((MinimalPlugins, GrayScottComputePlugin));
         app.update();
         assert!(app.world().contains_resource::<StepCounter>());
+    }
+
+    #[test]
+    fn the_preset_option_is_clamped_to_the_presets() {
+        let preset =
+            |line: &str| preset_from_args(line.split_whitespace().map(String::from));
+        assert_eq!(preset("rd"), 0);
+        assert_eq!(preset("rd --preset 2"), 1);
+        assert_eq!(preset("rd --preset 9"), 2);
+        assert_eq!(preset("rd --preset 0"), 0);
+        assert_eq!(preset("rd --preset maze"), 0);
+        assert_eq!(preset("rd --preset"), 0);
+    }
+
+    /// One frame in which only `key` was just pressed.
+    fn press(world: &mut World, key: KeyCode) {
+        let mut keys = world.resource_mut::<ButtonInput<KeyCode>>();
+        keys.reset_all();
+        keys.press(key);
+        world.run_system_once(handle_keys).unwrap();
+    }
+
+    #[test]
+    fn keys_choose_presets_reseed_recolor_and_pause() {
+        let mut world = World::new();
+        world.init_resource::<ButtonInput<KeyCode>>();
+        world.insert_resource(SimulationParams::from_preset(0));
+        world.insert_resource(SimulationControl {
+            steps_per_frame: STEPS_PER_FRAME,
+            preset: 0,
+        });
+
+        press(&mut world, KeyCode::Digit3);
+        let params = world.resource::<SimulationParams>();
+        assert_eq!((params.feed, params.kill), (0.029, 0.057));
+        assert_eq!(world.resource::<SimulationControl>().preset, 2);
+
+        press(&mut world, KeyCode::KeyR);
+        assert_eq!(world.resource::<SimulationParams>().seed, 2);
+
+        let colormaps: Vec<u32> = (0..4)
+            .map(|_| {
+                press(&mut world, KeyCode::KeyM);
+                world.resource::<SimulationParams>().colormap
+            })
+            .collect();
+        assert_eq!(colormaps, [2, 3, 0, 1]);
+
+        press(&mut world, KeyCode::Space);
+        assert_eq!(world.resource::<SimulationControl>().steps_per_frame, 0);
+        press(&mut world, KeyCode::Space);
+        let control = world.resource::<SimulationControl>();
+        assert_eq!(control.steps_per_frame, STEPS_PER_FRAME);
     }
 }

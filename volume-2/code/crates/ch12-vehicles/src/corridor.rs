@@ -93,7 +93,7 @@ pub fn run(policy: ReservePolicy) -> Outcome {
         .query::<(&mut Route, &AtNode, &Goal)>()
         .iter_mut(world)
     {
-        send_to(&graph, &mut route, at, goal.0);
+        send_to(&graph, &mut route, at, goal.0).expect("the corridor joins both ends");
     }
     world.insert_resource(graph);
 

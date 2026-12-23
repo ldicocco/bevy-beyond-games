@@ -2130,25 +2130,24 @@ pub fn write_words(
     words: &[u16],
 ) -> Result<Vec<(String, Value)>, ExceptionCode> {
     let mut writes = Vec::new();
-    let mut register = start;
-    let end = u32::from(start) + words.len() as u32;
-    while u32::from(register) < end {
+    let mut from = 0;
+    while from < words.len() {
+        // Past register 65535 there is nothing to write.
+        let register = u16::try_from(usize::from(start) + from)
+            .map_err(|_| ExceptionCode::IllegalDataAddress)?;
         let point = match self.find(Table::HoldingRegister, register) {
             Some(point) if point.writable && point.address.number == register => {
                 point
             }
             _ => return Err(ExceptionCode::IllegalDataAddress),
         };
-        let width = point.address.width();
-        if u32::from(register) + u32::from(width) > end {
+        let to = from + usize::from(point.address.width());
+        let Some(whole) = words.get(from..to) else {
             return Err(ExceptionCode::IllegalDataAddress);
-        }
-        let from = usize::from(register - start);
-        let raw = point
-            .address
-            .decode(&words[from..from + usize::from(width)]);
+        };
+        let raw = point.address.decode(whole);
         writes.push((point.tag.clone(), point.engineering(raw)));
-        register += width;
+        from = to;
     }
     Ok(writes)
 }
@@ -3037,7 +3036,8 @@ async fn plc(addr: SocketAddr) -> Result<(), Box<dyn std::error::Error>> {
             let good = (u32::from(counts[0]) << 16) | u32::from(counts[1]);
             let full = if bits[6] { ", full" } else { "" };
             println!(
-                "plc {t:4.1} s: drill load {load:<5}  busy {:<5}  infeed {}{full}  good {good}",
+                "plc {t:4.1} s: drill load {load:<5}  busy {:<5}  \
+                 infeed {}{full}  good {good}",
                 bits[1], counts[2],
             );
         }

@@ -1008,10 +1008,9 @@ fn aggregate_readings(
         let Ok((sensor, mut stats)) = sensors.get_mut(reading.sensor) else {
             continue;
         };
-        if reading.seq != stats.next_seq {
-            stats.gaps += u64::from(reading.seq - stats.next_seq);
-        }
-        stats.next_seq = reading.seq + 1;
+        // Readings skipped before this one (none if it is a repeat or late).
+        stats.gaps += u64::from(reading.seq.saturating_sub(stats.next_seq));
+        stats.next_seq = stats.next_seq.max(reading.seq + 1);
         if stats.count == 0 {
             (stats.min, stats.max) = (reading.value, reading.value);
         }

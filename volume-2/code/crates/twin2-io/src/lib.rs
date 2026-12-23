@@ -161,8 +161,7 @@ fn update_links(
         copy_counters(&task, &mut status);
         // A driver task never ends by itself unless it panicked. Do not
         // leave such a link looking healthy.
-        let finished = task.handle.as_ref().is_some_and(|h| h.is_finished());
-        if finished && let Some(handle) = task.handle.take() {
+        if let Some(handle) = task.handle.take_if(|h| h.is_finished()) {
             let reason = match bevy::tasks::block_on(handle) {
                 Err(error) if error.is_panic() => "driver panicked",
                 _ => "driver stopped",

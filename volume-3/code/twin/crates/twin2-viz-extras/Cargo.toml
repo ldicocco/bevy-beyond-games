@@ -28,7 +28,7 @@ avian3d = { workspace = true, features = [
     "bevy_picking",
 ] }
 # Chapter 7's parsers.
-stl_io = "0.11.0"
+stl_io = "0.11.1"
 tobj = "4.0.5"
 thiserror = "2.0"
 serde = { workspace = true }

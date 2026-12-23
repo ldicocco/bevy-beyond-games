@@ -12,10 +12,11 @@ bevy = { workspace = true }
 # ANCHOR: crates
 # SVG, parsed and simplified: shapes become paths, styles and transforms are
 # resolved, and text becomes outlines (feature `text`). Without the default
-# features, it reads no system fonts: the loader gives it the book's font.
-usvg = { version = "0.50.0", default-features = false, features = ["text"] }
+# features, it has no font database and reads no system fonts: the crate's
+# font resolver gives it the book's font.
+usvg = { version = "0.51.0", default-features = false, features = ["text"] }
 # The same documents rasterized on the CPU, with every SVG feature.
-resvg = { version = "0.50.0", default-features = false, features = ["text"] }
+resvg = { version = "0.51.0", default-features = false, features = ["text"] }
 # lyon's tessellator, through Chapter 8's crate (`tess`), and its shapes for
 # the annotations: 0.18 is the release line for Bevy 0.20.
 bevy_prototype_lyon = "0.18.0"

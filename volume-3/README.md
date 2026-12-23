@@ -31,11 +31,12 @@ and 7 use Avian 0.8, its release for Bevy 0.20, as Volume 2 does, and Chapter 12
 Chapter 15 runs one line over `bevy_replicon` with its renet2 and quinnet transports and
 over lightyear 0.31, all released for Bevy 0.20 (lightyear on 21 October), with Avian
 on the server; its trial chose Replicon with renet2 for the twin. Chapter 11's tilemap
-section uses `bevy_ecs_tilemap` 0.20.0, released on 21 October; its sections on
-`big_space` and map tiles wait for their crates. Chapter 8 draws a line schematic with
+section uses `bevy_ecs_tilemap` 0.20.0, released on 21 October, and its map tiles come
+from OpenStreetMap through `bevy_slippy_tiles` 0.13.0, released on 22 December; its
+sections on `big_space` wait for their crate. Chapter 8 draws a line schematic with
 `bevy_prototype_lyon` 0.18 and an instrument panel with `bevy_vector_shapes` 0.14, both
 released for Bevy 0.20 (lyon on 10 November). Chapter 9 loads SVG symbols with its own
-loader over `usvg` and lyon's tessellator, and rasterizes with `resvg` (both 0.50, which
+loader over `usvg` and lyon's tessellator, and rasterizes with `resvg` (both 0.51, which
 do not depend on Bevy), because `bevy_vello`, the vector renderer the plan had chosen,
 had no Bevy 0.20 release then; it draws the same symbols and labels with `bevy_vello`
 0.15, released on 7 December, and measures both. The twin's

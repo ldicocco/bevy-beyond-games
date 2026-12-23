@@ -9,15 +9,15 @@ use bevy::sprite_render::ColorMaterial;
 use ch09_symbols::svg::{self, SymbolSettings};
 use ch09_symbols::text::outline_mesh;
 use ch09_symbols::{
-    AnnotatePlugin, Dimension, Leader, OutlineText, SharpText, Symbol, SymbolMesh,
-    SymbolPlugin, SymbolSpawned, TextPlugin, VectorSymbol, ZoomLevel, ZoomTarget,
-    book_fonts, raster,
+    AnnotatePlugin, BookFont, Dimension, Leader, OutlineText, SharpText, Symbol,
+    SymbolMesh, SymbolPlugin, SymbolSpawned, TextPlugin, VectorSymbol, ZoomLevel,
+    ZoomTarget, raster,
 };
 
 fn read(name: &str) -> usvg::Tree {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(format!("assets/symbols/{name}.svg"));
-    svg::parse(&std::fs::read(path).unwrap(), book_fonts()).unwrap()
+    svg::parse(&std::fs::read(path).unwrap(), &BookFont).unwrap()
 }
 
 // ANCHOR: parts_test
@@ -91,7 +91,8 @@ fn text_in_a_symbol_becomes_outlines() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/symbols/inspect.svg"),
     )
     .unwrap();
-    let no_fonts = std::sync::Arc::new(usvg::fontdb::Database::new());
+    // usvg's default resolvers have no fonts at all.
+    let no_fonts = usvg::Resolvers::default().font;
     let without = svg::tessellate(
         &svg::parse(&bytes, no_fonts).unwrap(),
         &SymbolSettings::default(),
@@ -100,15 +101,36 @@ fn text_in_a_symbol_becomes_outlines() {
     assert!(with_font.stats.vertices > without.stats.vertices + 50);
 }
 
+/// The book's font stands for its family and for the generic `monospace`
+/// and `sans-serif`; text in any other family finds no font and is left out.
+#[test]
+fn only_the_book_family_and_two_generic_ones_find_the_font() {
+    let paths = |family: &str| {
+        let document = format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+            <text x="2" y="15" font-family="{family}" font-size="12">QC</text>
+            </svg>"#
+        );
+        let tree = svg::parse(document.as_bytes(), &BookFont).unwrap();
+        svg::tessellate(&tree, &SymbolSettings::default())
+            .stats
+            .paths
+    };
+    for family in ["Fira Mono", "monospace", "sans-serif", "Arial, monospace"] {
+        assert_eq!(paths(family), 1, "{family}");
+    }
+    for family in ["serif", "cursive", "Arial"] {
+        assert_eq!(paths(family), 0, "{family}");
+    }
+}
+
 #[test]
 fn outline_labels_grow_with_their_text_and_anchor_left() {
-    let fonts = book_fonts();
-    let short = outline_mesh(&OutlineText::new("Mill", 12.0), fonts.clone()).unwrap();
-    let long =
-        outline_mesh(&OutlineText::new("Mill 87.5 %", 12.0), fonts.clone()).unwrap();
+    let short = outline_mesh(&OutlineText::new("Mill", 12.0), &BookFont).unwrap();
+    let long = outline_mesh(&OutlineText::new("Mill 87.5 %", 12.0), &BookFont).unwrap();
     assert!(long.count_vertices() > 2 * short.count_vertices());
-    let left =
-        outline_mesh(&OutlineText::new("Mill", 12.0).anchored(-0.5), fonts).unwrap();
+    let left = outline_mesh(&OutlineText::new("Mill", 12.0).anchored(-0.5), &BookFont)
+        .unwrap();
     let Some(VertexAttributeValues::Float32x3(positions)) =
         left.attribute(Mesh::ATTRIBUTE_POSITION)
     else {
@@ -159,7 +181,7 @@ fn a_symbol_entity_gets_its_meshes_as_children() {
 // ANCHOR_END: spawn_test
 
 fn tessellate_str(document: &str) -> svg::Tessellated {
-    let tree = svg::parse(document.as_bytes(), book_fonts()).unwrap();
+    let tree = svg::parse(document.as_bytes(), &BookFont).unwrap();
     svg::tessellate(&tree, &SymbolSettings::default())
 }
 
@@ -247,10 +269,9 @@ fn a_part_inside_a_part_belongs_to_the_outer_one() {
 
 #[test]
 fn labels_with_markup_characters_are_escaped_and_empty_ones_have_no_mesh() {
-    let fonts = book_fonts();
     let label = OutlineText::new("<A & B>", 12.0);
-    assert!(outline_mesh(&label, fonts.clone()).is_some());
-    assert!(outline_mesh(&OutlineText::new("", 12.0), fonts).is_none());
+    assert!(outline_mesh(&label, &BookFont).is_some());
+    assert!(outline_mesh(&OutlineText::new("", 12.0), &BookFont).is_none());
 }
 
 #[test]
@@ -259,7 +280,7 @@ fn rasterized_pixels_have_straight_alpha() {
         br##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2">
             <rect width="4" height="2" fill="#ff0000" fill-opacity="0.5"/>
         </svg>"##,
-        book_fonts(),
+        &BookFont,
     )
     .unwrap();
     let image = raster::rasterize(&tree, 2.0).unwrap();

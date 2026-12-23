@@ -592,9 +592,8 @@ fn acquire_survey(frame: Res<FrameCount>, mut data: ResMut<Measurements>) {
 }
 
 fn acquire_fine(frame: Res<FrameCount>, mut data: ResMut<Measurements>) {
-    for i in 0..4 {
-        data.fine.push(absorbance(frame.0, i)); // four fine spectra per scan
-    }
+    // Four fine spectra per scan.
+    data.fine.extend((0..4).map(|i| absorbance(frame.0, i)));
 }
 ```
 

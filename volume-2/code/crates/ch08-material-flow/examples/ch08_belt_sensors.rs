@@ -4,8 +4,8 @@
 //!
 //! Housings arrive on an infeed belt at random intervals, turn onto an
 //! outfeed belt at a right-angle transfer, queue at a pin stop, and are
-//! taken off the outfeed's end by an operator. Three barriers (sensor
-//! colliders, red) watch the infeed's end, the stop and the outfeed's end.
+//! taken off the outfeed's end by an operator. Barriers (sensor colliders,
+//! red) watch the infeed's entry and end, the stop and the outfeed's end.
 //! The panel lists the cell's signals as Chapter 6's layer sees them: value,
 //! device time and quality, and for the actuators, their commands.
 //!
@@ -131,10 +131,10 @@ fn keys(
     mut gizmos: ResMut<GizmoConfigStore>,
 ) {
     if input.just_pressed(KeyCode::Space) {
-        requests.hold = !requests.hold;
+        requests.hold.toggle();
     }
     if input.just_pressed(KeyCode::KeyB) {
-        requests.run_outfeed = !requests.run_outfeed;
+        requests.run_outfeed.toggle();
     }
     // A dirty lens: the barrier's reading freezes, for about a minute at a
     // time, and keeps its good quality. Nothing in the signal says so.
@@ -147,7 +147,7 @@ fn keys(
     }
     if input.just_pressed(KeyCode::KeyD) {
         let (config, _) = gizmos.config_mut::<PhysicsGizmos>();
-        config.enabled = !config.enabled;
+        config.enabled.toggle();
     }
 }
 // ANCHOR_END: keys

@@ -7,7 +7,7 @@ description = "Production-line digital twin, version 2: the robot cell's control
 # it).
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 publish = false
 

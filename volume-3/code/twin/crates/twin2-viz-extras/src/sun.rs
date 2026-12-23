@@ -8,6 +8,8 @@
 //! that the light in the view matches a real site, date and time, not that it
 //! is a reference for solar engineering.
 
+use std::str::FromStr;
+
 use bevy::prelude::*;
 
 /// A place on Earth, in degrees: north and east are positive.
@@ -211,9 +213,11 @@ fn asin_d(x: f64) -> f64 {
 }
 
 // ANCHOR: parse_time
-impl UtcTime {
-    /// `2026-06-21T08:30Z`, or `now`: the system clock's time, in UTC.
-    pub fn parse(text: &str) -> Result<Self, String> {
+/// `2026-06-21T08:30Z`, or `now`: the system clock's time, in UTC.
+impl FromStr for UtcTime {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Self, String> {
         if text.trim() == "now" {
             return Ok(Self::now());
         }
@@ -242,7 +246,9 @@ impl UtcTime {
             && time.minute < 60;
         valid.then_some(time).ok_or_else(invalid)
     }
+}
 
+impl UtcTime {
     /// The system clock's time, in UTC.
     pub fn now() -> Self {
         let seconds = std::time::SystemTime::now()

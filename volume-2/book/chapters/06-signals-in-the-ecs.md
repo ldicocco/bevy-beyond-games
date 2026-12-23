@@ -1606,7 +1606,8 @@ pub struct DeviceSource {
     /// At most one write per actuator in this interval (rate limit).
     pub min_write_interval_s: f64,
     pub clock: DeviceClock,
-    /// Values for addresses that no signal fed by this link has.
+    /// Values for addresses that no signal fed by this link has, and values
+    /// of a kind the signal cannot take (a binary value for a number).
     pub unknown: u64,
     pending: Vec<DeviceUpdate>,
     next_seq: u64,
@@ -1705,6 +1706,9 @@ fn dispatch_devices(
             };
             match outbox.try_send(write) {
                 Ok(()) => {
+                    // Only the newest write can still be acknowledged. Forget
+                    // older ones, which a device that never answers would pile up.
+                    device.awaiting_ack.retain(|_, &mut (e, _)| e != entity);
                     device.awaiting_ack.insert(seq, (entity, command.seq));
                     device.last_write_s.insert(entity, now);
                     command.transition(entity, CommandState::Sent, now, &mut commands);

@@ -1,7 +1,7 @@
 //! The cable between a client and a server on localhost: it lets bytes
 //! through, closes every connection when cut, holds them while stalled.
 
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::time::Duration;
 
@@ -44,10 +44,16 @@ fn echo(stream: &mut TcpStream, text: &[u8]) -> Vec<u8> {
     answer
 }
 
-/// Whether the cable closed the connection: the next read sees its end.
+/// Whether the cable closed the connection: the next read sees its end, or
+/// a reset. A read that times out means the connection is still open.
 fn closed(stream: &mut TcpStream) -> bool {
     let mut byte = [0u8; 1];
-    matches!(stream.read(&mut byte), Ok(0) | Err(_))
+    match stream.read(&mut byte) {
+        Ok(n) => n == 0,
+        Err(error) => {
+            !matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+        }
+    }
 }
 
 #[test]
@@ -80,9 +86,37 @@ fn a_stall_keeps_the_connection_and_delivers_after_it() {
     let mut stream = client(&cable);
     assert_eq!(echo(&mut stream, b"ping"), b"ping");
     cable.set(CableState::Stalled);
+    // The proxy's thread notices the change within microseconds; bytes
+    // written in that instant could still pass.
+    std::thread::sleep(Duration::from_millis(50));
     stream.write_all(b"held").unwrap();
+    // Nothing passes while it is stalled: a short read times out.
+    stream
+        .set_read_timeout(Some(Duration::from_millis(200)))
+        .unwrap();
+    let error = stream
+        .read(&mut [0u8; 1])
+        .expect_err("no byte while stalled");
+    assert!(matches!(
+        error.kind(),
+        ErrorKind::WouldBlock | ErrorKind::TimedOut
+    ));
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
     cable.set(CableState::Connected);
     let mut answer = [0u8; 4];
     stream.read_exact(&mut answer).unwrap();
     assert_eq!(&answer, b"held");
+}
+
+#[test]
+fn a_cut_during_a_stall_closes_the_connection() {
+    let cable = Cable::start(echo_server()).unwrap();
+    let mut stream = client(&cable);
+    assert_eq!(echo(&mut stream, b"ping"), b"ping");
+    cable.set(CableState::Stalled);
+    stream.write_all(b"held").unwrap();
+    cable.set(CableState::Cut);
+    assert!(closed(&mut stream));
 }

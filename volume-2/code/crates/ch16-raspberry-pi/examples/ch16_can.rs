@@ -44,7 +44,7 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(target_os = "linux")]
 mod bus {
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, BTreeSet};
     use std::error::Error;
     use std::time::{Duration, SystemTime};
 
@@ -137,11 +137,9 @@ mod bus {
             }
         }
         let socket = open(&args.interface, &tags)?;
-        let mut listed: Vec<String> = tags
-            .iter()
-            .map(|t| format!("{:#x}", t.address.id))
-            .collect();
-        listed.dedup();
+        // Each identifier once, in order, wherever its tags are in the file.
+        let ids: BTreeSet<u32> = tags.iter().map(|t| t.address.id).collect();
+        let listed: Vec<String> = ids.iter().map(|id| format!("{id:#x}")).collect();
         println!("{}: listening for {}", args.interface, listed.join(", "));
         let drive = args
             .simulate_drive

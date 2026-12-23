@@ -453,3 +453,67 @@ fn finish_when_done(
     );
     exit.write(AppExit::Success);
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Instant;
+
+    use super::*;
+
+    fn station_with_stats(app: &mut App, seed: u64, nominal_s: f32) -> Entity {
+        let station = Station {
+            nominal_s,
+            jitter_s: 0.0,
+            stall_probability: 0.0,
+            stall_s: 0.0,
+            history_len: 0,
+            seed,
+        };
+        let stats = CycleStats {
+            samples: 1,
+            mean: f64::from(nominal_s),
+            std_dev: 0.0,
+            p50: nominal_s,
+            p95: nominal_s,
+            p99: nominal_s,
+        };
+        app.world_mut().spawn((station, stats)).id()
+    }
+
+    fn reports(app: &mut App) -> usize {
+        let world = app.world_mut();
+        world.query::<&ShiftReport>().iter(world).count()
+    }
+
+    #[test]
+    fn the_report_job_waits_for_every_station_then_applies_its_commands() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .init_resource::<Progress>()
+            .add_systems(Update, (start_line_report, collect_line_report).chain());
+        let fast = station_with_stats(&mut app, 1, 40.0);
+        let slow = station_with_stats(&mut app, 2, 45.0);
+        // A third station whose statistics never arrive.
+        let never = AsyncComputeTaskPool::get().spawn(future::pending());
+        let pending = app.world_mut().spawn(StatsJob(never)).id();
+        app.update();
+        assert!(!app.world().resource::<Progress>().report_started);
+
+        app.world_mut().despawn(pending);
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while reports(&mut app) == 0 {
+            assert!(Instant::now() < deadline, "the report job never finished");
+            std::thread::sleep(Duration::from_millis(1));
+            app.update();
+        }
+
+        let world = app.world_mut();
+        let report = world.query::<&ShiftReport>().single(world).unwrap();
+        // No jitter and no stalls: every cycle waits exactly 45 s.
+        assert_eq!((report.line_cycle_s, report.parts_per_hour), (45.0, 80.0));
+        assert!(world.get::<Bottleneck>(slow).is_some());
+        assert!(world.get::<Bottleneck>(fast).is_none());
+        let jobs = world.query::<&ReportJob>().iter(world).count();
+        assert_eq!(jobs, 0, "the finished job's entity is despawned");
+    }
+}

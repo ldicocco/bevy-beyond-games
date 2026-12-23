@@ -683,7 +683,7 @@ the plan gave up on its crate and took a fallback too.
   (thirty-three days), and on 12 November, with no sign of a port of `bevy_vello`,
   Chapter 9 drew the symbols as meshes through a loader of its own over `usvg`, which
   does not depend on Bevy, and the piece was built the same day, behind the feature
-  `schematic`. The copied loader is 664 of its 2,330 lines. `bevy_vello` 0.15 came on
+  `schematic`. The copied loader is 659 of its 2,406 lines. `bevy_vello` 0.15 came on
   7 December, twenty-five days later. Chapter 9 now draws the symbols with it too, and
   the schematic stays on meshes: Vello draws over every mesh of its camera, so the
   selection frame and the conveyors' slots could not stand in front of a symbol, and
@@ -806,14 +806,14 @@ every Rust file of the crate, its tests and examples included, counted the way V
 
 | Crate | Contents | Chapters | Lines |
 |---|---|---|---|
-| `twin2-commands` | commands, roles, control, the authority, the desk, alarms, the local user | 5, 6, 15 | 1,299 |
-| `twin2-workbench` | the dock, views, inspector, trends, dialogs, languages, shortcuts, the recording view, the schematic's tab | 1, 2, 5, 9, 16 | 4,276 |
-| `twin2-viz-extras` | touch camera, CAD loaders and models, highlight, picking, two looks, the view configuration; flows and outlines behind features | 4, 7, 10, 12, 13 | 5,631 |
-| `twin2-schematic` | drawings related to the model, Chapter 9's symbol loader, outline labels, the camera, picking (feature `schematic`) | 8, 9 | 2,402 |
-| `twin2-net` | replication rules, identities, server, client | 15 | 843 |
-| `twin2-studio` | the window, the headless authority, command lines, BRP, the console, two programs that measure | 6, 13, 16 | 2,018 |
+| `twin2-commands` | commands, roles, control, the authority, the desk, alarms, the local user | 5, 6, 15 | 1,337 |
+| `twin2-workbench` | the dock, views, inspector, trends, dialogs, languages, shortcuts, the recording view, the schematic's tab | 1, 2, 5, 9, 16 | 4,395 |
+| `twin2-viz-extras` | touch camera, CAD loaders and models, highlight, picking, two looks, the view configuration; flows and outlines behind features | 4, 7, 10, 12, 13 | 5,725 |
+| `twin2-schematic` | drawings related to the model, Chapter 9's symbol loader, outline labels, the camera, picking (feature `schematic`) | 8, 9 | 2,406 |
+| `twin2-net` | replication rules, identities, server, client | 15 | 941 |
+| `twin2-studio` | the window, the headless authority, command lines, BRP, the console, two programs that measure | 6, 13, 16 | 2,015 |
 
-Together, 16,469 lines and 94 tests, beside Volume 2's 38,000. Three
+Together, 16,819 lines and 100 tests, beside Volume 2's 38,000. Three
 rules kept the work small where it could be.
 
 - **Volume 2's twin is used as released.** Every piece goes beside it, as a plugin, a

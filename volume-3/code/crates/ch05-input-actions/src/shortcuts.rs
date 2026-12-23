@@ -229,7 +229,8 @@ pub fn learn_key_labels(
 ) {
     let plain = Mods::held(&keys) == Mods::default();
     for event in reader.read() {
-        if let (true, Key::Character(text)) = (plain, &event.logical_key)
+        if plain
+            && let Key::Character(text) = &event.logical_key
             && labels.0.get(&event.key_code).map(String::as_str) != Some(text)
         {
             labels.learn(event.key_code, text);
@@ -280,17 +281,13 @@ fn key_label(key: KeyCode, labels: &KeyLabels) -> String {
         KeyCode::ArrowDown => "Down",
         KeyCode::Enter => "Enter",
         KeyCode::Escape => "Esc",
-        _ => "",
+        // `KeyA` -> `A`, `Digit1` -> `1`; `F1` and `Home` stay as they are.
+        _ => {
+            let name = format!("{key:?}");
+            return name.trim_prefix("Key").trim_prefix("Digit").to_owned();
+        }
     };
-    if !fixed.is_empty() {
-        return fixed.to_owned();
-    }
-    // `KeyA` -> `A`, `Digit1` -> `1`; `F1` and `Home` stay as they are.
-    let name = format!("{key:?}");
-    name.strip_prefix("Key")
-        .or_else(|| name.strip_prefix("Digit"))
-        .unwrap_or(&name)
-        .to_owned()
+    fixed.to_owned()
 }
 
 // ANCHOR: spec

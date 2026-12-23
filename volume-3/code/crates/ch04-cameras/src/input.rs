@@ -263,6 +263,9 @@ fn drive_cameras(
     };
     let Ok((camera, _, projection, mut controller, _)) = controllers.get_mut(entity)
     else {
+        // The camera is gone. Forget it, or the wheel would never zoom again.
+        state.active = None;
+        state.zooming = None;
         return;
     };
     let zoom = wheel

@@ -180,12 +180,12 @@ fn zero_force_limit() {
         let (rod, joint) = rod_on_slide(&mut app, force, 400.0);
         let mut took = None;
         let mut peak: f32 = 0.0;
-        for k in 1..=96 {
+        for k in 1..=96_u16 {
             step(&mut app, 1);
             let pushed = app.world().get::<JointForces>(joint).unwrap();
             peak = peak.max(pushed.motor_force().abs());
             if took.is_none() && position(&app, rod).x >= 0.099 {
-                took = Some(k as f32 / 64.0);
+                took = Some(f32::from(k) / 64.0);
             }
         }
         println!(
@@ -345,12 +345,12 @@ fn push_load(mass: f32, bar: f32) -> (Option<f32>, f32) {
         .id();
     let mut took = None;
     let mut force: f32 = 0.0;
-    for k in 1..=192 {
+    for k in 1..=192_u16 {
         step(&mut app, 1);
         let pushed = app.world().get::<JointForces>(joint).unwrap();
         force = pushed.motor_force().abs();
         if took.is_none() && app.world().get::<CylinderState>(joint).unwrap().extended {
-            took = Some(k as f32 / 64.0);
+            took = Some(f32::from(k) / 64.0);
         }
     }
     (took, force)

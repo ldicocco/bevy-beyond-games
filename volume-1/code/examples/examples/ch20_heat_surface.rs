@@ -316,8 +316,8 @@ fn update_surface_mesh(
     if let Some(VertexAttributeValues::Float32x3(positions)) =
         mesh.attribute_mut(Mesh::ATTRIBUTE_POSITION)
     {
-        for (i, position) in positions.iter_mut().enumerate() {
-            position[1] = u[i] * HEIGHT_SCALE;
+        for (position, &value) in positions.iter_mut().zip(u) {
+            position[1] = value * HEIGHT_SCALE;
         }
     }
     // For a height field, normals follow from the gradient: n ~ (-dh/dx, 1, -dh/dz).
@@ -489,6 +489,52 @@ mod tests {
             last.abs_diff_eq(Vec3::new(half, HEIGHT_SCALE, half), 1e-5),
             "{last}"
         );
+    }
+
+    #[test]
+    fn the_mesh_follows_the_field() {
+        // A temperature ramp along the columns: one slope everywhere, edges included.
+        let mut field = HeatField::new();
+        let slope = 0.01;
+        for (column, u) in (0..N).cycle().zip(&mut field.u) {
+            *u = slope * column as f32;
+        }
+        let mut world = World::new();
+        world.insert_resource(field);
+        world.init_resource::<Assets<Mesh>>();
+        let handle = world
+            .resource_mut::<Assets<Mesh>>()
+            .add(build_surface_mesh());
+        world.insert_resource(SurfaceMesh(handle.clone()));
+
+        world.run_system_once(update_surface_mesh).unwrap();
+
+        let mesh = world.resource::<Assets<Mesh>>().get(&handle).unwrap();
+        let (
+            Some(VertexAttributeValues::Float32x3(positions)),
+            Some(VertexAttributeValues::Float32x3(normals)),
+            Some(VertexAttributeValues::Float32x4(colors)),
+        ) = (
+            mesh.attribute(Mesh::ATTRIBUTE_POSITION),
+            mesh.attribute(Mesh::ATTRIBUTE_NORMAL),
+            mesh.attribute(Mesh::ATTRIBUTE_COLOR),
+        )
+        else {
+            panic!("expected positions, normals and colors");
+        };
+        // The surface rises along +X: its normal leans back toward -X.
+        let rise = slope * HEIGHT_SCALE / (PLATE_SIZE / (N - 1) as f32);
+        let expected_normal = Vec3::new(-rise, 1.0, 0.0).normalize();
+        let u = &world.resource::<HeatField>().u;
+        let heights: Vec<f32> = positions.iter().map(|position| position[1]).collect();
+        let expected: Vec<f32> = u.iter().map(|value| value * HEIGHT_SCALE).collect();
+        assert_eq!(heights, expected);
+        for &normal in normals {
+            let normal = Vec3::from(normal);
+            assert!(normal.abs_diff_eq(expected_normal, 1e-5), "{normal}");
+        }
+        let expected: Vec<[f32; 4]> = u.iter().copied().map(viridis).collect();
+        assert_eq!(colors, &expected);
     }
 
     #[test]

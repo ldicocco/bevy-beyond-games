@@ -206,3 +206,77 @@ impl Driver for MqttSource {
     }
 }
 // ANCHOR_END: source_driver
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A source for one temperature of the node `cell`, sent as raw tenths
+    /// of a degree above -40 °C.
+    fn source() -> MqttSource {
+        let signal = Signal {
+            tag: "cell.temp".into(),
+            kind: SignalKind::Sensor,
+            value: ValueKind::Number,
+            unit: "degC".into(),
+            address: "cell/temp".into(),
+            scale: 0.1,
+            offset: -40.0,
+            period_s: None,
+            timeout_s: None,
+            deadband: 0.0,
+            low: None,
+            high: None,
+        };
+        let options = MqttOptions::new("panel", "127.0.0.1", 1883);
+        MqttSource::new(options, Topics::default(), "cell", [&signal])
+    }
+
+    fn publish(topic: &str, payload: &str) -> Publish {
+        Publish::new(topic, QoS::AtMostOnce, payload.to_string(), None)
+    }
+
+    #[test]
+    fn a_value_message_becomes_a_raw_value_with_its_time_and_quality() {
+        let source = source();
+        let json =
+            r#"{"value":182.3,"time":1760531234512,"quality":"uncertain (stale)"}"#;
+        let Message::Update(update) = source.decode(&publish("plant/cell/temp", json))
+        else {
+            panic!("not an update");
+        };
+        let expected = DeviceUpdate::Value {
+            address: "cell/temp".into(),
+            raw: Value::Number((182.3 + 40.0) / 0.1),
+            device_time_s: Some(1_760_531_234_512.0 / 1000.0),
+            quality: Quality::Uncertain(Cause::Stale),
+        };
+        assert_eq!(update, expected);
+        // A quality the twin does not know is the device's fault.
+        let odd = r#"{"value":20.0,"time":0,"quality":"so-so"}"#;
+        let Message::Update(DeviceUpdate::Value { quality, .. }) =
+            source.decode(&publish("plant/cell/temp", odd))
+        else {
+            panic!("not an update");
+        };
+        assert_eq!(quality, Quality::Bad(Cause::Device));
+    }
+
+    #[test]
+    fn statuses_are_the_publishers_and_everything_else_is_ignored() {
+        let source = source();
+        let status = source.decode(&publish("plant/status/cell", "offline"));
+        assert!(matches!(status, Message::Status(text) if text == "offline"));
+        // Another node's status, a topic nobody asked for, a payload that is
+        // not a value.
+        let good = r#"{"value":1.0,"time":0,"quality":"good"}"#;
+        for (topic, payload) in [
+            ("plant/status/panel", "online"),
+            ("plant/cell/speed", good),
+            ("plant/cell/temp", "182.3"),
+        ] {
+            let message = source.decode(&publish(topic, payload));
+            assert!(matches!(message, Message::Other), "{topic}: {payload}");
+        }
+    }
+}

@@ -167,11 +167,49 @@ pub(crate) fn position_labels(
 
 #[cfg(test)]
 mod tests {
-    use super::share;
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
 
     #[test]
     fn a_share_of_nothing_is_zero() {
         assert_eq!(share(15.0, 60.0), 25.0);
         assert_eq!(share(15.0, 0.0), 0.0);
+    }
+
+    #[test]
+    fn the_inspector_shows_the_selected_station_in_hours_and_minutes() {
+        let mut world = World::new();
+        world.init_resource::<SelectedStation>();
+        let panel = world.spawn((InspectorText, Text::default())).id();
+        let text = |world: &World| world.get::<Text>(panel).unwrap().0.clone();
+        world.run_system_once(update_inspector).unwrap();
+        assert_eq!(text(&world), "Click a station to inspect it.");
+
+        // The file's units: MTBF in hours, MTTR in minutes.
+        let mill = StationConfig::new("Mill", 55.0, 0.2, 2.5, 15.0, 0.02);
+        let stats = StationStats {
+            good: 50,
+            scrapped: 2,
+            failures: 3,
+            ..default()
+        };
+        let station = world
+            .spawn((Name::new("Mill"), StationStatus::Down, mill.params, stats))
+            .id();
+        world.resource_mut::<SelectedStation>().0 = Some(station);
+        world.run_system_once(update_inspector).unwrap();
+        let shown = text(&world);
+        let lines: Vec<&str> = shown.lines().collect();
+        assert_eq!(lines.len(), 7, "{shown}");
+        assert_eq!(lines[0], "Mill - Down");
+        assert_eq!(lines[1], "cycle 55 s (cv 0.20)  MTBF 2.5 h  MTTR 15 min");
+        assert!(lines[5].ends_with("failures         3"), "{shown}");
+        assert_eq!(lines[6], "good 50 / scrap 2");
+
+        // A selection that is no station (it was despawned): the prompt.
+        world.despawn(station);
+        world.run_system_once(update_inspector).unwrap();
+        assert_eq!(text(&world), "Click a station to inspect it.");
     }
 }

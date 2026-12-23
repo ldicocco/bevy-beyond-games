@@ -1,16 +1,19 @@
-//! Views from code, the conversions between distances and pixel sizes, and
-//! the limits that use them.
+//! Views from code, the conversions between distances and pixel sizes, the
+//! limits that use them, and the viewport an egui area gives the camera.
 
 use std::f32::consts::FRAC_PI_4;
 
 use bevy::camera_controller::pan_orbit_camera::prelude::*;
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
+use bevy::window::{PrimaryWindow, WindowResolution};
+use bevy_egui::egui;
 use ch04_cameras::input::OrbitPivot;
 use ch04_cameras::limits::{
     PitchLimits, clamp_pitch, distance_for_size, size_per_pixel, zoom_limits,
 };
 use ch04_cameras::scene::{BenchCamera, PIVOT};
+use ch04_cameras::scene_view::{SceneView, fit_scene_camera};
 use ch04_cameras::trace::{WINDOW, trace_app};
 use ch04_cameras::views::{ViewAngles, angles_around, set_view, transform_around};
 
@@ -110,6 +113,101 @@ fn the_pitch_limit_turns_the_view_back_about_the_pivot() {
     // A view inside the limits is left alone.
     world.run_system_once(clamp_pitch).unwrap();
     assert_eq!(*world.get::<Transform>(camera).unwrap(), transform);
+}
+
+#[test]
+fn a_view_straight_down_is_at_the_upper_pitch_limit_not_beyond_it() {
+    let limits = PitchLimits {
+        min: 5f32.to_radians(),
+        max: 90f32.to_radians(),
+    };
+    // Views straight down, as the Top button ends, with different up
+    // directions. For some of them, the forward vector's y comes out a
+    // rounding error below -1.
+    let mut world = World::new();
+    let cameras: Vec<(Entity, Transform)> = (0..100u8)
+        .map(|i| {
+            let yaw = f32::from(i) * 0.0731;
+            let up = Vec3::new(yaw.sin(), 0.0, yaw.cos());
+            let top = Transform::from_xyz(0.0, 0.5, 0.0).looking_to(Vec3::NEG_Y, up);
+            let camera = (top, PanOrbitCamera::default(), limits, OrbitPivot(PIVOT));
+            (world.spawn(camera).id(), top)
+        })
+        .collect();
+    world.run_system_once(clamp_pitch).unwrap();
+    for (camera, top) in cameras {
+        assert_eq!(*world.get::<Transform>(camera).unwrap(), top);
+    }
+}
+
+#[test]
+fn without_a_pivot_the_pitch_limit_turns_the_view_about_the_point_ahead() {
+    let limits = PitchLimits {
+        min: 5f32.to_radians(),
+        max: 90f32.to_radians(),
+    };
+    let below = transform_around(
+        PIVOT,
+        ViewAngles {
+            yaw: 0.3,
+            pitch: -0.4,
+            radius: 0.5,
+        },
+    );
+    // A camera at rest turns about the point ahead at the last depth.
+    let depth = 1.2;
+    let ahead = below.translation + *below.forward() * depth;
+    let mut world = World::new();
+    let controller = PanOrbitCamera {
+        last_anchor_depth: -f64::from(depth),
+        ..default()
+    };
+    let camera = world.spawn((below, controller, limits)).id();
+    world.run_system_once(clamp_pitch).unwrap();
+    let transform = *world.get::<Transform>(camera).unwrap();
+    assert!((pitch(&transform) - limits.min).abs() < 1e-4);
+    // That point is still straight ahead, at the same depth.
+    let still_ahead = transform.translation + *transform.forward() * depth;
+    assert!(still_ahead.distance(ahead) < 1e-5);
+}
+
+#[test]
+fn the_scene_view_becomes_the_cameras_viewport_in_physical_pixels() {
+    let mut world = World::new();
+    world.spawn((
+        PrimaryWindow,
+        Window {
+            resolution: WindowResolution::new(1600, 900),
+            ..default()
+        },
+    ));
+    let camera = world.spawn((BenchCamera, Camera::default())).id();
+    // At 2 pixels per point, the view's right and bottom edges are beyond
+    // the window's, which cuts them.
+    let rect =
+        egui::Rect::from_min_max(egui::pos2(100.0, 50.0), egui::pos2(900.0, 500.0));
+    world.insert_resource(SceneView {
+        rect: Some(rect),
+        pixels_per_point: 2.0,
+    });
+    let viewport = |world: &World| {
+        let camera = world.get::<Camera>(camera).unwrap();
+        let viewport = camera.viewport.as_ref();
+        let viewport = viewport.map(|v| (v.physical_position, v.physical_size));
+        (camera.is_active, viewport)
+    };
+    let fitted = Some((UVec2::new(200, 100), UVec2::new(1400, 800)));
+    world.run_system_once(fit_scene_camera).unwrap();
+    assert_eq!(viewport(&world), (true, fitted));
+
+    // A pass that did not show the view switches the camera off; the
+    // viewport waits for the view to come back.
+    world.resource_mut::<SceneView>().rect = None;
+    world.run_system_once(fit_scene_camera).unwrap();
+    assert_eq!(viewport(&world), (false, fitted));
+    world.resource_mut::<SceneView>().rect = Some(rect);
+    world.run_system_once(fit_scene_camera).unwrap();
+    assert_eq!(viewport(&world), (true, fitted));
 }
 
 #[test]

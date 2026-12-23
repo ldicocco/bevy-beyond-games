@@ -238,23 +238,23 @@ cargo run -p ch15-multi-user --example ch15_mirror
 the client mirrors the line after 0.10 s
 
 entity                server    client
-Line 1                  90v0      88v0
-Saw                     91v0      87v0
-Mill                    92v0      90v0
-Drill                   93v0      91v0
-Inspect                 94v0      92v0
+Line 1                  91v0      89v0
+Saw                     92v0      88v0
+Mill                    93v0      91v0
+Drill                   94v0      92v0
+Inspect                 95v0      93v0
 ```
 
 The ids differ, and Replicon keeps the correspondence in the client's `ServerEntityMap`.
 Every reference between entities was translated on arrival:
 
 ```text
-server: Line 1's Stations [91v0, 92v0, 93v0, 94v0]
-client: Line 1's Stations [87v0, 90v0, 91v0, 92v0]
-server: in stations Saw 101v0 (#2)
-server: on a conveyor 99v0 (#1)
-client: in stations Saw 96v0 (#2)
-client: on a conveyor 89v0 (#1)
+server: Line 1's Stations [92v0, 93v0, 94v0, 95v0]
+client: Line 1's Stations [88v0, 91v0, 92v0, 93v0]
+server: in stations Saw 102v0 (#2)
+server: on a conveyor 100v0 (#1)
+client: in stations Saw 97v0 (#2)
+client: on a conveyor 90v0 (#1)
 ```
 
 The client's `Stations` lists the client's own stations, rebuilt by Bevy from the
@@ -641,7 +641,7 @@ instead of speeding up time.
 
 **A reply before its change.** With Replicon, no reply arrived before the client's world
 showed the pause or the resume: the reply leaves with the replication of its tick. With
-lightyear, eight of ten did in this run, and eight to ten in every run, because its
+lightyear, eight of ten did in this run, and six to ten in every run, because its
 messages and Replicon's replication travel on separate channels with no order between
 them. Its replies came sooner (a median round trip of 36 against 50 ms here; 35 to 36
 against 38 to 53 ms over several runs, since a Replicon reply waits for the next
@@ -789,7 +789,7 @@ and for the twin (decision 4):
   step. Lightyear owns `Time<Fixed>` and sends in virtual time.
 - **Replies arrive with their change.** A server message leaves with its tick's
   replication, so the desk's *applied* and the client's world agreed in every run. With
-  lightyear the reply came first eight to ten times in ten.
+  lightyear the reply came first six to ten times in ten.
 - **Identity comes with the connection.** renet2's netcode tokens carry the role, as
   lightyear's do; quinnet's TLS carries no user.
 - **The missing piece is small.** Replicon has no interpolation; the buffer that fills

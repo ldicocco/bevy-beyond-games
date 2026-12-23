@@ -1,6 +1,7 @@
 //! Tests of the device source with a scripted device on the tokio runtime
-//! (no network): scaling, clock mapping, acknowledgments, link quality,
-//! resending after a reconnect, and read-only links.
+//! (no network): scaling, clock mapping, acknowledgments and refusals,
+//! unknown addresses, link quality, resending after a reconnect, the rate
+//! limit, and read-only links.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -17,12 +18,15 @@ oven.temp,Oven,sensor,degC,ir:1,0.1,,,,,,
 oven.heater,Oven,actuator,bool,coil:0,,,,1,,,
 ";
 
-/// A device that reports a temperature register and a heater coil, answers
-/// writes, and drops its connection when told to. While `refuse` is set,
-/// it refuses connections. Its clock starts at 100 s on every connection.
+/// A device that reports a temperature register, a heater coil and a
+/// register that no signal maps, answers writes, and drops its connection
+/// when told to. While `refuse` is set, it refuses connections; while
+/// `refuse_writes` is set, it refuses writes. Its clock starts at 100 s on
+/// every connection.
 struct ScriptedDevice {
     drop_now: Arc<AtomicBool>,
     refuse: Arc<AtomicBool>,
+    refuse_writes: Arc<AtomicBool>,
     heartbeats: Arc<AtomicU32>,
 }
 
@@ -61,11 +65,15 @@ impl Driver for ScriptedDevice {
                     }
                     session.send(value("ir:1", Value::Number(1234.0), clock())).await?;
                     session.send(value("coil:0", Value::Bool(heater), clock())).await?;
+                    session.send(value("ir:99", Value::Number(0.0), clock())).await?;
                 }
                 Some(command) = session.next_command() => match command {
                     DeviceCommand::Write { seq, address, raw } => {
-                        heater = raw == Value::Bool(true) && address == "coil:0";
-                        session.send(DeviceUpdate::Ack { seq, ok: true }).await?;
+                        let ok = !self.refuse_writes.load(Ordering::SeqCst);
+                        if ok {
+                            heater = raw == Value::Bool(true) && address == "coil:0";
+                        }
+                        session.send(DeviceUpdate::Ack { seq, ok }).await?;
                     }
                     DeviceCommand::Heartbeat { .. } => {
                         self.heartbeats.fetch_add(1, Ordering::SeqCst);
@@ -78,10 +86,12 @@ impl Driver for ScriptedDevice {
 
 struct Rig {
     app: App,
+    link: Entity,
     temp: Entity,
     heater: Entity,
     drop_now: Arc<AtomicBool>,
     refuse: Arc<AtomicBool>,
+    refuse_writes: Arc<AtomicBool>,
     heartbeats: Arc<AtomicU32>,
 }
 
@@ -101,10 +111,12 @@ fn rig(source: DeviceSource) -> Rig {
         });
     let drop_now = Arc::new(AtomicBool::new(false));
     let refuse = Arc::new(AtomicBool::new(false));
+    let refuse_writes = Arc::new(AtomicBool::new(false));
     let heartbeats = Arc::new(AtomicU32::new(0));
     let driver = ScriptedDevice {
         drop_now: drop_now.clone(),
         refuse: refuse.clone(),
+        refuse_writes: refuse_writes.clone(),
         heartbeats: heartbeats.clone(),
     };
     let config = LinkConfig {
@@ -129,10 +141,12 @@ fn rig(source: DeviceSource) -> Rig {
     world.flush();
     Rig {
         app,
+        link,
         temp: signals[0],
         heater: signals[1],
         drop_now,
         refuse,
+        refuse_writes,
         heartbeats,
     }
 }
@@ -197,8 +211,49 @@ fn a_device_feeds_scaled_values_and_confirms_commands() {
         rig.app.world().resource::<States>().0,
         vec![Sent, Acknowledged, Confirmed]
     );
-    rig.until("heartbeats", |_| true);
-    assert!(rig.heartbeats.load(Ordering::SeqCst) > 0);
+    let heartbeats = rig.heartbeats.clone();
+    rig.until("a heartbeat", move |_| {
+        heartbeats.load(Ordering::SeqCst) > 0
+    });
+}
+
+#[test]
+fn a_refused_write_fails_and_an_unknown_address_is_counted() {
+    let mut rig = rig(DeviceSource::writable(0.05, 0.0));
+    rig.refuse_writes.store(true, Ordering::SeqCst);
+    rig.set_heater(true);
+    let heater = rig.heater;
+    rig.until("a refusal", |w| {
+        w.get::<ActuatorCommand>(heater).unwrap().state
+            == CommandState::Failed(Failure::Rejected)
+    });
+    let failed = CommandState::Failed(Failure::Rejected);
+    assert_eq!(
+        rig.app.world().resource::<States>().0,
+        vec![CommandState::Sent, failed]
+    );
+    // Every tick of the device also reports `ir:99`, which no signal has.
+    let device = rig.app.world().get::<DeviceSource>(rig.link).unwrap();
+    assert!(device.unknown > 0);
+}
+
+#[test]
+fn writes_to_an_actuator_keep_the_minimum_interval() {
+    let mut rig = rig(DeviceSource::writable(0.05, 0.3));
+    let heater = rig.heater;
+    let written = move |seq| {
+        move |w: &World| {
+            let command = w.get::<ActuatorCommand>(heater).unwrap();
+            command.seq == seq && command.state != CommandState::Pending
+        }
+    };
+    rig.set_heater(true);
+    rig.until("the first write", written(1));
+    let first_s = rig.command().sent_s;
+    // Asked for at once, but sent only when the interval is over.
+    rig.set_heater(false);
+    rig.until("the second write", written(2));
+    assert!(rig.command().sent_s - first_s >= 0.3);
 }
 
 #[test]

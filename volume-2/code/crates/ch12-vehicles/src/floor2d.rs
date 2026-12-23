@@ -82,13 +82,9 @@ fn read_fields(
 ) {
     let dt = time.delta_secs();
     for (vehicle, scanner, mut fields, mut drive) in &mut vehicles {
-        let hits = scanner
-            .ranges
-            .iter()
-            .enumerate()
-            .filter_map(|(beam, range)| {
-                Some(scanner.direction(beam as u32) * (*range)?)
-            });
+        let hits = (0..).zip(&scanner.ranges).filter_map(|(beam, range)| {
+            range.map(|range| scanner.direction(beam) * range)
+        });
         drive.emergency = fields.update(vehicle, drive.speed, hits, dt);
     }
 }

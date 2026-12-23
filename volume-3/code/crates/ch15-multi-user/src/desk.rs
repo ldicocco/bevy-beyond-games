@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 
-use crate::commands::{CommandReply, CommandRequest, LineCommand, Outcome, verb};
+use crate::commands::{CommandReply, CommandRequest, LineCommand, Outcome};
 
 // ANCHOR: desk
 /// A command the local user wants to send.
@@ -72,7 +72,7 @@ fn send_issued(
         let id = desk.next_id;
         desk.entries.push(DeskEntry {
             id,
-            what: verb(command),
+            what: command.to_string(),
             sent: time.elapsed(),
             state: DeskState::Pending,
         });

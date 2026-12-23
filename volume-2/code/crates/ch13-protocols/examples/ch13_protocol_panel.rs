@@ -496,29 +496,24 @@ fn plot_history(
     now: f64,
 ) {
     let points: Vec<&HistoryPoint> = history.points.iter().collect();
-    let mut start = 0;
-    while start < points.len() {
-        let level = points[start].quality.level();
-        let mut end = start;
-        while end + 1 < points.len() && points[end + 1].quality.level() == level {
-            end += 1;
-        }
-        let until = points.get(end + 1).map_or(now, |p| p.at_s);
-        if let Quality::Bad(_) = points[start].quality {
-            let range = points[start].at_s..=until;
+    let mut runs = points
+        .chunk_by(|a, b| a.quality.level() == b.quality.level())
+        .peekable();
+    while let Some(run) = runs.next() {
+        let (first, last) = (run[0], run[run.len() - 1]);
+        // A run lasts until the next point, or until now if it is the last.
+        let until = runs.peek().map_or(now, |next| next[0].at_s);
+        if let Quality::Bad(_) = first.quality {
+            let range = first.at_s..=until;
             plot.span(Span::new("", range).fill(BAD.gamma_multiply(0.25)));
         } else {
-            let mut xy: Vec<[f64; 2]> = points[start..=end]
-                .iter()
-                .map(|p| [p.at_s, p.value])
-                .collect();
-            xy.push([until, points[end].value]);
+            let mut xy: Vec<[f64; 2]> = run.iter().map(|p| [p.at_s, p.value]).collect();
+            xy.push([until, last.value]);
             let line = Line::new(signal.tag.as_str(), PlotPoints::from(xy));
-            plot.line(match points[start].quality {
+            plot.line(match first.quality {
                 Quality::Good => line.color(color),
                 _ => line.color(UNCERTAIN).style(LineStyle::dashed_loose()),
             });
         }
-        start = end + 1;
     }
 }

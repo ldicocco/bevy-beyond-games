@@ -244,8 +244,16 @@ mod tests {
                     a,S,sensor,bool,di:0,2,,,,,,\n\
                     b,S,actuator,degC,di:0,,,0,,,90,80\n";
         let problems = TagMap::new(&parse_tag_rows(text).unwrap()).unwrap_err();
-        assert_eq!(problems.0.len(), 5, "{problems}");
-        assert_eq!(problems.0[1], "line 3 (`b`): address `di:0` used twice");
+        assert_eq!(
+            problems.0,
+            [
+                "line 2 (`a`): scale, offset, deadband and limits need a number",
+                "line 3 (`b`): address `di:0` used twice",
+                "line 3 (`b`): period_s must be positive",
+                "line 3 (`b`): low (90) must be below high (80)",
+                "line 3 (`b`): an actuator needs timeout_s",
+            ]
+        );
     }
 
     #[test]

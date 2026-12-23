@@ -162,16 +162,13 @@ fn spawn_gate_frame(
         MeshMaterial3d(material.clone()),
         Transform::from_xyz(GATE_X, top, 0.0),
     ));
-    for (x_offset, height) in [(0.0, LASER_MOUNT_M), (0.0, PROFILER_MOUNT_M)] {
+    // The heads of the laser and the scanner, hanging from the bridge.
+    for height in [LASER_MOUNT_M, PROFILER_MOUNT_M] {
         let head = Vec3::new(0.05, top - BELT_TOP - height, 0.05);
         commands.spawn((
             Mesh3d(meshes.add(Cuboid::from_size(head))),
             MeshMaterial3d(material.clone()),
-            Transform::from_xyz(
-                GATE_X + x_offset,
-                BELT_TOP + height + head.y / 2.0,
-                0.0,
-            ),
+            Transform::from_xyz(GATE_X, BELT_TOP + height + head.y / 2.0, 0.0),
         ));
     }
 }
@@ -252,8 +249,8 @@ fn draw_beams(
         tailwind::RED_400,
     );
     // The fan's beams that hit something; the others reach past the belt.
-    for beam in 0..profiler.rays {
-        if let Some(range) = profiler.ranges[beam as usize] {
+    for (beam, &range) in (0..).zip(&profiler.ranges) {
+        if let Some(range) = range {
             let end = profiler.origin + profiler.direction(beam) * range;
             gizmos.line(profiler.origin, end, tailwind::FUCHSIA_400.with_alpha(0.35));
         }

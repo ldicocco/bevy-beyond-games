@@ -268,7 +268,7 @@ pub fn status_bar(
                     format!("{}: {reason}", l.text("desk-rejected"))
                 }
             };
-            ui.label(format!("{}: {outcome}", entry.command.verb()));
+            ui.label(format!("{}: {outcome}", entry.command));
             ui.separator();
         }
         if !line.scenario.is_empty() {

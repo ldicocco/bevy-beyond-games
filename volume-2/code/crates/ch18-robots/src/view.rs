@@ -215,3 +215,140 @@ pub fn show_held_part(
         });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use twin2_physics::mechanisms::{forward_kinematics, plane_of};
+
+    use super::*;
+
+    /// The view's systems on an arm at the origin, with the arm's six
+    /// signals and no source: the tests write the readings themselves.
+    fn arm_app() -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default(), TransformPlugin))
+            .init_asset::<Mesh>()
+            .init_asset::<StandardMaterial>()
+            .init_resource::<SignalIndex>()
+            .add_systems(Update, (drive_joints, show_quality, show_held_part));
+        let world = app.world_mut();
+        let mut materials = world.resource_mut::<Assets<StandardMaterial>>();
+        let look = ArmLook {
+            links: materials.add(Color::WHITE),
+            part: materials.add(Color::BLACK),
+        };
+        world.resource_scope(|world, mut meshes: Mut<Assets<Mesh>>| {
+            spawn_arm(
+                &mut world.commands(),
+                &mut meshes,
+                &look,
+                Vec3::ZERO,
+                "arm1",
+            );
+        });
+        world.insert_resource(look);
+        let (source, arm) = (world.spawn_empty().id(), world.spawn_empty().id());
+        spawn_signals(
+            &mut world.commands(),
+            &crate::arm_tag_map(),
+            |_| Some(arm),
+            source,
+        )
+        .expect("the arm's equipment exists");
+        world.flush();
+        app
+    }
+
+    fn set(app: &mut App, tag: &str, value: Value, quality: Quality) {
+        let world = app.world_mut();
+        let signal = world.resource::<SignalIndex>().tag(tag).expect(tag);
+        *world.get_mut::<Reading>(signal).expect("a reading") = Reading {
+            value,
+            at_s: 1.0,
+            arrived_s: 1.0,
+            quality,
+        };
+    }
+
+    fn link(app: &mut App, name: &str) -> Entity {
+        let world = app.world_mut();
+        let mut names = world.query::<(Entity, &Name)>();
+        let found = names.iter(world).find(|(_, n)| n.as_str() == name);
+        found.map(|(entity, _)| entity).expect(name)
+    }
+
+    /// Three joint readings change three local transforms, and propagation
+    /// puts the quill where Chapter 9's kinematics put the arm's tip.
+    #[test]
+    fn the_hierarchy_puts_the_quill_where_the_kinematics_say() {
+        let mut app = arm_app();
+        set(&mut app, "arm1.shoulder", Value::Number(0.6), Quality::Good);
+        set(&mut app, "arm1.elbow", Value::Number(-1.1), Quality::Good);
+        // Beyond the stroke: the quill stops at its end.
+        set(&mut app, "arm1.quill", Value::Number(0.5), Quality::Good);
+        app.update();
+
+        let quill = link(&mut app, "Quill");
+        let at = app
+            .world()
+            .get::<GlobalTransform>(quill)
+            .unwrap()
+            .translation();
+        let tip = forward_kinematics(UPPER_M, FORE_M, [0.6, -1.1]);
+        assert!(plane_of(at).distance(tip) < 1e-5, "{at} vs {tip}");
+        let height = SHOULDER_HEIGHT - FORE_DROP_M - STROKE_M;
+        assert!((at.y - height).abs() < 1e-5, "{}", at.y);
+        // A revolute joint turns its link in place: the upper arm still
+        // sits on top of the column.
+        let upper = link(&mut app, "Upper arm");
+        let local = app.world().get::<Transform>(upper).unwrap();
+        assert_eq!(local.translation, Vec3::Y * SHOULDER_HEIGHT);
+    }
+
+    /// The tint follows the worst of the joints' qualities, and the part
+    /// hangs from the cup only while the robot reports a grip.
+    #[test]
+    fn the_arm_shows_quality_and_grip() {
+        let mut app = arm_app();
+        for joint in ["arm1.shoulder", "arm1.elbow", "arm1.quill"] {
+            set(&mut app, joint, Value::Number(0.0), Quality::Good);
+        }
+        set(&mut app, "arm1.gripping", Value::Bool(true), Quality::Good);
+        let tint = |app: &App| {
+            let links = &app.world().resource::<ArmLook>().links;
+            let materials = app.world().resource::<Assets<StandardMaterial>>();
+            materials
+                .get(links)
+                .expect("the links' material")
+                .base_color
+        };
+        let part = |app: &mut App| {
+            let world = app.world_mut();
+            let mut parts = world.query_filtered::<&Visibility, With<HeldPart>>();
+            *parts.single(world).expect("one part")
+        };
+        app.update();
+        assert_eq!(tint(&app), Color::srgb(0.85, 0.55, 0.15));
+        assert_eq!(part(&mut app), Visibility::Inherited);
+
+        set(
+            &mut app,
+            "arm1.elbow",
+            Value::Number(0.0),
+            Quality::Uncertain(Cause::Stale),
+        );
+        set(&mut app, "arm1.gripping", Value::Bool(false), Quality::Good);
+        app.update();
+        assert_eq!(tint(&app), Color::srgb(0.95, 0.8, 0.2));
+        assert_eq!(part(&mut app), Visibility::Hidden);
+
+        set(
+            &mut app,
+            "arm1.quill",
+            Value::Number(0.0),
+            Quality::Bad(Cause::LinkLost),
+        );
+        app.update();
+        assert_eq!(tint(&app), Color::srgb(0.45, 0.45, 0.48));
+    }
+}

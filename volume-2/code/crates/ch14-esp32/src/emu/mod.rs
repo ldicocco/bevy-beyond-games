@@ -88,9 +88,7 @@ impl Esp32s3 {
         machine.load_rom(&rom)?;
         machine.write_flash(0, image)?;
         machine.boot_rom();
-        let mut chip = Self { machine, resets: 0 };
-        chip.enable_fpu();
-        Ok(chip)
+        Ok(Self { machine, resets: 0 })
     }
 
     /// Runs the chip for `us` microseconds of its own time. A reset, asked
@@ -103,7 +101,6 @@ impl Esp32s3 {
                 RunUntil::Yield => {}
                 RunUntil::Stop(Stop::SwReset) => {
                     self.machine.reboot();
-                    self.enable_fpu();
                     self.resets += 1;
                 }
                 RunUntil::Stop(stop) => {
@@ -150,16 +147,6 @@ impl Esp32s3 {
     /// How many times the chip has reset since it was powered on.
     pub fn resets(&self) -> u32 {
         self.resets
-    }
-
-    /// The firmware saves the FPU's registers on every interrupt
-    /// (`esp-hal`'s `float-save-restore`), so it needs coprocessor 0 enabled
-    /// from the start. On silicon, CPENABLE reads 0xff when the application
-    /// starts (an ESP32-S3 rev v0.2, after a power-on reset and after a USB
-    /// reset), and nothing in the boot chain writes it; esp32sim's core
-    /// resets it to 0.
-    fn enable_fpu(&mut self) {
-        self.machine.cores[0].cpenable = 0xff;
     }
 }
 // ANCHOR_END: esp32s3

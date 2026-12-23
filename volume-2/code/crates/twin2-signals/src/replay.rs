@@ -88,17 +88,20 @@ impl Recording {
         Ok(())
     }
 
-    /// Reads a recording written by [`Recording::write_csv`].
+    /// Reads a recording written by [`Recording::write_csv`]. A value or a
+    /// quality that does not parse is reported with its line (header = 1).
     pub fn read_csv(reader: impl Read) -> Result<Recording, String> {
         let mut samples = Vec::new();
-        for row in csv::Reader::from_reader(reader).deserialize::<CsvSample>() {
+        let rows = csv::Reader::from_reader(reader).into_deserialize::<CsvSample>();
+        for (line, row) in (2..).zip(rows) {
             let row = row.map_err(|e| e.to_string())?;
+            let on_line = |error: String| format!("line {line}: {error}");
             samples.push(RecordedSample {
                 tag: row.tag,
                 at_s: row.at_s,
                 arrived_s: row.arrived_s,
-                value: row.value.parse()?,
-                quality: row.quality.parse()?,
+                value: row.value.parse().map_err(on_line)?,
+                quality: row.quality.parse().map_err(on_line)?,
             });
         }
         Ok(Recording { samples })
@@ -352,9 +355,10 @@ mod tests {
     #[test]
     fn a_damaged_file_says_where() {
         let text = "tag,at_s,arrived_s,value,quality\n\
-                    cell.oven_temp,12.0,12.5,182.3,so-so\n";
+                    cell.oven_temp,12.0,12.5,182.3,good\n\
+                    cell.oven_temp,13.0,13.5,182.4,so-so\n";
         let error = Recording::read_csv(text.as_bytes()).unwrap_err();
-        assert_eq!(error, "not a quality: `so-so`");
+        assert_eq!(error, "line 3: not a quality: `so-so`");
     }
 
     #[test]

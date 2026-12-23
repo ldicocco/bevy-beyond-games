@@ -49,6 +49,7 @@ impl Graph<'_, '_> {
     /// Evaluates `node` recursively. `visiting` holds the nodes on the current
     /// path, so a cycle evaluates to `None` instead of recursing forever.
     pub fn evaluate(&self, node: Entity, visiting: &mut Vec<Entity>) -> Option<f32> {
+        let (kind, _) = self.nodes.get(node).ok()?;
         if visiting.contains(&node) {
             return None;
         }
@@ -57,7 +58,7 @@ impl Graph<'_, '_> {
             let source = self.source_of(node, index)?;
             self.evaluate(source, visiting)
         };
-        let value = match self.nodes.get(node).ok()?.0 {
+        let value = match kind {
             NodeKind::Constant(value) => Some(*value),
             NodeKind::Add => input(0).zip(input(1)).map(|(a, b)| a + b),
             NodeKind::Multiply => input(0).zip(input(1)).map(|(a, b)| a * b),
@@ -219,5 +220,26 @@ mod tests {
             Connect { from, to }.apply(&mut world);
         }
         assert_eq!(edge_count(&mut world), 0);
+    }
+
+    #[test]
+    fn evaluate_leaves_the_path_empty() {
+        let mut world = World::new();
+        let a = spawn(&mut world, NodeKind::Constant(3.0));
+        let display = spawn(&mut world, NodeKind::Display);
+        connect(&mut world, &a, &display, 0);
+        // A node without port children is not part of the graph.
+        let loose = world.spawn(NodeKind::Constant(1.0)).id();
+
+        let (values, visiting) = world
+            .run_system_once(move |graph: Graph| {
+                let mut visiting = Vec::new();
+                let values = [display.node, loose, display.node]
+                    .map(|node| graph.evaluate(node, &mut visiting));
+                (values, visiting)
+            })
+            .unwrap();
+        assert_eq!(values, [Some(3.0), None, Some(3.0)]);
+        assert!(visiting.is_empty());
     }
 }

@@ -211,12 +211,12 @@ pub struct SensorFleet(Vec<JoinHandle<()>>);
 
 impl SensorFleet {
     pub fn start(server: SocketAddr) -> Self {
-        let handles = SENSORS
-            .iter()
-            .enumerate()
-            .map(|(i, &(name, unit, nominal, noise, limit))| {
+        // Each sensor's index is the seed of its random readings.
+        let handles = (0..)
+            .zip(SENSORS)
+            .map(|(seed, (name, unit, nominal, noise, limit))| {
                 thread::spawn(move || {
-                    run_sensor(server, i as u64, name, unit, nominal, noise, limit);
+                    run_sensor(server, seed, name, unit, nominal, noise, limit);
                 })
             })
             .collect();
@@ -298,5 +298,31 @@ mod tests {
         let line = serde_json::to_string(&reading).unwrap();
         let truncated = &line[..line.len() / 2];
         assert!(serde_json::from_str::<WireMessage>(truncated).is_err());
+    }
+
+    #[test]
+    fn every_line_of_the_fleet_reaches_the_channel() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let (server, receiver) = TelemetryServer::start(listener);
+        let fleet = SensorFleet::start(address);
+
+        // A hello and READINGS_PER_SENSOR lines from every sensor.
+        let lines = SENSOR_COUNT * (u64::from(READINGS_PER_SENSOR) + 1);
+        let (mut hellos, mut readings, mut malformed) = (0, 0, Vec::new());
+        for _ in 0..lines {
+            match receiver.recv_timeout(Duration::from_secs(10)).unwrap() {
+                NetEvent::SensorOnline { .. } => hellos += 1,
+                NetEvent::Reading { .. } => readings += 1,
+                NetEvent::Malformed { sensor, .. } => malformed.push(sensor),
+            }
+        }
+        assert_eq!((hellos, readings), (SENSOR_COUNT, lines - SENSOR_COUNT - 1));
+        assert_eq!(malformed, ["press-1/vibration"]);
+
+        // The orderly shutdown of `shutdown_network`.
+        assert_eq!(fleet.join(), 3);
+        drop(receiver);
+        assert_eq!(server.shutdown(), 3);
     }
 }

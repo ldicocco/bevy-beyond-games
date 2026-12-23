@@ -192,7 +192,8 @@ fn report_world(
         .unwrap();
     // In the order of the mesh labels, which is the file's.
     let mut entities: Vec<_> = query.iter(world).collect();
-    entities.sort_by_key(|(_, mesh, _)| label(asset_server, mesh.id().untyped()));
+    entities
+        .sort_by_cached_key(|(_, mesh, _)| label(asset_server, mesh.id().untyped()));
     println!(
         "as WorldAsset, bevy_obj::scene::ObjLoader: {} entities",
         entities.len()
@@ -212,7 +213,7 @@ fn report_world(
             used.push(material.0.clone());
         }
     }
-    used.sort_by_key(|handle| label(asset_server, handle.id().untyped()));
+    used.sort_by_cached_key(|handle| label(asset_server, handle.id().untyped()));
     for handle in used {
         let m = materials.get(&handle).unwrap();
         let [r, g, b, _] = m.base_color.to_srgba().to_f32_array();
@@ -265,15 +266,16 @@ fn widest_normal_angle(mesh: &Mesh) -> f32 {
         Some(indices) => indices.iter().collect(),
         None => (0..positions.len()).collect(),
     };
-    let mut widest = 0.0_f32;
-    for t in indices.as_chunks::<3>().0 {
-        let [a, b, c] = t.map(|i| positions[i]);
-        let face = (b - a).cross(c - a).normalize_or_zero();
-        for &i in t {
-            widest = widest.max(face.angle_between(normals[i]).to_degrees());
-        }
-    }
-    widest
+    indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .flat_map(|t| {
+            let [a, b, c] = t.map(|i| positions[i]);
+            let face = (b - a).cross(c - a).normalize_or_zero();
+            t.map(|i| face.angle_between(normals[i]).to_degrees())
+        })
+        .fold(0.0, f32::max)
 }
 // ANCHOR_END: widest_normal_angle
 

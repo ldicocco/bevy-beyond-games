@@ -39,9 +39,12 @@ fn main() {
     }
 
     if let Some(i) = args.iter().position(|a| a == "--heavy") {
-        let k: usize = args[i + 1].parse().expect("--heavy K DIR");
-        let dir = PathBuf::from(&args[i + 2]);
-        write_heavy(k, &dir);
+        let k = args.get(i + 1).and_then(|k| k.parse::<usize>().ok());
+        let (Some(k), Some(dir)) = (k, args.get(i + 2)) else {
+            eprintln!("usage: ch07_make_models --heavy K DIR");
+            std::process::exit(2);
+        };
+        write_heavy(k, &PathBuf::from(dir));
     }
     if stale > 0 {
         std::process::exit(1);

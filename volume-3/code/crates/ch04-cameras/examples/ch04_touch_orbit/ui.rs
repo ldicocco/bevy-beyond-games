@@ -11,7 +11,7 @@ use bevy::prelude::*;
 use bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
 use ch04_cameras::gesture::GestureEvent;
 use ch04_cameras::input::{OrbitPivot, PointerGate};
-use ch04_cameras::limits::{DistanceLimits, PitchLimits};
+use ch04_cameras::limits::{DistanceLimits, PitchLimits, view_pitch};
 use ch04_cameras::scene::{BenchCamera, HOME, PIVOT, Part, Selected, bench_camera};
 use ch04_cameras::scene_view::{
     SceneView, begin_scene_view, fit_scene_camera, spawn_egui_camera, touch_markers,
@@ -254,7 +254,7 @@ fn camera_panel(
     let pivot_in_view = view_from_world.transform_point3(PIVOT).as_dvec3();
     let pixel =
         length_per_pixel_at_view_space_pos(camera, pivot_in_view).unwrap_or(0.0);
-    let pitch = (-transform.forward().y).asin().to_degrees();
+    let pitch = view_pitch(transform).to_degrees();
     let zoom = &controller.zoom_limits;
     let rows = [
         (

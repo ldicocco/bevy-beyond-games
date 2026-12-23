@@ -105,12 +105,22 @@ impl CellRng {
             rng: ChaCha8Rng::seed_from_u64(seed),
         }
     }
+
+    /// Restarts the random stream from `seed`; the cell keeps its state.
+    pub fn reseed(&mut self, seed: u64) {
+        *self = Self::new(seed);
+    }
 }
 
 impl StationStatus {
+    /// Whether the station is out of service at `now_s`.
+    pub fn is_down(&self, now_s: f64) -> bool {
+        self.down_until_s.is_some_and(|until| now_s < until)
+    }
+
     /// What the station shows to the outside world at `now_s`.
     pub fn label(&self, now_s: f64) -> &'static str {
-        if self.down_until_s.is_some_and(|until| now_s < until) {
+        if self.is_down(now_s) {
             return "Down";
         }
         match self.activity {
@@ -194,7 +204,7 @@ fn step_stations(
     let mut order: Vec<_> = stations.iter_mut().collect();
     order.sort_by_key(|(station, _)| std::cmp::Reverse(station.index));
     for (station, mut status) in order {
-        if status.down_until_s.is_some_and(|until| now < until) {
+        if status.is_down(now) {
             continue;
         }
         status.down_until_s = None;
@@ -248,27 +258,21 @@ fn update_kpis(
     belts: Query<&Belt>,
     mut kpis: ResMut<Kpis>,
 ) {
-    let mut parts_out = 0;
-    let mut in_machines = 0;
-    for (station, status) in &stations {
-        if station.output.is_none() {
-            parts_out = status.parts_done;
-        }
-        if status.activity != Activity::Starved {
-            in_machines += 1;
-        }
-    }
+    // What the last station, which ships, has finished.
+    let parts_out = stations
+        .iter()
+        .find(|(station, _)| station.output.is_none())
+        .map_or(0, |(_, status)| status.parts_done);
+    let in_machines = stations
+        .iter()
+        .filter(|(_, status)| status.activity != Activity::Starved)
+        .count();
     let on_belts: usize = belts.iter().map(|belt| belt.parts.len()).sum();
     kpis.parts_out = parts_out;
-    kpis.wip = in_machines + on_belts as u32;
+    kpis.wip = u32::try_from(in_machines + on_belts).unwrap_or(u32::MAX);
     kpis.per_hour = if clock.now_s > 0.0 {
         (f64::from(parts_out) * 3600.0 / clock.now_s) as f32
     } else {
         0.0
     };
-}
-
-/// Restarts the random stream from `seed`; the cell keeps its state.
-pub fn reseed(rng: &mut CellRng, seed: u64) {
-    *rng = CellRng::new(seed);
 }

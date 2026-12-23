@@ -134,3 +134,31 @@ pub fn run() {
         median_system_ms(&mut world, touch_all_contiguous),
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn both_reports_find_exactly_the_changed_sensors() {
+        let mut world = World::new();
+        world.init_resource::<Found>();
+        world.spawn_batch((0..990).map(|_| (Temperature(20.0), Idle)));
+        world.spawn_batch((0..10).map(|_| (Temperature(20.0), Heated)));
+        let heat = world.register_system(heat);
+        for report in [
+            world.register_system(report_with_filter),
+            world.register_system(report_with_summary_tick),
+        ] {
+            let found = |world: &mut World| {
+                world.run_system(report).unwrap();
+                world.resource::<Found>().0
+            };
+            // A system's first run sees every sensor as newly added.
+            assert_eq!(found(&mut world), 1000);
+            world.run_system(heat).unwrap();
+            assert_eq!(found(&mut world), 10);
+            assert_eq!(found(&mut world), 0, "nothing changed since the last run");
+        }
+    }
+}

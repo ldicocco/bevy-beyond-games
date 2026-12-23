@@ -1,5 +1,5 @@
 //! The chapter's hall: two line ends where full totes wait, a warehouse
-//! with four drop docks, and six parking places, joined by a one-way loop
+//! with four drop docks, and five parking places, joined by a one-way loop
 //! with a spur to each dock, and a cross aisle north through its middle.
 //!
 //! The floor plan, in meters: the loop runs counterclockwise around the
@@ -226,3 +226,46 @@ fn make_totes(
 /// How many totes the line ends have filled.
 #[derive(Resource, Debug, Default)]
 pub struct ToteCount(pub u32);
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+
+    #[test]
+    fn the_line_ends_fill_72_totes_in_the_first_hour_on_their_timetables() {
+        let mut world = World::new();
+        world.insert_resource(Time::<()>::default());
+        world.init_resource::<ToteCount>();
+        world.init_resource::<Jobs>();
+        let nodes = spawn_hall(&mut world.commands(), 90.0);
+        world.flush();
+        let mut schedule = Schedule::default();
+        schedule.add_systems(make_totes);
+        // Half-second steps land on every time of both timetables.
+        for half_seconds in 0..=7200_u32 {
+            let now = Duration::from_secs_f64(f64::from(half_seconds) / 2.0);
+            world.resource_mut::<Time>().advance_to(now);
+            schedule.run(&mut world);
+        }
+        assert_eq!(world.resource::<ToteCount>().0, 72);
+        let jobs = &world.resource::<Jobs>().waiting;
+        let ready_at = |pickup: &str| -> Vec<f64> {
+            let dock = nodes.get(pickup);
+            jobs.iter()
+                .filter(|job| job.pickup == dock)
+                .map(|job| job.ready_s)
+                .collect()
+        };
+        let every = |first_s: f64, every_s: f64, count: u32| -> Vec<f64> {
+            (0..count)
+                .map(|k| first_s + every_s * f64::from(k))
+                .collect()
+        };
+        assert_eq!(ready_at("P1"), every(10.0, 90.0, 40));
+        assert_eq!(ready_at("P2"), every(30.0, 112.5, 32));
+        // Numbered in the order they were filled.
+        assert!(jobs.iter().map(|job| job.tote).eq(1..=72));
+    }
+}

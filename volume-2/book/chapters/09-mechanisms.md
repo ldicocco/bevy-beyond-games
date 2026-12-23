@@ -550,12 +550,12 @@ fn push_load(mass: f32, bar: f32) -> (Option<f32>, f32) {
         .id();
     let mut took = None;
     let mut force: f32 = 0.0;
-    for k in 1..=192 {
+    for k in 1..=192_u16 {
         step(&mut app, 1);
         let pushed = app.world().get::<JointForces>(joint).unwrap();
         force = pushed.motor_force().abs();
         if took.is_none() && app.world().get::<CylinderState>(joint).unwrap().extended {
-            took = Some(k as f32 / 64.0);
+            took = Some(f32::from(k) / 64.0);
         }
     }
     (took, force)
@@ -714,14 +714,17 @@ fn control_sorter(
             Sort::Raise
         }),
         Sort::Raise => is(signals.stop_raised, true).then_some(Sort::Wait),
-        // An operator cleared the cause: retract the pusher, raise the pin
-        // once nothing is over it, and start again.
+        // An operator cleared the cause: retract the pusher, let a part
+        // over the lowered pin pass, raise the pin once nothing is over it,
+        // and start again.
         Sort::Fault => operator.reset.then(|| {
             operator.reset = false;
             pusher.set(Value::Bool(false));
             if is(signals.at_stop, false) {
                 stop.set(Value::Bool(true));
                 Sort::Raise
+            } else if stop.value == Some(Value::Bool(false)) {
+                Sort::Pass
             } else {
                 Sort::Return
             }
@@ -749,8 +752,8 @@ confirms it: the pusher's extended switch after the extend command, its retracte
 switch after the retract command, the pin's lowered switch, the barrier going clear as
 the part leaves. A confirmation that does not come within the step's time limit stops
 the sorter in `Fault`, with the step that timed out. A reading whose quality is not good
-confirms nothing. The operator's reset (`R`) retracts the pusher and raises the pin once
-nothing stands over it.
+confirms nothing. The operator's reset (`R`) retracts the pusher, lets a part over the
+lowered pin pass, and raises the pin once nothing stands over it.
 
 ```sh
 cargo run -p ch09-mechanisms --example ch09_pusher

@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use bevy_vello::prelude::*;
 use bevy_vello::vello_svg::usvg;
 use ch09_symbols::vello::{inked, to_peniko};
-use ch09_symbols::{VelloSymbol, VelloSymbol2d, VelloSymbolPlugin, book_fonts};
+use ch09_symbols::{VelloSymbol, VelloSymbol2d, VelloSymbolPlugin, book_fontdb};
 
 fn bytes(name: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -38,7 +38,7 @@ fn paths(group: &usvg::Group) -> usize {
 /// as one outline.
 #[test]
 fn the_book_font_keeps_the_letters_of_a_symbol() {
-    let with_font = VelloSymbol::from_data(&bytes("inspect"), book_fonts()).unwrap();
+    let with_font = VelloSymbol::from_data(&bytes("inspect"), book_fontdb()).unwrap();
     let empty = Arc::new(usvg::fontdb::Database::new());
     let without = VelloSymbol::from_data(&bytes("inspect"), empty).unwrap();
     assert_eq!(paths(with_font.tree.root()), paths(without.tree.root()) + 1);
@@ -49,9 +49,9 @@ fn the_book_font_keeps_the_letters_of_a_symbol() {
 /// draws, so the loader reports only the filter. The saw is all lines.
 #[test]
 fn vello_reports_what_it_leaves_out() {
-    let tank = VelloSymbol::from_data(&bytes("tank"), book_fonts()).unwrap();
+    let tank = VelloSymbol::from_data(&bytes("tank"), book_fontdb()).unwrap();
     assert_eq!(tank.omissions, ["a filter (blur, shadow): left out"]);
-    let saw = VelloSymbol::from_data(&bytes("saw"), book_fonts()).unwrap();
+    let saw = VelloSymbol::from_data(&bytes("saw"), book_fontdb()).unwrap();
     assert!(saw.omissions.is_empty());
     assert_eq!(saw.size, Vec2::splat(64.0));
 }

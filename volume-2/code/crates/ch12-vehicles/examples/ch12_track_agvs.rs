@@ -183,7 +183,7 @@ struct ToteMesh;
 
 fn vehicle_index(name: &Name) -> usize {
     name.as_str()
-        .trim_start_matches("AGV")
+        .trim_prefix("AGV")
         .parse::<usize>()
         .map_or(0, |n| n - 1)
 }

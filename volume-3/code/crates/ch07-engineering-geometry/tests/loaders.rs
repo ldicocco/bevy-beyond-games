@@ -3,7 +3,9 @@
 
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
+use avian3d::prelude::Collider;
 use bevy::asset::io::AssetSourceBuilder;
 use bevy::asset::io::memory::{Dir, MemoryAssetReader};
 use bevy::asset::{AssetLoadError, LoadState, UntypedAssetId};
@@ -13,7 +15,8 @@ use ch07_engineering_geometry::geometry::{Triangles, build_mesh, merge_corners};
 use ch07_engineering_geometry::samples::{self, ascii_stl, binary_stl, triangulate};
 use ch07_engineering_geometry::stl::{StlKind, parse_stl, sniff};
 use ch07_engineering_geometry::{
-    CadLoadError, CadModel, CadPlugin, CadSettings, LengthUnit, UpAxis,
+    CadLoadError, CadModel, CadModelRoot, CadModelSpawned, CadPartIndex, CadPlugin,
+    CadSettings, LengthUnit, UpAxis,
 };
 
 fn mm_z_up() -> CadSettings {
@@ -61,9 +64,15 @@ fn a_frame_gives_the_same_mesh_as_converting() {
             ..mm_z_up()
         },
     );
+    // The same vertices, each mapped by the frame: positions turned,
+    // scaled and moved, normals only turned.
+    assert_eq!(converted.vertices, raw.vertices);
     let frame = mm_z_up().to_bevy();
     for (a, b) in positions(&converted.mesh).iter().zip(positions(&raw.mesh)) {
         assert!(a.abs_diff_eq(frame.transform_point(b), 1e-6));
+    }
+    for (a, b) in normals(&converted.mesh).iter().zip(normals(&raw.mesh)) {
+        assert!(a.abs_diff_eq(frame.rotation * b, 1e-5), "{a} {b}");
     }
 }
 
@@ -109,6 +118,9 @@ fn sample_shells_are_closed() {
     let housing = binary_stl("housing", &triangulate(&samples::housing(24)));
     let mesh = stl_io::read_stl(&mut Cursor::new(housing)).unwrap();
     mesh.validate().unwrap();
+    let bracket = binary_stl("bracket", &triangulate(&samples::bracket()));
+    let mesh = stl_io::read_stl(&mut Cursor::new(bracket)).unwrap();
+    mesh.validate().unwrap();
     for (name, _, faces) in samples::fixture() {
         let bytes = binary_stl(name, &triangulate(&faces));
         let mesh = stl_io::read_stl(&mut Cursor::new(bytes)).unwrap();
@@ -120,18 +132,18 @@ fn sample_shells_are_closed() {
 #[test]
 fn binary_files_whose_header_starts_with_solid() {
     let corners = triangulate(&samples::bracket());
-    // `stl_io` reads the first line as text, up to the first newline byte;
-    // if that is valid UTF-8 and starts with "solid ", the file is ASCII.
-    // With 20 triangles, a byte of the first float ends the "line" as
-    // invalid UTF-8, and the guess falls back to binary...
-    let twenty = binary_stl("solid bracket", &corners);
-    assert!(stl_io::read_stl(&mut Cursor::new(twenty)).is_ok());
-    // ...with 10, the triangle count's first byte is 0x0A, a newline.
-    let ten = binary_stl("solid bracket", &corners[..10]);
-    assert!(stl_io::read_stl(&mut Cursor::new(ten.clone())).is_err());
-    assert_eq!(sniff(&ten).unwrap(), StlKind::Binary { triangles: 10 });
-    let (triangles, _, _) = parse_stl(ten).unwrap();
-    assert_eq!(triangles.indices.len(), 10);
+    // Since 0.11.1, `stl_io` first checks whether the length is exactly
+    // that of a binary file, so a header that starts with "solid" no longer
+    // passes for ASCII. Before, it read the first line as text: with 10
+    // triangles the count's first byte is 0x0A, a newline, and it failed.
+    for count in [20, 10] {
+        let bytes = binary_stl("solid bracket", &corners[..count]);
+        assert!(stl_io::read_stl(&mut Cursor::new(bytes.clone())).is_ok());
+        let triangles = u32::try_from(count).unwrap();
+        assert_eq!(sniff(&bytes).unwrap(), StlKind::Binary { triangles });
+        let (parsed, _, _) = parse_stl(bytes).unwrap();
+        assert_eq!(parsed.indices.len(), count);
+    }
 }
 
 #[test]
@@ -179,17 +191,12 @@ fn asset_app() -> App {
     app
 }
 
+/// Updates until the model is loaded; a failed load fails the test with
+/// the loader's error.
 fn load(app: &mut App, handle: &Handle<CadModel>) {
-    for _ in 0..200 {
-        app.update();
-        let server = app.world().resource::<AssetServer>();
-        if server.is_loaded_with_dependencies(handle) {
-            return;
-        }
-        assert!(!server.load_state(handle).is_failed(), "the load failed");
-        std::thread::sleep(std::time::Duration::from_millis(5));
+    if let Some(error) = settle(app, handle) {
+        panic!("the load failed: {error}");
     }
-    panic!("not loaded");
 }
 
 // ANCHOR: labels_test
@@ -359,9 +366,11 @@ fn memory_app(files: &[(&str, &str)]) -> App {
 }
 
 /// Updates until the load has finished or failed; the loader's error, if
-/// it failed.
+/// it failed. Loads run on other threads, so this waits for them, a few
+/// milliseconds at a time.
 fn settle(app: &mut App, handle: &Handle<CadModel>) -> Option<String> {
-    for _ in 0..200 {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while Instant::now() < deadline {
         app.update();
         let server = app.world().resource::<AssetServer>();
         if server.is_loaded_with_dependencies(handle) {
@@ -376,7 +385,7 @@ fn settle(app: &mut App, handle: &Handle<CadModel>) -> Option<String> {
                 other => other.to_string(),
             });
         }
-        std::thread::sleep(std::time::Duration::from_millis(5));
+        std::thread::sleep(Duration::from_millis(5));
     }
     panic!("never settled");
 }
@@ -432,4 +441,125 @@ fn an_obj_file_without_faces_does_not_load() {
         .load("memory://points.obj");
     let error = settle(&mut app, &handle);
     assert_eq!(error.as_deref(), Some("the file contains no triangles"));
+}
+
+/// The roots that reported their parts spawned, in order.
+#[derive(Resource, Default)]
+struct Spawned(Vec<Entity>);
+
+#[test]
+fn a_root_gets_its_parts_as_children_once_its_model_is_loaded() {
+    let mut app = asset_app();
+    app.init_resource::<Spawned>().add_observer(
+        |spawned: On<CadModelSpawned>, mut seen: ResMut<Spawned>| {
+            seen.0.push(spawned.entity);
+        },
+    );
+    let server = app.world().resource::<AssetServer>().clone();
+    // The fixture as its `.meta` file says: converted, materials from MTL.
+    let fixture: Handle<CadModel> = server.load("models/fixture.obj");
+    // The housing in the file's numbers, with the collider its `.meta`
+    // file asks for and no material; the bracket with a material of the
+    // root's.
+    let housing: Handle<CadModel> = server
+        .load_builder()
+        .with_settings(|settings: &mut CadSettings| settings.convert = false)
+        .load("models/housing.stl");
+    let bracket: Handle<CadModel> = server.load("models/bracket.stl");
+    let blue = app
+        .world_mut()
+        .resource_mut::<Assets<StandardMaterial>>()
+        .add(Color::srgb(0.2, 0.3, 0.9));
+    let root = |model: &Handle<CadModel>,
+                material: Option<Handle<StandardMaterial>>| {
+        CadModelRoot {
+            model: model.clone(),
+            material,
+        }
+    };
+    let world = app.world_mut();
+    let roots = [
+        world.spawn(root(&fixture, None)).id(),
+        world.spawn(root(&housing, None)).id(),
+        world.spawn(root(&bracket, Some(blue.clone()))).id(),
+    ];
+    for handle in [&fixture, &housing, &bracket] {
+        load(&mut app, handle);
+    }
+    // Each root's parts come in the frame its model arrives, and only once.
+    app.update();
+    app.update();
+    let mut spawned = app.world().resource::<Spawned>().0.clone();
+    spawned.sort();
+    let mut expected = roots.to_vec();
+    expected.sort();
+    assert_eq!(spawned, expected);
+
+    let world = app.world_mut();
+    let parts = |world: &mut World, root: Entity| {
+        let mut parts: Vec<_> = world
+            .query::<(
+                &ChildOf,
+                &CadPartIndex,
+                &Name,
+                &Mesh3d,
+                &MeshMaterial3d<StandardMaterial>,
+                &Transform,
+                Has<Collider>,
+            )>()
+            .iter(world)
+            .filter(|row| row.0.parent() == root)
+            .map(|(_, index, name, mesh, material, transform, collider)| {
+                let names = (index.0, name.to_string());
+                (
+                    names,
+                    mesh.0.clone(),
+                    material.0.clone(),
+                    *transform,
+                    collider,
+                )
+            })
+            .collect();
+        parts.sort_by_key(|part| part.0.0);
+        parts
+    };
+    let models = |world: &World, handle: &Handle<CadModel>| {
+        let model = world.resource::<Assets<CadModel>>().get(handle).unwrap();
+        (model.parts.clone(), model.frame())
+    };
+
+    // Every part of the fixture, in order, with its mesh and material.
+    let (fixture_parts, frame) = models(world, &fixture);
+    let children = parts(world, roots[0]);
+    assert_eq!(children.len(), 6);
+    for ((names, mesh, material, transform, collider), part) in
+        children.iter().zip(&fixture_parts)
+    {
+        assert_eq!(names.1, part.name);
+        assert_eq!(*mesh, part.mesh);
+        assert_eq!(Some(material), part.material.as_ref());
+        assert_eq!(*transform, frame);
+        assert!(!collider);
+    }
+    assert_eq!(frame, Transform::IDENTITY, "converted while loading");
+
+    // The housing keeps millimeters: its part stands in the model's frame,
+    // gray, with the loader's collider.
+    let (_, frame) = models(world, &housing);
+    let children = parts(world, roots[1]);
+    let (names, _, gray, transform, collider) = &children[0];
+    assert_eq!((children.len(), names.1.as_str()), (1, "housing"));
+    assert_eq!(*transform, frame);
+    assert!((transform.scale - Vec3::splat(0.001)).abs().max_element() < 1e-9);
+    assert!(collider);
+    let gray = world
+        .resource::<Assets<StandardMaterial>>()
+        .get(gray)
+        .unwrap();
+    assert_eq!(gray.base_color, Color::srgb(0.72, 0.74, 0.76));
+
+    // The bracket wears the root's material.
+    let children = parts(world, roots[2]);
+    assert_eq!(children.len(), 1);
+    assert_eq!(children[0].2, blue);
 }

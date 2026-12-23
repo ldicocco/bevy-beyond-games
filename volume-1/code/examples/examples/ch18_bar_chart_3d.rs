@@ -384,3 +384,77 @@ fn month_x(month: usize) -> f32 {
 fn line_z(line: usize) -> f32 {
     (line as f32 - 1.5) * LINE_SPACING
 }
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    #[test]
+    fn the_bars_are_centered_on_the_origin() {
+        assert_eq!(month_x(0), -month_x(MONTHS.len() - 1));
+        assert_eq!(line_z(0), -line_z(OUTPUT.len() - 1));
+        assert_eq!(month_x(1) - month_x(0), MONTH_SPACING);
+        assert_eq!(line_z(1) - line_z(0), LINE_SPACING);
+    }
+
+    #[test]
+    fn digit_keys_toggle_their_production_line() {
+        let mut world = World::new();
+        let mut keys = ButtonInput::<KeyCode>::default();
+        keys.press(KeyCode::Digit2);
+        world.insert_resource(keys);
+        let lines: Vec<Entity> = (0..OUTPUT.len())
+            .map(|line| {
+                world
+                    .spawn((ProductionLine(line), Visibility::default()))
+                    .id()
+            })
+            .collect();
+        let hidden = |world: &World| -> Vec<bool> {
+            lines
+                .iter()
+                .map(|&line| world.get::<Visibility>(line) == Some(&Visibility::Hidden))
+                .collect()
+        };
+
+        world.run_system_once(toggle_lines).unwrap();
+        assert_eq!(hidden(&world), [false, true, false, false]);
+        // The key is still "just pressed" (no input update ran): it toggles back.
+        world.run_system_once(toggle_lines).unwrap();
+        assert_eq!(hidden(&world), [false; 4]);
+    }
+
+    #[test]
+    fn the_inset_takes_a_quarter_of_the_window_in_the_top_right_corner() {
+        let mut world = World::new();
+        world.spawn((
+            Window {
+                resolution: (1280, 720).into(),
+                ..default()
+            },
+            PrimaryWindow,
+        ));
+        let inset = world.spawn((Camera::default(), InsetCamera)).id();
+
+        world.run_system_once(fit_inset_viewport).unwrap();
+        let camera = world.get::<Camera>(inset).unwrap();
+        let viewport = camera.viewport.as_ref().unwrap();
+        assert_eq!(viewport.physical_size, UVec2::new(320, 180));
+        // Right margin and top margin are both 720 / 40 = 18 pixels.
+        assert_eq!(viewport.physical_position, UVec2::new(1280 - 320 - 18, 18));
+
+        // Same window size: the camera is not written, so it is not "changed".
+        let changed_at = |world: &World| {
+            world
+                .entity(inset)
+                .get_ref::<Camera>()
+                .unwrap()
+                .last_changed()
+        };
+        let before = changed_at(&world);
+        world.run_system_once(fit_inset_viewport).unwrap();
+        assert_eq!(changed_at(&world), before);
+    }
+}

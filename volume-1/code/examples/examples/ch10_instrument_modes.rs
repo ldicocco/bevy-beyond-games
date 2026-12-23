@@ -193,9 +193,8 @@ fn acquire_survey(frame: Res<FrameCount>, mut data: ResMut<Measurements>) {
 }
 
 fn acquire_fine(frame: Res<FrameCount>, mut data: ResMut<Measurements>) {
-    for i in 0..4 {
-        data.fine.push(absorbance(frame.0, i)); // four fine spectra per scan
-    }
+    // Four fine spectra per scan.
+    data.fine.extend((0..4).map(|i| absorbance(frame.0, i)));
 }
 // ANCHOR_END: acquisition
 
@@ -389,5 +388,38 @@ mod tests {
 
         go_to(&mut app, Instrument::Report);
         assert_eq!(states(&app), (Instrument::Report, None, false));
+    }
+
+    #[test]
+    fn recalibrating_restarts_the_scans_with_one_reference_standard() {
+        let mut app = App::new();
+        app.add_plugins(StatesPlugin)
+            .init_resource::<FrameCount>()
+            .init_resource::<Calibration>()
+            .init_state::<Instrument>()
+            .add_systems(OnEnter(Instrument::Calibrating), start_calibration)
+            .add_systems(Update, calibrate.run_if(in_state(Instrument::Calibrating)));
+        let standards = |app: &mut App| {
+            let world = app.world_mut();
+            let mut query = world.query_filtered::<(), With<ReferenceStandard>>();
+            query.iter(world).count()
+        };
+        let scans_left = |app: &App| app.world().resource::<Calibration>().scans_left;
+        app.update();
+
+        // Entering Calibrating inserts a standard; the first scan follows.
+        go_to(&mut app, Instrument::Calibrating);
+        assert_eq!((scans_left(&app), standards(&mut app)), (2, 1));
+        // The identity transition exits and enters again: a fresh standard and
+        // a restarted count, not a second standard.
+        go_to(&mut app, Instrument::Calibrating);
+        assert_eq!((scans_left(&app), standards(&mut app)), (2, 1));
+
+        // Two more scans, then the transition to Acquiring removes the standard.
+        for _ in 0..3 {
+            app.update();
+        }
+        let state = *app.world().resource::<State<Instrument>>().get();
+        assert_eq!((state, standards(&mut app)), (Instrument::Acquiring, 0));
     }
 }

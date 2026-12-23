@@ -301,22 +301,26 @@ pub fn update(
             most: contacts.len(),
         }),
         State::Pending(press) => self.pending(press, contacts, pan, accept, events),
-        State::Orbit { id, last } => match find(contacts, id) {
-            None => end(contacts, events),
-            // A second finger turns the orbit into a pan with a pinch.
-            Some(_) if contacts.len() > 1 => {
-                events.push(GestureEvent::End);
-                let other = contacts.iter().find(|c| c.id != id).unwrap().id;
-                begin(GestureKind::PanZoom, vec![id, other], contacts, events)
+        State::Orbit { id, last } => {
+            let other = contacts.iter().find(|c| c.id != id);
+            match (find(contacts, id), other) {
+                (None, _) => end(contacts, events),
+                // A second finger turns the orbit into a pan with a pinch.
+                (Some(position), Some(other)) => {
+                    events.push(GestureEvent::End);
+                    let ids = vec![id, other.id];
+                    let positions = [position, other.position];
+                    begin(GestureKind::PanZoom, ids, &positions, events)
+                }
+                (Some(position), None) => {
+                    events.push(GestureEvent::Move {
+                        delta: position - last,
+                        spread: 1.0,
+                    });
+                    State::Orbit { id, last: position }
+                }
             }
-            Some(position) => {
-                events.push(GestureEvent::Move {
-                    delta: position - last,
-                    spread: 1.0,
-                });
-                State::Orbit { id, last: position }
-            }
-        },
+        }
         State::PanZoom {
             ids,
             last_mid,
@@ -402,7 +406,7 @@ fn pending(
         GestureKind::Orbit
     };
     if accept(mid_and_spread(&now).0) {
-        begin(kind, ids, contacts, events)
+        begin(kind, ids, &now, events)
     } else {
         State::Done
     }
@@ -795,6 +799,9 @@ let Some(entity) = state.active.or(state.zooming) else {
 };
 let Ok((camera, _, projection, mut controller, _)) = controllers.get_mut(entity)
 else {
+    // The camera is gone. Forget it, or the wheel would never zoom again.
+    state.active = None;
+    state.zooming = None;
     return;
 };
 let zoom = wheel
@@ -1089,6 +1096,13 @@ pub struct PitchLimits {
     pub max: f32,
 }
 
+/// The angle of a view below the horizon, in radians, positive when the
+/// camera looks down. Straight down, the forward vector's y can come out a
+/// rounding error below -1, whose `asin` would be NaN: hence the clamp.
+pub fn view_pitch(transform: &Transform) -> f32 {
+    (-transform.forward().y).clamp(-1.0, 1.0).asin()
+}
+
 /// Runs after the controller has moved the cameras. A view that left the
 /// limits is turned back about the point the camera turns around, which
 /// keeps that point where it is on the screen, so the controller's motion
@@ -1102,8 +1116,7 @@ pub fn clamp_pitch(
     )>,
 ) {
     for (mut transform, controller, limits, pivot) in &mut cameras {
-        // Positive when the camera looks down.
-        let pitch = (-transform.forward().y).asin();
+        let pitch = view_pitch(&transform);
         let excess = pitch - pitch.clamp(limits.min, limits.max);
         if excess.abs() < 1e-5 {
             continue;

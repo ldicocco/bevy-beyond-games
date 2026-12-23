@@ -144,36 +144,29 @@ fn setup_scene(
     commands.insert_resource(PartAssets(part_mesh, part_material));
 
     let machines = [
-        (
-            "Press P-1",
-            "hydraulic press",
-            120,
-            -5.0,
-            Color::srgb_u8(59, 130, 246),
-        ),
-        (
-            "Drill D-2",
-            "CNC drill",
-            95,
-            -1.7,
-            Color::srgb_u8(234, 179, 8),
-        ),
-        (
-            "Oven O-3",
-            "curing oven",
-            140,
-            1.8,
-            Color::srgb_u8(239, 68, 68),
-        ),
+        MachineSpec {
+            name: "Press P-1",
+            kind: "hydraulic press",
+            parts_per_hour: 120,
+            x: -5.0,
+            color: Color::srgb_u8(59, 130, 246),
+        },
+        MachineSpec {
+            name: "Drill D-2",
+            kind: "CNC drill",
+            parts_per_hour: 95,
+            x: -1.7,
+            color: Color::srgb_u8(234, 179, 8),
+        },
+        MachineSpec {
+            name: "Oven O-3",
+            kind: "curing oven",
+            parts_per_hour: 140,
+            x: 1.8,
+            color: Color::srgb_u8(239, 68, 68),
+        },
     ];
-    for (name, kind, parts_per_hour, x, color) in machines {
-        let spec = MachineSpec {
-            name,
-            kind,
-            parts_per_hour,
-            x,
-            color,
-        };
+    for spec in machines {
         spawn_machine(&mut commands, &mut meshes, &mut materials, spec);
     }
 }
@@ -501,3 +494,41 @@ fn follow_selected_machine(
     }
 }
 // ANCHOR_END: follow
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    fn panel_text(world: &mut World) -> String {
+        world.run_system_once(update_info_panel).unwrap();
+        let mut panel = world.query_filtered::<&Text, With<InfoPanel>>();
+        panel.single(world).unwrap().0.clone()
+    }
+
+    #[test]
+    fn the_info_panel_shows_the_selection_and_the_part_count() {
+        let mut world = World::new();
+        world.insert_resource(LightBarrier {
+            blocked: false,
+            count: 7,
+        });
+        world.spawn((InfoPanel, Text::default()));
+        assert_eq!(
+            panel_text(&mut world),
+            "Nothing selected\n\nPointer over: nothing\n\nLight barrier: 7 parts counted"
+        );
+
+        let machine = Machine {
+            kind: "curing oven",
+            parts_per_hour: 140,
+        };
+        world.spawn((Name::new("Oven O-3"), machine, Selected));
+        assert_eq!(
+            panel_text(&mut world),
+            "Selected: Oven O-3\nType: curing oven\nThroughput: 140 parts/h\n\n\
+             Pointer over: nothing\n\nLight barrier: 7 parts counted"
+        );
+    }
+}

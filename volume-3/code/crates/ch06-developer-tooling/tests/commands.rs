@@ -131,7 +131,8 @@ fn a_failed_oven_blocks_the_press() {
 
 #[test]
 fn the_same_seed_gives_the_same_cell() {
-    let shipped = |seed: u64| {
+    // Two simulated minutes; what every station spent working.
+    let busy = |seed: u64| -> Vec<f64> {
         let mut app = cell_app();
         request(&mut app, CellCommand::Seed(seed));
         for _ in 0..64 * 120 {
@@ -139,11 +140,10 @@ fn the_same_seed_gives_the_same_cell() {
         }
         let world = app.world_mut();
         let mut stations = world.query::<(&Station, &StationStatus)>();
-        let busy: Vec<f64> = stations.iter(world).map(|(_, s)| s.busy_s).collect();
-        busy
+        stations.iter(world).map(|(_, s)| s.busy_s).collect()
     };
-    assert_eq!(shipped(42), shipped(42));
-    assert_ne!(shipped(42), shipped(43));
+    assert_eq!(busy(42), busy(42));
+    assert_ne!(busy(42), busy(43));
 }
 
 #[test]

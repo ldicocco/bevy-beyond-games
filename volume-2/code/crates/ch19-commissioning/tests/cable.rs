@@ -20,7 +20,7 @@ fn a_cable_drops_although_its_switch_lives_on() {
 /// and new ones are dropped at once; plugged back in, it carries again.
 #[test]
 fn a_cable_carries_bytes_until_it_is_cut() {
-    use std::io::{Read, Write};
+    use std::io::{ErrorKind, Read, Write};
     use std::net::{TcpListener, TcpStream};
 
     // An echo server on a free port of localhost.
@@ -57,11 +57,16 @@ fn a_cable_carries_bytes_until_it_is_cut() {
     assert_eq!(echo(&mut client).unwrap(), b"ping");
 
     cable.cut(true);
-    // The proxy closes the connection: the next read ends.
-    let mut buf = [0u8; 4];
-    assert!(matches!(client.read(&mut buf), Ok(0) | Err(_)));
-    let mut refused = connect();
-    assert!(matches!(refused.read(&mut buf), Ok(0) | Err(_)));
+    // The proxy closes the connection: the next read ends, or sees a reset,
+    // well before it would time out (which would mean it is still open).
+    let closed = |stream: &mut TcpStream| match stream.read(&mut [0u8; 4]) {
+        Ok(n) => n == 0,
+        Err(error) => {
+            !matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+        }
+    };
+    assert!(closed(&mut client));
+    assert!(closed(&mut connect()));
 
     cable.cut(false);
     let mut client = connect();

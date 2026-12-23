@@ -1,6 +1,6 @@
 // harness: headless timeout=60
 //! OPC UA: the cell as a server, and a plain `async-opcua` client that
-//! subscribes to three of its variables and prints what every data value
+//! subscribes to two of its variables and prints what every data value
 //! carries: the value, its status code, and how much older the source
 //! timestamp is than the server timestamp.
 //!

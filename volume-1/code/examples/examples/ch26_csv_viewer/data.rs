@@ -1,5 +1,6 @@
 //! Loading CSV data from files or text.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -59,7 +60,12 @@ impl Dataset {
     pub fn summary(&self) -> String {
         let mut text = String::from("column\tmin\tmax\tmean\n");
         for c in &self.columns {
-            text += &format!("{}\t{:.3}\t{:.3}\t{:.3}\n", c.name, c.min, c.max, c.mean);
+            writeln!(
+                text,
+                "{}\t{:.3}\t{:.3}\t{:.3}",
+                c.name, c.min, c.max, c.mean
+            )
+            .expect("writing to a String cannot fail");
         }
         text
     }
@@ -191,6 +197,8 @@ fn absolute(path: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::SystemId;
+
     use super::*;
 
     const SAMPLE: &str = "\
@@ -238,5 +246,60 @@ time_s, station ,temp_c,status
         assert_eq!(error("name,place\nSaw,A\nMill,B\n"), "no numeric columns");
         assert_eq!(error("x\n0\n1\n"), "need two numeric columns and two rows");
         assert_eq!(error("x,y\n0,1\n"), "need two numeric columns and two rows");
+    }
+
+    /// A world with everything `load_requested` reads and writes, and the
+    /// registered system (its message cursor persists between runs).
+    fn viewer() -> (World, SystemId) {
+        let mut world = World::new();
+        world.init_resource::<Dataset>();
+        world.init_resource::<ViewerSettings>();
+        world.init_resource::<Toast>();
+        world.init_resource::<Time>();
+        world.init_resource::<crate::plot::Reveal>();
+        world.init_resource::<Messages<LoadCsv>>();
+        world.spawn((Window::default(), PrimaryWindow));
+        let load = world.register_system(load_requested);
+        (world, load)
+    }
+
+    fn paste(world: &mut World, load: SystemId, text: &str) {
+        world.write_message(LoadCsv(CsvSource::Text(text.to_string())));
+        world.run_system(load).unwrap();
+    }
+
+    fn window_title(world: &mut World) -> String {
+        let mut windows = world.query::<&Window>();
+        windows.single(world).unwrap().title.clone()
+    }
+
+    #[test]
+    fn pasted_text_replaces_the_data_set_and_is_announced() {
+        let (mut world, load) = viewer();
+        paste(&mut world, load, SAMPLE);
+
+        let dataset = world.resource::<Dataset>();
+        assert_eq!((dataset.source.as_str(), dataset.x.len()), ("clipboard", 3));
+        assert_eq!(
+            world.resource::<Toast>().text,
+            "Loaded clipboard: 3 rows, 1 series (x = time_s)"
+        );
+        assert_eq!(window_title(&mut world), "CSV Viewer - clipboard");
+        // Only files are remembered for the next start.
+        assert_eq!(world.resource::<ViewerSettings>().last_file, None);
+    }
+
+    #[test]
+    fn a_failed_load_keeps_the_data_and_says_why() {
+        let (mut world, load) = viewer();
+        paste(&mut world, load, SAMPLE);
+        paste(&mut world, load, "name\nSaw\nMill\n");
+
+        assert_eq!(world.resource::<Dataset>().x.len(), 3);
+        assert_eq!(
+            world.resource::<Toast>().text,
+            "Could not load the data: no numeric columns"
+        );
+        assert_eq!(window_title(&mut world), "CSV Viewer - clipboard");
     }
 }

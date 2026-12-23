@@ -383,6 +383,8 @@ fn stop_after_last_tick(
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
     use super::*;
 
     /// The observers and the threshold check of `main`, with one line and one
@@ -462,5 +464,31 @@ mod tests {
             .map(|message| message.machine)
             .collect();
         assert_eq!(machines, [machine]);
+    }
+
+    #[test]
+    fn known_sensor_offsets_are_corrected_in_place() {
+        let mut world = World::new();
+        world.init_resource::<Messages<SensorReading>>();
+        let press = world
+            .spawn(Machine {
+                sensor_offset: -1.5,
+                warn_above: 46.0,
+                trip_above: 60.0,
+            })
+            .id();
+        let unknown = world.spawn_empty().id();
+        // The press's sensor reads 1.5 C too high; nothing is known about the other.
+        for (machine, celsius) in [(press, 46.5), (unknown, 10.0)] {
+            world.write_message(SensorReading { machine, celsius });
+        }
+        world.run_system_once(correct_offsets).unwrap();
+
+        let readings = world.resource::<Messages<SensorReading>>();
+        let corrected: Vec<f32> = readings
+            .iter_current_update_messages()
+            .map(|reading| reading.celsius)
+            .collect();
+        assert_eq!(corrected, [45.0, 10.0]);
     }
 }

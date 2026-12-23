@@ -230,18 +230,16 @@ impl RegisterMap {
         snapshot: &Snapshot,
     ) -> Result<Vec<u16>, ExceptionCode> {
         self.check_read(table, start, count)?;
-        let mut words = Vec::with_capacity(usize::from(count));
-        for register in start..start + count {
-            let word = match self.find(table, register) {
+        let words = registers(start, count)
+            .map(|register| match self.find(table, register) {
                 Some(point) => {
                     let value = snapshot.points[point.index].value;
                     let encoded = point.address.encode(point.raw(value));
                     encoded[usize::from(register - point.address.number)]
                 }
                 None => 0,
-            };
-            words.push(word);
-        }
+            })
+            .collect();
         Ok(words)
     }
     // ANCHOR_END: read_words
@@ -255,7 +253,7 @@ impl RegisterMap {
         snapshot: &Snapshot,
     ) -> Result<Vec<bool>, ExceptionCode> {
         self.check_read(table, start, count)?;
-        let bits = (start..start + count)
+        let bits = registers(start, count)
             .map(|bit| {
                 self.find(table, bit).is_some_and(|point| {
                     snapshot.points[point.index].value.to_f64() != 0.0
@@ -273,8 +271,11 @@ impl RegisterMap {
         bits: &[bool],
     ) -> Result<Vec<(String, Value)>, ExceptionCode> {
         let mut writes = Vec::with_capacity(bits.len());
-        for (bit, &on) in (start..).zip(bits) {
-            match self.find(Table::Coil, bit) {
+        // A write past coil 65535 runs out of coils: refused, as a coil that
+        // is not there.
+        let mut coils = start..=u16::MAX;
+        for &on in bits {
+            match coils.next().and_then(|bit| self.find(Table::Coil, bit)) {
                 Some(point) if point.writable => {
                     writes.push((point.tag.clone(), Value::Bool(on)));
                 }
@@ -294,29 +295,35 @@ impl RegisterMap {
         words: &[u16],
     ) -> Result<Vec<(String, Value)>, ExceptionCode> {
         let mut writes = Vec::new();
-        let mut register = start;
-        let end = u32::from(start) + words.len() as u32;
-        while u32::from(register) < end {
+        let mut from = 0;
+        while from < words.len() {
+            // Past register 65535 there is nothing to write.
+            let register = u16::try_from(usize::from(start) + from)
+                .map_err(|_| ExceptionCode::IllegalDataAddress)?;
             let point = match self.find(Table::HoldingRegister, register) {
                 Some(point) if point.writable && point.address.number == register => {
                     point
                 }
                 _ => return Err(ExceptionCode::IllegalDataAddress),
             };
-            let width = point.address.width();
-            if u32::from(register) + u32::from(width) > end {
+            let to = from + usize::from(point.address.width());
+            let Some(whole) = words.get(from..to) else {
                 return Err(ExceptionCode::IllegalDataAddress);
-            }
-            let from = usize::from(register - start);
-            let raw = point
-                .address
-                .decode(&words[from..from + usize::from(width)]);
+            };
+            let raw = point.address.decode(whole);
             writes.push((point.tag.clone(), point.engineering(raw)));
-            register += width;
+            from = to;
         }
         Ok(writes)
     }
     // ANCHOR_END: write_words
+}
+
+/// The `count` registers (or bits) from `start`. `check_read` has made sure
+/// they exist, up to register 65535 at most, which `start..start + count`
+/// would overflow on.
+fn registers(start: u16, count: u16) -> impl Iterator<Item = u16> {
+    (start..=u16::MAX).take(usize::from(count))
 }
 
 #[cfg(test)]
@@ -444,6 +451,37 @@ mod tests {
         assert_eq!(map.write_bits(0, &[true, true]), refused);
         let heater = map.write_bits(0, &[true]).unwrap();
         assert_eq!(heater, [("heater".to_string(), Value::Bool(true))]);
+    }
+
+    #[test]
+    fn the_last_register_can_be_read_and_written_and_nothing_past_it() {
+        use SignalKind::*;
+        use ValueKind::*;
+        let rows = [
+            ("count", Sensor, Number, "ir:65534:u32", 1.0),
+            ("lamp", Actuator, Bool, "coil:65535", 1.0),
+            ("speed", Actuator, Number, "hr:65535", 1.0),
+        ];
+        let map = RegisterMap::new(&layout(&rows), &Writes::AllActuators).unwrap();
+        let values = [
+            Value::Number(70_000.0),
+            Value::Bool(true),
+            Value::Number(7.0),
+        ];
+        let snapshot = snapshot(layout(&rows), &values);
+        let words = map.read_words(Table::InputRegister, 65534, 2, &snapshot);
+        assert_eq!(words, Ok(vec![0x0001, 0x1170]));
+        let bits = map.read_bits(Table::Coil, 65535, 1, &snapshot);
+        assert_eq!(bits, Ok(vec![true]));
+        let lamp = map.write_bits(65535, &[false]).unwrap();
+        assert_eq!(lamp, [("lamp".to_string(), Value::Bool(false))]);
+        let speed = map.write_words(65535, &[9]).unwrap();
+        assert_eq!(speed, [("speed".to_string(), Value::Number(9.0))]);
+        // A request that runs past the last register is refused whole.
+        let refused = Err(ExceptionCode::IllegalDataAddress);
+        assert_eq!(map.write_bits(65535, &[false, false]), refused);
+        assert_eq!(map.write_words(65535, &[9, 9]), refused);
+        assert_eq!(map.write_bits(65534, &[false]), refused);
     }
 
     #[test]

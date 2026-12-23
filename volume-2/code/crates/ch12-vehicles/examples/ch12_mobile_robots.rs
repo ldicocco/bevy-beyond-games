@@ -195,7 +195,7 @@ fn decorate(
 
 fn robot_index(name: &Name) -> usize {
     name.as_str()
-        .trim_start_matches("AMR")
+        .trim_prefix("AMR")
         .parse::<usize>()
         .map_or(0, |n| n - 1)
 }

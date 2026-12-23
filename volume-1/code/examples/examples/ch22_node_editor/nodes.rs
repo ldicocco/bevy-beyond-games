@@ -472,6 +472,8 @@ fn draw_node_outlines(nodes: Query<NodeLook, With<NodeKind>>, mut gizmos: Gizmos
 
 #[cfg(test)]
 mod tests {
+    use bevy::mesh::VertexAttributeValues;
+
     use super::*;
 
     #[test]
@@ -502,9 +504,26 @@ mod tests {
     }
 
     #[test]
-    fn node_shapes_are_convex() {
-        // `rounded_rect` panics if the polygon is not convex.
-        rounded_rect(NODE_SIZE, CORNER_RADIUS, CORNER_RADIUS);
-        rounded_rect(Vec2::new(NODE_SIZE.x, HEADER_HEIGHT), CORNER_RADIUS, 0.0);
+    fn node_shapes_are_convex_and_fill_their_size() {
+        let header = Vec2::new(NODE_SIZE.x, HEADER_HEIGHT);
+        let shapes = [
+            (NODE_SIZE, CORNER_RADIUS, CORNER_RADIUS),
+            (header, CORNER_RADIUS, 0.0),
+        ];
+        for (size, top_radius, bottom_radius) in shapes {
+            // `rounded_rect` panics if the polygon is not convex.
+            let mesh = rounded_rect(size, top_radius, bottom_radius);
+            let Some(VertexAttributeValues::Float32x3(positions)) =
+                mesh.attribute(Mesh::ATTRIBUTE_POSITION)
+            else {
+                panic!("a 2D mesh has 3D positions");
+            };
+            let (min, max) = positions.iter().fold(
+                (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)),
+                |(min, max), &[x, y, _]| (min.min(vec2(x, y)), max.max(vec2(x, y))),
+            );
+            assert!(min.abs_diff_eq(-size / 2.0, 1e-4), "{size}: {min}");
+            assert!(max.abs_diff_eq(size / 2.0, 1e-4), "{size}: {max}");
+        }
     }
 }

@@ -37,11 +37,17 @@ fn twin() -> App {
     app
 }
 
+/// Runs the line for `hours` of simulated time (one hour per update); fails
+/// instead of hanging if it does not move.
 fn run_hours(app: &mut App, hours: f64) {
     let target = run_time_s(app.world()) + hours * 3600.0;
-    while run_time_s(app.world()) < target - 1e-6 {
+    for _ in 0..(hours.ceil() as usize + 3) {
+        if run_time_s(app.world()) >= target - 1e-6 {
+            return;
+        }
         app.update();
     }
+    panic!("the line did not reach {target} s: is it paused?");
 }
 
 fn busy(app: &App) -> Entity {

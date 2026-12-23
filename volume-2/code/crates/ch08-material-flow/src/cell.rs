@@ -3,10 +3,11 @@
 //!
 //! An infeed belt carries pump housings to a right-angle transfer onto an
 //! outfeed belt. On the outfeed, a pin stop holds parts back, and an
-//! operator takes them off its end. Three barriers watch the infeed's end,
-//! the spot in front of the stop and the outfeed's end; the outfeed's drive
-//! ramps to its commanded speed, and an encoder on its drum counts its
-//! travel. The plant knows nothing about readings: it writes what perfect
+//! operator takes them off its end. Three barriers with signals watch the
+//! infeed's end, the spot in front of the stop and the outfeed's end (a
+//! fourth, over the infeed's entry, holds the feeder back); the outfeed's
+//! drive ramps to its commanded speed, and an encoder on its drum counts
+//! its travel. The plant knows nothing about readings: it writes what perfect
 //! sensors would report (`TrueValue`) and follows what reached its
 //! actuators (`Actuation`), as in Chapter 6. Control logic reads readings
 //! and writes commands.
@@ -636,6 +637,128 @@ mod tests {
         assert_eq!((stop, drive), (LOWERED, Some(Value::Number(0.0))));
         let (_, drive) = control(false, Quality::Good, true, Requests::default());
         assert_eq!(drive, Some(Value::Number(OUTFEED_SPEED)));
+    }
+
+    /// The plant on its own: the six signals on fresh entities, the pin at
+    /// `pin_y`, the outfeed at rest, and a clock whose last step was a 64th
+    /// of a second.
+    fn plant_world(pin_y: f32) -> (World, CellSignals) {
+        let mut world = World::new();
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_secs_f64(1.0 / 64.0));
+        world.insert_resource(time);
+        let mut spawn = || world.spawn_empty().id();
+        let signals = CellSignals {
+            infeed_end: spawn(),
+            at_stop: spawn(),
+            outfeed_end: spawn(),
+            stop: spawn(),
+            drive: spawn(),
+            encoder: spawn(),
+        };
+        world.insert_resource(signals);
+        world.spawn((
+            Pin,
+            Position(Vec3::new(OUTFEED_X, pin_y, STOP_Z)),
+            LinearVelocity::ZERO,
+        ));
+        world.spawn((Outfeed::default(), Belt { speed: 0.0 }));
+        (world, signals)
+    }
+
+    fn set_pin_height(world: &mut World, y: f32) {
+        let mut pin = world.query_filtered::<&mut Position, With<Pin>>();
+        pin.single_mut(world).unwrap().y = y;
+    }
+
+    fn pin_velocity(world: &mut World) -> f32 {
+        let mut pin = world.query_filtered::<&LinearVelocity, With<Pin>>();
+        pin.single(world).unwrap().y
+    }
+
+    #[test]
+    fn the_plant_reports_its_barriers_pin_drive_and_encoder() {
+        let (mut world, signals) = plant_world(PIN_RAISED_Y);
+        for signal in signals.all() {
+            world
+                .entity_mut(signal)
+                .insert(TrueValue(Value::Bool(false)));
+        }
+        // The entry's barrier has no signal: it must not stand in for another.
+        for (spot, interrupted) in [
+            (Spot::Entry, true),
+            (Spot::InfeedEnd, false),
+            (Spot::AtStop, true),
+            (Spot::OutfeedEnd, false),
+        ] {
+            world.spawn((
+                spot,
+                Barrier {
+                    interrupted,
+                    ..default()
+                },
+            ));
+        }
+        let mut outfeed = world.query::<&mut Outfeed>();
+        *outfeed.single_mut(&mut world).unwrap() = Outfeed {
+            speed: 0.25,
+            travel_m: 1.5,
+        };
+        let measured: Result = world.run_system_once(measure_cell).unwrap();
+        measured.unwrap();
+        let truth = |world: &World, signal| world.get::<TrueValue>(signal).unwrap().0;
+        assert_eq!(truth(&world, signals.infeed_end), Value::Bool(false));
+        assert_eq!(truth(&world, signals.at_stop), Value::Bool(true));
+        assert_eq!(truth(&world, signals.outfeed_end), Value::Bool(false));
+        assert_eq!(truth(&world, signals.stop), Value::Bool(true));
+        assert_eq!(truth(&world, signals.drive), Value::Number(0.25));
+        assert_eq!(truth(&world, signals.encoder), Value::Number(1500.0));
+        // Two millimeters down, the pin no longer counts as raised.
+        set_pin_height(&mut world, PIN_RAISED_Y - 0.002);
+        let measured: Result = world.run_system_once(measure_cell).unwrap();
+        measured.unwrap();
+        assert_eq!(truth(&world, signals.stop), Value::Bool(false));
+    }
+
+    #[test]
+    fn the_pin_strokes_at_its_speed_and_lands_on_its_end_position() {
+        let (mut world, signals) = plant_world(PIN_RAISED_Y);
+        // Nothing reached the valve yet: the pin stays raised.
+        world.run_system_once(actuate_cell).unwrap();
+        assert_eq!(pin_velocity(&mut world), 0.0);
+        // Lowered: at the stroke speed while the end is more than a step away...
+        let lower = Actuation(Value::Bool(false));
+        world.entity_mut(signals.stop).insert(lower);
+        world.run_system_once(actuate_cell).unwrap();
+        assert_eq!(pin_velocity(&mut world), -STOP_STROKE_SPEED);
+        // ...and, a millimeter above it, exactly that millimeter in one step.
+        set_pin_height(&mut world, PIN_LOWERED_Y + 0.001);
+        world.run_system_once(actuate_cell).unwrap();
+        let moved = pin_velocity(&mut world) / 64.0;
+        assert!((moved + 0.001).abs() < 1e-6, "{moved}");
+    }
+
+    #[test]
+    fn the_drive_ramps_to_its_speed_and_the_encoder_counts_its_travel() {
+        let (mut world, signals) = plant_world(PIN_RAISED_Y);
+        let run = Actuation(Value::Number(OUTFEED_SPEED));
+        world.entity_mut(signals.drive).insert(run);
+        // 0.5 s to reach 0.25 m/s at 0.5 m/s², then a quarter second at speed.
+        for _ in 0..48 {
+            world.run_system_once(actuate_cell).unwrap();
+        }
+        let mut outfeed = world.query::<(&Outfeed, &Belt)>();
+        let (drive, belt) = outfeed.single(&world).unwrap();
+        assert_eq!(drive.speed, 0.25);
+        assert_eq!(belt.speed, drive.speed);
+        // Each step travels at the speed it ramped to: 6.25 cm at speed, and
+        // 6.45 cm while ramping, 6.25 cm and half a step at full speed.
+        let ramp = 0.0625 + 0.25 / 64.0 / 2.0;
+        assert!(
+            (drive.travel_m - (ramp + 0.0625)).abs() < 1e-9,
+            "{}",
+            drive.travel_m
+        );
     }
 
     /// The whole cell, headless, a second of physics per update.

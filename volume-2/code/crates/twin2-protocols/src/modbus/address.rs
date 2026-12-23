@@ -150,8 +150,8 @@ impl ModbusAddress {
 /// Whether an address names a Modbus table (`coil:`, `di:`, `ir:`, `hr:`),
 /// rather than a point of another protocol.
 pub fn is_modbus(text: &str) -> bool {
-    matches!(text.split(':').next(), Some("coil" | "di" | "ir" | "hr"))
-        && text.contains(':')
+    text.split_once(':')
+        .is_some_and(|(table, _)| matches!(table, "coil" | "di" | "ir" | "hr"))
 }
 
 impl FromStr for ModbusAddress {

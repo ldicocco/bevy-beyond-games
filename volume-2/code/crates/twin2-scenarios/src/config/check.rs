@@ -42,6 +42,8 @@ impl fmt::Display for Problems {
     }
 }
 
+impl std::error::Error for Problems {}
+
 /// A plant whose files passed every check.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plant {
@@ -89,11 +91,12 @@ pub fn check_plant(
         cycle_cv: cell.cycle_cv,
         buffer: cell.buffer,
     });
+    // Written as what must hold, so that NaN fails it, as in `check_line`.
     if let Some(cell) = cell
-        && (cell.transit_s < 0.0
-            || cell.cycle_s <= 0.0
-            || cell.cycle_cv < 0.0
-            || cell.buffer == 0)
+        && !(is_non_negative(cell.transit_s)
+            && is_positive(cell.cycle_s)
+            && is_non_negative(cell.cycle_cv)
+            && cell.buffer > 0)
     {
         problems.push(
             "cell: transit_s and cycle_cv must not be negative, cycle_s must be \
@@ -110,13 +113,13 @@ pub fn check_plant(
         round_trip_s: v.round_trip_s,
     });
     if let Some(v) = vehicles
-        && (!(1..=3).contains(&v.fleet)
-            || v.tote_capacity == 0
-            || v.dock_places < 2
-            || v.distance_m < 12.0
-            || v.transfer_s < 0.0
-            || v.pickup_s < 0.0
-            || v.round_trip_s < v.pickup_s)
+        && !((1..=3).contains(&v.fleet)
+            && v.tote_capacity > 0
+            && v.dock_places >= 2
+            && v.distance_m >= 12.0
+            && is_non_negative(v.transfer_s)
+            && is_non_negative(v.pickup_s)
+            && v.round_trip_s >= v.pickup_s)
     {
         problems.push(
             "vehicles: fleet from 1 to 3, tote_capacity at least 1, dock_places at \
@@ -200,7 +203,7 @@ fn check_line(file: &LineFile, problems: &mut Problems) -> Vec<(usize, Option<us
     if file.stations.is_empty() {
         report("a line needs at least one station".to_string());
     }
-    if !is_positive(file.step_s as f32) {
+    if !is_positive(file.step_s) {
         report(format!("step_s must be positive, found {}", file.step_s));
     }
     let mut names = HashSet::new();
@@ -218,7 +221,7 @@ fn check_line(file: &LineFile, problems: &mut Problems) -> Vec<(usize, Option<us
                 report(format!("{at}: {key} must be positive, found {value}"));
             }
         }
-        if station.cycle_cv.is_nan() || station.cycle_cv < 0.0 {
+        if !is_non_negative(station.cycle_cv) {
             report(format!("{at}: cycle_cv must not be negative"));
         }
         if !(0.0..1.0).contains(&station.scrap_rate) {
@@ -280,9 +283,15 @@ fn check_line(file: &LineFile, problems: &mut Problems) -> Vec<(usize, Option<us
 }
 
 /// TOML can write `nan`, which fails every comparison: written this way,
-/// the check rejects it.
-fn is_positive(value: f32) -> bool {
-    value > 0.0
+/// the check rejects it. Any float: the line's step is an `f64`, checked
+/// without a lossy cast to `f32`.
+fn is_positive(value: impl Into<f64>) -> bool {
+    value.into() > 0.0
+}
+
+/// Zero or more; NaN fails this check too.
+fn is_non_negative(value: impl Into<f64>) -> bool {
+    value.into() >= 0.0
 }
 
 /// Follows the conveyors from the one station that has no infeed.
@@ -320,7 +329,7 @@ fn process_order(
     let heads: Vec<usize> = (0..file.stations.len())
         .filter(|&s| !has_infeed[s])
         .collect();
-    if heads.len() != 1 {
+    let [head] = heads[..] else {
         let names: Vec<&str> = heads
             .iter()
             .map(|&s| file.stations[s].name.as_str())
@@ -335,9 +344,9 @@ fn process_order(
             }
         ));
         return Vec::new();
-    }
+    };
     let mut order = Vec::new();
-    let mut station = Some(heads[0]);
+    let mut station = Some(head);
     while let Some(s) = station {
         order.push((s, outfeed[s]));
         station = outfeed[s].map(|c| index[file.conveyors[c].to.as_str()]);
@@ -372,6 +381,14 @@ fn check_layout(stations: &[&str], layout: &LayoutFile, problems: &mut Problems)
         if !stations.contains(&name.as_str()) {
             problems.push(format!("layout: position for unknown station `{name}`"));
         }
+        // TOML can write `nan` and `inf`.
+        if !(position.x.is_finite() && position.z.is_finite()) {
+            problems.push(format!(
+                "layout: station `{name}` must have finite coordinates, found x = {}, \
+                 z = {}",
+                position.x, position.z
+            ));
+        }
         // Two boxes of the same size overlap if they are closer than one
         // size in both directions.
         for (other, at) in &placed {
@@ -386,21 +403,24 @@ fn check_layout(stations: &[&str], layout: &LayoutFile, problems: &mut Problems)
 }
 
 fn check_tags(stations: &[&str], tags: &[TagRow], problems: &mut Problems) {
-    let mut tag_lines: HashMap<&str, usize> = HashMap::new();
-    let mut addresses: HashMap<&str, &str> = HashMap::new();
+    // The row that first used each tag name and each address.
+    let mut tag_rows: HashMap<&str, usize> = HashMap::new();
+    let mut address_rows: HashMap<&str, usize> = HashMap::new();
     for (row, tag) in tags.iter().enumerate() {
         // Line 1 of the file is the header, so row 0 is on line 2.
         let at = format!("tags: line {} (`{}`)", row + 2, tag.tag);
-        if let Some(first) = tag_lines.insert(&tag.tag, row) {
+        let first = *tag_rows.entry(&tag.tag).or_insert(row);
+        if first != row {
             problems.push(format!("{at}: tag already defined on line {}", first + 2));
         }
         if !stations.contains(&tag.station.as_str()) {
             problems.push(format!("{at}: unknown station `{}`", tag.station));
         }
-        if let Some(owner) = addresses.insert(&tag.address, &tag.tag) {
+        let owner = *address_rows.entry(&tag.address).or_insert(row);
+        if owner != row {
             problems.push(format!(
-                "{at}: address `{}` is already used by `{owner}`",
-                tag.address
+                "{at}: address `{}` is already used by `{}`",
+                tag.address, tags[owner].tag
             ));
         }
     }
@@ -617,6 +637,111 @@ mod tests {
                 "tags: line 4 (`z.temp`): address `ir:100` is already used by `a.temp`",
             ]
         );
+    }
+
+    #[test]
+    fn nan_fails_every_check_of_a_number() {
+        let (mut line, mut layout) = files();
+        line.cell = Some(CellFile {
+            transit_s: f32::NAN,
+            cycle_s: 12.0,
+            cycle_cv: 0.1,
+            buffer: 2,
+        });
+        line.vehicles = Some(VehiclesFile {
+            fleet: 2,
+            tote_capacity: 8,
+            dock_places: 2,
+            distance_m: f32::NAN,
+            transfer_s: 15.0,
+            pickup_s: 30.0,
+            round_trip_s: 90.0,
+        });
+        layout.stations.insert(
+            "C".to_string(),
+            FloorPosition {
+                x: f32::INFINITY,
+                z: f32::NAN,
+            },
+        );
+        assert_eq!(
+            problems(&line, &layout, &[]),
+            [
+                "layout: station `C` must have finite coordinates, found x = inf, \
+                 z = NaN",
+                "cell: transit_s and cycle_cv must not be negative, cycle_s must be \
+                 positive, buffer at least 1",
+                "vehicles: fleet from 1 to 3, tote_capacity at least 1, dock_places at \
+                 least 2, distance_m at least 12, no negative times, round_trip_s at \
+                 least pickup_s",
+            ]
+        );
+        // Each of the cell's and the vehicles' numbers on its own.
+        let (mut line, layout) = files();
+        for nan in 0..3 {
+            let mut cell = [4.0, 12.0, 0.1];
+            cell[nan] = f32::NAN;
+            line.cell = Some(CellFile {
+                transit_s: cell[0],
+                cycle_s: cell[1],
+                cycle_cv: cell[2],
+                buffer: 2,
+            });
+            assert_eq!(problems(&line, &layout, &[]).len(), 1, "cell field {nan}");
+        }
+        line.cell = None;
+        for nan in 0..4 {
+            let mut times = [20.0, 15.0, 30.0, 90.0];
+            times[nan] = f32::NAN;
+            line.vehicles = Some(VehiclesFile {
+                fleet: 2,
+                tote_capacity: 8,
+                dock_places: 2,
+                distance_m: times[0],
+                transfer_s: times[1],
+                pickup_s: times[2],
+                round_trip_s: times[3],
+            });
+            assert_eq!(
+                problems(&line, &layout, &[]).len(),
+                1,
+                "vehicles field {nan}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_repeated_tag_or_address_names_its_first_use() {
+        let (line, layout) = files();
+        let row = |address: &str| TagRow {
+            tag: "a.temp".to_string(),
+            station: "A".to_string(),
+            kind: SignalKind::Sensor,
+            unit: "degC".to_string(),
+            address: address.to_string(),
+            scale: None,
+            offset: None,
+            period_s: None,
+            timeout_s: None,
+            deadband: None,
+            low: None,
+            high: None,
+        };
+        let tags = [row("ir:100"), row("ir:101"), row("ir:100")];
+        assert_eq!(
+            problems(&line, &layout, &tags),
+            [
+                "tags: line 3 (`a.temp`): tag already defined on line 2",
+                "tags: line 4 (`a.temp`): tag already defined on line 2",
+                "tags: line 4 (`a.temp`): address `ir:100` is already used by `a.temp`",
+            ]
+        );
+    }
+
+    #[test]
+    fn problems_print_one_indented_line_each() {
+        let problems = Problems(vec!["line: one".to_string(), "tags: two".to_string()]);
+        assert_eq!(problems.to_string(), "  line: one\n  tags: two\n");
     }
 
     #[test]

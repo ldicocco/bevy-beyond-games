@@ -72,6 +72,20 @@ fn three_points_at_least_and_not_on_one_line() {
     assert_eq!(register(&line), Err(RegistrationError::Collinear));
 }
 
+#[test]
+fn a_failed_registration_says_why() {
+    let points = exact_targets();
+    let error: Box<dyn std::error::Error> = register(&points[..1]).unwrap_err().into();
+    assert_eq!(
+        error.to_string(),
+        "a registration needs 3 reference points, not 1"
+    );
+    assert_eq!(
+        RegistrationError::Collinear.to_string(),
+        "the reference points lie on one line"
+    );
+}
+
 // ANCHOR: bad_pick
 /// One target picked 30 cm off: the full fit spreads the error over all
 /// of them; left out, the bad one misses by more than the others.

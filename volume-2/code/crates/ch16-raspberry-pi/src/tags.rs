@@ -98,7 +98,10 @@ mod tests {
         );
         assert_eq!(map.by_address("n/b").unwrap().engineering(1.0), 1.0);
         assert_eq!(map.by_address("n/c"), None);
-        // A row without one of the five columns is an error, not a guess.
+        // The two columns may be missing altogether; a file without the
+        // tag, unit or address column, though, is an error, not a guess.
+        let short = TagMap::parse("tag,unit,address\na,bool,n/a\n").unwrap();
+        assert_eq!(short.by_address("n/a").unwrap().engineering(1.0), 1.0);
         assert!(TagMap::parse("tag,unit\na,bool\n").is_err());
     }
 }

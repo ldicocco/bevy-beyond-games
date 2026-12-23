@@ -180,9 +180,8 @@ fn dump_entity(world: &World, entity: Entity, registry: &TypeRegistry) {
 fn print_fields(path: &str, value: &dyn PartialReflect) {
     match value.reflect_ref() {
         ReflectRef::Struct(s) => {
-            for i in 0..s.field_len() {
-                let field_name = s.name_at(i).unwrap();
-                print_fields(&format!("{path}.{field_name}"), s.field_at(i).unwrap());
+            for (field_name, field) in s.iter_fields() {
+                print_fields(&format!("{path}.{field_name}"), field);
             }
         }
         _ => println!("  {path} = {value:?}"),

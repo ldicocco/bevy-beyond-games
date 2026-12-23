@@ -76,23 +76,30 @@ pub fn spawn_line(mut commands: Commands) {
         })
         .collect();
     let half = STATION_SIZE / 2.0;
-    let mut conveyors = Vec::new();
-    for (i, pair) in stations.windows(2).enumerate() {
-        let from = Vec2::new(STATIONS[i].1 + half.x, 60.0);
-        let to = Vec2::new(STATIONS[i + 1].1 - half.x, 60.0);
-        let conveyor = commands
-            .spawn((
-                Conveyor {
-                    from: pair[0],
-                    to: pair[1],
-                    capacity: 6,
-                },
-                Queue([3, 6, 1, 0][i]),
-                Route(vec![from, to]),
-            ))
-            .id();
-        conveyors.push(conveyor);
-    }
+    // From each station's right side to the next one's left side, with the
+    // parts already on the conveyor.
+    let xs = STATIONS.map(|(_, x, _)| x);
+    let mut conveyors: Vec<Entity> = stations
+        .array_windows()
+        .zip(xs.array_windows())
+        .zip([3, 6, 1, 0])
+        .map(|((&[from, to], &[from_x, to_x]), parts)| {
+            commands
+                .spawn((
+                    Conveyor {
+                        from,
+                        to,
+                        capacity: 6,
+                    },
+                    Queue(parts),
+                    Route(vec![
+                        Vec2::new(from_x + half.x, 60.0),
+                        Vec2::new(to_x - half.x, 60.0),
+                    ]),
+                ))
+                .id()
+        })
+        .collect();
     // The rework loop: down from Inspect, left below the row, up into the Mill.
     let rework = commands
         .spawn((
@@ -125,7 +132,7 @@ pub fn spawn_line(mut commands: Commands) {
 #[derive(Resource)]
 pub struct LineScript {
     timer: Timer,
-    step: u32,
+    step: usize,
 }
 
 impl Default for LineScript {
@@ -149,7 +156,7 @@ pub fn play_script(
         return;
     }
     script.step += 1;
-    let step = script.step as usize;
+    let step = script.step;
     match step % 3 {
         0 => {
             let order = [Status::Running, Status::Idle, Status::Blocked, Status::Down];
@@ -168,7 +175,7 @@ pub fn play_script(
         _ => {
             let count = sensors.iter().count();
             if let Some(mut sensor) = sensors.iter_mut().nth(step % count) {
-                sensor.blocked = !sensor.blocked;
+                sensor.blocked.toggle();
                 sensor.good = step % 7 != 2;
             }
         }

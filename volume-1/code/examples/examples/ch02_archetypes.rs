@@ -80,11 +80,8 @@ fn main() {
 
     // ANCHOR: spawn
     // Three sensors with the same component set share one archetype and one table.
-    let sensors: Vec<Entity> = [85.3, 21.5, 22.0]
-        .into_iter()
-        .map(|t| world.spawn((Sensor, Temperature(t))).id())
-        .collect();
-    let (hot, calibrated, last) = (sensors[0], sensors[1], sensors[2]);
+    let [hot, calibrated, last] =
+        [85.3, 21.5, 22.0].map(|t| world.spawn((Sensor, Temperature(t))).id());
     print_archetypes(&world, "after spawning 3 sensors", false);
     for (entity, label) in [(hot, "hot"), (calibrated, "calibrated"), (last, "last")] {
         print_location(&world, entity, label);

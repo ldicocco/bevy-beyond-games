@@ -182,7 +182,7 @@ fn toggle_wireframe(
     mut config: ResMut<WireframeConfig>,
 ) {
     if keys.just_pressed(KeyCode::KeyW) {
-        config.global = !config.global;
+        config.global.toggle();
     }
 }
 

@@ -84,7 +84,7 @@ fn twin_command(In(params): In<Option<Value>>, world: &mut World) -> BrpResult {
         .next()
         .ok_or_else(|| invalid("this process has no local user".into()))?;
     match execute(world, user, &command) {
-        Outcome::Applied => Ok(json!({ "applied": command.verb() })),
+        Outcome::Applied => Ok(json!({ "applied": command.to_string() })),
         Outcome::Rejected(reason) => Err(invalid(reason)),
     }
 }

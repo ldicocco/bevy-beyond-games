@@ -148,3 +148,62 @@ pub fn run() {
         median_ms(|| time(|| scope_on_vectors(&mut data))),
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::tasks::TaskPool;
+
+    use super::*;
+
+    const N: usize = 1000;
+
+    /// The positions after `system` ran once over `N` fresh particles.
+    fn positions_after<M>(system: impl IntoSystem<(), (), M>) -> Vec<Vec3> {
+        let mut world = World::new();
+        world.spawn_batch((0..N).map(particle));
+        world.run_system_once(system).unwrap();
+        // One table, so the query visits the particles in spawn order.
+        world
+            .query::<&Position>()
+            .iter(&world)
+            .map(|p| p.0)
+            .collect()
+    }
+
+    #[test]
+    fn every_strategy_takes_exactly_one_step_per_particle() {
+        ComputeTaskPool::get_or_init(TaskPool::default);
+        let expected: Vec<Vec3> = (0..N)
+            .map(|i| {
+                let (mut position, mut velocity) = particle(i);
+                step(&mut position.0, &mut velocity.0);
+                position.0
+            })
+            .collect();
+        let strategies = [
+            ("iter_mut", positions_after(serial)),
+            ("par_iter_mut", positions_after(parallel)),
+            (
+                "par_iter_mut, small batches",
+                positions_after(parallel_small_batches),
+            ),
+            ("contiguous_iter_mut", positions_after(contiguous)),
+            ("contiguous, no ticks", positions_after(contiguous_no_ticks)),
+            (
+                "contiguous_par_iter_mut",
+                positions_after(contiguous_parallel),
+            ),
+        ];
+        for (label, positions) in strategies {
+            assert_eq!(positions, expected, "{label}");
+        }
+
+        let mut data = PlainVectors {
+            positions: (0..N).map(|i| particle(i).0.0).collect(),
+            velocities: (0..N).map(|i| particle(i).1.0).collect(),
+        };
+        scope_on_vectors(&mut data);
+        assert_eq!(data.positions, expected, "ComputeTaskPool::scope");
+    }
+}

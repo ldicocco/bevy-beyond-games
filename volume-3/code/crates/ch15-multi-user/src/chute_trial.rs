@@ -116,8 +116,11 @@ fn record_client(
 pub fn server_app(method: Method, start: Instant) -> App {
     let mut app = App::new();
     net_replicon::headless_plugins(&mut app);
-    // Avian needs transforms propagated and a mesh-free scene.
-    app.add_plugins(TransformPlugin);
+    // Avian needs transforms propagated and a mesh-free scene. Mesh assets
+    // exist all the same: built together with a crate that turns on Avian's
+    // colliders from meshes, Avian reads their events.
+    app.add_plugins((TransformPlugin, AssetPlugin::default()))
+        .init_asset::<Mesh>();
     match method {
         Method::Snap | Method::Buffer => app.add_plugins((
             RepliconProtocolPlugin {

@@ -187,7 +187,7 @@ example takes seconds. Appendix A explains how to set up Rust and the platform
 dependencies on macOS, Linux and Windows, and how to make builds faster.
 
 Every program in this volume was compiled and run against **Bevy 0.20.1** with Rust
-1.99 on macOS while the book was produced. Headless examples were run to completion
+1.99 and 1.100 on macOS while the book was produced. Headless examples were run to completion
 and their output was copied into the text. Windowed examples were run automatically
 and the screenshots you see were captured from those runs.
 

@@ -777,8 +777,8 @@ fn update_surface_mesh(
     if let Some(VertexAttributeValues::Float32x3(positions)) =
         mesh.attribute_mut(Mesh::ATTRIBUTE_POSITION)
     {
-        for (i, position) in positions.iter_mut().enumerate() {
-            position[1] = u[i] * HEIGHT_SCALE;
+        for (position, &value) in positions.iter_mut().zip(u) {
+            position[1] = value * HEIGHT_SCALE;
         }
     }
     // For a height field, normals follow from the gradient: n ~ (-dh/dx, 1, -dh/dz).

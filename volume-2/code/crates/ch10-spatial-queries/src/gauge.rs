@@ -355,24 +355,17 @@ fn measure_gate(
 /// The profile's points that stand more than 5 mm above the belt, between
 /// the guides: how far apart the outermost ones are.
 fn profile_width(profiler: &Scanner) -> f64 {
-    let mut across = Vec::new();
-    for beam in 0..profiler.rays {
-        let Some(range) = profiler.ranges[beam as usize] else {
-            continue;
-        };
-        let point = profiler.origin + profiler.direction(beam) * range;
-        if point.y > BELT_TOP + 0.005 && point.z.abs() < PROFILE_ROI_Z {
-            across.push(point.z);
-        }
-    }
-    let (min, max) = across
-        .iter()
-        .fold((f32::MAX, f32::MIN), |(a, b), &z| (a.min(z), b.max(z)));
-    if across.is_empty() {
-        0.0
-    } else {
-        f64::from(max - min)
-    }
+    let across = (0..profiler.rays)
+        .zip(&profiler.ranges)
+        .filter_map(|(beam, range)| {
+            range.map(|range| profiler.origin + profiler.direction(beam) * range)
+        })
+        .filter(|point| point.y > BELT_TOP + 0.005 && point.z.abs() < PROFILE_ROI_Z)
+        .map(|point| point.z);
+    let outermost = across.fold(None, |outermost: Option<(f32, f32)>, z| {
+        Some(outermost.map_or((z, z), |(min, max)| (min.min(z), max.max(z))))
+    });
+    outermost.map_or(0.0, |(min, max)| f64::from(max - min))
 }
 // ANCHOR_END: measure_gate
 
@@ -610,18 +603,20 @@ mod tests {
             0.6,
             SpatialQueryFilter::default(),
         );
-        for beam in 0..profiler.rays {
-            let direction = profiler.direction(beam);
-            let down_to = |y: f32| (profiler.origin.y - y) / -direction.y;
-            let on_top = down_to(BELT_TOP + height);
-            let z = profiler.origin.z + direction.z * on_top;
-            let range = if z.abs() <= width / 2.0 {
-                on_top
-            } else {
-                down_to(BELT_TOP)
-            };
-            profiler.ranges[beam as usize] = Some(range);
-        }
+        profiler.ranges = (0..profiler.rays)
+            .map(|beam| {
+                let direction = profiler.direction(beam);
+                let down_to = |y: f32| (profiler.origin.y - y) / -direction.y;
+                let on_top = down_to(BELT_TOP + height);
+                let z = profiler.origin.z + direction.z * on_top;
+                let range = if z.abs() <= width / 2.0 {
+                    on_top
+                } else {
+                    down_to(BELT_TOP)
+                };
+                Some(range)
+            })
+            .collect();
         profiler
     }
 

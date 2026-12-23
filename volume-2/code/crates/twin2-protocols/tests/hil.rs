@@ -131,27 +131,50 @@ impl Drop for PlayedNode {
     }
 }
 
-/// The twin with the played node in the loop, updated for `seconds`; the
-/// link's status at the end.
-fn run_with(node: &PlayedNode, seconds: f64) -> LinkStatus {
+/// Why the link's sessions ended or its attempts failed, as the twin heard.
+#[derive(Resource, Default)]
+struct Endings(Vec<String>);
+
+fn note_endings(changed: On<LinkStateChanged>, mut endings: ResMut<Endings>) {
+    endings.0.extend(changed.reason.clone());
+}
+
+/// The twin with the played node in the loop, updated until `done` holds
+/// for the link's status (ten seconds at most), then for `then` more: the
+/// link's status at the end, and why its sessions ended.
+fn run_with(
+    node: &PlayedNode,
+    done: impl Fn(&LinkStatus) -> bool,
+    then: Duration,
+) -> (LinkStatus, Vec<String>) {
     let mut app = server_app();
+    app.init_resource::<Endings>().add_observer(note_endings);
     let path = node.path.clone();
     let link = spawn_server(&mut app, |image| {
         let find = Box::new(move || Ok(path.clone()));
         NodeInTheLoop::new(find, PTY_BAUD, LoopMap::cell("cell"), image)
     });
+    let status = |app: &App| app.world().get::<LinkStatus>(link).unwrap().clone();
     let start = Instant::now();
-    while start.elapsed().as_secs_f64() < seconds {
+    while !done(&status(&app)) && start.elapsed() < Duration::from_secs(10) {
         app.update();
         std::thread::sleep(Duration::from_millis(5));
     }
-    app.world().get::<LinkStatus>(link).unwrap().clone()
+    let start = Instant::now();
+    while start.elapsed() < then {
+        app.update();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let endings = app.world_mut().remove_resource::<Endings>().unwrap();
+    (status(&app), endings.0)
 }
 
 #[test]
 fn a_node_that_boots_while_the_twin_connects_keeps_its_session() {
     let node = PlayedNode::start(None);
-    let status = run_with(&node, 1.5);
+    // Connected, and still in its first session a second later.
+    let connected = |status: &LinkStatus| status.state == LinkState::Connected;
+    let (status, _) = run_with(&node, connected, Duration::from_secs(1));
     assert_eq!(status.state, LinkState::Connected, "{status:?}");
     assert_eq!(status.sessions, 1, "{status:?}");
 }
@@ -159,8 +182,15 @@ fn a_node_that_boots_while_the_twin_connects_keeps_its_session() {
 #[test]
 fn a_node_that_restarts_ends_the_session() {
     let node = PlayedNode::start(Some(Duration::from_millis(500)));
-    let status = run_with(&node, 2.5);
+    let again = |status: &LinkStatus| {
+        status.state == LinkState::Connected && status.sessions >= 2
+    };
+    let (status, endings) = run_with(&node, again, Duration::from_millis(200));
     // The node never falls silent: the second session is the restart's.
     assert_eq!(status.state, LinkState::Connected, "{status:?}");
     assert_eq!(status.sessions, 2, "{status:?}");
+    assert!(
+        endings.iter().any(|reason| reason.contains("restarted")),
+        "{endings:?}"
+    );
 }

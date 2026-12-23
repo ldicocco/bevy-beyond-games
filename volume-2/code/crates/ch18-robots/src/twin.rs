@@ -19,8 +19,9 @@ pub const RATE_HZ: f64 = 50.0;
 pub struct SimulatedRobots {
     pub arm: ArmController,
     pub vehicle: VelocityControlled,
-    /// Velocity commands received, and when the vehicle last moved.
+    /// Velocity commands received.
     pub commands: u32,
+    /// Whether the vehicle moved in the last step.
     moving: bool,
 }
 

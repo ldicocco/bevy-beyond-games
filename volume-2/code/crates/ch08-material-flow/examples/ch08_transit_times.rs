@@ -237,9 +237,8 @@ fn measure(
     let now = physics.elapsed_secs_f64();
     let dt = physics.delta_secs_f64();
     let speed = run.speed;
-    let mut count = 0;
+    let count = parts.iter().len();
     for (mut part, position, velocity) in &mut parts {
-        count += 1;
         let moving = now - part.entered_s < 1.0 || velocity.x > 0.5 * speed;
         if part.stopped_s.is_none() && !moving {
             part.stopped_s = Some(now);

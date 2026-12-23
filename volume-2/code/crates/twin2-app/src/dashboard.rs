@@ -16,7 +16,9 @@ use bevy::ecs::system::{SystemParam, SystemState};
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use bevy_ratatui::event::KeyMessage;
-use bevy_ratatui::{RatatuiContext, RatatuiPlugins};
+use bevy_ratatui::{
+    CrosstermContext, RatatuiContext, TerminalKeysPlugin, TerminalPlugins,
+};
 use crossterm::event::{KeyCode, KeyEventKind};
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
@@ -67,7 +69,8 @@ impl Plugin for TwinDashboardPlugin {
             app.add_systems(Last, pace_clock);
         }
         if self.terminal {
-            app.add_plugins(RatatuiPlugins::default())
+            // Keys are read as `KeyMessage`s: no forwarding to Bevy's input.
+            app.add_plugins(TerminalPlugins.build().disable::<TerminalKeysPlugin>())
                 .add_systems(Update, read_keys.before(DashboardSystems))
                 .add_systems(
                     PostUpdate,
@@ -243,9 +246,14 @@ pub fn line_paused(world: &mut World) -> bool {
 }
 
 /// Gives the terminal back before the program prints, if the dashboard
-/// still has it (`bevy_ratatui` does this itself after an `AppExit`).
+/// still has it: suspends `bevy_ratatui`'s session, which restores the
+/// terminal (`bevy_ratatui` does this itself after an `AppExit`, in `Last`).
 pub fn release_terminal(world: &mut World) {
-    world.remove_resource::<RatatuiContext>();
+    if let Some(mut context) = world.get_resource_mut::<CrosstermContext>()
+        && let Err(error) = context.suspend()
+    {
+        eprintln!("could not restore the terminal: {error}");
+    }
 }
 
 // ANCHOR: twin_dashboard_view
@@ -275,7 +283,7 @@ pub struct TwinDashboardView<'w, 's> {
 }
 // ANCHOR_END: twin_dashboard_view
 
-fn draw(mut context: ResMut<RatatuiContext>, view: TwinDashboardView) -> Result {
+fn draw(mut context: RatatuiContext, view: TwinDashboardView) -> Result {
     context.draw(|frame| view.render(frame))?;
     Ok(())
 }
@@ -465,7 +473,7 @@ fn status_cell(status: StationStatus) -> Cell<'static> {
 /// The dashboard as text, drawn into memory: for `--frames`, for tests and
 /// for documents. Needs the resources of `TwinDashboardPlugin`.
 pub fn render_frame(world: &mut World, cols: u16, rows: u16) -> String {
-    let mut terminal = Terminal::new(TestBackend::new(cols, rows)).expect("in memory");
+    let Ok(mut terminal) = Terminal::new(TestBackend::new(cols, rows));
     let mut view = SystemState::<TwinDashboardView>::new(world);
     let view = view.get(world).expect("TwinDashboardPlugin is added");
     let Ok(frame) = terminal.draw(|frame| view.render(frame));
@@ -476,13 +484,14 @@ pub fn render_frame(world: &mut World, cols: u16, rows: u16) -> String {
 /// The characters of a buffer as text, one line per row, without trailing
 /// spaces (the dashboard draws only single-width characters).
 fn buffer_to_text(buffer: &Buffer) -> String {
-    let mut text = String::new();
-    for row in buffer.content.chunks(usize::from(buffer.area.width)) {
-        let line: String = row.iter().map(|cell| cell.symbol()).collect();
-        text.push_str(line.trim_end());
-        text.push('\n');
-    }
-    text
+    buffer
+        .content
+        .chunks(usize::from(buffer.area.width))
+        .map(|row| {
+            let line: String = row.iter().map(|cell| cell.symbol()).collect();
+            format!("{}\n", line.trim_end())
+        })
+        .collect()
 }
 
 /// A run condition that is true at most once per `period` of wall-clock

@@ -6,10 +6,9 @@ description = "Production-line digital twin, version 2: the messages between ESP
 # workspace's version on purpose.
 version = "1.0.0"
 edition.workspace = true
-# The firmware's minimum, not the workspace's 1.99.1: Espressif's toolchain
-# builds this crate into every node, and its releases from 1.99.0.0 on
-# cannot link `esp-hal` 1.2 firmware (`firmware/rust-toolchain.toml`).
-rust-version = "1.95"
+# The workspace's minimum, which is also the firmware's: Espressif's
+# toolchain 1.100.0.0 builds this crate into every node.
+rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 

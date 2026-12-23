@@ -112,7 +112,8 @@ pub struct LinkStatus {
     pub state: LinkState,
     /// The connection attempt (1, 2, ...) that led to `state`.
     pub attempt: u32,
-    /// Why the last session ended or the last attempt failed.
+    /// While `Reconnecting` or `Lost`: how the last session ended or the
+    /// last attempt failed. `None` in the other states.
     pub reason: Option<String>,
     /// Sessions opened so far.
     pub sessions: u64,

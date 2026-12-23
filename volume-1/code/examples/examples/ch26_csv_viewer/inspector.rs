@@ -1,5 +1,7 @@
 //! A second window with column statistics.
 
+use std::fmt::Write as _;
+
 use bevy::camera::RenderTarget;
 use bevy::camera::visibility::RenderLayers;
 use bevy::diagnostic::FrameCount;
@@ -111,19 +113,55 @@ fn update_inspector(
         dataset.x_name
     );
     for column in &dataset.columns {
-        out += &format!(
-            "{}\n  min {:>9.2}  max {:>9.2}\n  mean {:>8.2}\n",
+        writeln!(
+            out,
+            "{}\n  min {:>9.2}  max {:>9.2}\n  mean {:>8.2}",
             column.name, column.min, column.max, column.mean
-        );
+        )
+        .expect("writing to a String cannot fail");
     }
-    out += &format!(
-        "\nLine width: {:.1}   Grid: {}\nPointer over plot: {}\nFrames rendered: {}\n",
+    writeln!(
+        out,
+        "\nLine width: {:.1}   Grid: {}\nPointer over plot: {}\n\
+         Frames rendered: {}",
         settings.line_width,
         if settings.show_grid { "on" } else { "off" },
         if readout.0.is_some() { "yes" } else { "no" },
         frames.0
-    );
+    )
+    .expect("writing to a String cannot fail");
     if text.0 != out {
         text.0 = out;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+    use crate::data::parse_csv;
+
+    #[test]
+    fn the_inspector_lists_every_column_and_the_settings() {
+        let mut world = World::new();
+        let csv = "t,temp,speed\n0,20,1.5\n1,22,2.5\n";
+        let dataset = parse_csv(csv.as_bytes(), "line.csv".into()).unwrap();
+        world.insert_resource(dataset);
+        world.init_resource::<ViewerSettings>();
+        world.insert_resource(Readout(Some(12.0)));
+        world.insert_resource(FrameCount(7));
+        let text = world.spawn((InspectorText, Text::default())).id();
+
+        world.run_system_once(update_inspector).unwrap();
+
+        assert_eq!(
+            world.get::<Text>(text).unwrap().0,
+            "File:    line.csv\nRows:    2\nX axis:  t\n\n\
+             temp\n  min     20.00  max     22.00\n  mean    21.00\n\
+             speed\n  min      1.50  max      2.50\n  mean     2.00\n\
+             \nLine width: 2.0   Grid: on\nPointer over plot: yes\n\
+             Frames rendered: 7\n"
+        );
     }
 }

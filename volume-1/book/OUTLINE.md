@@ -15,7 +15,7 @@ robotics-style visualization, interactive tools/editors and headless processing.
 They want to really *understand* Bevy (the "why"), not just copy code.
 
 **Bevy version:** 0.20.1 (0.20 released 2026-10-08, 0.20.1 on 2026-10-28) for the first edition of all three
-volumes. Rust edition 2024, MSRV 1.99.1 (since 2026-11-12; 1.97.1 before).
+volumes. Rust edition 2024, MSRV 1.100 (since 2026-12-23; 1.99.1 from 2026-11-12, 1.97.1 before).
 
 **Running domain.** Many examples share a light-weight theme: a small *production
 line* (machines/stations, conveyors, parts flowing through, sensors, alarms, KPIs),

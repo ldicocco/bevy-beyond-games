@@ -14,8 +14,6 @@ pub mod svg;
 pub mod text;
 pub mod vello;
 
-use std::sync::Arc;
-
 use bevy::prelude::*;
 
 pub use annotate::{AnnotatePlugin, Dimension, Leader, ScaleBar, legend};
@@ -28,8 +26,8 @@ pub use text::{
     OutlineCost, OutlineText, SharpText, TextPlugin, ZoomLevel, ZoomTarget,
 };
 pub use vello::{
-    VelloLabelFont, VelloSymbol, VelloSymbol2d, VelloSymbolPlugin, symbol_scene,
-    vello_label,
+    VelloLabelFont, VelloSymbol, VelloSymbol2d, VelloSymbolPlugin, book_fontdb,
+    symbol_scene, vello_label,
 };
 
 // ANCHOR: fonts
@@ -41,26 +39,46 @@ pub const FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/FiraMono-Medium.tt
 /// The family name SVG files use for it: `font-family="Fira Mono"`.
 pub const FONT_FAMILY: &str = "Fira Mono";
 
-/// A font database with the book's font and nothing else, so that every
-/// machine lays text out the same way.
-pub fn book_fonts() -> Arc<usvg::fontdb::Database> {
-    let mut fonts = usvg::fontdb::Database::new();
-    fonts.load_font_data(FONT_BYTES.to_vec());
-    fonts.set_monospace_family(FONT_FAMILY);
-    fonts.set_sans_serif_family(FONT_FAMILY);
-    Arc::new(fonts)
+/// The fonts usvg may use: the book's font and nothing else, so that every
+/// machine lays text out the same way. It stands for its family and for the
+/// generic `monospace` and `sans-serif`; text in any other family finds no
+/// font, and usvg leaves it out with a warning.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BookFont;
+
+impl BookFont {
+    /// The key of the one face there is, which usvg hands back to `load`.
+    const KEY: usvg::FontKey = usvg::FontKey(0);
 }
-// ANCHOR_END: fonts
 
-/// The font database, shared by the loader and the outline labels.
-#[derive(Resource, Clone)]
-pub struct BookFonts(pub Arc<usvg::fontdb::Database>);
+impl usvg::FontResolver for BookFont {
+    fn select_font(&self, font: &usvg::Font) -> Option<usvg::FontKey> {
+        font.families()
+            .iter()
+            .any(|family| match family {
+                usvg::FontFamily::Named(name) => name == FONT_FAMILY,
+                usvg::FontFamily::Monospace | usvg::FontFamily::SansSerif => true,
+                _ => false,
+            })
+            .then_some(Self::KEY)
+    }
 
-impl Default for BookFonts {
-    fn default() -> Self {
-        Self(book_fonts())
+    fn select_fallback(
+        &self,
+        _: char,
+        _: &usvg::Font,
+        _: &[usvg::FontKey],
+    ) -> Option<usvg::FontKey> {
+        // A character the font lacks has no other font to come from.
+        None
+    }
+
+    fn load(&self, key: usvg::FontKey) -> Option<usvg::FontData> {
+        // The compiled-in bytes, shared, not copied.
+        (key == Self::KEY).then(|| usvg::FontData::new(FONT_BYTES, 0))
     }
 }
+// ANCHOR_END: fonts
 
 /// Every plugin of the chapter's crate.
 pub struct DrawingPlugins;

@@ -627,9 +627,11 @@ fn detect_drift(
     recalibrate: Res<RecalibrateSystem>,
     mut commands: Commands,
 ) {
-    let drifting = (0..STATIONS.len()).any(|station| {
-        (aggregates.mean[station] - NOMINAL[station]).abs() > DRIFT_LIMIT
-    });
+    let drifting = aggregates
+        .mean
+        .iter()
+        .zip(NOMINAL)
+        .any(|(mean, nominal)| (mean - nominal).abs() > DRIFT_LIMIT);
     if drifting {
         // Runs at the next sync point, with exclusive access to the World.
         commands.run_system(recalibrate.0);

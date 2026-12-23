@@ -263,7 +263,7 @@ pub fn run_batch(app: &mut App, hours: f64) -> Result<Duration, Vec<String>> {
 // ANCHOR: join
 /// A window that joins a twin served elsewhere: the model's types, the
 /// network's client and this user's desk, never the simulation (Chapter
-/// 14). A physical twin's parts arrive at the size of their bodies.
+/// 15). A physical twin's parts arrive at the size of their bodies.
 pub fn add_client(app: &mut App, args: &StudioArgs, server: SocketAddr) {
     let who = Operator {
         name: args.name.clone(),

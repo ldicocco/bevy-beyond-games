@@ -166,3 +166,52 @@ impl NodeIo for SimIo {
         self.bench.relay = on;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_barrier_bounces_at_both_edges() {
+        let bench = Bench::new(16);
+        let (start, end) = bench.part;
+        assert!(!bench.barrier(start - 0.001));
+        // In the first millisecond after an edge the level is the new one,
+        // in the second the old one, and so on for six milliseconds.
+        assert!(bench.barrier(start + 0.0005));
+        assert!(!bench.barrier(start + 0.0015));
+        assert!(bench.barrier(start + 0.0065));
+        assert!(!bench.barrier(end + 0.0005));
+        assert!(bench.barrier(end + 0.0015));
+        assert!(!bench.barrier(end + 0.0065));
+    }
+
+    #[test]
+    fn the_sensor_measures_the_plate_once_a_second() {
+        let mut io = SimIo::new(16);
+        io.bench.relay = true;
+        io.advance(999_000);
+        assert_eq!(io.climate(), None);
+        io.advance(1_000_000);
+        let climate = io.climate().expect("a measurement").expect("good");
+        // The plate, warmed for a second, to within a tick of the sensor's
+        // 16-bit reading (2.7 thousandths of a degree).
+        let plate_mc = (io.bench.plate_c * 1000.0).round() as i32;
+        assert!(plate_mc > 22_500, "{plate_mc}");
+        assert!((climate.milli_celsius - plate_mc).abs() <= 3, "{climate:?}");
+        assert_eq!(io.climate(), None, "taken once");
+        io.set_sensor_connected(false);
+        io.advance(2_000_000);
+        assert_eq!(io.climate(), Some(Err(SensorFault)));
+    }
+
+    #[test]
+    fn a_restart_sets_the_node_s_clock_back() {
+        let mut io = SimIo::new(16);
+        io.advance(3_000_000);
+        assert_eq!(io.now_us(), 3_000_000);
+        io.restart_clock();
+        io.advance(3_500_000);
+        assert_eq!(io.now_us(), 500_000);
+    }
+}

@@ -479,3 +479,40 @@ fn panel(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_view_clock_follows_the_line_without_going_back() {
+        // `Time` stands still: only received values move the view clock.
+        let mut app = App::new();
+        app.init_resource::<Time>()
+            .init_resource::<ViewClock>()
+            .add_systems(Update, follow_clock);
+        let line = app
+            .world_mut()
+            .spawn((SimClock::default(), RunState::Running, SimSpeed(1.0)))
+            .id();
+        let receive = |app: &mut App, seconds: f64| {
+            app.world_mut().get_mut::<SimClock>(line).unwrap().seconds = seconds;
+            app.update();
+            app.world().resource::<ViewClock>().seconds
+        };
+        // Far off, as the first value is: taken as it is.
+        assert_eq!(receive(&mut app, 10.0), 10.0);
+        // Close ahead: a fifth of the gap.
+        assert!((receive(&mut app, 10.3) - 10.06).abs() < 1e-9);
+        // Close behind: the view clock waits.
+        assert!((receive(&mut app, 9.9) - 10.06).abs() < 1e-9);
+        // Far behind: taken as it is.
+        assert_eq!(receive(&mut app, 2.0), 2.0);
+    }
+
+    #[test]
+    fn line_time_reads_as_minutes_and_seconds() {
+        assert_eq!(clock_text(0.0), "00:00.0");
+        assert_eq!(clock_text(125.3), "02:05.3");
+    }
+}

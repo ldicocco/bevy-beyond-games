@@ -277,7 +277,7 @@ fn report_rest(
 fn keys(keys: Res<ButtonInput<KeyCode>>, mut store: ResMut<GizmoConfigStore>) {
     if keys.just_pressed(KeyCode::KeyP) {
         let (config, _) = store.config_mut::<PhysicsGizmos>();
-        config.enabled = !config.enabled;
+        config.enabled.toggle();
     }
 }
 

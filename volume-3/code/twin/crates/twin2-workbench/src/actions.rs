@@ -152,7 +152,7 @@ pub(crate) fn apply_actions(
                 selected.0 = Some(order[next].1);
             }
             WorkbenchAction::ClearSelection => selected.0 = None,
-            WorkbenchAction::ShowShortcuts => shortcuts.0 = !shortcuts.0,
+            WorkbenchAction::ShowShortcuts => shortcuts.0.toggle(),
             WorkbenchAction::Quit => {
                 exit.write(AppExit::Success);
             }

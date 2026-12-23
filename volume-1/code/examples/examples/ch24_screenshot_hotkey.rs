@@ -325,3 +325,55 @@ fn setup_ui(mut commands: Commands, minimap: Res<MinimapImage>) {
     ));
     // ANCHOR_END: minimap_ui
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    #[test]
+    fn parts_wrap_around_at_the_end_of_the_belt() {
+        let mut world = World::new();
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_secs(1));
+        world.insert_resource(time);
+        let middle = world
+            .spawn((Part, Transform::from_xyz(0.0, 0.55, 0.0)))
+            .id();
+        let near_end = world
+            .spawn((Part, Transform::from_xyz(5.5, 0.55, 0.0)))
+            .id();
+
+        world.run_system_once(move_parts).unwrap();
+
+        let x = |part| world.get::<Transform>(part).unwrap().translation.x;
+        assert_eq!(x(middle), 1.2);
+        // 5.5 + 1.2 lies past the end of the belt (6.0): back to the start.
+        assert!((x(near_end) - (6.7 - CONVEYOR_LENGTH)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn the_status_line_names_the_saved_file_and_its_size() {
+        let mut world = World::new();
+        let status = world.spawn((StatusText, Text::new("Nothing saved"))).id();
+        let screenshot = world
+            .spawn_empty()
+            .observe(report_saved("screenshots/window-000.png".into()))
+            .id();
+        let image =
+            Image::new_target_texture(64, 48, TextureFormat::Rgba8UnormSrgb, None);
+
+        world.trigger(ScreenshotCaptured {
+            entity: screenshot,
+            image,
+        });
+
+        assert_eq!(
+            world.get::<Text>(status).unwrap().0,
+            "Saved screenshots/window-000.png (64 x 48 px)"
+        );
+    }
+}

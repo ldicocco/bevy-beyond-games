@@ -27,8 +27,8 @@ use std::time::{Duration, Instant};
 
 use bevy::app::TerminalCtrlCHandlerPlugin;
 use bevy::prelude::*;
-use bevy_ratatui::RatatuiPlugins;
 use bevy_ratatui::event::KeyMessage;
+use bevy_ratatui::{TerminalKeysPlugin, TerminalPlugins};
 use ch14_node_logic::Interlock;
 use ch16_raspberry_pi::json::{Json, ValueMessage, value_topic};
 use ch16_raspberry_pi::shadow::{Drift, PlateModel};
@@ -215,7 +215,8 @@ impl Shadow {
                 notes.measurement(
                     at_s,
                     format!(
-                        "temp {value:6.2} degC, model {predicted:6.2}, residual {residual:+6.2} K"
+                        "temp {value:6.2} degC, model {predicted:6.2}, \
+                         residual {residual:+6.2} K"
                     ),
                 );
                 match self.drift.update(residual) {
@@ -464,7 +465,8 @@ fn main() -> AppExit {
             exit
         }
         Mode::Terminal => {
-            app.add_plugins(RatatuiPlugins::default())
+            // Keys are read as `KeyMessage`s: no forwarding to Bevy's input.
+            app.add_plugins(TerminalPlugins.build().disable::<TerminalKeysPlugin>())
                 .init_resource::<dashboard::EventLog>()
                 .add_systems(PreUpdate, keys)
                 .add_systems(Update, dashboard::collect.after(script))
@@ -474,7 +476,8 @@ fn main() -> AppExit {
                         .run_if(dashboard::every(Duration::from_millis(100))),
                 );
             let exit = run_until_exit(&mut app, frame, |_| false);
-            // bevy_ratatui gave the terminal back in the last update.
+            // bevy_ratatui ended its session, restoring the terminal, in the
+            // last update.
             print_summary(app.world().resource::<Shadow>());
             exit
         }

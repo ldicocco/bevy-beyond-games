@@ -86,7 +86,7 @@ impl NodeMap {
     pub fn point(&self, address: &str) -> Option<Point> {
         let name = address.strip_prefix(&self.node)?.strip_prefix('/')?;
         let index = self.points.iter().position(|(n, _)| n == name)?;
-        Some(Point(index as u8))
+        u8::try_from(index).ok().map(Point)
     }
 
     /// The point's name, for topics.

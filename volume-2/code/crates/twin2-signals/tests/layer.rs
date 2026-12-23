@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
+use twin2_io::{LinkState, LinkStatus};
 use twin2_signals::prelude::*;
 
 const STEP: Duration = Duration::from_millis(100);
@@ -467,4 +468,154 @@ fn commands_to_a_replayed_actuator_are_logged_and_fail() {
     let log = &app.world().get::<ReplaySource>(replay).unwrap().command_log;
     let logged: Vec<_> = log.iter().map(|c| (c.tag.as_str(), c.value)).collect();
     assert_eq!(logged, [("heater", Value::Bool(true))]);
+}
+
+#[test]
+fn a_sample_of_the_wrong_kind_is_ignored() {
+    let mut app = app();
+    let source = app.world_mut().spawn_empty().id();
+    let temp = spawn(&mut app, signal("temp", "degC", SignalKind::Sensor), source);
+    run_until(&mut app, 0.1);
+    deliver(&mut app, [sample(temp, Value::Bool(true), 0.15)]);
+    assert!(!app.world().get::<Reading>(temp).unwrap().has_value());
+}
+
+#[test]
+fn a_link_that_is_down_lowers_the_quality_until_a_new_sample() {
+    let mut app = app();
+    // A link as `twin2-io` keeps it, without a driver behind it.
+    let link = app.world_mut().spawn(LinkStatus::default()).id();
+    let periodic = Signal {
+        period_s: Some(0.5),
+        ..signal("temp", "degC", SignalKind::Sensor)
+    };
+    let temp = spawn(&mut app, periodic, link);
+    let set_link = |app: &mut App, state| {
+        app.world_mut().get_mut::<LinkStatus>(link).unwrap().state = state;
+    };
+    set_link(&mut app, LinkState::Connected);
+    run_until(&mut app, 0.1);
+    deliver(&mut app, [sample(temp, Value::Number(20.0), 0.15)]);
+    set_link(&mut app, LinkState::Reconnecting);
+    // Silent for more than two periods as well: the link's cause came first.
+    run_until(&mut app, 2.0);
+    set_link(&mut app, LinkState::Lost);
+    run_until(&mut app, 4.0);
+    // Back, but no new value yet: the reading stays bad until one arrives.
+    set_link(&mut app, LinkState::Connected);
+    run_until(&mut app, 4.5);
+    deliver(&mut app, [sample(temp, Value::Number(21.0), 4.55)]);
+
+    let seen = app.world().resource::<Seen>();
+    let changes: Vec<_> = seen.qualities.iter().map(|&(q, t)| (q, round(t))).collect();
+    assert_eq!(
+        changes,
+        vec![
+            (Quality::Good, 0.15),
+            (Quality::Uncertain(Cause::LinkDown), 0.3),
+            (Quality::Bad(Cause::LinkLost), 2.1),
+            (Quality::Good, 4.55),
+        ]
+    );
+}
+
+#[test]
+fn a_replay_skips_what_its_source_does_not_feed() {
+    let mut app = app();
+    let recorded = |tag: &str| RecordedSample {
+        tag: tag.into(),
+        value: Value::Number(1.0),
+        at_s: 0.1,
+        arrived_s: 0.1,
+        quality: Quality::Good,
+    };
+    let recording = Recording {
+        samples: vec![recorded("fed"), recorded("elsewhere"), recorded("unknown")],
+    };
+    let replay = ReplaySource::new(recording.reader(), 0.0, 0.0);
+    let replay = app.world_mut().spawn(replay).id();
+    let other = app.world_mut().spawn_empty().id();
+    let fed = spawn(&mut app, signal("fed", "degC", SignalKind::Sensor), replay);
+    let elsewhere = spawn(
+        &mut app,
+        signal("elsewhere", "degC", SignalKind::Sensor),
+        other,
+    );
+    run_until(&mut app, 0.5);
+
+    let source = app.world().get::<ReplaySource>(replay).unwrap();
+    assert_eq!((source.delivered, source.skipped), (1, 2));
+    assert!(source.is_finished());
+    let has_value = |entity| app.world().get::<Reading>(entity).unwrap().has_value();
+    assert!(has_value(fed) && !has_value(elsewhere));
+}
+
+#[test]
+fn the_recorder_keeps_samples_only_while_active() {
+    let mut app = app();
+    let source = app.world_mut().spawn_empty().id();
+    let temp = spawn(&mut app, signal("temp", "degC", SignalKind::Sensor), source);
+    run_until(&mut app, 0.1);
+    deliver(&mut app, [sample(temp, Value::Number(1.0), 0.15)]);
+    app.world_mut().resource_mut::<Recorder>().active = true;
+    deliver(&mut app, [sample(temp, Value::Number(2.0), 0.25)]);
+
+    let recording = &app.world().resource::<Recorder>().recording;
+    let kept: Vec<_> = recording
+        .samples
+        .iter()
+        .map(|s| (s.tag.as_str(), s.value))
+        .collect();
+    assert_eq!(kept, [("temp", Value::Number(2.0))]);
+}
+
+#[test]
+fn a_signal_without_a_period_reports_only_changes() {
+    let mut app = app();
+    app.add_systems(FixedUpdate, plant.before(SignalSystems::Acquire));
+    let simulation = app.world_mut().spawn(SimulationSource).id();
+    let barrier = spawn(
+        &mut app,
+        signal("barrier", "bool", SignalKind::Sensor),
+        simulation,
+    );
+    let sim = simulated(7, "barrier", Value::Bool(false), Imperfections::IDEAL);
+    app.world_mut()
+        .entity_mut(barrier)
+        .insert((sim, Plant(Value::Bool(false))));
+    run_until(&mut app, 1.0);
+    app.world_mut().get_mut::<Plant>(barrier).unwrap().0 = Value::Bool(true);
+    run_until(&mut app, 2.0);
+
+    // Measured every step, reported twice: the first value and the change.
+    let history = app.world().get::<History>(barrier).unwrap();
+    let values: Vec<f64> = history.points.iter().map(|p| p.value).collect();
+    assert_eq!(values, [0.0, 1.0]);
+    let sim = app.world().get::<SimulatedSignal>(barrier).unwrap();
+    assert!(sim.measured > 10, "{}", sim.measured);
+}
+
+#[test]
+fn a_delayed_sample_keeps_the_time_it_was_measured() {
+    let mut app = app();
+    app.add_systems(FixedUpdate, plant.before(SignalSystems::Acquire));
+    let simulation = app.world_mut().spawn(SimulationSource).id();
+    let periodic = Signal {
+        period_s: Some(0.5),
+        ..signal("temp", "degC", SignalKind::Sensor)
+    };
+    let temp = spawn(&mut app, periodic, simulation);
+    let late = Imperfections {
+        delay_s: 0.3,
+        ..Imperfections::IDEAL
+    };
+    let sim = simulated(7, "temp", Value::Number(20.0), late);
+    app.world_mut()
+        .entity_mut(temp)
+        .insert((sim, Plant(Value::Number(20.0))));
+    run_until(&mut app, 2.0);
+
+    let reading = app.world().get::<Reading>(temp).unwrap();
+    assert!(reading.quality.is_good());
+    assert_eq!(round(reading.arrived_s - reading.at_s), 0.3);
 }

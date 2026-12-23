@@ -280,9 +280,11 @@ fn detect_drift(
     recalibrate: Res<RecalibrateSystem>,
     mut commands: Commands,
 ) {
-    let drifting = (0..STATIONS.len()).any(|station| {
-        (aggregates.mean[station] - NOMINAL[station]).abs() > DRIFT_LIMIT
-    });
+    let drifting = aggregates
+        .mean
+        .iter()
+        .zip(NOMINAL)
+        .any(|(mean, nominal)| (mean - nominal).abs() > DRIFT_LIMIT);
     if drifting {
         // Runs at the next sync point, with exclusive access to the World.
         commands.run_system(recalibrate.0);
@@ -474,5 +476,27 @@ mod tests {
         let clean = &world.resource::<CleanFrames>().0;
         assert_eq!(clean.len(), 1);
         assert_eq!((clean[0].station, clean[0].celsius), (1, 60.0));
+    }
+
+    #[test]
+    fn drift_recalibrates_the_drifting_sensor_only() {
+        let mut world = World::new();
+        world.init_resource::<Time>();
+        world.insert_resource(Console { enabled: false });
+        world.init_resource::<Calibration>();
+        // Only the welder is more than `DRIFT_LIMIT` away from its nominal 60 C.
+        world.insert_resource(Aggregates {
+            mean: [45.5, 61.0, 180.0],
+        });
+        let recalibrate = world.register_system(recalibrate);
+        world.insert_resource(RecalibrateSystem(recalibrate));
+
+        world.run_system_once(detect_drift).unwrap();
+        assert_eq!(world.resource::<Calibration>().0, [0.0, -1.0, 0.0]);
+        assert_eq!(world.resource::<Aggregates>().mean, [45.5, 60.0, 180.0]);
+
+        // Back within the limit: the next check leaves the calibration alone.
+        world.run_system_once(detect_drift).unwrap();
+        assert_eq!(world.resource::<Calibration>().0, [0.0, -1.0, 0.0]);
     }
 }

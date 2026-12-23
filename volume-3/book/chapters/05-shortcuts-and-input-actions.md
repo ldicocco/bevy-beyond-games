@@ -147,7 +147,7 @@ fn run_commands(
 ) {
     for request in requests.read() {
         match request.command {
-            CellCommand::TogglePause => run.paused = !run.paused,
+            CellCommand::TogglePause => run.paused.toggle(),
             CellCommand::Step => {
                 // Bevy runs `FixedUpdate` until the accumulated time is
                 // spent, also while the virtual clock is paused: one sample
@@ -1675,7 +1675,8 @@ pub fn learn_key_labels(
 ) {
     let plain = Mods::held(&keys) == Mods::default();
     for event in reader.read() {
-        if let (true, Key::Character(text)) = (plain, &event.logical_key)
+        if plain
+            && let Key::Character(text) = &event.logical_key
             && labels.0.get(&event.key_code).map(String::as_str) != Some(text)
         {
             labels.learn(event.key_code, text);

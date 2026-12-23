@@ -4,7 +4,7 @@
 //!
 //! A recording holds the plant's signals, not the model: every sample of
 //! every sensor and actuator, the changes of their quality, the actuators'
-//! commands and the links. So this view reads the file, as Chapter 17's
+//! commands and the links. So this view reads the file, as that chapter's
 //! replay panel does, and leaves the live twin alone: the other views keep
 //! showing the line as it runs now. At its cursor, the view shows what the
 //! sensors said then, station by station; a click on a station selects it
@@ -122,7 +122,10 @@ impl RecordingTimeline {
                 if now && !was {
                     marks.push(Mark {
                         at_s: sample.arrived_s - start,
-                        station: station_of[&sample.tag].clone(),
+                        station: station_of
+                            .get(&sample.tag)
+                            .cloned()
+                            .unwrap_or_default(),
                         kind,
                     });
                 }
@@ -223,9 +226,10 @@ impl RecordingTimeline {
     pub fn next_mark(&self, kind: MarkKind, forward: bool) -> Option<&Mark> {
         let mut marks = self.marks.iter().filter(|m| m.kind == kind);
         // A jump lands just after its mark, so that the mark's sample is in.
-        match forward {
-            true => marks.find(|m| m.at_s > self.cursor_s - LAND_AFTER_S + 1e-6),
-            false => marks.rfind(|m| m.at_s < self.cursor_s - LAND_AFTER_S - 1e-6),
+        if forward {
+            marks.find(|m| m.at_s > self.cursor_s - LAND_AFTER_S + 1e-6)
+        } else {
+            marks.rfind(|m| m.at_s < self.cursor_s - LAND_AFTER_S - 1e-6)
         }
     }
 
@@ -397,7 +401,7 @@ pub fn recording_view(ui: &mut egui::Ui, world: &mut World) {
             });
         });
     if asked.toggle_play {
-        timeline.playing = !timeline.playing;
+        timeline.playing.toggle();
     }
     if let Some(speed) = asked.speed {
         timeline.speed = speed;
@@ -434,9 +438,10 @@ fn controls(
             clock_text(timeline.cursor_s),
             clock_text(timeline.length_s())
         ));
-        let play = match timeline.playing {
-            true => l.text("recording-pause"),
-            false => l.text("recording-play"),
+        let play = if timeline.playing {
+            l.text("recording-pause")
+        } else {
+            l.text("recording-play")
         };
         if ui.button(play).clicked() {
             asked.toggle_play = true;
@@ -461,9 +466,10 @@ fn controls(
             asked.seek_to = ahead.map(|m| m.at_s + LAND_AFTER_S);
         }
         if let Some(moved) = timeline.last_move {
-            let how = match moved.jump {
-                true => l.text("recording-jump"),
-                false => l.text("recording-step"),
+            let how = if moved.jump {
+                l.text("recording-jump")
+            } else {
+                l.text("recording-step")
             };
             ui.weak(format!(
                 "{how}: {} {}, {:.1} ms",

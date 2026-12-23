@@ -637,7 +637,8 @@ fn drag_box(
 // ANCHOR: follow
 /// Volume 2's `SelectedStation` changed elsewhere (a click on a body of the
 /// physical mode, the workbench's tables, a start option): the markers
-/// follow, with that station alone.
+/// follow, with that station alone. A station already marked leaves the
+/// selection as it is, since this chapter's own selection sets it too.
 fn follow_selected_station(
     primary: Res<SelectedStation>,
     marked: Query<Entity, With<Selected>>,
@@ -735,5 +736,13 @@ mod tests {
         world.resource_mut::<SelectedStation>().0 = None;
         world.run_system_once(follow_selected_station).unwrap();
         assert!(!world.entity(b).contains::<Selected>());
+
+        // A station already marked keeps the selection it belongs to.
+        world.entity_mut(a).insert(Selected);
+        world.entity_mut(b).insert(Selected);
+        world.resource_mut::<SelectedStation>().0 = Some(b);
+        world.run_system_once(follow_selected_station).unwrap();
+        assert!(world.entity(a).contains::<Selected>());
+        assert!(world.entity(b).contains::<Selected>());
     }
 }

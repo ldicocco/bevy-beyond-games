@@ -188,7 +188,7 @@ fn keys(
         *stats = ChuteStats::default();
     }
     if input.just_pressed(KeyCode::KeyI) {
-        interpolate.0 = !interpolate.0;
+        interpolate.0.toggle();
         for entity in &parts {
             if interpolate.0 {
                 commands.entity(entity).insert(TransformInterpolation);
@@ -207,7 +207,7 @@ fn keys(
     }
     let (config, physics) = gizmos.config_mut::<PhysicsGizmos>();
     if input.just_pressed(KeyCode::KeyD) {
-        config.enabled = !config.enabled;
+        config.enabled.toggle();
     }
     if input.just_pressed(KeyCode::KeyC) {
         let on = physics.contact_point_color.is_none();
@@ -215,7 +215,7 @@ fn keys(
         physics.contact_normal_color = on.then_some(tailwind::SKY_400.into());
     }
     if input.just_pressed(KeyCode::KeyT) {
-        diagnostics_ui.enabled = !diagnostics_ui.enabled;
+        diagnostics_ui.enabled.toggle();
     }
 }
 // ANCHOR_END: keys

@@ -124,8 +124,8 @@ async fn signalled() {
 
 // ANCHOR: spy
 /// What the plant receives, printed after `>`: statuses, every value that is
-/// not good, and the temperature once a second (the node sends it twice: when it measures and
-/// when it refreshes every point).
+/// not good, and the temperature once a second (the node sends it twice:
+/// when it measures and when it refreshes every point).
 async fn spy(broker: String, epoch: Instant) -> Result<()> {
     let (client, mut events) = AsyncClient::new(options("plant-spy", &broker), 64);
     client.subscribe("plant/status/#", QoS::AtLeastOnce).await?;
@@ -143,7 +143,7 @@ async fn spy(broker: String, epoch: Instant) -> Result<()> {
                     temp_shown = Instant::now();
                 }
                 // Topics without the root, to keep the lines short.
-                let topic = topic.trim_start_matches("plant/");
+                let topic = topic.trim_prefix("plant/");
                 println!("{:5.2}  > {topic} {payload}", epoch.elapsed().as_secs_f64());
             }
         }

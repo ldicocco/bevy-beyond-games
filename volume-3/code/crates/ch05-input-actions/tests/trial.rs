@@ -1,18 +1,25 @@
 //! The trial's results as tests, and mocked actions in both crates.
 
+use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::input::{ButtonState, InputPlugin};
 use bevy::prelude::*;
 use bevy_enhanced_input::prelude::{ActionMock, TriggerState};
-use ch02_workbench::cell::{Alarm, AlarmKind, Alarms, CellPlugin, Selected, Station};
+use ch02_workbench::cell::{
+    Alarm, AlarmKind, Alarms, CellPlugin, DeviceClock, SAMPLE_S, Selected, Station,
+};
+use ch02_workbench::scene::Orbit;
 use ch05_input_actions::ShortcutCorePlugin;
 use ch05_input_actions::command::{
-    Acknowledged, CellCommand, CommandLog, CommandRequest, RunControl, SPEEDS, Via,
+    Acknowledged, CellCommand, Clipboard, CommandLog, CommandRequest, RunControl,
+    SPEEDS, Via,
 };
 use ch05_input_actions::enhanced::ShortcutIndex;
 use ch05_input_actions::focus::KeyFocus;
 use ch05_input_actions::leafwing::ShortcutAction;
 use ch05_input_actions::rebind::{Capture, Rebind, RebindPlugin};
-use ch05_input_actions::shortcuts::{Chord, Mods, SHORTCUTS, Shortcuts};
+use ch05_input_actions::shortcuts::{
+    Chord, KeyLabels, Mods, SHORTCUTS, Shortcuts, chord_label,
+};
 use ch05_input_actions::trial::{
     InputCrate, run, scenarios, send_key, summary, trial_app,
 };
@@ -220,10 +227,100 @@ fn next_and_previous_go_round_the_stations_in_order() {
     assert_eq!(selected(&app), Some(start));
     request(&mut app, &[C::SelectPrevious]);
     assert_eq!(selected(&app), Some(order[(at + n - 1) % n]));
-    // With nothing selected, Previous starts from the last station.
+    // With nothing selected, Next starts from the first station and
+    // Previous from the last.
+    app.world_mut().resource_mut::<Selected>().0 = None;
+    request(&mut app, &[C::SelectNext]);
+    assert_eq!(selected(&app), order.first().copied());
     app.world_mut().resource_mut::<Selected>().0 = None;
     request(&mut app, &[C::SelectPrevious]);
     assert_eq!(selected(&app), order.last().copied());
+}
+
+#[test]
+fn step_runs_one_sample_period_while_the_cell_is_paused() {
+    let mut app = trial_app(InputCrate::Enhanced, true);
+    let now = |app: &App| app.world().resource::<DeviceClock>().now_s;
+    request(&mut app, &[C::TogglePause]);
+    app.update();
+    let paused_at = now(&app);
+    app.update();
+    assert_eq!(now(&app), paused_at);
+    // Carried out in `Update`, after this frame's fixed steps; the next
+    // frame spends it.
+    request(&mut app, &[C::Step]);
+    assert_eq!(now(&app), paused_at);
+    app.update();
+    assert_eq!(now(&app), paused_at + SAMPLE_S);
+    app.update();
+    assert_eq!(now(&app), paused_at + SAMPLE_S);
+}
+
+#[test]
+fn copy_rows_puts_the_station_table_on_the_clipboard() {
+    let mut app = trial_app(InputCrate::Enhanced, true);
+    request(&mut app, &[C::CopyRows]);
+    let text = app.world().resource::<Clipboard>().0.clone().unwrap();
+    assert!(text.ends_with('\n'));
+    let rows: Vec<Vec<&str>> =
+        text.lines().map(|row| row.split('\t').collect()).collect();
+    // One row per station, in their order: name, state and both readings.
+    let names: Vec<&str> = rows.iter().map(|row| row[0]).collect();
+    assert_eq!(names, ["ST10 Press", "ST20 Weld", "ST30 Coat", "ST40 Pack"]);
+    for row in &rows {
+        assert!(
+            matches!(row[1..], ["Running", temperature, vibration]
+                if temperature.ends_with(" °C") && vibration.ends_with(" mm/s")),
+            "{row:?}"
+        );
+    }
+}
+
+#[test]
+fn frame_selection_needs_a_station_with_a_place_and_reset_view_goes_home() {
+    let mut app = trial_app(InputCrate::Enhanced, true);
+    let orbit = |app: &App| {
+        let orbit = app.world().resource::<Orbit>();
+        (orbit.target, orbit.distance)
+    };
+    let home = orbit(&app);
+    // Without the scene, the stations have no place to look at.
+    request(&mut app, &[C::FrameSelection]);
+    assert_eq!(orbit(&app), home);
+    let station = app.world().resource::<Selected>().0.unwrap();
+    let place = Vec3::new(4.0, 0.5, -1.0);
+    app.world_mut()
+        .entity_mut(station)
+        .insert(Transform::from_translation(place));
+    request(&mut app, &[C::FrameSelection]);
+    assert_eq!(orbit(&app), (place, 6.0));
+    request(&mut app, &[C::ResetView]);
+    assert_eq!(orbit(&app), home);
+}
+
+#[test]
+fn key_labels_are_learned_from_keys_pressed_without_modifiers() {
+    let mut app = trial_app(InputCrate::Enhanced, true);
+    let press = |app: &mut App, key_code, character: &str| {
+        app.world_mut().write_message(KeyboardInput {
+            key_code,
+            logical_key: Key::Character(character.into()),
+            state: ButtonState::Pressed,
+            text: None,
+            repeat: false,
+            window: Entity::PLACEHOLDER,
+        });
+    };
+    // A German keyboard: the key in the place of the US Z prints y.
+    press(&mut app, KeyCode::KeyZ, "y");
+    app.update();
+    // With Alt held, a key prints something other than its label.
+    send_key(app.world_mut(), KeyCode::AltLeft, ButtonState::Pressed);
+    press(&mut app, KeyCode::KeyX, "≈");
+    app.update();
+    let labels = app.world().resource::<KeyLabels>();
+    assert_eq!(chord_label(Chord::key(KeyCode::KeyZ), labels), "Y");
+    assert_eq!(chord_label(Chord::key(KeyCode::KeyX), labels), "X");
 }
 
 #[test]

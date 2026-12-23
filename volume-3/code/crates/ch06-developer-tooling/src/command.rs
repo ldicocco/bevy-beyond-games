@@ -11,7 +11,7 @@ use std::fmt;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use crate::cell::{CellClock, CellRng, Station, StationStatus, reseed};
+use crate::cell::{CellClock, CellRng, Station, StationStatus};
 
 // ANCHOR: command
 /// Everything the cell can be asked to do. Queries (the KPIs, the state of
@@ -176,7 +176,7 @@ impl CellControl<'_, '_> {
                 return Ok(format!("{station} down for {seconds} s"));
             }
             CellCommand::Seed(seed) => {
-                reseed(&mut self.rng, *seed);
+                self.rng.reseed(*seed);
                 return Ok(format!("random stream restarted from {seed}"));
             }
         }

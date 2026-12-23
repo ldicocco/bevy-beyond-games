@@ -3,13 +3,11 @@
 //! the symbol loader's tessellation fills them, so a label is as sharp at
 //! any zoom as the drawing around it.
 
-use std::sync::Arc;
-
 use bevy::prelude::*;
 use bevy::sprite_render::{ColorMaterial, MeshMaterial2d};
 
 use crate::svg::{self, SymbolSettings};
-use crate::{BookFonts, FONT_FAMILY};
+use crate::{BookFont, FONT_FAMILY};
 
 /// A label drawn as glyph outlines, rebuilt whenever it changes.
 #[derive(Component, Clone, Debug)]
@@ -52,7 +50,7 @@ fn label_document(text: &str, size: f32) -> String {
 /// The label's outlines as a white mesh, anchored as the label asks.
 pub fn outline_mesh(
     label: &OutlineText,
-    fonts: Arc<usvg::fontdb::Database>,
+    fonts: &dyn usvg::FontResolver,
 ) -> Option<Mesh> {
     let document = label_document(&label.text, label.size);
     let tree = svg::parse(document.as_bytes(), fonts).ok()?;
@@ -88,13 +86,12 @@ type OutlineLabel = (
 /// label has no outlines and keeps its old mesh, hidden.
 pub(crate) fn build_outline_text(
     mut labels: Query<OutlineLabel, Changed<OutlineText>>,
-    fonts: Res<BookFonts>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
     mut commands: Commands,
 ) {
     for (entity, label, mut mesh, mut visibility, material) in &mut labels {
-        match outline_mesh(label, fonts.0.clone()) {
+        match outline_mesh(label, &BookFont) {
             Some(outlines) => {
                 mesh.0 = meshes.add(outlines);
                 *visibility = Visibility::Inherited;
@@ -124,7 +121,7 @@ mod tests {
     #[test]
     fn markup_characters_are_text() {
         let label = OutlineText::new("<A & B>", 12.0, INK);
-        assert!(outline_mesh(&label, crate::book_fonts()).is_some());
+        assert!(outline_mesh(&label, &BookFont).is_some());
     }
 
     #[test]
@@ -133,7 +130,6 @@ mod tests {
         app.add_plugins((MinimalPlugins, AssetPlugin::default()))
             .init_asset::<Mesh>()
             .init_asset::<ColorMaterial>()
-            .init_resource::<BookFonts>()
             .add_systems(Update, build_outline_text);
         let name = app
             .world_mut()

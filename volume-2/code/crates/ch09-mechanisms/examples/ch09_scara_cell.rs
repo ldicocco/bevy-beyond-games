@@ -219,13 +219,13 @@ fn keys(
     mut commands: Commands,
 ) {
     if input.just_pressed(KeyCode::Space) {
-        feeding.0 = !feeding.0;
+        feeding.0.toggle();
     }
     if input.just_pressed(KeyCode::KeyV)
         && let Ok(equipment) = cells.get(cell.0)
         && let Ok(mut cup) = cups.get_mut(equipment.bodies.cup)
     {
-        cup.leaking = !cup.leaking;
+        cup.leaking.toggle();
     }
     if input.just_pressed(KeyCode::KeyR) {
         commands.trigger(ResetCell { entity: cell.0 });
@@ -402,16 +402,16 @@ fn draw_trace(trace: Res<Trace>, mut gizmos: Gizmos<TraceGizmos>) {
         tailwind::SLATE_600,
     );
     let colors = [tailwind::AMBER_400, tailwind::SKY_400];
-    for axis in 0..2 {
+    for (axis, color) in colors.into_iter().enumerate() {
         let setpoints = trace.0.iter().map(|(t, sp, _)| to_screen(*t, sp[axis]));
-        gizmos.linestrip_2d(setpoints, colors[axis].with_alpha(0.5));
+        gizmos.linestrip_2d(setpoints, color.with_alpha(0.5));
         // The encoders, twice, a pixel apart: a thicker line.
         for offset in [Vec2::ZERO, Vec2::Y] {
             let angles = trace
                 .0
                 .iter()
                 .map(|(t, _, angle)| to_screen(*t, angle[axis]) + offset);
-            gizmos.linestrip_2d(angles, colors[axis]);
+            gizmos.linestrip_2d(angles, color);
         }
     }
 }

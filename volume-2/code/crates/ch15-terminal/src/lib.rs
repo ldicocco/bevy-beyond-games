@@ -34,25 +34,23 @@ pub fn wall_clock_interval(period: Duration) -> impl FnMut() -> bool + Clone {
 /// without trailing spaces. Colors and other styles are dropped.
 pub fn buffer_to_text(buffer: &Buffer) -> String {
     let width = usize::from(buffer.area.width);
-    let mut text = String::new();
-    for row in buffer.content.chunks(width) {
-        let mut line = String::new();
-        let mut skip = 0;
-        for cell in row {
-            // A wide character covers the next cell(s); those hold a
-            // placeholder that must not be printed.
-            if skip > 0 {
-                skip -= 1;
-                continue;
+    buffer
+        .content
+        .chunks(width)
+        .map(|row| {
+            let mut line = String::new();
+            let mut cells = row.iter();
+            while let Some(cell) = cells.next() {
+                let symbol = cell.symbol();
+                line.push_str(symbol);
+                // A wide character covers the next cell(s); those hold a
+                // placeholder that must not be printed.
+                let covered = unicode_width(symbol).saturating_sub(1);
+                cells.by_ref().take(covered).for_each(drop);
             }
-            let symbol = cell.symbol();
-            skip = unicode_width(symbol).saturating_sub(1);
-            line.push_str(symbol);
-        }
-        text.push_str(line.trim_end());
-        text.push('\n');
-    }
-    text
+            format!("{}\n", line.trim_end())
+        })
+        .collect()
 }
 // ANCHOR_END: buffer_to_text
 

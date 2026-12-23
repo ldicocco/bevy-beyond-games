@@ -330,3 +330,44 @@ fn parse<T: Command + Into<CellCommand>>(
         .map_err(|error| error.to_string())
 }
 // ANCHOR_END: parse_line
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    /// Writes `bytes` into the captured log, flushes it once, and returns
+    /// the console lines and what stayed in the buffer.
+    fn flush_after(world: &mut World, bytes: &[u8]) -> (Vec<String>, Vec<u8>) {
+        let mut log = world.resource::<CapturedLog>().clone();
+        log.write_all(bytes).unwrap();
+        world.run_system_once(flush_captured_log).unwrap();
+        let mut messages = world.resource_mut::<Messages<PrintConsoleLine>>();
+        let lines = messages.drain().map(|message| message.line).collect();
+        let rest = log.0.lock().unwrap().clone();
+        (lines, rest)
+    }
+
+    #[test]
+    fn only_complete_lines_reach_the_console() {
+        let mut world = World::new();
+        world.init_resource::<CapturedLog>();
+        world.init_resource::<Messages<PrintConsoleLine>>();
+        // A line and a half: the half waits for its end.
+        let (lines, rest) = flush_after(&mut world, b"WARN one\nINFO tw");
+        assert_eq!(
+            (lines, rest),
+            (vec!["WARN one".to_string()], b"INFO tw".to_vec())
+        );
+        let (lines, rest) = flush_after(&mut world, b"o\nERROR three\n");
+        assert_eq!(lines, ["INFO two", "ERROR three"]);
+        assert!(rest.is_empty());
+        // Nothing complete, nothing sent.
+        let (lines, rest) = flush_after(&mut world, b"par");
+        assert!(lines.is_empty());
+        assert_eq!(rest, b"par");
+    }
+}

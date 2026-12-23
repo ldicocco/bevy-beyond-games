@@ -341,10 +341,7 @@ mod tests {
         assert_eq!(config.symbols.len(), config.models.len());
         // The file spells out the default light: Munich, midsummer morning.
         assert_eq!(config.lighting, Lighting::default());
-        assert_eq!(
-            Quality::parse(&config.lighting.quality),
-            Some(Quality::Medium)
-        );
+        assert_eq!(config.lighting.quality.parse(), Ok(Quality::Medium));
 
         let stainless = config.materials["stainless"].material().unwrap();
         let steel = Color::from(Srgba::hex("B4B8BC").unwrap());

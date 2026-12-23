@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use bevy::mesh::Mesh;
 use ch09_symbols::svg::{self, SymbolSettings};
 use ch09_symbols::text::outline_mesh;
-use ch09_symbols::{OutlineText, book_fonts, raster};
+use ch09_symbols::{BookFont, OutlineText, raster};
 
 const SYMBOLS: [&str; 6] = ["saw", "mill", "drill", "wash", "inspect", "tank"];
 
@@ -38,7 +38,6 @@ fn vertices(mesh: &Mesh) -> usize {
 }
 
 fn main() {
-    let fonts = book_fonts();
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/symbols");
     let files: Vec<(&str, Vec<u8>)> = SYMBOLS
         .iter()
@@ -52,7 +51,7 @@ fn main() {
     println!("1. Parse with usvg, tessellate with lyon (median of 50)");
     println!("   symbol   parse  tolerance  paths  vertices  triangles  tessellate");
     for (name, bytes) in &files {
-        let (parse, tree) = median(50, || svg::parse(bytes, fonts.clone()).unwrap());
+        let (parse, tree) = median(50, || svg::parse(bytes, &BookFont).unwrap());
         for tolerance in [0.1, 0.02, 0.005] {
             let settings = SymbolSettings {
                 tolerance,
@@ -73,7 +72,7 @@ fn main() {
 
     println!("\n   What the tessellation could not draw as written:");
     for (name, bytes) in &files {
-        let tree = svg::parse(bytes, fonts.clone()).unwrap();
+        let tree = svg::parse(bytes, &BookFont).unwrap();
         let symbol = svg::tessellate(&tree, &SymbolSettings::default());
         let parts: Vec<&str> = symbol.parts.iter().map(|p| p.0.as_str()).collect();
         if !parts.is_empty() {
@@ -88,7 +87,7 @@ fn main() {
     println!("\n2. Rasterize with resvg (median of 20)");
     println!("   symbol    64 px            256 px           1024 px");
     for (name, bytes) in &files {
-        let tree = svg::parse(bytes, fonts.clone()).unwrap();
+        let tree = svg::parse(bytes, &BookFont).unwrap();
         let cells: Vec<String> = [1.0, 4.0, 16.0]
             .iter()
             .map(|&scale| {
@@ -110,7 +109,7 @@ fn main() {
         "Nozzle 3 replaced on 11 November, 60 \u{b0}C",
     ] {
         let label = OutlineText::new(text, 12.0);
-        let (time, mesh) = median(50, || outline_mesh(&label, fonts.clone()).unwrap());
+        let (time, mesh) = median(50, || outline_mesh(&label, &BookFont).unwrap());
         println!(
             "   {:2} characters  {:5} vertices  {:6.3} ms   {text}",
             text.chars().count(),

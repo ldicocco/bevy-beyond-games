@@ -605,7 +605,7 @@ The workspace defines Bevy once, with its default features and the course's extr
 bevy = { workspace = true, default-features = false }
 ```
 
-is still far from slim. With Cargo 1.99, the oldest the book supports, and this
+is still far from slim. With Cargo 1.100, the oldest the book supports, and this
 workspace's edition, 2024, the key does turn Bevy's `default` feature off; older
 Cargos, or edition 2021, ignore it, with a warning. But the features the workspace lists are inherited either way, and `dev`
 alone brings `bevy_dev_tools`, which depends on Bevy's audio and rendering crates: for

@@ -383,6 +383,8 @@ pub(crate) fn hms(seconds: f64) -> String {
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
     use super::*;
 
     #[test]
@@ -397,5 +399,70 @@ mod tests {
     fn the_pause_button_toggles_the_run_state() {
         assert_eq!(toggled(RunState::Running), RunState::Paused);
         assert_eq!(toggled(RunState::Paused), RunState::Running);
+    }
+
+    fn text(world: &World, entity: Entity) -> &str {
+        world.get::<Text>(entity).unwrap().as_str()
+    }
+
+    #[test]
+    fn every_card_shows_its_kpi() {
+        let mut world = World::new();
+        world.spawn(LineKpis {
+            completed: 421,
+            scrapped: 22,
+            wip: 6,
+            throughput_per_hour: 52.64,
+            avg_lead_time_min: 8.66,
+            avg_wip: 8.2,
+            line_oee: 0.7243,
+            ..default()
+        });
+        let cards = [
+            KpiField::Throughput,
+            KpiField::Wip,
+            KpiField::LeadTime,
+            KpiField::Oee,
+            KpiField::Output,
+        ]
+        .map(|field| world.spawn((field, Text::new("--"))).id());
+        world.run_system_once(update_kpi_cards).unwrap();
+        assert_eq!(
+            cards.map(|card| text(&world, card)),
+            ["52.6", "6 / 8.2", "8.7 min", "72.4 %", "421 / 22"]
+        );
+    }
+
+    #[test]
+    fn the_alarm_list_shows_the_five_newest_alarms() {
+        let mut world = World::new();
+        let list = world.spawn((AlarmText, Text::new("none yet"))).id();
+        let log = world.spawn(AlarmLog::default()).id();
+        // Newest first, as the log keeps them.
+        let recent = (0..8)
+            .rev()
+            .map(|minute| Alarm {
+                at_s: 60.0 * f64::from(minute),
+                station: "Mill".to_string(),
+                text: format!("alarm {minute}"),
+            })
+            .collect();
+        world.get_mut::<AlarmLog>(log).unwrap().recent = recent;
+        world.run_system_once(update_alarms).unwrap();
+        let shown: Vec<&str> = text(&world, list).lines().collect();
+        assert_eq!(
+            shown,
+            [
+                "00:07:00  Mill    alarm 7",
+                "00:06:00  Mill    alarm 6",
+                "00:05:00  Mill    alarm 5",
+                "00:04:00  Mill    alarm 4",
+                "00:03:00  Mill    alarm 3",
+            ]
+        );
+        // A new run starts with an empty log.
+        world.get_mut::<AlarmLog>(log).unwrap().recent.clear();
+        world.run_system_once(update_alarms).unwrap();
+        assert_eq!(text(&world, list), "none yet");
     }
 }

@@ -413,8 +413,7 @@ fn without_the_solver() {
 fn idle_step() {
     let Part { mesh, .. } = housing(1);
     let collider = ColliderShape::Trimesh.build(&mesh).unwrap();
-    let mut medians = Vec::new();
-    for paused in [true, false] {
+    let [paused_us, running_us] = [true, false].map(|paused| {
         let mut app = headless_app();
         if paused {
             app.world_mut().resource_mut::<Time<Physics>>().pause();
@@ -434,11 +433,11 @@ fn idle_step() {
             .skip(100)
             .collect();
         samples.sort_by(f64::total_cmp);
-        medians.push(samples[samples.len() / 2]);
-    }
+        samples[samples.len() / 2]
+    });
     println!(
-        "an update with 100 static colliders: {:.0} us paused, {:.0} us running",
-        medians[0], medians[1]
+        "an update with 100 static colliders: {paused_us:.0} us paused, \
+         {running_us:.0} us running"
     );
 }
 // ANCHOR_END: idle_step

@@ -11,6 +11,8 @@
 //! SMAA; and the camera is inactive while no tab shows it, so the
 //! atmosphere's light is on the camera only while it is active.
 
+use std::str::FromStr;
+
 use bevy::anti_alias::smaa::Smaa;
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{Exposure, Hdr};
@@ -60,13 +62,16 @@ pub enum Quality {
     High,
 }
 
-impl Quality {
-    pub fn parse(text: &str) -> Option<Self> {
+/// `low`, `medium` or `high`, as the view configuration names them.
+impl FromStr for Quality {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Self, String> {
         match text {
-            "low" => Some(Quality::Low),
-            "medium" => Some(Quality::Medium),
-            "high" => Some(Quality::High),
-            _ => None,
+            "low" => Ok(Quality::Low),
+            "medium" => Ok(Quality::Medium),
+            "high" => Ok(Quality::High),
+            _ => Err(format!("quality {text}")),
         }
     }
 }
@@ -177,7 +182,7 @@ fn read_lighting(
         return;
     };
     let lighting = &config.config.lighting;
-    let time = UtcTime::parse(&lighting.time).unwrap_or_else(|error| {
+    let time = lighting.time.parse().unwrap_or_else(|error| {
         warn!("view configuration: {error}");
         clock.time
     });
@@ -190,9 +195,9 @@ fn read_lighting(
         time,
         north: Dir3::new(north).unwrap_or(Dir3::NEG_Z),
     };
-    match Quality::parse(&lighting.quality) {
-        Some(q) => *quality = q,
-        None => warn!("view configuration: quality {}", lighting.quality),
+    match lighting.quality.parse() {
+        Ok(q) => *quality = q,
+        Err(error) => warn!("view configuration: {error}"),
     }
 }
 

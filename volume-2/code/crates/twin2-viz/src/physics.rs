@@ -196,7 +196,7 @@ fn toggle_debug_layer(
 ) {
     if input.just_pressed(KeyCode::KeyP) {
         let (config, _) = store.config_mut::<PhysicsGizmos>();
-        config.enabled = !config.enabled;
+        config.enabled.toggle();
     }
 }
 
@@ -208,13 +208,13 @@ fn look_at_first_belt(
     mut camera: Single<(&mut Transform, &mut PanOrbitCamera)>,
     mut done: Local<bool>,
 ) {
-    if *start != PhysicalViewStart::FirstBelt {
+    if *start != PhysicalViewStart::FirstBelt || *done {
         return;
     }
     let first = belts
         .iter()
         .min_by(|a, b| a.path.start.x.total_cmp(&b.path.start.x));
-    let Some(belt) = first.filter(|_| !*done) else {
+    let Some(belt) = first else {
         return;
     };
     *done = true;

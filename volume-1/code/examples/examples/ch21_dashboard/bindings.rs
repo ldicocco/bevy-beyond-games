@@ -337,3 +337,103 @@ fn adjust_rem_size(keys: Res<ButtonInput<KeyCode>>, mut rem: ResMut<RemSize>) {
     }
 }
 // ANCHOR_END: rem_size
+
+#[cfg(test)]
+mod tests {
+    use std::collections::VecDeque;
+
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+    use crate::HISTORY_LEN;
+
+    #[test]
+    fn station_cells_show_the_state_and_the_rate_vs_ideal() {
+        let mut world = World::new();
+        // (actual parts/h of an ideal 500, seconds still down, state, color)
+        let cases = [
+            (0.0, 25.0, "JAMMED", BAD),
+            (0.0, 0.0, "IDLE", DIM),
+            (400.0, 0.0, "SLOW", WARN),
+            (500.0, 0.0, "RUNNING", GOOD),
+            (900.0, 0.0, "RUNNING", GOOD),
+        ];
+        let cells: Vec<(Entity, Entity, Entity)> = cases
+            .iter()
+            .map(|&(actual_pph, down_for_s, ..)| {
+                let station = world
+                    .spawn(Station {
+                        ideal_pph: 500.0,
+                        actual_pph,
+                        temperature_c: 40.0,
+                        down_for_s,
+                    })
+                    .id();
+                let cell = |column| StationCell { station, column };
+                let mut text_cell = |column| {
+                    let text = (cell(column), Text::default(), TextColor::default());
+                    world.spawn(text).id()
+                };
+                let (state, rate) = (text_cell(Column::State), text_cell(Column::Rate));
+                let bar = world
+                    .spawn((
+                        cell(Column::Utilization),
+                        Node::default(),
+                        BackgroundColor::default(),
+                    ))
+                    .id();
+                (state, rate, bar)
+            })
+            .collect();
+
+        world.run_system_once(update_station_cells).unwrap();
+
+        for ((actual, _, label, color), (state, rate, bar)) in
+            cases.into_iter().zip(cells)
+        {
+            assert_eq!(world.get::<Text>(state).unwrap().0, label, "{actual}");
+            assert_eq!(world.get::<TextColor>(state).unwrap().0, color, "{actual}");
+            assert_eq!(world.get::<Text>(rate).unwrap().0, format!("{actual:.0}"));
+            assert_eq!(world.get::<TextColor>(rate).unwrap().0, TEXT);
+            // The bar spans 0..150 % of the ideal rate.
+            let ratio: f32 = actual / 500.0;
+            let width = world.get::<Node>(bar).unwrap().width;
+            assert_eq!(width, percent(ratio.min(1.5) / 1.5 * 100.0), "{actual}");
+            let bar_color = world.get::<BackgroundColor>(bar).unwrap().0;
+            assert_eq!(bar_color, if ratio < 0.9 { WARN } else { ACCENT });
+        }
+    }
+
+    #[test]
+    fn the_trend_is_right_aligned_and_scaled_to_its_maximum() {
+        let mut world = World::new();
+        world.insert_resource(Kpis {
+            history: VecDeque::from([200.0, 400.0, 300.0]),
+            ..default()
+        });
+        let bars: Vec<Entity> = (0..HISTORY_LEN)
+            .map(|i| {
+                let bar = (TrendBar(i), Node::default(), BackgroundColor::default());
+                world.spawn(bar).id()
+            })
+            .collect();
+        let label = world.spawn((TrendMaxLabel, Text::default())).id();
+
+        world.run_system_once(update_trend).unwrap();
+
+        let heights: Vec<Val> = bars
+            .iter()
+            .map(|&bar| world.get::<Node>(bar).unwrap().height)
+            .collect();
+        let (empty, newest) = heights.split_at(HISTORY_LEN - 3);
+        assert!(empty.iter().all(|&height| height == percent(0.0)));
+        assert_eq!(newest, [percent(50.0), percent(100.0), percent(75.0)]);
+        // Samples at 80 % of the maximum or above get the accent color.
+        let colors: Vec<Color> = bars[HISTORY_LEN - 3..]
+            .iter()
+            .map(|&bar| world.get::<BackgroundColor>(bar).unwrap().0)
+            .collect();
+        assert_eq!(colors, [WARN, ACCENT, WARN]);
+        assert_eq!(world.get::<Text>(label).unwrap().0, "max 400 parts/h");
+    }
+}

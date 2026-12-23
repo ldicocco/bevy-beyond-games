@@ -34,25 +34,10 @@ impl ColliderShape {
     };
 
     /// Builds the collider from a mesh whose data is still in the main
-    /// world. `None` if Avian could not build it.
+    /// world, the way Avian builds it from `constructor`. `None` if Avian
+    /// could not build it.
     pub fn build(self, mesh: &Mesh) -> Option<Collider> {
-        match self {
-            ColliderShape::ConvexHull => Collider::convex_hull_from_mesh(mesh),
-            ColliderShape::Trimesh => Collider::trimesh_from_mesh(mesh),
-            ColliderShape::ConvexDecomposition {
-                resolution,
-                concavity,
-                max_hulls,
-            } => {
-                let parameters = VhacdParameters {
-                    resolution,
-                    concavity,
-                    max_convex_hulls: max_hulls,
-                    ..default()
-                };
-                Collider::convex_decomposition_from_mesh_with_config(mesh, &parameters)
-            }
-        }
+        Collider::try_from_constructor(self.constructor(), Some(mesh))
     }
 
     /// The same choice, as the component Avian builds colliders from.

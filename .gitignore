@@ -18,6 +18,9 @@ target/
 # The recording of a night that Volume 3, Chapter 16's programs write
 /volume-3/code/night.mcap
 /volume-3/code/twin/night.mcap
+# Map tiles that Volume 3, Chapter 11's site map fetches from OpenStreetMap: a
+# cache of the tiles in view, which the tile usage policy does not allow to ship
+/volume-3/code/crates/ch11-maps-and-grids/assets/tiles/
 # Flash images the firmware's chapters save with `espflash save-image`
 /volume-2/code/firmware/*.bin
 /volume-3/code/signal_graph.ron

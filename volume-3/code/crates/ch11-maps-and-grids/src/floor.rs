@@ -137,7 +137,7 @@ impl FloorPlan {
             // Text runs top to bottom; tile rows count from the bottom.
             let y = height - 1 - line as u32;
             let mut bay = 0;
-            let letter = (b'A' + rack_rows) as char;
+            let letter = char::from(b'A' + rack_rows);
             for (x, c) in row.chars().enumerate() {
                 let Some(zone) = Zone::from_char(c) else {
                     continue;

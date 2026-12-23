@@ -119,6 +119,8 @@ impl fmt::Display for ScenarioError {
     }
 }
 
+impl std::error::Error for ScenarioError {}
+
 // ANCHOR: save
 /// Saves the twin's state into `path`: the entities of the model with the
 /// components on the model's allow-list, and the header. Call it between

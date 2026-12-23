@@ -60,7 +60,7 @@ async fn ble_task(controller: BleController) {
     let mut address = [0u8; 6];
     address.copy_from_slice(esp_hal::efuse::base_mac_address().as_bytes());
     address[5] |= 0b1100_0000;
-    let mut resources: HostResources<_, DefaultPacketPool, 1, 2> = HostResources::new();
+    let mut resources: HostResources<DefaultPacketPool, 1, 2> = HostResources::new();
     let stack = trouble_host::new(controller, &mut resources)
         .set_random_address(Address::random(address))
         .build();

@@ -5,7 +5,7 @@
 //! it, parts carried by conveyors in a queue, alarms as entities. Nothing in
 //! this module runs the line (that is `sim.rs`, on the server only), and
 //! nothing here knows about networking: the replication rules are in
-//! `protocol.rs`.
+//! `net_replicon.rs` (`replication_rules`), which lightyear uses too.
 
 use std::collections::VecDeque;
 

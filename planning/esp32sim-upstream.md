@@ -108,7 +108,7 @@ the issue stays open for item 5, the only place upstream that tracks it:
 > of #281, so I'll leave this open for it, unless you'd rather track it in an issue of
 > its own and close this one.
 
-### Since then (27 October to 18 November)
+### Since then (27 October to 23 December)
 
 - **27 October:** `mfiumara` closed #280 ("Everything seems resolved here"), although
   CPENABLE still resets to 0 on `main`. Whether to reopen it was the author's call.
@@ -122,6 +122,15 @@ the issue stays open for item 5, the only place upstream that tracks it:
   did, except the boot after a reset (7146 µs instead of 7218), from #323, which
   restarts CCOUNT on a CPU reset. CPENABLE still resets to 0 in 0.4.0, so the book
   still sets it from the host.
+- **23 November:** #373, "The value for `cpenable` in a real board is 0xff", merged; it
+  closed #349, and with it item 5 of #280. Nothing from the author's side was needed.
+- **23 December, 11:44 UTC: release 0.5.0** (tag `v0.5.0`, `df873fe5`), the first with
+  #373; its notes name it ("`cpenable` resets to 0xff"). The book moved to `tag =
+  "v0.5.0"` the same day and removed `emu::Esp32s3::enable_fpu`, so it no longer patches
+  or sets anything of the emulator's. With the firmware rebuilt on that day's lock, the
+  emulated runs tell the same story: the node is up at 7171 µs (7117 before), the boot
+  ROM and the bootloader write 25 log lines (33 before), and two runs print the same
+  lines. Every item of #280 is now upstream and released.
 
 Drafts for <https://github.com/mikroverk/esp32sim>, read before anything was
 published. They report what Volume 2, Chapter 14 needed to run its `esp-hal` firmware in

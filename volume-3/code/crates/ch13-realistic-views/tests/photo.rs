@@ -57,6 +57,19 @@ fn prepares_a_bare_mesh() {
 }
 
 #[test]
+fn reports_extra_attributes_once() {
+    let mut mesh = bare_triangle()
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, vec![[0.0_f32, 0.0]; 3]);
+    assert_eq!(
+        make_ready_for_rays(&mut mesh),
+        ["uvs", "tangents", "extra attributes", "u32 indices"]
+    );
+    assert!(!mesh.contains_attribute(Mesh::ATTRIBUTE_UV_1));
+    assert!(!mesh.contains_attribute(Mesh::ATTRIBUTE_COLOR));
+    assert!(is_ready_for_rays(&mesh));
+}
+
+#[test]
 fn computes_missing_normals_and_keeps_good_indices() {
     // Positions and 32-bit indices only, as a point-cloud mesher might leave
     // them: the triangle faces +z.

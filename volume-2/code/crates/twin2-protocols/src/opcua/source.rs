@@ -191,7 +191,8 @@ impl Driver for OpcUaSource {
 
         let (sender, updates) = mpsc::channel(1024);
         let on_change = move |value: DataValue, item: &MonitoredItem| {
-            // The client handle is the point's index (see `monitor`).
+            // The client handle is the point's index plus one (see the
+            // monitored items below).
             let point = item.client_handle() as usize - 1;
             let _ = sender.try_send((point, value));
         };
@@ -207,16 +208,19 @@ impl Driver for OpcUaSource {
                 DataChangeCallback::new(on_change),
             )
             .await?;
-        let items = (nodes.iter().cloned().enumerate())
-            .map(|(i, node)| monitor(node, i as u32 + 1))
+        let items = (1..)
+            .zip(nodes.iter().cloned())
+            .map(|(handle, node)| monitor(node, handle))
             .collect();
         let created = session
             .create_monitored_items(subscription, TimestampsToReturn::Both, items)
             .await?;
-        if let Some(failed) = created.iter().position(|c| c.result.status_code.is_bad())
-        {
-            let status = created[failed].result.status_code;
-            return Err(format!("{}: {status}", nodes[failed]).into());
+        let failed = created
+            .iter()
+            .zip(&nodes)
+            .find(|(c, _)| c.result.status_code.is_bad());
+        if let Some((item, node)) = failed {
+            return Err(format!("{node}: {}", item.result.status_code).into());
         }
         Ok(Connected {
             session,

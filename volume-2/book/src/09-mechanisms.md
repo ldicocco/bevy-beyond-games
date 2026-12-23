@@ -368,8 +368,8 @@ confirms it: the pusher's extended switch after the extend command, its retracte
 switch after the retract command, the pin's lowered switch, the barrier going clear as
 the part leaves. A confirmation that does not come within the step's time limit stops
 the sorter in `Fault`, with the step that timed out. A reading whose quality is not good
-confirms nothing. The operator's reset (`R`) retracts the pusher and raises the pin once
-nothing stands over it.
+confirms nothing. The operator's reset (`R`) retracts the pusher, lets a part over the
+lowered pin pass, and raises the pin once nothing stands over it.
 
 ```sh
 cargo run -p ch09-mechanisms --example ch09_pusher

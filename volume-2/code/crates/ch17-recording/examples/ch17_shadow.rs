@@ -88,11 +88,13 @@ fn move_parts(
 /// `Publish`: each measured exit against the prediction for the same part
 /// (the n-th part predicted is the n-th part measured).
 fn residuals(mut model: ResMut<BeltModel>, mut residuals: ResMut<Residuals>) {
-    while !model.predicted_s.is_empty() && !model.measured_s.is_empty() {
-        let predicted = model.predicted_s.pop_front().unwrap_or_default();
-        let measured = model.measured_s.pop_front().unwrap_or_default();
-        residuals.0.push(measured - predicted);
-    }
+    let model = &mut *model;
+    // As many pairs as both sides have; the rest waits for a later step.
+    let pairs = model.predicted_s.len().min(model.measured_s.len());
+    let predicted = model.predicted_s.drain(..pairs);
+    let measured = model.measured_s.drain(..pairs);
+    let differences = measured.zip(predicted).map(|(m, p)| m - p);
+    residuals.0.extend(differences);
 }
 // ANCHOR_END: pair
 // ANCHOR_END: model

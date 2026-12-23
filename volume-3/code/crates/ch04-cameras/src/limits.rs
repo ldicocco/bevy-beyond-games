@@ -72,6 +72,13 @@ pub struct PitchLimits {
     pub max: f32,
 }
 
+/// The angle of a view below the horizon, in radians, positive when the
+/// camera looks down. Straight down, the forward vector's y can come out a
+/// rounding error below -1, whose `asin` would be NaN: hence the clamp.
+pub fn view_pitch(transform: &Transform) -> f32 {
+    (-transform.forward().y).clamp(-1.0, 1.0).asin()
+}
+
 /// Runs after the controller has moved the cameras. A view that left the
 /// limits is turned back about the point the camera turns around, which
 /// keeps that point where it is on the screen, so the controller's motion
@@ -85,8 +92,7 @@ pub fn clamp_pitch(
     )>,
 ) {
     for (mut transform, controller, limits, pivot) in &mut cameras {
-        // Positive when the camera looks down.
-        let pitch = (-transform.forward().y).asin();
+        let pitch = view_pitch(&transform);
         let excess = pitch - pitch.clamp(limits.min, limits.max);
         if excess.abs() < 1e-5 {
             continue;

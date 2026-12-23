@@ -555,10 +555,12 @@ loop over a ready-made index.
 {{#include ../../code/examples/examples/ch08_power_grid.rs:restore}}
 ```
 
-This system walks the graph. For each faulted substation it collects the edges from
-both `LinesOut` and `LinesIn`, and for each edge takes whichever end is not the failed
-substation. If that neighbor is healthy and the line has enough capacity for the load
-below the feeders, it moves the feeders with a single `add_related::<PoweredBy>`. That
+This system walks the graph. For each faulted substation that still supplies
+something, it adds up the load below its feeders (a substation without a `Powers`
+component has nothing to move, which is also what keeps a second run harmless). It then
+collects the edges from both `LinesOut` and `LinesIn`, and for each edge takes whichever
+end is not the failed substation. If that neighbor is healthy and the line has enough
+capacity for the load, it moves the feeders with a single `add_related::<PoweredBy>`. That
 call inserts a new `PoweredBy(south)` on each feeder; the hooks remove the feeders from
 North's `Powers` (which then disappears, because it is empty) and append them to
 South's. Finally, `remove_recursive::<Powers, Deenergized>()` clears the outage marker

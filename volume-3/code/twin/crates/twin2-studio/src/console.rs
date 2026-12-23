@@ -3,6 +3,8 @@
 //! and the console prints what came of it; `kpi` is a query and answers
 //! at once. The backquote key opens it.
 
+use std::collections::HashSet;
+
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use bevy_console::{
@@ -108,7 +110,7 @@ fn still(
 /// console's own, and those of the shortcuts and menus.
 fn print_outcomes(
     desk: Res<Desk>,
-    mut printed: Local<Vec<u32>>,
+    mut printed: Local<HashSet<u32>>,
     mut lines: MessageWriter<PrintConsoleLine>,
 ) {
     for entry in &desk.entries {
@@ -117,12 +119,12 @@ fn print_outcomes(
         }
         let text = match &entry.state {
             DeskState::Pending => continue,
-            DeskState::Applied { .. } => format!("{}: applied", entry.command.verb()),
+            DeskState::Applied { .. } => format!("{}: applied", entry.command),
             DeskState::Rejected { reason } => {
-                format!("{}: rejected, {reason}", entry.command.verb())
+                format!("{}: rejected, {reason}", entry.command)
             }
         };
-        printed.push(entry.id);
+        printed.insert(entry.id);
         lines.write(PrintConsoleLine::new(text));
     }
 }

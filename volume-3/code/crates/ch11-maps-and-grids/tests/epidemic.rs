@@ -1,6 +1,6 @@
 //! The epidemic model: reproducible, conservative, and as slow as its agents.
 
-use ch11_maps_and_grids::epidemic::{Epidemic, EpidemicParams, Health};
+use ch11_maps_and_grids::epidemic::{CellCounts, Epidemic, EpidemicParams, Health};
 
 #[test]
 fn same_seed_same_epidemic() {
@@ -111,5 +111,29 @@ fn without_transmission_the_first_cases_only_recover() {
     assert_eq!(
         (totals.susceptible, totals.infected, totals.recovered),
         (29_980, 0, 20)
+    );
+}
+
+#[test]
+fn agents_are_counted_by_compartment() {
+    let mut counts: CellCounts =
+        [Health::Infected, Health::Susceptible, Health::Infected]
+            .into_iter()
+            .collect();
+    counts += Health::Recovered;
+    assert_eq!(
+        counts,
+        CellCounts {
+            susceptible: 1,
+            infected: 2,
+            recovered: 1,
+        }
+    );
+    assert_eq!(counts.total(), 4);
+    // On day 0, only the first cases are infected.
+    let totals = Epidemic::new(EpidemicParams::default()).totals();
+    assert_eq!(
+        (totals.susceptible, totals.infected, totals.recovered),
+        (29_980, 20, 0)
     );
 }

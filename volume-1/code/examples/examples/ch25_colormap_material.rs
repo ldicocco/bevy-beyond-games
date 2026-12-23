@@ -328,7 +328,7 @@ fn handle_keys(
     mut view: Single<&mut ColormapView, With<Interactive>>,
 ) {
     if keys.just_pressed(KeyCode::Space) {
-        field.paused = !field.paused;
+        field.paused.toggle();
     }
     if keys.just_pressed(KeyCode::KeyC) {
         view.colormap = (view.colormap + 1) % COLORMAP_NAMES.len() as u32;
@@ -385,3 +385,196 @@ fn sync_views(
     }
 }
 // ANCHOR_END: sync_views
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    /// A world with the right panel's view, its two materials and its labels.
+    fn view_world() -> (World, Entity) {
+        let mut world = World::new();
+        world.init_resource::<Assets<ColormapMaterial>>();
+        world.init_resource::<ButtonInput<KeyCode>>();
+        world.insert_resource(Field {
+            buffer: Handle::default(),
+            time: 0.0,
+            paused: false,
+        });
+        let panel = ColormapMaterial {
+            settings: ColormapSettings {
+                range_min: 0.0,
+                range_max: 1.2,
+                colormap: 1,
+                contour_levels: 12.0,
+                grid_size: GRID,
+            },
+            field: Handle::default(),
+            contours: true,
+        };
+        let bar = ColormapMaterial {
+            settings: ColormapSettings {
+                range_max: 1.0,
+                grid_size: UVec2::new(256, 1),
+                ..panel.settings
+            },
+            ..panel.clone()
+        };
+        let mut materials = world.resource_mut::<Assets<ColormapMaterial>>();
+        let (panel_material, colorbar_material) =
+            (materials.add(panel), materials.add(bar));
+        let [title, min_label, max_label] =
+            [(); 3].map(|()| world.spawn(Text2d::default()).id());
+        let view = world
+            .spawn((
+                ColormapView {
+                    colormap: 1,
+                    range: (0.0, 1.2),
+                    contour_levels: 12.0,
+                    panel_material,
+                    colorbar_material,
+                    title,
+                    min_label,
+                    max_label,
+                },
+                Interactive,
+            ))
+            .id();
+        (world, view)
+    }
+
+    /// One frame in which only `key` was just pressed.
+    fn press(world: &mut World, key: KeyCode) {
+        let mut keys = world.resource_mut::<ButtonInput<KeyCode>>();
+        keys.reset_all();
+        keys.press(key);
+        world.run_system_once(handle_keys).unwrap();
+    }
+
+    fn get(world: &World, view: Entity) -> &ColormapView {
+        world.get::<ColormapView>(view).unwrap()
+    }
+
+    #[test]
+    fn keys_change_the_interactive_view_and_pause_the_field() {
+        let (mut world, view) = view_world();
+        let colormaps: Vec<u32> = (0..4)
+            .map(|_| {
+                press(&mut world, KeyCode::KeyC);
+                get(&world, view).colormap
+            })
+            .collect();
+        assert_eq!(colormaps, [2, 3, 0, 1]);
+
+        press(&mut world, KeyCode::ArrowUp);
+        assert!((get(&world, view).range.1 - 1.3).abs() < 1e-6);
+        // The upper end never drops below the lower end plus 0.1.
+        for _ in 0..20 {
+            press(&mut world, KeyCode::ArrowDown);
+        }
+        assert_eq!(get(&world, view).range, (0.0, 0.1));
+
+        press(&mut world, KeyCode::KeyK);
+        assert_eq!(get(&world, view).contour_levels, 0.0);
+        press(&mut world, KeyCode::KeyK);
+        assert_eq!(get(&world, view).contour_levels, 12.0);
+
+        press(&mut world, KeyCode::Space);
+        assert!(world.resource::<Field>().paused);
+        press(&mut world, KeyCode::Space);
+        assert!(!world.resource::<Field>().paused);
+    }
+
+    #[test]
+    fn a_changed_view_updates_both_materials_and_its_labels() {
+        let (mut world, view) = view_world();
+        let sync = world.register_system(sync_views);
+        let v = get(&world, view);
+        let (panel, bar) = (v.panel_material.clone(), v.colorbar_material.clone());
+        let (title, max_label) = (v.title, v.max_label);
+        let material = |world: &World, handle: &Handle<ColormapMaterial>| {
+            let materials = world.resource::<Assets<ColormapMaterial>>();
+            materials.get(handle).unwrap().clone()
+        };
+        let label =
+            |world: &World, entity| world.get::<Text2d>(entity).unwrap().0.clone();
+
+        world.run_system(sync).unwrap();
+        assert_eq!(label(&world, title), "inferno, 12 contour levels");
+        assert_eq!(label(&world, max_label), "1.2");
+
+        // An unchanged view leaves its materials alone.
+        let mut materials = world.resource_mut::<Assets<ColormapMaterial>>();
+        materials.get_mut(&panel).unwrap().settings.colormap = 0;
+        world.run_system(sync).unwrap();
+        assert_eq!(material(&world, &panel).settings.colormap, 0);
+
+        let mut v = world.get_mut::<ColormapView>(view).unwrap();
+        v.colormap = 3;
+        v.range.1 = 0.8;
+        v.contour_levels = 0.0;
+        world.run_system(sync).unwrap();
+
+        let panel = material(&world, &panel);
+        assert_eq!(panel.settings.colormap, 3);
+        assert_eq!(
+            (panel.settings.range_min, panel.settings.range_max),
+            (0.0, 0.8)
+        );
+        assert!(!panel.contours);
+        // The colorbar shows the same colormap over its own 0..1 ramp.
+        let bar = material(&world, &bar);
+        assert_eq!(bar.settings.colormap, 3);
+        assert_eq!((bar.settings.range_min, bar.settings.range_max), (0.0, 1.0));
+        assert!(!bar.contours);
+        assert_eq!(label(&world, title), "gray");
+        assert_eq!(label(&world, max_label), "0.8");
+    }
+
+    #[test]
+    fn the_field_is_mirror_symmetric_and_stands_still_when_paused() {
+        let mut world = World::new();
+        let cells = (GRID.x * GRID.y) as usize;
+        let mut buffers = Assets::<ShaderBuffer>::default();
+        let buffer = buffers.add(ShaderBuffer::from(vec![0.0f32; cells]));
+        world.insert_resource(buffers);
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_millis(250));
+        world.insert_resource(time);
+        world.insert_resource(Field {
+            buffer: buffer.clone(),
+            time: 0.0,
+            paused: false,
+        });
+        let values = |world: &World| {
+            let buffers = world.resource::<Assets<ShaderBuffer>>();
+            buffers
+                .get(&buffer)
+                .unwrap()
+                .cast_slice::<f32>()
+                .unwrap()
+                .to_vec()
+        };
+
+        world.run_system_once(update_field).unwrap();
+        assert_eq!(world.resource::<Field>().time, 0.25);
+        let field = values(&world);
+        // Two sources, each contributing at most 1.
+        assert!(field.iter().all(|value| value.abs() <= 2.0));
+        // The sources sit symmetrically about x = 0, and so does the field.
+        let width = GRID.x as usize;
+        for row in field.chunks_exact(width) {
+            for (left, right) in row.iter().zip(row.iter().rev()) {
+                assert!((left - right).abs() < 1e-4, "{left} != {right}");
+            }
+        }
+
+        world.resource_mut::<Field>().paused = true;
+        world.run_system_once(update_field).unwrap();
+        assert_eq!(world.resource::<Field>().time, 0.25);
+        assert_eq!(values(&world), field);
+    }
+}
