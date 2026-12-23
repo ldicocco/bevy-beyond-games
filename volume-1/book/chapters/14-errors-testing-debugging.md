@@ -1556,7 +1556,7 @@ cargo test -p sim-testing
 ```text
    Compiling sim-testing v0.1.0 (.../code/crates/sim-testing)
     Finished `test` profile [optimized + debuginfo] target(s) in 4.40s
-     Running unittests src/lib.rs (target/debug/deps/sim_testing-48246e226f1403d0)
+     Running unittests src/lib.rs (target/debug/build/sim-testing/9948e2ded4bbe392/out/sim_testing-9948e2ded4bbe392)
 
 running 6 tests
 test tests::utilization_is_busy_share_of_observed_time ... ok
@@ -1568,7 +1568,7 @@ test tests::validation_reports_a_dangling_conveyor_link ... ok
 
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/line_app.rs (target/debug/deps/line_app-348c6bd5318eb762)
+     Running tests/line_app.rs (target/debug/build/sim-testing/75d6572b860bb44e/out/line_app-75d6572b860bb44e)
 
 running 11 tests
 test misconfigured_line_fails_at_startup - should panic ... ok
@@ -1585,7 +1585,7 @@ test throughput_is_limited_by_the_bottleneck ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
 
-     Running tests/schedule_order.rs (target/debug/deps/schedule_order-2125c0bef616d757)
+     Running tests/schedule_order.rs (target/debug/build/sim-testing/f924ff99a5cd5478/out/schedule_order-f924ff99a5cd5478)
 
 running 3 tests
 test shuffling_exposes_a_missing_ordering_constraint ... ok
